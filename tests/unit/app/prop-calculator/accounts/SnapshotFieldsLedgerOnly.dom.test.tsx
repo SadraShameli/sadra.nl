@@ -20,7 +20,7 @@ import { ALL_FIRMS, type Plan } from '~/lib/prop-calculator';
 import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 
 const LEDGER_ONLY_SNAPSHOT_NOTICE =
-    'This account is ledger-only, so no plan plausibility check runs on this snapshot: it is stored as you enter it. A modeled plan needs fields a ledger-only snapshot cannot hold, such as trading days, so remove its snapshots before you upgrade it to a modeled plan.';
+    'You only keep track of the money here, so this balance is not checked against plan rules.';
 
 const AS_OF = '2026-09-25';
 

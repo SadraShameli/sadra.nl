@@ -4,7 +4,7 @@ export const csvIssueErrorMessages = {
     atPath: '{path}: {problem}',
     choice: 'must be one of: {options}',
     count: 'must be a whole number of 0 or more',
-    date: 'must be a real date written as YYYY-MM-DD, in the years {firstYear} to {lastYear}',
+    date: 'must be a real date written as YYYY-MM-DD, such as 2026-12-24, in the years {firstYear} to {lastYear}',
     fieldCount:
         'has {actual, plural, one {{actual, number} field} other {{actual, number} fields}}, the header has {expected}',
     firmUnknown:
@@ -17,7 +17,7 @@ export const csvIssueErrorMessages = {
     ledgerOnlyOptIn:
         'opt-ins apply to modeled plans only; leave it empty on a ledger-only row',
     missingQuotes: 'has a quote that is never closed',
-    money: 'must be a dollar amount like 1234.56 with at most 2 decimals, from {min} to {max}',
+    money: 'must be a dollar amount like 1234.56',
     planUnresolved:
         'the plan cannot be resolved, so the balances cannot be checked: {problem}',
     required: 'is required',

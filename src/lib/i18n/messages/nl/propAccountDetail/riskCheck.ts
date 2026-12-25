@@ -6,32 +6,30 @@ export const dutchAccountDetailRiskCheckMessages: Translated<
 > = {
     basis: {
         entered:
-            'Beoordeeld met de {wins, plural, one {{wins, number} gewonnen trade} other {{wins, number} gewonnen trades}} en {losses, plural, one {{losses, number} verloren trade} other {{losses, number} verloren trades}} die hierboven zijn ingevuld.',
+            'Met vandaag {wins, plural, one {{wins, number} gewonnen trade} other {{wins, number} gewonnen trades}} en {losses, plural, one {{losses, number} verloren trade} other {{losses, number} verloren trades}}.',
         invalid:
-            'Beoordeeld als de eerste trade van de dag: de aantallen gewonnen en verloren trades hierboven zijn niet geldig ingevuld.',
-        none: 'Beoordeeld als de eerste trade van de dag: hierboven zijn geen gewonnen of verloren trades ingevuld.',
+            'Als eerste trade van de dag, omdat de aantallen hierboven niet kloppen.',
+        none: 'Als eerste trade van de dag.',
     },
     field: {
         losses: 'Verloren trades vandaag',
-        risk: 'Voorgesteld risico ($)',
+        risk: 'Risico dat je wilt nemen ($)',
         wins: 'Gewonnen trades vandaag',
     },
-    invalidCounts:
-        'Vul de aantallen gewonnen en verloren trades in als hele getallen van 0 tot en met {max}.',
-    invalidRisk:
-        'Vul een risico in boven {zero} en tot en met {max}, in hele centen.',
-    logViolation: 'Overtreding vastleggen',
-    notRun: 'De risicocheck kon niet worden uitgevoerd voor dit account.',
-    placement: 'De gedocumenteerde rung is {reason}.',
-    recordedRisk: 'Vastgelegd werkelijk risico {risk}',
-    recordedViolations: 'de vastgelegde overtredingen',
+    invalidCounts: 'Vul hele getallen van 0 tot {max} in.',
+    invalidRisk: 'Vul een bedrag boven {zero} in, tot {max}.',
+    logViolation: 'Overtreding toevoegen',
+    notRun: 'Dit kon voor dit account niet worden gecontroleerd.',
+    placement: 'Jouw regel {reason}.',
+    recordedRisk: 'Je echte risico was {risk}',
+    recordedViolations: 'je overtredingen',
     verdict: {
-        aboveRung: '{excess} boven de gedocumenteerde rung van {rung}.',
+        aboveRung: '{excess} meer dan jouw regel van {rung}.',
         aboveStoppedPlan:
-            'Het gedocumenteerde plan is voor vandaag gestopt{stop, select, none {} other { ({stop})}}; dit risico ligt er {excess} boven.',
+            'Je regels zeggen: stop voor vandaag{stop, select, none {} other { ({stop})}}; dit is {excess} te veel.',
         aboveSuggested:
-            'Binnen de gedocumenteerde rung, maar {excess} boven het risico dat de engine voorstelt.',
-        withinPlan: 'Binnen je gedocumenteerde plan.',
+            'Binnen je regels, maar {excess} meer dan volgens de simulatie het beste is.',
+        withinPlan: 'Binnen je regels.',
     },
-    violationRecorded: 'Overtreding vastgelegd',
+    violationRecorded: 'Overtreding toegevoegd.',
 };

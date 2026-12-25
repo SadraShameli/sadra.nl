@@ -12,14 +12,14 @@ type Row = OutcomesCardModel['rows'][number];
 function row(overrides: Partial<Row> = {}): Row {
     return {
         fundedSurvival: '100.0% (n = 1)',
-        fundedSurvivalCounts: '3 accounts, 1 independent',
+        fundedSurvivalCounts: '3 accounts, 1 separate',
         key: 'plan-a',
         modeledFundedSurvival: 'Pending',
         modeledPassRate: 'Pending',
-        modeledSessionsToFunded: '12.5 sessions (SE 0.4)',
+        modeledSessionsToFunded: '12.5 trading days ± 0.4',
         openFunded: '0',
         passRate: '100.0% (n = 1)',
-        passRateCounts: '3 attempts, 1 independent',
+        passRateCounts: '3 attempts, 1 separate',
         plan: 'Alpha Prop $50K',
         sessionsToFunded: 'n/a',
         sortValues: {
@@ -62,8 +62,8 @@ describe('RealizedOutcomesCard', () => {
                 />,
             );
         });
-        expect(container.textContent).toContain('3 attempts, 1 independent');
-        expect(container.textContent).toContain('3 accounts, 1 independent');
+        expect(container.textContent).toContain('3 attempts, 1 separate');
+        expect(container.textContent).toContain('3 accounts, 1 separate');
     });
 
     it('shows the modeled sessions to funded beside the realized ones (PT-113)', () => {
@@ -74,8 +74,8 @@ describe('RealizedOutcomesCard', () => {
                 />,
             );
         });
-        expect(container.textContent).toContain('Modeled sessions to funded');
-        expect(container.textContent).toContain('12.5 sessions (SE 0.4)');
+        expect(container.textContent).toContain('Expected days until funded');
+        expect(container.textContent).toContain('12.5 trading days ± 0.4');
     });
 
     it('shows n = 0 and the level none for a rate with no decided attempt', () => {
@@ -86,10 +86,9 @@ describe('RealizedOutcomesCard', () => {
                         disclosures: [],
                         rows: [
                             row({
-                                fundedSurvivalCounts:
-                                    '0 accounts, 0 independent',
+                                fundedSurvivalCounts: '0 accounts, 0 separate',
                                 passRate: 'n/a (n = 0), no sample',
-                                passRateCounts: '0 attempts, 0 independent',
+                                passRateCounts: '0 attempts, 0 separate',
                             }),
                         ],
                     }}
@@ -101,7 +100,7 @@ describe('RealizedOutcomesCard', () => {
 
     it('prints the majority vote rule as help text', () => {
         const rule =
-            'Accounts bought together in one copy group count once: the group counts as a success only when more than half of its accounts succeeded, and a tie counts as a failure.';
+            'Accounts bought together in one copy group count once, as passed when more than half of them did.';
         act(() => {
             root.render(
                 <RealizedOutcomesCard
@@ -109,6 +108,6 @@ describe('RealizedOutcomesCard', () => {
                 />,
             );
         });
-        expect(infoText(container, 'Realized outcomes')).toContain(rule);
+        expect(infoText(container, 'Your own results')).toContain(rule);
     });
 });

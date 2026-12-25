@@ -10,7 +10,7 @@ import {
 } from '~/lib/trading/AssessmentText';
 import { storedAssessmentResult } from '~/lib/trading/writeStoredAssessment';
 
-const OLD_WEAKNESS = 'No defined draw on liquidity.';
+const OLD_WEAKNESS = 'No price target chosen.';
 
 const blank = { earned: 0, label: '', max: 0, note: '' };
 

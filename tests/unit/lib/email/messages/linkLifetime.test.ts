@@ -83,7 +83,9 @@ describe('a sign-up by somebody else', () => {
         expect(line).toContain(
             `An account for a@b.test was created on ${SITE_NAME} on 24 December 2026 at 00:10 UTC.`,
         );
-        expect(line).toContain("Wasn't you? Don't use the link or the code");
+        expect(line).toContain(
+            'Wasn’t you? Don’t use the link or the code: whoever created the account could then log in with your address. You can ignore this email. To use the account yourself,',
+        );
         expect(line).toContain('/en/login/email');
     });
 
@@ -111,7 +113,7 @@ describe('a sign-up by somebody else', () => {
             URL,
             null,
         ).renderText();
-        expect(text).not.toContain('was created');
+        expect(text).not.toContain('was added.');
         expect(text).toContain('safely ignore');
     });
 });

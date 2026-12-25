@@ -2,113 +2,108 @@ import { type reviewPageMessages } from '~/lib/i18n/messages/en/propAccountPages
 import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchReviewPageMessages: Translated<typeof reviewPageMessages> = {
-    accept: 'Deze omvang overnemen in het beslissingenlog',
+    accept: 'Dit risico overnemen',
     adherence: {
-        description: 'Review per {date}.',
-        info: 'Gebaseerd op de laatste beslissing per account, ongeacht de datum. Gevolgd betekent dat het werkelijke risico hoogstens {step} van het geaccepteerde risico afwijkt ({note}), dezelfde regel als in het overzicht.',
+        description: 'Tot en met {date}.',
+        info: 'Gevolgd betekent dat je echte risico binnen {step} van het risico lag dat je had overgenomen ({note}).',
         notRecorded:
-            '{count, plural, one {Bij {decisions} beslissing is geen werkelijk risico vastgelegd} other {Bij {decisions} beslissingen is geen werkelijk risico vastgelegd}}; leg het vast in het beslissingenlog op de accountpagina.',
-        rate: 'Naleving: {rate} ({followed} van de {measured} laatste beslissingen met een vastgelegd werkelijk risico gevolgd)',
-        rateMissing:
-            'Naleving: bij nog geen enkele beslissing is een werkelijk risico vastgelegd',
-        title: 'Naleving',
+            '{count, plural, one {{decisions} beslissing heeft} other {{decisions} beslissingen hebben}} nog geen echt risico. Vul het in op de accountpagina.',
+        rate: 'Je volgde {followed} van je {measured} laatste beslissingen ({rate})',
+        rateMissing: 'Nog geen beslissing heeft een echt risico',
+        title: 'Heb je het plan gevolgd?',
     },
     alreadyRecorded: 'Al vastgelegd voor {date}',
     eitherField: '{first} of {second}',
     emptyAction: 'Account toevoegen',
-    emptyDescription:
-        'De review omvat actieve accounts met een gemodelleerd plan.',
-    emptyTitle: 'Geen account om te reviewen',
+    emptyDescription: 'Voeg een account toe om je weekreview te beginnen.',
+    emptyTitle: 'Geen accounts om na te lopen',
     fieldOnDate: '{field} op {date}',
     lastDecision: {
-        accepted: '(geaccepteerd {accepted})',
-        acceptedAndActual: '(geaccepteerd {accepted}, werkelijk {actual})',
+        accepted: '(overgenomen {accepted})',
+        acceptedAndActual: '(overgenomen {accepted}, echt {actual})',
         adherence: {
             followed: 'gevolgd',
             'not-followed': 'niet gevolgd',
-            'not-recorded': 'werkelijk risico niet vastgelegd',
+            'not-recorded': 'echt risico niet ingevuld',
         },
         line: 'Laatste beslissing op {date}: {adherence}',
         lineBelow:
-            'Laatste beslissing op {date}: {adherence} (met minder dan het geaccepteerde risico gehandeld)',
+            'Laatste beslissing op {date}: {adherence} (je riskeerde minder)',
     },
-    lead: 'Voer voor elk actief account de snapshot van deze week in, zie wat er sinds vorige week aan je sizing is veranderd en neem de sizing over in het beslissingenlog.',
+    lead: 'Vul de saldo’s van deze week in en zie je nieuwe risico per trade.',
     ledgerOnly:
-        '{count, plural, =0 {Kasboekaccounts horen niet bij} one {{accounts} kasboekaccount valt buiten} other {{accounts} kasboekaccounts vallen buiten}} deze review. Ze hebben alleen een saldo, dus er is geen plan om sizing op te baseren.',
+        '{count, plural, =0 {Accounts met alleen een saldo staan niet} one {{accounts} account met alleen een saldo staat niet} other {{accounts} accounts met alleen een saldo staan niet}} in deze weekreview.',
     loadFailed: 'De weekreview kon niet worden geladen',
     loadFailedDetail:
-        'De review heeft je accounts, hun fase op de reviewdatum, de laatste snapshots, de laatste beslissingen, de gebeurtenissen, de payouts, de overtredingen en je regelboek samen nodig. Bij onvolledige gegevens wordt de review niet getoond, zodat geen nalevingspercentage of omvangwijziging op ontbrekende gegevens berust.',
+        'Een deel van je gegevens kon niet worden geladen, dus er wordt niets getoond.',
     metaDescription:
-        'Voer voor elk actief account de snapshot van deze week in, met controles op aannemelijkheid, de verandering in sizing sinds vorige week en geaccepteerde sizing in het beslissingenlog.',
+        'Vul de saldo’s van deze week in en zie je nieuwe risico per trade.',
     metaTitle: 'Weekreview',
-    missingFields: 'Nodig: {fields}',
+    missingFields: 'Nog nodig: {fields}',
     navigation: {
-        label: 'Accounts in deze review',
+        label: 'Accounts in deze weekreview',
         next: 'Volgend account',
         position: '{position} van {total}',
         previous: 'Vorig account',
-        select: 'Account om te reviewen',
+        select: 'Account',
         status: {
-            'needs-fixes': 'Aanpassen nodig',
-            'not-updated': 'Niet bijgewerkt',
-            ready: 'Klaar om vast te leggen',
-            recorded: 'Al vastgelegd',
+            'needs-fixes': 'Verbetering nodig',
+            'not-updated': 'Geen nieuw saldo',
+            ready: 'Klaar om op te slaan',
+            recorded: 'Al opgeslagen',
         },
     },
-    nothingToRecord:
-        'Niets om deze week vast te leggen: voer een snapshot in voor een account',
+    nothingToRecord: 'Vul voor minstens één account een saldo in',
     nothingToRecordUnchanged:
-        'Niets om deze week vast te leggen: voer een snapshot in voor een account of vink {option} aan',
+        'Vul voor minstens één account een saldo in of kies “{option}”',
     notUpdated:
-        '{count, plural, one {{accounts} account niet bijgewerkt: het telt niet mee} other {{accounts} accounts niet bijgewerkt: ze tellen niet mee}} in de snapshots en beslissingen van deze review, tenzij je een snapshot invoert.',
+        '{count, plural, one {{accounts} account heeft geen nieuw saldo en telt niet mee} other {{accounts} accounts hebben geen nieuw saldo en tellen niet mee}}.',
     notUpdatedUnchanged:
-        '{count, plural, one {{accounts} account niet bijgewerkt: het telt niet mee} other {{accounts} accounts niet bijgewerkt: ze tellen niet mee}} in de snapshots en beslissingen van deze review, tenzij je een snapshot invoert of {option} aanvinkt.',
+        '{count, plural, one {{accounts} account heeft geen nieuw saldo en telt niet mee} other {{accounts} accounts hebben geen nieuw saldo en tellen niet mee}}, tenzij je “{option}” kiest.',
     payout: {
-        newer: 'Er is een payout van na het laatste saldo, dus dat saldo klopt niet meer. Voer het saldo na de payout in.',
+        newer: 'Je had een payout na het laatste saldo. Vul het saldo na die payout in.',
         sameDay:
-            'Er is een payout op de dag van het laatste saldo, dus dat saldo kan van voor de payout zijn. Voer het saldo na de payout in.',
+            'Je had een payout op de dag van het laatste saldo. Vul het saldo na die payout in.',
         sameDayWarning:
-            'Er is een payout op dezelfde datum als dit saldo: voer het saldo na die payout in.',
+            'Je had een payout op deze datum. Vul het saldo na die payout in.',
     },
-    ready: '{count, plural, one {{ready} van {total} account} other {{ready} van {total} accounts}} klaar om vast te leggen',
+    progress:
+        '{recorded, number} van {total, number} opgeslagen{ready, plural, =0 {} other {, {ready, number} klaar om op te slaan}}{toDo, plural, =0 {} other {, nog {toDo, number} te doen}}',
     recorded:
-        '{count, plural, one {{snapshots} snapshot vastgelegd} other {{snapshots} snapshots vastgelegd}}',
-    recordUnchanged: 'Ongewijzigd vastleggen',
+        '{count, plural, one {{snapshots} saldo opgeslagen} other {{snapshots} saldo’s opgeslagen}}.',
+    recordUnchanged: 'Ongewijzigd opslaan',
     refreshFailed: 'Vernieuwen is niet gelukt',
     refreshFailedDetail:
-        'Sommige gegevens konden niet opnieuw worden geladen, dus wat je ziet kan verouderd zijn. Je invoer blijft bewaard; indienen kan pas weer als alles is geladen.',
-    saveFailed: 'Deze review kon niet worden opgeslagen',
+        'Wat je ziet, kan verouderd zijn. Wat je hebt ingevuld, blijft staan.',
+    saveFailed: 'De weekreview kon niet worden opgeslagen',
     sizing: {
-        assumptions:
-            'Trekt elke payout met een datum na het saldo ervan af. Controleert de live-triggers en gewijzigde planregels niet.',
-        assumptionsTitle: 'Aannames bij de sizing',
-        change: '({amount} t.o.v. vorige week)',
+        assumptions: 'Payouts na dit saldo zijn ervan afgetrokken.',
+        assumptionsTitle: 'Hoe dit is berekend',
+        change: '({amount} vergeleken met vorige week)',
         headline: 'Risico per trade volgens {rule}',
         notReady: {
-            'new-balance-needed':
-                'Voer het saldo na de payout in om de sizing van dit account te bepalen',
-            'no-eval-advice':
-                'Geen evaladvies bij een plan dat direct funded is',
-            'not-modeled':
-                'Vul de invoer hierboven aan om de sizing te bepalen',
+            'new-balance-needed': 'Vul eerst het saldo na de payout in',
+            'no-eval-advice': 'Dit plan heeft geen eval',
+            'not-modeled': 'Vul eerst de velden hierboven aan',
             'reconstruction-failed':
-                'De sizing voor dit account kon niet uit de invoer worden bepaald',
-            stale: 'Verouderd; geen bedrag voorgesteld',
+                'Uit dit saldo was geen risico te berekenen',
+            stale: 'Het saldo is te oud',
         },
     },
     skipped:
-        '{count, plural, one {{accounts} account} other {{accounts} accounts}} overgeslagen',
+        '{count, plural, one {{accounts} account} other {{accounts} accounts}} overgeslagen.',
     storedUnder:
-        'Er kwam een payout na de reviewdatum, dus deze invoer wordt opgeslagen onder {date}: voer het saldo van die dag in.',
-    submit: 'Review van deze week indienen',
+        'Je had een payout na deze week, dus dit saldo wordt opgeslagen voor {date}. Vul het saldo van die dag in.',
+    submit: 'Deze week opslaan',
     title: 'Weekreview',
     unchangedSince: 'Ongewijzigd sinds {date}',
     violations: {
-        alreadyLogged: 'Voor deze beslissing is al een overtreding vastgelegd.',
+        alreadyLogged:
+            'Je hebt voor deze beslissing al een overtreding toegevoegd.',
         cost: '(kosten {amount})',
-        log: 'Overtreding vastleggen',
-        logFor: 'Overtreding vastleggen voor {account}',
-        none: 'Geen overtredingen vastgelegd van {from} tot en met {to}.',
+        log: 'Overtreding toevoegen',
+        logFor: 'Overtreding toevoegen voor {account}',
+        none: 'Geen overtredingen van {from} tot en met {to}.',
         period: 'Overtredingen van {from} tot en met {to}:',
     },
 };

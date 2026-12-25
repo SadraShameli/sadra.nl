@@ -1,6 +1,5 @@
 'use client';
 
-import { ChartSize } from '~/components/ChartSkeleton';
 import { useText } from '~/lib/i18n/useText';
 import { type PortfolioTimelineResult } from '~/lib/prop-calculator/portfolioTimeline';
 
@@ -10,21 +9,22 @@ interface Properties {
     result: PortfolioTimelineResult;
 }
 
-const BIN_COUNT = 20;
+const MAX_MONTH_BINS = 24;
+const MAX_MONTH_TICKS = 6;
 
 export default function BreakevenMonthHistogramView({ result }: Properties) {
     const { format, t } = useText('propToolPages.chart');
     return (
         <HistogramChartView
-            barColor="var(--chart-1)"
-            barLabel={t('series.trials')}
-            binCount={BIN_COUNT}
+            className="app-prop-calculator__breakeven-month-histogram"
+            countLabel={t('series.trials')}
             emptyMessage={t('empty.noBreakEven')}
-            size={ChartSize.Tall}
+            hasWholeEdges
+            maxBins={MAX_MONTH_BINS}
+            maxTicks={MAX_MONTH_TICKS}
+            tickTextOf={() => format.count}
             values={result.breakEvenMonthValues}
-            wrapperClassName="app-prop-calculator__breakeven-month-histogram"
             xAxisLabel={t('axis.breakEvenMonth')}
-            xAxisTickFormatter={(v) => format.fixed(v, 1)}
         />
     );
 }

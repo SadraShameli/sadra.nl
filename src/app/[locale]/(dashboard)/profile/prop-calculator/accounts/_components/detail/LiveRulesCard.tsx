@@ -58,6 +58,13 @@ export function LiveRulesCard({ view }: { readonly view: LiveRulesCardView }) {
                     ),
                 },
                 {
+                    id: 'payout-share',
+                    label: t('state.live.payoutShare'),
+                    value: view.payoutShares
+                        .map((share) => format.percent(share, 0))
+                        .join(' / '),
+                },
+                {
                     id: 'minimum-payout-request',
                     label: t('state.live.minimumPayout'),
                     value: format.currency(view.minPayoutRequest),

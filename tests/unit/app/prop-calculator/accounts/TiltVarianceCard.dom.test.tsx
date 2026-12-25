@@ -64,19 +64,18 @@ describe('TiltVarianceCard', () => {
                 <TiltVarianceCard
                     model={model({
                         droppedNote:
-                            '1 recorded violation belongs to no listed account and is not in this split.',
+                            '1 violation has no account and is not counted.',
                     })}
                 />,
             );
         });
         expect(container.textContent).toContain(
-            '1 recorded violation belongs to no listed account and is not in this split.',
+            '1 violation has no account and is not counted.',
         );
     });
 
     it('states how many violations have no cost', () => {
-        const unpricedNote =
-            '1 violation has no recorded cost, so the violation cost and the net without violations leave it out.';
+        const unpricedNote = '1 violation has no amount and is not counted.';
         act(() => {
             root.render(<TiltVarianceCard model={model({ unpricedNote })} />);
         });
@@ -87,6 +86,6 @@ describe('TiltVarianceCard', () => {
         act(() => {
             root.render(<TiltVarianceCard model={model()} />);
         });
-        expect(container.textContent).not.toContain('belongs to no listed');
+        expect(container.textContent).not.toContain('no account and');
     });
 });

@@ -89,12 +89,12 @@ describe('weekly streaks in the time zone of the lifter', () => {
             at('2026-05-31T23:30:00+02:00'),
         ];
         const today = textOf(<TodayHero />);
-        expect(today).toContain('Current streak2 wk');
-        expect(today).toContain('Sessions this week1');
+        expect(today).toContain('Weeks in a row2 weeks');
+        expect(today).toContain('Workouts this week1');
         const analytics = textOf(<AnalyticsDashboard range={RANGE} />);
-        expect(analytics).toContain('Current streak2 wk');
-        expect(analytics).toContain('Longest streak2 wk');
-        expect(analytics).toContain('Sessions / week0.5');
+        expect(analytics).toContain('Weeks in a row2 weeks');
+        expect(analytics).toContain('Most weeks in a row2 weeks');
+        expect(analytics).toContain('Workouts per week0.5');
     });
 
     it('puts both in one week when the lifter starts the week on Sunday', () => {
@@ -105,8 +105,8 @@ describe('weekly streaks in the time zone of the lifter', () => {
             at('2026-05-31T23:30:00+02:00'),
         ];
         const today = textOf(<TodayHero />);
-        expect(today).toContain('Current streak1 wk');
-        expect(today).toContain('Sessions this week2');
+        expect(today).toContain('Weeks in a row1 week');
+        expect(today).toContain('Workouts this week2');
     });
 
     it.each([
@@ -131,9 +131,9 @@ describe('weekly streaks in the time zone of the lifter', () => {
     ])('keeps the streak over the change %s', (_change, now, sessions) => {
         vi.setSystemTime(at(now));
         harness.sessions = sessions.map(at);
-        expect(textOf(<TodayHero />)).toContain('Current streak3 wk');
+        expect(textOf(<TodayHero />)).toContain('Weeks in a row3 weeks');
         expect(textOf(<AnalyticsDashboard range={RANGE} />)).toContain(
-            'Longest streak3 wk',
+            'Most weeks in a row3 weeks',
         );
     });
 

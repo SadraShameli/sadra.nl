@@ -102,7 +102,7 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
     function adherenceCells(): string[] {
         return [...container.querySelectorAll(':scope tbody tr')].map(
             (row) =>
-                row.querySelector(':scope td[data-label="Adherence"]')
+                row.querySelector(':scope td[data-label="Followed"]')
                     ?.textContent ?? '',
         );
     }
@@ -110,7 +110,7 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
     function acceptButton(): HTMLButtonElement {
         const button = [...container.querySelectorAll('button')].find(
             (candidate) =>
-                candidate.textContent === 'Accept size' ||
+                candidate.textContent === 'Accept this risk' ||
                 candidate.textContent === 'Already accepted',
         );
         if (button === undefined) throw new Error('no accept button');
@@ -137,17 +137,13 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
     it('shows the ratio and "followed" for an actual risk within one rounding step of the accepted size', () => {
         render([decisionOf({ actualRiskCents: usdCents(47_000) })]);
 
-        expect(adherenceCells()).toEqual([
-            '94% of the accepted size, followed',
-        ]);
+        expect(adherenceCells()).toEqual(['Followed (94%)']);
     });
 
     it('shows the ratio and "not followed" for an actual risk beyond one rounding step', () => {
         render([decisionOf({ actualRiskCents: usdCents(30_000) })]);
 
-        expect(adherenceCells()).toEqual([
-            '60% of the accepted size, not followed',
-        ]);
+        expect(adherenceCells()).toEqual(['Not followed (60%)']);
     });
 
     it('sorts the risk as an amount and the adherence by its share, unrecorded decisions last', () => {
@@ -167,15 +163,15 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
 
         clickColumnHeader(container, 'Accepted');
         expect(columnTexts(container, 'Accepted')).toEqual([
-            '$200.00',
-            '$500.00',
-            '$1,000.00',
+            '$200',
+            '$500',
+            '$1,000',
         ]);
-        clickColumnHeader(container, 'Adherence');
+        clickColumnHeader(container, 'Followed');
         expect(columnTexts(container, 'Accepted')).toEqual([
-            '$200.00',
-            '$1,000.00',
-            '$500.00',
+            '$200',
+            '$1,000',
+            '$500',
         ]);
     });
 
@@ -187,7 +183,7 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
             }),
         ]);
 
-        expect(adherenceCells()).toEqual(['followed']);
+        expect(adherenceCells()).toEqual(['Followed']);
     });
 
     it('shows nothing for a decision whose actual risk is not recorded', () => {
@@ -204,20 +200,20 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
         ]);
 
         expect(container.textContent).toContain(
-            'Followed 1 of 2 decisions with an actual risk recorded, within $50.00 of the accepted size',
+            'You followed 1 of 2 decisions, within $50 of the advice.',
         );
     });
 
     it('shows no adherence summary while no decision has an actual risk', () => {
         render([decisionOf()]);
 
-        expect(container.textContent).not.toContain('Followed');
+        expect(container.textContent).not.toContain('You followed');
     });
 
     it('enables "Accept size" for a snapshot with no accepted decision', () => {
         render([]);
 
-        expect(acceptButton().textContent).toBe('Accept size');
+        expect(acceptButton().textContent).toBe('Accept this risk');
         expect(acceptButton().disabled).toBe(false);
     });
 
@@ -243,7 +239,7 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
             }),
         ]);
 
-        expect(acceptButton().textContent).toBe('Accept size');
+        expect(acceptButton().textContent).toBe('Accept this risk');
         expect(acceptButton().disabled).toBe(false);
     });
 
@@ -255,7 +251,7 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
             }),
         ]);
 
-        expect(acceptButton().textContent).toBe('Accept size');
+        expect(acceptButton().textContent).toBe('Accept this risk');
         expect(acceptButton().disabled).toBe(false);
     });
 
@@ -272,21 +268,21 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
         expect(() =>
             rowActionsTrigger('the decision of 25 Sep 2026'),
         ).toThrow();
-        chooseRowAction('the decision of 26 Sep 2026', 'Record actual risk');
+        chooseRowAction('the decision of 26 Sep 2026', 'Fill in the real risk');
         expect(
-            findDialogTitled('Actual risk for the decision of 26 Sep 2026'),
+            findDialogTitled('Real risk for the decision of 26 Sep 2026'),
         ).not.toBeNull();
-        expect(container.textContent).toContain('Not recorded');
+        expect(container.textContent).toContain('Not filled in');
     });
 
     it('keeps the record button disabled while the actual risk is empty and rejects a negative amount with a message', async () => {
         render([decisionOf()]);
-        chooseRowAction('the decision of 26 Sep 2026', 'Record actual risk');
+        chooseRowAction('the decision of 26 Sep 2026', 'Fill in the real risk');
         const dialog = dialogTitled(
-            'Actual risk for the decision of 26 Sep 2026',
+            'Real risk for the decision of 26 Sep 2026',
         );
         const submit = [...dialog.querySelectorAll('button')].find(
-            (button) => button.textContent === 'Record actual',
+            (button) => button.textContent === 'Save risk',
         );
         if (submit === undefined) throw new Error('no Record actual button');
         expect(submit.disabled).toBe(true);

@@ -147,8 +147,8 @@ describe('liveExclusivityPreviewOf', () => {
             'Alpha going live changes 2 other accounts',
         );
         expect(preview?.lines).toEqual([
-            "Account eval: suspended, because the firm's verified policy takes its other accounts out of play while live",
-            "Account funded: suspended, because the firm's verified policy takes its other accounts out of play while live",
+            'Account eval: suspended while you are live',
+            'Account funded: suspended while you are live',
         ]);
     });
 
@@ -176,7 +176,7 @@ describe('liveExclusivityPreviewOf', () => {
             }),
         ]);
         expect(preview?.lines).toEqual([
-            "Account eval: flagged, because the firm's verified policy puts its other accounts on hold while live; record that yourself, moving live does not change it",
+            'Account eval: the firm puts this account on hold. Record that yourself.',
         ]);
     });
 
@@ -249,7 +249,7 @@ describe('liveExclusivityPreviewOf', () => {
         expect(preview?.confirmedAccountIds).toEqual([]);
         expect(preview?.effects).toEqual([]);
         expect(preview?.lines).toEqual([
-            "The firm's rules also reach accounts held by others in your household; those are not tracked here and are not changed.",
+            'The firm does the same with accounts of others in your home.',
         ]);
     });
 
@@ -292,7 +292,7 @@ describe('liveExclusivityPreviewOf', () => {
         );
         expect(preview?.confirmedAccountIds).toEqual(['eval']);
         expect(preview?.lines.at(-1)).toBe(
-            '1 account at this firm has a plan that cannot be read, so it is not offered here and keeps its status.',
+            '1 account at this firm cannot be read, so nothing changes there.',
         );
     });
 

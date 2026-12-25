@@ -108,7 +108,9 @@ describe('ConductPatternRule', () => {
         expect(alerts).toHaveLength(1);
         const [alert] = alerts;
         expect(alert?.kind).toBe(AlertKind.ConductPattern);
-        expect(alert?.message).toContain('within 7 days of a bust');
+        expect(alert?.message).toContain(
+            'You bought a new account within 7 days after losing one. The firm may do this: “flagged for rolling accounts” (“a synthetic test quote”)',
+        );
         expect(alert?.subject.kind).toBe(AlertSubjectKind.Portfolio);
         expect(alert?.subject).toMatchObject({
             accountIds: [busted.id, rebought.id],

@@ -144,11 +144,11 @@ describe('propAccounts.payout', () => {
     it.each([
         {
             approvedOn: '2026-09-07',
-            message: 'a payout cannot be approved before it was requested',
+            message: 'A payout cannot be approved before it was requested',
         },
         {
             approvedOn: '2026-09-11',
-            message: 'a payout cannot be paid before it was approved',
+            message: 'A payout cannot be paid before it was approved',
         },
     ])(
         'create and update reject the approval date $approvedOn out of order before touching the database',

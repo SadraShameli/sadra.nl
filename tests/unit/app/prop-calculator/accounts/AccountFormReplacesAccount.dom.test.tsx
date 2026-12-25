@@ -157,9 +157,9 @@ function fieldScope(scope: ParentNode): HTMLElement {
         (candidate) => candidate.textContent.trim() === 'Replaces account',
     );
     if (label === undefined)
-        throw new Error('no field labelled Replaces account');
+        throw new Error('no field labelled Replaces-account');
     const item = label.closest<HTMLElement>('[data-slot="field"]');
-    if (item === null) throw new Error('no form item for Replaces account');
+    if (item === null) throw new Error('no form item for Replaces-account');
     return item;
 }
 
@@ -354,7 +354,7 @@ describe('an edited account that could not be refreshed', () => {
         typeInto(label, 'Renamed eval');
         expect(save()?.disabled).toBe(false);
         const loaded = harness.queries.get('propAccounts.account.get');
-        if (loaded === undefined) throw new Error('no loaded account');
+        if (loaded === undefined) throw new Error('no loaded-account');
         harness.queries.set('propAccounts.account.get', {
             ...loaded,
             error: new Error('down'),

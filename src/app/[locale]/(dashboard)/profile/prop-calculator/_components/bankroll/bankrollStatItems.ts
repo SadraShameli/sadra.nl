@@ -17,7 +17,7 @@ export function growthStatItems(
             value: readyValue(summary, (ready) =>
                 ready.multiple === null
                     ? createElement(MissingValue)
-                    : `${format.fixed(ready.multiple, 2)}x`,
+                    : format.multiple(ready.multiple),
             ),
         },
         {
@@ -26,7 +26,7 @@ export function growthStatItems(
             value: readyValue(summary, (ready) =>
                 ready.measuredCycleDays === null
                     ? createElement(MissingValue)
-                    : format.fixed(ready.measuredCycleDays, 1),
+                    : format.number(ready.measuredCycleDays, 1),
             ),
         },
     ];

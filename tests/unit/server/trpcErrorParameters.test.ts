@@ -37,7 +37,7 @@ it('sends no bound query parameter to the browser, nor the query, not even to ro
     });
     const body = await response.text();
 
-    expect(body).toContain('Internal server error');
+    expect(body).toContain('Something went wrong on our side. Try again.');
     expect(body).not.toContain('token_hash');
     expect(body).not.toContain(BOUND_VALUE);
 });

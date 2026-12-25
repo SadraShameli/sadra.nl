@@ -33,8 +33,8 @@ export function describeDiscountedFee(
     listedPrice: number,
     discountedPrice: number,
 ): string {
-    const listed = format.compactCurrency(listedPrice);
-    const discounted = format.compactCurrency(discountedPrice);
+    const listed = format.wholeOrCentsCurrency(listedPrice);
+    const discounted = format.wholeOrCentsCurrency(discountedPrice);
     return listed === discounted ? listed : `${listed} → ${discounted}`;
 }
 

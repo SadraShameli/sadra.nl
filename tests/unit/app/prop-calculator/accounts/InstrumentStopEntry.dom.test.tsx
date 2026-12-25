@@ -193,11 +193,8 @@ describe('InstrumentStopEntry', () => {
 
     it('marks an unreadable stop in both languages and clears the mark when it is emptied', () => {
         for (const [locale, message] of [
-            [Locale.Dutch, 'Vul een stopafstand van 0,25 tot 10.000 punten in'],
-            [
-                Locale.English,
-                'Enter a stop distance from 0.25 to 10,000 points',
-            ],
+            [Locale.Dutch, 'Vul een stop van 0,25 tot 10.000 punten in.'],
+            [Locale.English, 'Enter a stop from 0.25 to 10,000 points.'],
         ] as const) {
             act(() => {
                 root.render(

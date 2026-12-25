@@ -178,7 +178,7 @@ function panelText(): string {
 async function saveNamed(name: string) {
     typeName(name);
     const save = [...document.body.querySelectorAll('button')].find(
-        (button) => button.textContent === 'Save',
+        (button) => button.textContent === 'Save scenario',
     );
     if (save === undefined) throw new Error('no Save button');
     await act(async () => {
@@ -299,7 +299,7 @@ describe('SavedScenarios session stores', () => {
             isRefetching: false,
         });
         expect(panelText()).not.toContain(
-            'Could not check whether you are signed in',
+            'Could not check whether you are logged in, so saved scenarios are unavailable.',
         );
         expect(sectionHeadings()).toEqual([LOCAL_HEADING]);
         expect(nameInput().value).toBe('Morning plan');
@@ -327,7 +327,7 @@ describe('SavedScenarios session stores', () => {
         await openPanel();
         await setSession({ data: null, error: new Error('offline') });
         expect(panelText()).toContain(
-            'Could not check whether you are signed in',
+            'Could not check whether you are logged in, so saved scenarios are unavailable.',
         );
         expect(sectionHeadings()).toEqual([]);
     });
@@ -367,7 +367,7 @@ describe('SavedScenarios session stores', () => {
         };
         await openPanel();
         expect(panelText()).toContain(
-            'Could not check whether you are signed in',
+            'Could not check whether you are logged in, so saved scenarios are unavailable.',
         );
         const retry = [...document.body.querySelectorAll('button')].find(
             (button) => button.textContent === 'Try again',
@@ -461,17 +461,17 @@ describe('SavedScenarios session stores', () => {
         };
         await openPanel();
         act(() => {
-            buttonNamed('Clear all').click();
+            buttonNamed('Delete all').click();
         });
         await flush();
         expect(scenarioApi.removeAll).not.toHaveBeenCalled();
         const dialog = document.body.querySelector('[role="alertdialog"]');
         expect(dialog?.textContent).toContain(
-            'every scenario saved to your account',
+            'Every scenario in your account is deleted for good',
         );
         expect(dialog?.textContent).toContain('another device');
         act(() => {
-            buttonNamed('Clear all', dialogOf()).click();
+            buttonNamed('Delete all', dialogOf()).click();
         });
         await flush();
         expect(scenarioApi.removeAll).toHaveBeenCalledTimes(1);
@@ -494,7 +494,7 @@ describe('SavedScenarios session stores', () => {
         };
         await openPanel();
         act(() => {
-            buttonNamed('Clear all').click();
+            buttonNamed('Delete all').click();
         });
         await flush();
         act(() => {
@@ -523,7 +523,7 @@ describe('SavedScenarios session stores', () => {
         await openPanel();
         openRowActions('Apex');
         expect(rowActionLabels()).toEqual([
-            'Replace with current config',
+            'Replace with the current inputs',
             'Delete',
         ]);
         act(() => {
@@ -553,7 +553,7 @@ describe('SavedScenarios session stores', () => {
             data: { user: { id: 'user-1' } },
         };
         await openPanel();
-        chooseRowAction('Apex', 'Replace with current config');
+        chooseRowAction('Apex', 'Replace with the current inputs');
         expect(scenarioApi.save).not.toHaveBeenCalled();
         confirmRowAction('Replace');
         await flush();

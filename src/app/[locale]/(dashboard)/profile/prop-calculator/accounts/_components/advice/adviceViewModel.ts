@@ -23,6 +23,7 @@ import {
     assumptionText,
     type CappedAmount,
     type DailyPlanCard,
+    dailyPlanEndText,
     DayStopReason,
     DifferenceReason,
     differenceReasonText,
@@ -44,6 +45,7 @@ import {
     FundedFromStateOptimumResultKind,
     FundedSweepOptimumResultKind,
     fundedWinnerRiskAt,
+    isWindowLimitBinding,
     type LadderEngineOptimumResult,
     LadderEngineOptimumResultKind,
     ladderRefusalText,
@@ -150,7 +152,7 @@ export interface DailyPlanCardViewModel {
     readonly valueAfterLoss: null | number;
     readonly valueAfterWin: null | number;
     readonly valueNow: null | number;
-    readonly windowRuleText: string;
+    readonly windowRuleText: null | string;
 }
 
 export interface OptimumFigureView {
@@ -427,8 +429,8 @@ export function ledgerRecordedLadderRowOf(
 ): OptimumRowView {
     const { format, t } = text;
     const recorded = t('adviceView.ladder.recorded', {
-        cost: format.wholeOrCentsCurrency(row.costPerFundedAccount),
-        days: format.fixed(row.daysToFunded, 1),
+        cost: format.currency(row.costPerFundedAccount),
+        days: format.number(row.daysToFunded, 1),
         file: row.provenance.file,
         ladder: ladderText(format, row.ladder),
         passRate: format.percent(row.passRate),
@@ -605,15 +607,15 @@ function dailyPlanCardViewOf(
         stopCappedByText: card.stopCappedBy.map((constraint) =>
             engineText.t(`advisor.sizing.constraint.${constraint}`),
         ),
-        stopReasonText: engineText.t(
-            `advisor.sizing.dayStopReason.${card.stopReason}`,
-        ),
+        stopReasonText: dailyPlanEndText(engineText, card),
         valueAfterLoss: card.valueAfterLoss,
         valueAfterWin: card.valueAfterWin,
         valueNow: card.valueNow,
-        windowRuleText: text.t('adviceView.windowRule', {
-            count: card.maxTradesPerWindow,
-        }),
+        windowRuleText: isWindowLimitBinding(card)
+            ? text.t('adviceView.windowRule', {
+                  count: card.maxTradesPerWindow,
+              })
+            : null,
     };
 }
 
@@ -720,7 +722,7 @@ function dpProvenanceTextOf(
     return record.runtimeMs > 0
         ? t('adviceView.dp.solved', {
               ...values,
-              seconds: format.fixed(record.runtimeMs / MS_PER_SECOND, 1),
+              seconds: format.number(record.runtimeMs / MS_PER_SECOND, 1),
           })
         : t('adviceView.dp.recorded', values);
 }
@@ -873,7 +875,7 @@ function figureValueText(
             return format.currency(value, 2);
         }
         case FigureUnit.Days: {
-            return format.fixed(value, 1);
+            return format.number(value, 1);
         }
         case FigureUnit.Percent: {
             return format.percent(value);
@@ -1072,7 +1074,7 @@ function nextPayoutProjectionRowOf(
                 text: text.t('adviceView.nextPayout.expected', {
                     among: engineText.t('advisor.nextPayout.amongPaying'),
                     evidence,
-                    sessions: text.format.fixed(timing.sessionDays.value, 1),
+                    sessions: text.format.number(timing.sessionDays.value, 1),
                 }),
                 value: timing.sessionDays.value,
             };
@@ -1166,6 +1168,7 @@ function optimumRowsOf(
                     standardError: optimum.expectedMonthlyNetStandardError,
                     status: OptimumRowStatus.Ready,
                     text: joinedSentences(
+                        t('adviceView.assumes.newAccount'),
                         t('adviceView.fundedMonthlyNet', {
                             expected: format.currency(
                                 optimum.expectedMonthlyNet,
@@ -1231,6 +1234,7 @@ function optimumRowsOf(
                     standardError: optimum.fromStateExpectedCashStandardError,
                     status: OptimumRowStatus.Ready,
                     text: joinedSentences(
+                        t('adviceView.assumes.flatRisk'),
                         t('adviceView.fundedCash', {
                             expected: format.currency(
                                 optimum.fromStateExpectedCash,
@@ -1408,7 +1412,7 @@ function payoutRowFiguresOf(
         OptimumFigureKind.BustRate,
         'bustRate',
         FigureUnit.Percent,
-        row.out.bustProbability,
+        row.out.fundedBustProbability,
         null,
         row.out.netValues.length,
     );
@@ -1456,11 +1460,18 @@ function payoutSizeSweepRowsOf(
         source: result.source,
         standardError: winnerFigures.headlineStandardError,
         status: OptimumRowStatus.Ready,
-        text: t('adviceView.bestPayoutSize', {
-            figures: winnerFigures.text,
-            sensitivity: creditSensitive ? 'sensitive' : 'none',
-            size: winnerSize,
-        }),
+        text: joinedSentences(
+            t(
+                winner.kind === StartBasis.Fresh
+                    ? 'adviceView.assumes.newAccount'
+                    : 'adviceView.assumes.payoutAmount',
+            ),
+            t('adviceView.bestPayoutSize', {
+                figures: winnerFigures.text,
+                sensitivity: creditSensitive ? 'sensitive' : 'none',
+                size: winnerSize,
+            }),
+        ),
         value: winnerFigures.headlineValue,
     };
     if (personalOverride === null) return [winnerRow];
@@ -1535,8 +1546,8 @@ function scoredLadderRowOf(
                 ? 'adviceView.ladder.fastestFromState'
                 : 'adviceView.ladder.fastest',
             {
-                cost: format.currency(winner.costPerFunded, 2),
-                days: format.fixed(winner.expectedDaysToFunded, 1),
+                cost: format.currency(winner.costPerFunded),
+                days: format.number(winner.expectedDaysToFunded, 1),
                 ladder: ladderText(format, winner.ladder),
                 passRate: format.simulatedShare(winner.passRate, winner.trials),
             },
@@ -1545,8 +1556,8 @@ function scoredLadderRowOf(
             ? []
             : [
                   t('adviceView.ladder.freshAttempt', {
-                      failDays: format.fixed(fresh.meanDaysOnFail, 1),
-                      passDays: format.fixed(fresh.meanDaysOnPass, 1),
+                      failDays: format.number(fresh.meanDaysOnFail, 1),
+                      passDays: format.number(fresh.meanDaysOnPass, 1),
                       passRate: format.simulatedShare(
                           fresh.passRate,
                           fresh.trials,

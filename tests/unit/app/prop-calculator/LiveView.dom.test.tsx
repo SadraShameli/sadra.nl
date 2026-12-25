@@ -203,7 +203,9 @@ describe('LiveView (PT-31b)', () => {
         currentState.state = stateWith({ plan: e8Plan() });
         await render(<LiveView />);
         expect(noticeTexts()).toEqual([]);
-        expect(container.textContent).toContain('No live stage modeled');
+        expect(container.textContent).toContain(
+            'No live account for this plan',
+        );
         expect(container.querySelector(SKELETON)).toBeNull();
     });
 
@@ -270,7 +272,7 @@ describe('LiveView (PT-31b)', () => {
         }
         expect(container.querySelector(SKELETON)).toBeNull();
         expect(noticeTexts()).toEqual([]);
-        expect(container.textContent).toMatch(/bust probability/i);
+        expect(container.textContent).toMatch(/chance to lose the account/i);
     });
 
     it('queries the rulebook only with a session, and uses it once signed in', async () => {

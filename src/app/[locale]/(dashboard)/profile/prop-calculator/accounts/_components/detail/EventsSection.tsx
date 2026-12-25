@@ -61,6 +61,7 @@ import { eventRecordSchema } from '~/lib/schemas/propAccounts';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { isListPending, type ListQuery, ListQueryStatus } from './DetailParts';
+import { eventChangeTexts } from './eventChangeText';
 import {
     type EventOption,
     eventOptions,
@@ -109,7 +110,8 @@ export function EventsSection({
     readonly state: AccountLifecycleState;
     readonly tracking: AccountTracking;
 }) {
-    const { format, t } = useText('propAccountDetail');
+    const text = useText('propAccountDetail');
+    const { format, t } = text;
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const options =
@@ -166,16 +168,16 @@ export function EventsSection({
                                     )}
                                 </span>
                             </span>
-                            {row.detail.changes.map((change) => (
+                            {eventChangeTexts(
+                                text,
+                                accountsText,
+                                row.detail.changes,
+                            ).map((change) => (
                                 <span
                                     className="text-xs text-muted-foreground"
-                                    key={change.field}
+                                    key={change}
                                 >
-                                    {t('ledgerRecords.events.change', {
-                                        field: change.field,
-                                        from: String(change.from),
-                                        to: String(change.to),
-                                    })}
+                                    {change}
                                 </span>
                             ))}
                             {row.detail.note !== null && (

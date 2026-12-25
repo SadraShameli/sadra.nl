@@ -7,221 +7,219 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchAlertKindMessages: Translated<typeof alertKindMessages> = {
     'bankroll-loss-risk-above-threshold':
-        'Verliesrisico van je bankroll boven de drempel',
+        'Grote kans om je bankroll te verliezen',
     'bankroll-loss-risk-not-checked':
-        'Verliesrisico van je bankroll nog niet te controleren',
-    'calendar-inactivity': 'Inactiviteit in kalenderdagen',
-    'capacity-exceeded': 'Dagelijkse accountcapaciteit overschreden',
-    'concentrated-firm-profit': 'Winst geconcentreerd bij één firm',
-    'conduct-pattern': 'Gedragspatroon',
-    'consistency-near-breach': 'Consistency-regel bijna overtreden',
-    'cooldown-active': 'Cooldown actief',
-    'dashboard-floor-mismatch': 'Ondergrens op het dashboard wijkt af',
-    'eval-day-cap-near': 'Limiet op evaldagen',
-    'firm-payout-total-mismatch': 'Payouttotaal van de firm wijkt af',
-    'idle-session-limit': 'Limiet voor inactieve sessies',
-    'invalid-stored-date': 'Ongeldige opgeslagen datum',
-    'large-day-loss': 'Groot dagverlies',
-    'lifetime-dollar-cap-near': 'Dollarlimiet op payouts in totaal',
-    'lifetime-payout-count-near': 'Totaal aantal payouts',
-    'live-exclusivity': 'Exclusiviteit van live',
-    'live-trigger-near': 'Live-trigger dichtbij',
-    'mixed-stage-copy-group': 'Copy group met gemengde fases',
-    'near-floor': 'Dicht bij de ondergrens',
+        'Kans om je bankroll te verliezen nog niet bekend',
+    'calendar-inactivity': 'Te lang zonder trade',
+    'capacity-exceeded': 'Meer accounts dan je kunt handelen',
+    'concentrated-firm-profit': 'Veel winst bij één firm',
+    'conduct-pattern': 'Gedrag dat een firm kan bestraffen',
+    'consistency-broken': 'Consistentieregel overtreden',
+    'consistency-near-breach': 'Consistentieregel bijna overtreden',
+    'cooldown-active': 'Wachttijd bij de firm',
+    'dashboard-floor-mismatch': 'Drawdownlimiet wijkt af van de firm',
+    'eval-day-cap-near': 'Weinig evaldagen over',
+    'firm-payout-total-mismatch': 'Payouttotaal wijkt af van de firm',
+    'idle-session-limit': 'Te veel handelsdagen zonder trade',
+    'invalid-stored-date': 'Een datum klopt niet',
+    'large-day-loss': 'Groot verlies op een dag',
+    'lifetime-dollar-cap-near': 'Maximale payoutbedrag bijna bereikt',
+    'lifetime-payout-count-near': 'Weinig payouts over',
+    'live-exclusivity': 'Andere accounts stoppen als je live bent',
+    'live-trigger-near': 'Bijna live',
+    'mixed-stage-copy-group': 'Copy group met verschillende fases',
+    'near-floor': 'Bijna op de drawdownlimiet',
     'payout-count-mismatch': 'Aantal payouts wijkt af',
     'payout-dollar-mismatch': 'Payoutbedrag wijkt af',
-    'payout-eligible': 'Payout beschikbaar',
-    'payout-ready-open-risk':
-        'Payoutklaar account met risico boven de gedocumenteerde rung',
-    'payout-ready-withdrawable-drop':
-        'Opneembaar bedrag gedaald bij payoutklaar account',
-    'plan-rules-changed': 'Planregels gewijzigd',
-    'pooled-cap-reached': 'Gezamenlijke accountlimiet bereikt',
-    'round-budget-reached': 'Budget van de ronde bereikt',
-    'stale-snapshot': 'Verouderde snapshot',
-    'subscription-renewal-due': 'Abonnement wordt verlengd',
-    'tier-change': 'DLL of contractniveau gewijzigd',
-    'unresolvable-plan': 'Plan niet te herleiden',
-    'weekly-review-due': 'Weekreview nodig',
+    'payout-eligible': 'Payout klaar',
+    'payout-ready-open-risk': 'Te veel risico voor een payout',
+    'payout-ready-withdrawable-drop': 'Je verliest je payout',
+    'plan-rules-changed': 'Regels van het plan gewijzigd',
+    'pooled-cap-reached': 'Geen accounts meer toegestaan',
+    'round-budget-reached': 'Budget van de ronde op',
+    'stale-snapshot': 'Saldo te oud',
+    'subscription-renewal-due': 'Maandkosten komen eraan',
+    'tier-change': 'Limieten van het account gewijzigd',
+    'unresolvable-plan': 'Plan niet gevonden',
+    'weekly-review-due': 'Tijd voor de weekreview',
 };
 
 export const dutchAlertMessages: Translated<typeof alertMessages> = {
     bankrollLossRisk: {
         aboveThreshold:
-            'Je gerealiseerde P(netto batch < 0) is {risk} bij de {attempts} pogingen die je beschikbare bankroll koopt (n={sample}, gekopieerde accounts tellen één keer), boven je drempel van {threshold}',
+            'Met de {attempts, select, 1 {1 poging} other {{attempts} pogingen}} die je kunt kopen is de kans op verlies {risk}, meer dan de {threshold} die je accepteert (uit {sample, select, 1 {1 poging} other {{sample} pogingen}})',
         allLost:
-            '{note}, dus van geen enkele bankroll is aan te tonen dat die binnen je drempel van {threshold} voor het verliesrisico blijft',
+            '{note}, dus geen enkele bankroll houdt je onder de {threshold} die je accepteert',
         noPositiveEdge:
-            'Je gerealiseerde nettoresultaat is {net} per poging (n={sample}, gekopieerde accounts tellen één keer), dus er is geen positieve edge: van meer pogingen wordt geen winst verwacht en er is geen minimale bankroll te geven voor je drempel van {threshold} voor het verliesrisico',
+            'Je verdient gemiddeld {net} per poging (uit {sample, select, 1 {1 poging} other {{sample} pogingen}}), dus meer pogingen kosten geld en geen enkele bankroll houdt je onder {threshold}',
         notChecked:
-            '{note}; je drempel van {threshold} voor het verliesrisico kan nog niet worden gecontroleerd',
+            '{note}, dus het is niet bekend of je onder {threshold} blijft',
     },
     calendarInactivity: {
         idleDays:
-            '{idleDays} inactieve kalenderdagen sinds de laatste trade op {lastTradedOn}, van de geverifieerde inactiviteitslimiet van {limit} dagen (citaat: "{quote}")',
+            'Al {idleDays} dagen geen trade, sinds {lastTradedOn}. Na {limit} dagen sluit de firm het account (“{quote}”)',
         invalidDate:
-            'niet gecontroleerd: de opgeslagen datum van de laatste trade van dit account is ongeldig; herstel de opgeslagen gegevens van het account',
-        noDate: 'niet gecontroleerd: er is geen datum van de laatste trade bekend om met het geverifieerde inactiviteitsbeleid te vergelijken',
-        weekly: '{idleDays} inactieve kalenderdagen sinds de laatste trade op {lastTradedOn}, minder dan de geverifieerde {sessions, plural, one {# trade} other {# trades}} per kalenderweek; de firm handhaaft dit naar eigen inzicht (citaat: "{quote}")',
+            'Niet gecontroleerd, omdat de datum van de laatste trade niet klopt',
+        noDate: 'Niet gecontroleerd, omdat de datum van de laatste trade ontbreekt',
+        weekly: 'Al {idleDays} dagen geen trade, sinds {lastTradedOn}. De firm vraagt {sessions, plural, one {# trade} other {# trades}} per week (“{quote}”)',
     },
     capacityExceeded:
-        'Je hebt {units} accounts om per dag te beheren ({active} actieve accounts, elke copy group één keer geteld), boven je dagelijkse capaciteit van {capacity}',
+        'Je hebt {units} accounts om per dag te handelen, meer dan de {capacity} die je aankunt. Dat zijn {active} actieve accounts, waarbij elke copy group één keer telt',
     concentratedFirmProfit: {
-        caveat: 'Het opneembare bedrag kan verouderd zijn: {caveats}.',
-        firm: '{firm}: {accounts, plural, one {{accounts, number} funded account staat} other {{accounts, number} funded accounts staan}} op winst met {withdrawable} opneembaar{share, select, none {} other { ({share} van alles wat je bij je firms kunt opnemen)}}; {recentCount} uitbetaald in de laatste {recentDays} dagen ({recentAmount}), {sinceCount} uitbetaald {since, select, never {in totaal (er is geen overgang naar live vastgelegd voor deze firm)} other {sinds de laatste overgang naar live op {since}}} ({sinceAmount}).',
+        caveat: 'Deze bedragen kunnen verouderd zijn: {caveats}.',
+        firm: '{firm}: {accounts, plural, one {{accounts, number} funded account heeft} other {{accounts, number} funded accounts hebben}} winst en je kunt {withdrawable} opnemen{share, select, none {} other { ({share} van het totaal)}}; {recentCount, select, 1 {1 payout} other {{recentCount} payouts}} in {recentDays} dagen ({recentAmount}), {sinceCount} {since, select, never {in totaal} other {sinds je live ging op {since}}} ({sinceAmount}).',
         note: 'Let op: {note}.',
         publishesNoThreshold:
-            'De firm publiceert geen drempel om accounts live te zetten, dus deze limiet is van jezelf.',
+            'De firm zegt niet wanneer ze accounts live zet; deze grens is van jezelf.',
         publishesTrigger:
-            'De live-trigger die de firm zelf publiceert wordt door de melding over de live-trigger gevolgd; deze limiet is van jezelf.',
+            'Deze grens is van jezelf. Je krijgt een aparte melding als de firm een account live zet.',
         staleAccounts:
-            '{count, plural, one {{count, number} funded account heeft} other {{count, number} funded accounts hebben}} een verouderde snapshot',
+            '{count, plural, one {{count, number} funded account heeft} other {{count, number} funded accounts hebben}} een oud saldo',
         unreadableAccounts:
-            '{count, plural, one {{count, number} actief account kon} other {{count, number} actieve accounts konden}} niet uit een snapshot worden gelezen',
+            '{count, plural, one {{count, number} account kon} other {{count, number} accounts konden}} niet worden gelezen',
         unverifiedThreshold:
-            'Voor deze firm is geen geverifieerde drempel bekend, dus deze limiet is van jezelf.',
+            'Het is niet bekend wanneer deze firm accounts live zet; deze grens is van jezelf.',
     },
     conductPattern: {
-        rebuy: 'er is binnen {days} dagen na een verloren account een nieuw account gekocht bij deze firm, wat past bij "{consequence}"; de firm publiceert geen getalsmatige drempel voor dit patroon (citaat: "{quote}")',
+        rebuy: 'Je kocht binnen {days} dagen na een verloren account een nieuw account. De firm kan dit doen: “{consequence}” (“{quote}”)',
         sameDayBusts:
-            '{count} accounts bij deze firm zijn verloren op {date}, wat past bij "{consequence}"; de firm publiceert geen getalsmatige drempel voor dit patroon (citaat: "{quote}")',
+            'Je verloor {count, select, 1 {1 account} other {{count} accounts}} bij deze firm op {date}. De firm kan dit doen: “{consequence}” (“{quote}”)',
     },
     consistency: {
         evalWarning:
-            'Eén gedocumenteerde winstdag van {win} in de eval zou de consistency-regel van {share} breken zodra het account op {profitAtPass} winst staat (het winstdoel of meer), met een beste dag van {bestDay}',
+            'Nog één dag met {win} winst breekt de consistentieregel van {share}. Je beste dag is {bestDay} van {profitAtPass}',
         fundedWarning:
-            'Eén gedocumenteerde winstdag van {win} zou de consistency-regel van {share} breken (nog {room} ruimte tot de overtreding)',
+            'Eén dag met {win} winst breekt de consistentieregel van {share}; je hebt nog {room}',
         violatedEval:
-            'Consistency-regel al overtreden (beste dag maximaal {share}): nog {needed} winst nodig om de beste dag weer binnen de regel te brengen',
+            'Je beste dag is meer dan {share} van de winst. Je hebt nog {needed} winst nodig om dat te herstellen',
         violatedEvalAboveDoubleBestDay:
-            'Consistency-regel al overtreden (beste dag maximaal {share}): het doel verdubbelt, dus het account heeft meer dan {required} winst nodig (twee keer de beste dag van {bestDay}), nog {more}, om te slagen',
+            'Je beste dag van {bestDay} is meer dan {share} van de winst. Om te slagen heb je nu meer dan {required} nodig, dat is nog meer dan {more}',
         violatedEvalAtTarget:
-            'Consistency-regel al overtreden (beste dag maximaal {share}): het doel verdubbelt, dus het account heeft {required} winst nodig (het winstdoel), nog {more}, om te slagen',
+            'Je beste dag is meer dan {share} van de winst. Om te slagen heb je {required} nodig, dat is nog {more}',
         violatedFunded:
-            'Consistency-regel al overtreden (beste dag maximaal {share}): nog {needed} winst in deze cyclus nodig om de beste dag weer binnen de regel te brengen',
+            'Je beste dag is meer dan {share} van de winst. Je hebt nog {needed} winst nodig voor de volgende payout',
     },
     cooldown: {
-        active: 'in de geverifieerde cooldown nadat het live account op {bustedOn} verloren ging ({daysSinceBust} dagen verstreken)',
-        over: 'cooldown voorbij: de geverifieerde cooldown nadat het live account op {bustedOn} verloren ging, is afgelopen',
+        active: 'Je verloor op {bustedOn} een live account, {daysSinceBust} dagen geleden, dus je moet wachten voordat je hier weer kunt kopen',
+        over: 'De wachttijd na het live account dat je op {bustedOn} verloor, is voorbij',
     },
     dashboardFloorMismatch:
-        'De ingevoerde ondergrens van {enteredFloor} van het dashboard ligt boven de ondergrens van {engineFloor} die de engine zelf berekent; de ingevoerde ondergrens wordt gebruikt omdat die voorzichtiger is',
+        'Je hebt een drawdownlimiet van {enteredFloor} ingevuld, hoger dan de {engineFloor} volgens de regels. De hogere wordt gebruikt',
     evalDayCap: {
         accessDaysLeft:
-            'Nog {remaining} dagen toegang tot de eval van de {windowDays} kalenderdagen sinds de aankoop op {purchasedOn}',
+            'Nog {remaining} van de {windowDays} dagen voor deze eval, gekocht op {purchasedOn}',
         accessWindowReached:
-            'Toegangsperiode van de eval bereikt: {elapsed} van de {windowDays} kalenderdagen gebruikt sinds de aankoop op {purchasedOn}',
-        basis: '{sessions} sessies sinds de aankoop op {purchasedOn}, gehandelde dagen: {traded, select, none {geen vastgelegd} other {{traded}}}',
-        reached:
-            'Limiet op evaldagen bereikt: {used} van de {maxDays} handelsdagen gebruikt ({basis})',
+            'De tijd voor deze eval is om: {elapsed} van de {windowDays} dagen sinds {purchasedOn}',
+        basis: '{sessions} handelsdagen sinds {purchasedOn}, gehandeld op {traded, select, none {geen dag} other {{traded}}}',
+        reached: 'Alle evaldagen gebruikt: {used} van {maxDays} ({basis})',
         tradingDaysLeft:
-            'Nog {remaining} handelsdagen in de eval van de {maxDays} ({used} gebruikt: {basis})',
+            'Nog {remaining} van de {maxDays} evaldagen ({used} gebruikt: {basis})',
     },
     firmPayoutTotal: {
-        decreased:
-            'het gerapporteerde bedrag is lager dan op het vorige overzicht',
+        decreased: 'Het totaal van de firm is lager dan eerst',
         mismatch:
-            'Het overzicht van {asOf} rapporteert {reported}, de uitbetaalde payouts in het kasboek tot en met die datum zijn samen {ledger}{grossOnly, select, none {} other { ({grossOnly} bruto geteld)}}',
-        reported: 'Het overzicht van {asOf} rapporteert {reported}',
+            'De firm zegt {reported} op {asOf}, je kasboek heeft {ledger}{grossOnly, select, none {} other { ({grossOnly} bruto geteld)}}',
+        reported: 'De firm zegt {reported} op {asOf}',
     },
     idleSessionLimit:
-        '{idleDays} inactieve kalenderdagen sinds de laatste trade op {lastTradedOn}, van een inactiviteitslimiet van {limit} dagen',
+        'Al {idleDays} dagen geen trade, sinds {lastTradedOn}. De limiet is {limit} dagen',
     invalidStoredDate: {
         field: {
-            'moved-live-on': 'datum van de overgang naar live "{value}"',
-            'payout-paid-on': 'betaaldatum van de payout "{value}"',
-            'payout-requested-on': 'aanvraagdatum van de payout "{value}"',
-            'purchased-on': 'aankoopdatum "{value}"',
-            'snapshot-as-of': 'datum van de snapshot "{value}"',
+            'moved-live-on': 'datum van live gaan “{value}”',
+            'payout-paid-on': 'betaaldatum van de payout “{value}”',
+            'payout-requested-on': 'aanvraagdatum van de payout “{value}”',
+            'purchased-on': 'aankoopdatum “{value}”',
+            'snapshot-as-of': 'datum van het saldo “{value}”',
         },
         message:
-            'Opgeslagen datums van dit account zijn geen echte kalenderdatums van {firstYear} tot en met {lastYear}: {dates}; de andere meldingen van dit account worden pas gecontroleerd als de opgeslagen gegevens zijn hersteld',
+            'Deze datums kloppen niet: {dates}. Ze moeten tussen {firstYear} en {lastYear} liggen. Verbeter ze om de andere meldingen van dit account te zien',
     },
     largeDayLoss: {
         aboveLimit:
-            'Op {date} verloren je accounts {loss}, {breakdown}, {share} van je beschikbare bankroll, boven je limiet van {limit}{repeated, select, none {} other { ({repeated} recente dagen gingen eroverheen; dit is de ergste)}}',
+            'Op {date} verloor je {loss}, {breakdown}. Dat is {share} van je bankroll, meer dan je grens van {limit}{repeated, select, none {} other { ({repeated} dagen gingen eroverheen; dit was de ergste)}}',
         noBankroll:
-            'Op {date} verloren je accounts {loss}, {breakdown}, maar er is geen beschikbare bankroll om dit met je limiet van {limit} te vergelijken; leg een storting vast zodat de limiet kan worden gecontroleerd',
+            'Op {date} verloor je {loss}, {breakdown}. Voeg een storting toe om dit met je grens van {limit} te vergelijken',
     },
     lifetimePayoutCount: {
-        last: '{taken} van {limit} payouts opgenomen volgens {gate, select, ladder {de payoutladder van het plan, die bij de laatste stap eindigt} other {de limiet van het plan op het totale aantal payouts}}; de volgende payout is de laatste die deze limiet toestaat',
+        last: '{taken} van {limit} payouts gehad. De volgende is de laatste',
         reached:
-            '{taken} van {limit} payouts opgenomen volgens {gate, select, ladder {de payoutladder van het plan, die bij de laatste stap eindigt} other {de limiet van het plan op het totale aantal payouts}}; het plan staat geen payout meer toe',
+            '{taken} van {limit} payouts gehad. Dit plan betaalt niets meer uit',
     },
     liveExclusivity: {
-        closed: '{account} is live; volgens het geverifieerde beleid van de firm zijn de andere accounts gesloten zolang het live is',
+        closed: '{account} is live. Je andere accounts bij deze firm zijn gesloten',
         dormant:
-            '{account} is live; volgens het geverifieerde beleid van de firm zijn de andere accounts slapend zolang het live is',
-        onHold: '{account} is live; volgens het geverifieerde beleid van de firm worden de andere accounts gemarkeerd en in de wacht gezet zolang het live is',
+            '{account} is live. Je andere accounts bij deze firm staan stil',
+        onHold: '{account} is live. Je andere accounts bij deze firm zijn in de wacht gezet',
     },
     liveTrigger: {
         progress:
-            '{taken} van {cap} payouts opgenomen{requested, select, none {} other { ({paid} uitbetaald, {requested} aangevraagd)}} richting de geverifieerde trigger voor de overgang naar live voor {scope, select, account {dit account} other {de accounts van deze firm}}; {outcome, select, next {de volgende payout zou de overgang naar live activeren} other {een verdere payout heeft de overgang naar live al geactiveerd}} (citaat: "{quote}")',
+            '{taken} van {cap, select, 1 {1 payout} other {{cap} payouts}}{requested, select, none {} other { ({paid} uitbetaald, {requested} aangevraagd)}} voor {scope, select, account {dit account} other {deze firm}}; {outcome, select, next {na de volgende ga je live} other {je hoort al live te gaan}} (“{quote}”)',
         uncheckedAccount:
-            'De geverifieerde trigger voor de overgang naar live voor dit account (limiet {cap}) is niet gecontroleerd: een payout of account bij deze firm kan niet worden gelezen, dus het aantal aangevraagde payouts dat meetelt is onbekend (citaat: "{quote}")',
+            'Het is niet bekend hoe dicht dit account bij live is (na {cap, select, 1 {1 payout} other {{cap} payouts}}), omdat sommige payouts niet te lezen zijn (“{quote}”)',
         uncheckedFirm:
-            'De geverifieerde trigger voor de overgang naar live voor de accounts van deze firm (limiet {cap}) is niet gecontroleerd: een payout of account bij deze firm kan niet worden gelezen, dus het aantal payouts is onbekend (citaat: "{quote}")',
+            'Het is niet bekend hoe dicht je bij deze firm bij live bent (na {cap, select, 1 {1 payout} other {{cap} payouts}}), omdat sommige payouts niet te lezen zijn (“{quote}”)',
     },
     mixedStages:
-        'Copy group "{group}" mengt fases ({stages}); voor de sizing van de groep moet elk lid in dezelfde fase zitten',
-    nearFloor:
-        'Cushion van {cushion} ligt dicht bij de ondergrens: onder {basis, select, eval {de drawdown van de eval} funded {het gedocumenteerde funded risico} live {de behouden cushion voor live} other {je persoonlijke maximale risico per trade}} van {amount}',
+        '“{group}” heeft accounts in verschillende fases ({stages}). Houd één fase per groep',
+    nearFloor: {
+        eval: 'Je hebt nog {cushion} ruimte tot de drawdownlimiet. Dat is minder dan {share} van de drawdown van {amount} in de evaluatie.',
+        funded: 'Je hebt nog {cushion} ruimte tot de drawdownlimiet. Dat is minder dan {trades, plural, one {{trades, number} trade} other {{trades, number} trades}} van {amount}, {basis, select, personal {je eigen limiet per trade} other {het risico per trade uit je regelboek}}.',
+        live: 'Je hebt nog {cushion} ruimte tot de drawdownlimiet. Dat is minder dan de {amount} die je op een live account wilt houden.',
+    },
     payoutCountMismatch:
-        'De snapshot van {asOf} vermeldt {taken} opgenomen payouts, het kasboek heeft {paid} uitbetaalde payouts op of voor die datum',
+        'Bij je saldo van {asOf} staan {taken, select, 1 {1 payout} other {{taken} payouts}}, je kasboek heeft er {paid}',
     payoutDollarMismatch:
-        'De snapshot van {asOf} vermeldt {received} aan ontvangen payouts, de uitbetaalde payouts in het kasboek op of voor die datum zijn samen {ledger} ({grossCounted} bruto geteld)',
+        'Bij je saldo van {asOf} staat {received} aan payouts, je kasboek heeft {ledger} ({grossCounted} bruto geteld)',
     payoutEligible: {
-        firmMinimum:
-            'de minimale payout-aanvraag van de firm; je doel van {target} ligt daaronder',
-        personalRequest: 'je persoonlijke payout-aanvraag',
+        firmMinimum: 'het minimum van de firm, meer dan je eigen {target}',
+        personalRequest: 'je eigen bedrag',
         plain: 'Je kunt {amount} aanvragen',
         qualified: 'Je kunt {amount} aanvragen ({qualifiers})',
     },
     payoutReadyOpenRisk: {
-        documentedPlanStopped:
-            'het gedocumenteerde plan is voor vandaag gestopt',
-        documentedRung: 'gedocumenteerde rung {rung}',
+        documentedPlanStopped: 'je regels zeggen: stop voor vandaag',
+        documentedRung: '{rung} volgens je regels',
         message:
-            'Er is een payout beschikbaar op dit account en het {basis, select, accepted {geaccepteerde} other {vastgelegde}} risico van {risk} ligt {excess} boven {rung}; een payout aanvragen verandert de gedocumenteerde rung niet (berekend als de eerste trade van de dag, omdat een beslissing geen eerdere winsten of verliezen vastlegt)',
-        overDocumented: 'de gedocumenteerde rung van {rung}',
+            'Er staat een payout klaar, maar je {basis, select, accepted {nam} other {nam}} een risico van {risk}. Dat is {excess} meer dan {rung}',
+        overDocumented: 'je regels toestaan ({rung})',
         overDocumentedStopped:
-            'de gedocumenteerde rung (het gedocumenteerde plan is voor vandaag gestopt)',
-        overPersonal: 'je persoonlijke rung van {rung} ({documented})',
+            'je regels toestaan (die zeggen: stop voor vandaag)',
+        overPersonal: 'je eigen limiet van {rung} ({documented})',
         overPersonalStopped:
-            'je persoonlijke limieten (die hebben het plan voor vandaag gestopt; {documented})',
+            'je eigen limieten toestaan (die zeggen: stop voor vandaag; {documented})',
     },
     payoutReadyWithdrawableDrop: {
-        fell: 'Het opneembare bedrag is gedaald van {previous} naar {latest} sinds het account voor het laatst payoutklaar was{paid, select, none {} other {, waarvan {lost} verloren met traden na de {paid} die tussendoor is opgenomen}}{cushion, select, none {} other { ({cushion})}}',
-        reset: 'Het account is gereset nadat het payoutklaar was, waardoor {lost} van de {previous} die opneembaar was verloren ging{paid, select, none {} other { na de {paid} die tussendoor is opgenomen}}{cushion, select, none {} other { ({cushion})}}',
+        fell: 'Je kon {previous} opnemen, nu nog maar {latest}{paid, select, none {} other {. Je verloor {lost} met handelen, na een payout van {paid}}}{cushion, select, none {} other { ({cushion})}}',
+        reset: 'Het account is gereset, dus je verloor {lost} van de {previous} die je kon opnemen{paid, select, none {} other { na een payout van {paid}}}{cushion, select, none {} other { ({cushion})}}',
     },
     planRulesChanged:
-        'De planregels van "{account}" zijn gewijzigd sinds dit account is gekocht; bekijk de planpagina en controleer het sizingadvies opnieuw',
+        'De regels van het plan zijn gewijzigd sinds je “{account}” kocht. Bekijk de regels en je advies opnieuw',
     pooledCapReached:
-        '{count, plural, one {{count, number} funded plek voor {plan}} other {{count, number} funded plekken voor {plan}}} gebruikt; er zijn geen vrije plekken meer',
+        'Je hebt {count, plural, one {{count, number} funded account} other {{count, number} funded accounts}} van {plan}, het meeste dat deze firm toestaat',
     roundBudgetReached:
-        'Ronde "{round}" heeft {spent} van het budget van {budget} uitgegeven',
+        '“{round}” heeft {spent} van het budget van {budget} gebruikt',
     staleSnapshot: {
         beforeSession:
-            'De snapshot van {asOf} is van voor de laatste handelssessie op {session}; voer het saldo van vandaag in voordat je de sizing voor dit {stage, select, eval {evaluatieaccount} funded {funded account} other {live account}} bepaalt',
-        funded: 'De funded snapshot van {asOf} is {age} dagen oud (verouderd na {staleDays} dagen); voer het saldo van deze week in',
+            'Het laatste saldo is van {asOf}, van voor de handelsdag van {session}. Vul het saldo van vandaag in voor advies over dit {stage, select, eval {evalaccount} funded {funded account} other {live account}}',
+        funded: 'Het laatste saldo is van {asOf}, {age} dagen geleden (de grens is {staleDays}). Vul het saldo van deze week in',
         missing:
-            'Er is nog geen snapshot van het saldo vastgelegd voor dit {stage, select, eval {evaluatieaccount} funded {funded account} other {live account}}; voer het huidige saldo in',
+            'Dit {stage, select, eval {evalaccount} funded {funded account} other {live account}} heeft nog geen saldo. Vul het in',
     },
     subscriptionRenewal:
-        'Het maandabonnement van {fee} (lijstprijs van het plan) wordt {daysUntil, plural, =0 {vandaag} one {over {daysUntil, number} dag} other {over {daysUntil, number} dagen}} verlengd ({renewsOn}), uitgaande van een cyclus van {cycleDays} dagen vanaf de aankoop op {purchasedOn}',
+        'De maandkosten van {fee} komen {daysUntil, plural, =0 {vandaag} one {over {daysUntil, number} dag} other {over {daysUntil, number} dagen}} ({renewsOn}), elke {cycleDays} dagen sinds {purchasedOn}',
     tierChange: {
-        dailyLossLimit: 'de daily loss limit ({from} naar {to})',
-        message: 'Gewijzigd sinds de vorige snapshot: {changes}',
-        microContracts: 'de limiet voor micro contracten ({from} naar {to})',
-        miniContracts: 'de limiet voor mini contracten ({from} naar {to})',
+        dailyLossLimit: 'de limiet voor dagverlies ({from} naar {to})',
+        message: 'Gewijzigd sinds het laatste saldo: {changes}',
+        microContracts: 'de limiet voor microcontracten ({from} naar {to})',
+        miniContracts: 'de limiet voor minicontracten ({from} naar {to})',
         noLimit: 'geen',
     },
     uncheckedBug:
-        'De melding "{alert}" is voor dit account mislukt door een fout in de code ({error}); dit is een bug om te melden, geen probleem met de gegevens van het account',
+        '“{alert}” kon niet worden gecontroleerd door een fout in de site ({error})',
     uncheckedData:
-        'De melding "{alert}" kon niet worden gecontroleerd omdat de opgeslagen gegevens van dit account ongeldig zijn ({error}); herstel de opgeslagen gegevens van het account',
+        '“{alert}” kon niet worden gecontroleerd, omdat er iets in dit account niet klopt ({error})',
     unresolvablePlan:
-        '{problem}; het account is alleen-lezen en krijgt geen sizingadvies tot het plan is hersteld',
+        '{problem}. Kies een ander plan om weer advies te krijgen',
     weeklyReviewDue:
-        'Weekreview nodig sinds {since}: {pending} van de {active} actieve accounts hebben sindsdien geen snapshot',
+        'Geen nieuw saldo sinds {since}: {pending} van de {active} actieve accounts',
 };

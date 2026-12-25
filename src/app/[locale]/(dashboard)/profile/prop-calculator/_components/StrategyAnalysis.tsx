@@ -36,7 +36,6 @@ import {
 } from './kellySizing';
 import { panelDescription } from './kpiDescriptions';
 import { SAMPLE_SHARE } from './pendingSamples';
-import { formatSignedPercent } from './signedPercent';
 import { type ToolPagesText } from './ToolPagesText';
 import { type ToolsText } from './ToolsText';
 import { ValueOrMissing } from './ValueOrMissing';
@@ -112,7 +111,7 @@ export default function StrategyAnalysis({
         readyValue(figures, write);
     const hasEdge = winrate > breakEvenWinRate(rrRatio);
     const sampleSignedPercent = (digits: number) =>
-        formatSignedPercent(format, SAMPLE_SHARE / 100, digits);
+        format.signedPercent(SAMPLE_SHARE / 100, digits);
 
     return (
         <div className="app-prop-calculator__strategy-analysis flex flex-col gap-6">
@@ -130,18 +129,15 @@ export default function StrategyAnalysis({
                         {
                             caption: show(({ breakdown }) =>
                                 t('strategyAnalysis.annualizedRoiCaption', {
-                                    month: formatSignedPercent(
-                                        format,
+                                    month: format.signedPercent(
                                         breakdown.monthlyPct,
                                         2,
                                     ),
-                                    trade: formatSignedPercent(
-                                        format,
+                                    trade: format.signedPercent(
                                         breakdown.perTradePct,
                                         3,
                                     ),
-                                    week: formatSignedPercent(
-                                        format,
+                                    week: format.signedPercent(
                                         breakdown.weeklyPct,
                                         2,
                                     ),
@@ -171,8 +167,7 @@ export default function StrategyAnalysis({
                             ),
                             value: show(({ breakdown }) =>
                                 t('strategyAnalysis.annualizedRoiValue', {
-                                    percent: formatSignedPercent(
-                                        format,
+                                    percent: format.signedPercent(
                                         breakdown.yearlyPct,
                                         2,
                                     ),
@@ -182,7 +177,7 @@ export default function StrategyAnalysis({
                         {
                             ...knownCaption(
                                 t('strategyAnalysis.avgTradeSizeCaption', {
-                                    ratio: format.fixed(rrRatio, 2),
+                                    ratio: format.number(rrRatio, 2),
                                 }),
                             ),
                             id: 'avg-trade-size',
@@ -193,7 +188,7 @@ export default function StrategyAnalysis({
                                     value={
                                         averageTrade === null
                                             ? null
-                                            : `+${format.currency(averageTrade.win)} / −${format.currency(averageTrade.loss)}`
+                                            : `${format.signedCurrency(averageTrade.win)} / ${format.signedCurrency(-averageTrade.loss)}`
                                     }
                                 />
                             )),
@@ -205,7 +200,8 @@ export default function StrategyAnalysis({
                                           'strategyAnalysis.tradesPerPassCaption',
                                           {
                                               losses: String(breakdown.losses),
-                                              percent: format.percent(winrate),
+                                              percent:
+                                                  format.exactPercent(winrate),
                                               wins: String(breakdown.wins),
                                           },
                                       )
@@ -221,7 +217,9 @@ export default function StrategyAnalysis({
                                             {
                                                 losses: sampled('10'),
                                                 percent:
-                                                    format.percent(winrate),
+                                                    format.exactPercent(
+                                                        winrate,
+                                                    ),
                                                 wins: sampled('10'),
                                             },
                                         )
@@ -249,8 +247,8 @@ export default function StrategyAnalysis({
                         {
                             ...knownCaption(
                                 t('strategyAnalysis.sumRCaption', {
-                                    loss: format.fixed(1, 2),
-                                    win: format.fixed(rrRatio, 2),
+                                    loss: format.number(1, 2),
+                                    win: format.number(rrRatio, 2),
                                 }),
                             ),
                             id: 'sum-r-per-pass',
@@ -260,7 +258,7 @@ export default function StrategyAnalysis({
                                     reason={t('missingReason.noPass')}
                                     value={
                                         breakdown.tradesPerPass > 0
-                                            ? `${breakdown.sumR >= 0 ? '+' : ''}${format.fixed(breakdown.sumR, 1)}R`
+                                            ? format.r(breakdown.sumR, 1)
                                             : null
                                     }
                                 />
@@ -327,7 +325,7 @@ export default function StrategyAnalysis({
                             ),
                             value: show(
                                 ({ breakdown }) =>
-                                    `${format.compactCurrency(breakdown.minBal)} – ${format.compactCurrency(breakdown.maxBal)}`,
+                                    `${format.currency(breakdown.minBal)} – ${format.currency(breakdown.maxBal)}`,
                             ),
                         },
                     ]}
@@ -356,7 +354,7 @@ export default function StrategyAnalysis({
                             label: t('strategyAnalysis.profitFactor'),
                             value: show(({ ratios }) =>
                                 Number.isFinite(ratios.profitFactor)
-                                    ? format.fixed(ratios.profitFactor, 2)
+                                    ? format.number(ratios.profitFactor, 2)
                                     : '∞',
                             ),
                         }),
@@ -369,7 +367,7 @@ export default function StrategyAnalysis({
                             id: 'sharpe',
                             label: t('strategyAnalysis.sharpe'),
                             value: show(({ ratios }) =>
-                                format.fixed(ratios.sharpe, 2),
+                                format.number(ratios.sharpe, 2),
                             ),
                         }),
                         ratioItem({
@@ -381,7 +379,7 @@ export default function StrategyAnalysis({
                             id: 'sortino',
                             label: t('strategyAnalysis.sortino'),
                             value: show(({ ratios }) =>
-                                format.fixed(ratios.sortino, 2),
+                                format.number(ratios.sortino, 2),
                             ),
                         }),
                         ratioItem({
@@ -393,7 +391,7 @@ export default function StrategyAnalysis({
                             id: 'calmar',
                             label: t('strategyAnalysis.calmar'),
                             value: show(({ ratios }) =>
-                                format.fixed(ratios.calmar, 2),
+                                format.number(ratios.calmar, 2),
                             ),
                         }),
                         ratioItem({
@@ -407,7 +405,7 @@ export default function StrategyAnalysis({
                             id: 'recovery-factor',
                             label: t('strategyAnalysis.recoveryFactor'),
                             value: show(({ ratios }) =>
-                                format.fixed(ratios.recovery, 2),
+                                format.number(ratios.recovery, 2),
                             ),
                         }),
                         ratioItem({
@@ -420,7 +418,7 @@ export default function StrategyAnalysis({
                             label: t('strategyAnalysis.omega'),
                             value: show(({ ratios }) =>
                                 Number.isFinite(ratios.omega)
-                                    ? format.fixed(ratios.omega, 2)
+                                    ? format.number(ratios.omega, 2)
                                     : '∞',
                             ),
                         }),
@@ -434,7 +432,7 @@ export default function StrategyAnalysis({
                             label: t('strategyAnalysis.gainToPain'),
                             value: show(({ ratios }) =>
                                 Number.isFinite(ratios.gainToPain)
-                                    ? format.fixed(ratios.gainToPain, 2)
+                                    ? format.number(ratios.gainToPain, 2)
                                     : '∞',
                             ),
                         }),
@@ -447,7 +445,7 @@ export default function StrategyAnalysis({
                             id: 'ulcer-index',
                             label: t('strategyAnalysis.ulcer'),
                             value: show(({ ratios }) =>
-                                format.fixed(ratios.ulcerIndex, 1),
+                                format.number(ratios.ulcerIndex, 1),
                             ),
                         }),
                     ]}
@@ -497,9 +495,8 @@ export default function StrategyAnalysis({
                                 {
                                     id: 'edge-margin',
                                     label: t('strategyAnalysis.edgeMargin'),
-                                    value: show(
-                                        ({ edge }) =>
-                                            `${edge.edgeMargin > 0 ? '+' : ''}${format.fixed(edge.edgeMargin * 100, 1)}pp`,
+                                    value: show(({ edge }) =>
+                                        format.percentPoints(edge.edgeMargin),
                                     ),
                                 },
                                 {
@@ -518,7 +515,9 @@ export default function StrategyAnalysis({
                                             value={
                                                 edgeLeverage === null
                                                     ? null
-                                                    : `${format.fixed(edgeLeverage, 2)}×`
+                                                    : format.multiple(
+                                                          edgeLeverage,
+                                                      )
                                             }
                                         />
                                     )),
@@ -534,7 +533,7 @@ export default function StrategyAnalysis({
                                             value={
                                                 netRToPass === null
                                                     ? null
-                                                    : `${format.fixed(netRToPass, 1)}R`
+                                                    : format.r(netRToPass, 1)
                                             }
                                         />
                                     )),
@@ -618,9 +617,7 @@ export default function StrategyAnalysis({
                                 },
                                 kellyIndexItem(
                                     toolsText,
-                                    t('strategyAnalysis.kellyIndexBasis', {
-                                        amount: format.currency(drawdownAmount),
-                                    }),
+                                    t('strategyAnalysis.kellyIndexBasis'),
                                     figures?.kelly.kellyIndex ?? null,
                                     hasEdge,
                                 ),
@@ -765,7 +762,7 @@ function kellyIndexItem(
                 id: 'kelly-index',
                 label: t('strategyAnalysis.kellyIndex'),
                 value: t('strategyAnalysis.kellyIndexValue', {
-                    ratio: format.fixed(index.value, 2),
+                    ratio: format.number(index.value, 2),
                 }),
             };
         }
@@ -986,7 +983,7 @@ function zScoreItems(
             label: t('strategyAnalysis.zScore'),
             value: (
                 <>
-                    {format.fixed(zScore, 2)}{' '}
+                    {format.number(zScore, 2)}{' '}
                     <span className="text-sm">
                         ({t(`strategyAnalysis.zLevel.${zLevel(zScore)}`)})
                     </span>

@@ -51,7 +51,7 @@ import { ENGINE_TEXT } from '../../../../../stubs/engineText';
 import { OVERVIEW_TEXT } from '../../../../../stubs/overviewText';
 
 const PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT =
-    "The request-now figure prices the requested payout's own transfer chance at this hazard.";
+    'Asking now also counts the chance that this payout moves you to live.';
 
 function topStep(): Plan {
     const plan = findFirm(FirmId.TopStep)?.findPlan({
@@ -88,11 +88,10 @@ function hazardOf(sentLiveShare: number): LiveTransferHazardAssumption {
     };
 }
 
-const HAZARD_LINE =
-    'Live transfer: 30.0% per paid payout (your assumption, not a firm rule).';
+const HAZARD_LINE = 'Chance to go live after a payout: 30% (your own guess).';
 
 const SLOT_RATE_TEXT =
-    'The fresh-account rate is the average-reward DP slot rate, which prices no live-transfer hazard, while the keep rate prices yours.';
+    'The figure for a new account does not count the chance to go live.';
 
 function accountModelOf(
     valueNow: ReturnType<typeof valueOf>,
@@ -202,8 +201,8 @@ describe('the from-state account figures name the live-transfer hazard they pric
         );
 
         expect(model.liveTransferNotes).toEqual([
-            `Value from this state. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
-            `Value at the milestone. ${assumptionText(ENGINE_TEXT, hazardOf(0.52))}`,
+            `Value now. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
+            `Value then. ${assumptionText(ENGINE_TEXT, hazardOf(0.52))}`,
             PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT,
         ]);
         expect(model.liveTransferNotes[0]).toContain(HAZARD_LINE);
@@ -244,7 +243,7 @@ describe('the from-state account figures name the live-transfer hazard they pric
         );
 
         expect(model.liveTransferNotes).toEqual([
-            `Value from this state. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
+            `Value now. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
         ]);
     });
 
@@ -263,12 +262,14 @@ describe('the retire comparison names the live-transfer hazard it priced (PT-73f
             replacementLiveTransfer: hazardOf(0.52),
         });
 
-        expect(model.comparedWith.toLowerCase()).toContain('information only');
-        expect(model.liveTransferNotes).toContain(
-            `Keeping this account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
+        expect(model.comparedWith.toLowerCase()).toContain(
+            'this is information, not advice',
         );
         expect(model.liveTransferNotes).toContain(
-            `A fresh account. ${assumptionText(ENGINE_TEXT, hazardOf(0.52))}`,
+            `Keep this account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
+        );
+        expect(model.liveTransferNotes).toContain(
+            `A new account. ${assumptionText(ENGINE_TEXT, hazardOf(0.52))}`,
         );
         expect(model.liveTransferNotes).not.toContain(SLOT_RATE_TEXT);
     });
@@ -282,7 +283,7 @@ describe('the retire comparison names the live-transfer hazard it priced (PT-73f
         });
 
         expect(model.liveTransferNotes).toContain(
-            `Keeping this account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
+            `Keep this account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
         );
         expect(model.liveTransferNotes).toContain(SLOT_RATE_TEXT);
         expect(model.liveTransferNotes.join(' ')).not.toContain(
@@ -307,9 +308,9 @@ describe('the retire comparison names the live-transfer hazard it priced (PT-73f
             verdict: RetireComparisonVerdict.SwitchBeatsKeep,
         });
 
-        expect(model.verdict).not.toContain('would beat keeping');
+        expect(model.verdict).not.toContain('A new account would earn more');
         expect(model.verdict).toBe(
-            'Not comparable at this hazard: the fresh-account rate prices no live-transfer hazard',
+            'Cannot be compared: a new account does not count the chance to go live',
         );
     });
 
@@ -322,9 +323,7 @@ describe('the retire comparison names the live-transfer hazard it priced (PT-73f
             verdict: RetireComparisonVerdict.SwitchBeatsKeep,
         });
 
-        expect(model.verdict).toBe(
-            'A fresh account would beat keeping this one',
-        );
+        expect(model.verdict).toBe('A new account would earn more');
     });
 
     it('keeps the keep verdict on a slot rate that prices no hazard', () => {

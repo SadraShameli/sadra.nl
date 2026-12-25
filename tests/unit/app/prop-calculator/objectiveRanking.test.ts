@@ -271,7 +271,7 @@ describe('riskTableObjective', () => {
         expect(view.requested).toBe(SizingObjective.RuinFirst);
         expect(view.effective).toBe(SizingObjective.MonthlyNet);
         expect(view.note).toBe(
-            "Ruin first ranks which plan to buy; risk sizing stays on monthly net, because evals risk the most the plan's limits allow",
+            '“Survive first” only sorts the plans to buy. The risk per trade still aims for net per month.',
         );
         expect(TOOLS_TEXT.t('objective.ruinFirstNote')).toBe(view.note);
     });
@@ -296,7 +296,7 @@ describe('riskTableObjective', () => {
                 ENGINE_TEXT,
                 SizingObjective.CycleCash,
             ).label,
-        ).toBe('cycle cash');
+        ).toBe('Net per cycle');
     });
 });
 
@@ -669,7 +669,7 @@ describe('rankComparison orders the compare tables by the objective (PT-83, F-V1
         const ranked = rankFixture(rows, SizingObjective.MonthlyNet, null);
         expect(ids(ranked.rows)).toStrictEqual(['a', 'c', 'b']);
         expect(ranked.effective).toBe(SizingObjective.MonthlyNet);
-        expect(ranked.label).toBe('monthly net');
+        expect(ranked.label).toBe('Net per month');
         expect(ranked.note).toBeNull();
     });
 
@@ -677,7 +677,7 @@ describe('rankComparison orders the compare tables by the objective (PT-83, F-V1
         const ranked = rankFixture(rows, SizingObjective.CycleCash, null);
         expect(ids(ranked.rows)).toStrictEqual(['b', 'c', 'a']);
         expect(ranked.effective).toBe(SizingObjective.CycleCash);
-        expect(ranked.label).toBe('cycle cash');
+        expect(ranked.label).toBe('Net per cycle');
         expect(ranked.note).toBeNull();
     });
 
@@ -708,7 +708,7 @@ describe('rankComparison orders the compare tables by the objective (PT-83, F-V1
             );
             expect(ids(ranked.rows)).toStrictEqual(['a', 'c', 'b']);
             expect(ranked.effective).toBe(SizingObjective.MonthlyNet);
-            expect(ranked.label).toBe('monthly net');
+            expect(ranked.label).toBe('Net per month');
             expect(ranked.note).toBe(
                 ENGINE_TEXT.t('economics.ruinFirstFallback.needs-bankroll'),
             );
@@ -737,7 +737,7 @@ describe('rankComparison orders the compare tables by the objective (PT-83, F-V1
             'negative-small',
         ]);
         expect(ranked.effective).toBe(SizingObjective.RuinFirst);
-        expect(ranked.label).toBe('ruin first');
+        expect(ranked.label).toBe('Survive first');
         expect(ranked.note).toBeNull();
     });
 
@@ -789,13 +789,14 @@ describe('rankComparison orders the compare tables by the objective (PT-83, F-V1
         expect(ranked.note).toBeNull();
     });
 
-    it('says so when no plan has EV per attempt above zero', () => {
+    it('keeps the name of the one order and says so when no plan has EV per attempt above zero', () => {
         const negative = [
             comparisonRow('a', 100, 0, -1, 0.5),
             comparisonRow('b', 300, 0, 0, 0.5),
         ];
         const ranked = rankFixture(negative, SizingObjective.RuinFirst, 100);
         expect(ids(ranked.rows)).toStrictEqual(['b', 'a']);
+        expect(ranked.effective).toBe(SizingObjective.RuinFirst);
         expect(ranked.note).toBe(
             ENGINE_TEXT.t('economics.ruinFirstFallback.no-positive-ev'),
         );

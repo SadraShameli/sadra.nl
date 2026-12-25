@@ -215,7 +215,7 @@ describe('the pending payout counts travel through the reconstruction', () => {
             DEFAULT_RULEBOOK.live.cushionPercent,
         );
         if (rebuilt.kind !== TradingPhase.Funded) {
-            throw new Error('expected a funded account');
+            throw new Error('expected a funded-account');
         }
         expect(rebuilt.pendingPayoutCount).toBe(3);
         expect(rebuilt.otherAccountsPendingPayoutCount).toBe(2);

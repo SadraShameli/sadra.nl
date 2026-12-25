@@ -17,7 +17,6 @@ export default function AccountingVisualizationsPage() {
     return (
         <AccountingPageFrame
             className="app-accounting__visualizations"
-            compact
             pending={<PendingVisualizations />}
             section={SECTION}
         >

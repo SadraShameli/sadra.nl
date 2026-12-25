@@ -77,6 +77,11 @@ const BOOKING: Booking = {
     txnId: 'card-1',
 };
 
+const TEN_BOOKINGS = Array.from({ length: 10 }, (_, index) => ({
+    ...BOOKING,
+    txnId: `card-${String(index)}`,
+}));
+
 describe('the accounting screens in Dutch', () => {
     let container: HTMLDivElement;
     let root: Root;
@@ -130,7 +135,7 @@ describe('the accounting screens in Dutch', () => {
         act(() => {
             container
                 .querySelector<HTMLButtonElement>(
-                    ':scope tbody tr > td:first-child button',
+                    ':scope tbody tr > td:first-child button:not([data-slot="card-toggle"])',
                 )
                 ?.click();
         });
@@ -150,7 +155,7 @@ describe('the accounting screens in Dutch', () => {
         harness.taxCodes = undefined;
         render(
             <BookingsTable
-                bookings={[BOOKING]}
+                bookings={TEN_BOOKINGS}
                 credentialId="books"
                 ledgerOptions={[SOFTWARE]}
                 onEdit={vi.fn()}
@@ -158,7 +163,7 @@ describe('the accounting screens in Dutch', () => {
             />,
         );
         const search = container.querySelector<HTMLInputElement>(
-            ':scope input[placeholder="Boekingen filteren…"]',
+            ':scope input[aria-label="Boekingen zoeken"]',
         );
         if (search === null) throw new Error('Booking search is missing');
 
@@ -169,7 +174,7 @@ describe('the accounting screens in Dutch', () => {
     it('finds a booking by the VAT label the reader sees, not by its stored code', () => {
         render(
             <BookingsTable
-                bookings={[BOOKING]}
+                bookings={TEN_BOOKINGS}
                 credentialId="books"
                 ledgerOptions={[SOFTWARE]}
                 onEdit={vi.fn()}
@@ -177,7 +182,7 @@ describe('the accounting screens in Dutch', () => {
             />,
         );
         const search = container.querySelector<HTMLInputElement>(
-            ':scope input[placeholder="Boekingen filteren…"]',
+            ':scope input[aria-label="Boekingen zoeken"]',
         );
         if (search === null) throw new Error('Booking search is missing');
 

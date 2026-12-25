@@ -575,7 +575,7 @@ describe('prop sim prints the placed funded risk next to the requested one (T33)
     it('caps the placed risk at the plan funded contract limit, the figure the engine loses on a full-cushion funded loss', () => {
         const argv = ['--stop-points', '2', '--instrument', 'MNQ'];
         expect(riskLine(argv, lucidProNoDll())).toContain(
-            'funded flat $250 (placed $160: 40 MNQ at 2 pt, capped at the funded contract limit at the start tier)',
+            'funded flat $250 (placed $160: 40 MNQ at 2 pt, capped at the contract limit at the start)',
         );
         expect(oneFundedTrade(false, 250, lucidProNoDll(), 2)).toBe(-160);
     });
@@ -583,7 +583,7 @@ describe('prop sim prints the placed funded risk next to the requested one (T33)
     it('caps a tiered funded limit at the start tier: Apex EOD 50K starts funded at 20 micros', () => {
         const argv = ['--stop-points', '2', '--instrument', 'MNQ'];
         expect(riskLine(argv, apexEod50k())).toContain(
-            'funded flat $250 (placed $80: 20 MNQ at 2 pt, capped at the funded contract limit at the start tier)',
+            'funded flat $250 (placed $80: 20 MNQ at 2 pt, capped at the contract limit at the start)',
         );
         expect(oneFundedTrade(false, 250, apexEod50k(), 2)).toBe(-80);
     });

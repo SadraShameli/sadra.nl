@@ -16,6 +16,7 @@ import { useIsPagePending } from '~/components/PendingPage';
 import { ToolPanel } from '~/components/ToolPanel';
 import { ToolSectionHeading } from '~/components/ToolSectionHeading';
 import { Button } from '~/components/ui/button';
+import { SeriesLook } from '~/components/ui/chart/series-look';
 import {
     FILTER_FIELD_WIDTH,
     FILTER_LABEL_CLASS,
@@ -164,7 +165,7 @@ export function AccountingLedgerCharts({
                         <p className="m-0 text-xs text-ink-muted">
                             {metrics.netResult.label}
                         </p>
-                        <p className="m-0 font-mono text-2xl font-semibold text-ink tabular-nums">
+                        <p className="m-0 text-2xl font-semibold text-ink tabular-nums">
                             {isPending ? (
                                 <SkeletonText />
                             ) : (
@@ -426,81 +427,81 @@ function ledgerMetrics(
 ): Readonly<Record<LedgerMetricName, AccountingMetric<LedgerPeriod>>> {
     return {
         income: {
-            color: 'var(--chart-1)',
             key: MetricKey.Income,
             label: t('bookedIncome'),
+            look: SeriesLook.Solid,
             style: MetricStyle.Bar,
             unit: MetricUnit.Euros,
             value: (point) => point.income,
         },
         liquidMovement: {
-            color: 'var(--chart-1)',
             key: MetricKey.Cash,
             label: t('liquidMovement'),
+            look: SeriesLook.Solid,
             style: MetricStyle.Bar,
             unit: MetricUnit.Euros,
             value: (point) => point.cash,
         },
         net: {
-            color: 'var(--chart-2)',
             key: MetricKey.Net,
             label: t('bookedNet'),
+            look: SeriesLook.Dashed,
             style: MetricStyle.Line,
             unit: MetricUnit.Euros,
             value: (point) => point.net,
         },
         netResult: {
-            color: 'var(--chart-1)',
             key: MetricKey.ProfitLoss,
             label: t('netResult'),
+            look: SeriesLook.Solid,
             style: MetricStyle.Bar,
             unit: MetricUnit.Euros,
             value: (point) => point.profitLoss,
         },
         returnOnSpending: {
-            color: 'var(--chart-4)',
             key: MetricKey.Return,
             label: t('returnOnSpending'),
+            look: SeriesLook.Dotted,
             style: MetricStyle.Line,
             unit: MetricUnit.Percent,
             value: (point) => point.returnOnSpend,
         },
         runningIncome: {
-            color: 'var(--chart-1)',
             key: MetricKey.CumulativeIncome,
             label: t('runningIncome'),
+            look: SeriesLook.Solid,
             style: MetricStyle.Line,
             unit: MetricUnit.Euros,
             value: (point) => point.cumulativeIncome,
         },
         runningNet: {
-            color: 'var(--chart-2)',
             key: MetricKey.CumulativeNet,
             label: t('runningNet'),
+            look: SeriesLook.Dashed,
             style: MetricStyle.Line,
             unit: MetricUnit.Euros,
             value: (point) => point.cumulativeNet,
         },
         runningReturn: {
-            color: 'var(--chart-4)',
             key: MetricKey.CumulativeReturn,
             label: t('runningReturn'),
+            look: SeriesLook.Dotted,
             style: MetricStyle.Line,
             unit: MetricUnit.Percent,
             value: (point) => point.cumulativeReturn,
         },
         runningSpending: {
-            color: 'var(--chart-3)',
             key: MetricKey.CumulativeSpending,
             label: t('runningSpending'),
+            look: SeriesLook.Striped,
             style: MetricStyle.Line,
             unit: MetricUnit.Euros,
             value: (point) => point.cumulativeSpending,
         },
         spending: {
-            color: 'var(--chart-3)',
             key: MetricKey.Spending,
             label: t('bookedSpending'),
+            look: SeriesLook.Striped,
             style: MetricStyle.Bar,
             unit: MetricUnit.Euros,
             value: (point) => point.spending,

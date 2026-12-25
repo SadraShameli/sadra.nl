@@ -228,7 +228,9 @@ describe('the copy group simulation plan', () => {
                 assumptionText(ENGINE_TEXT, assumption),
             ),
         ).toEqual([
-            expect.stringContaining('runs as if no account is ever sent live'),
+            expect.stringContaining(
+                'The chance to go live from your rulebook does not count here.',
+            ),
         ]);
         expect(
             unpriced.assumptions.map((assumption) => assumption.kind),
@@ -689,7 +691,7 @@ describe('the copy group rule terms (PT-101)', () => {
                     kind: DailyProfitCapKind.HardCeiling,
                 },
             }),
-        ).toContain('Daily profit ceiling: $400.00.');
+        ).toContain('Stop at a profit of $400 on a day.');
         expect(
             copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
                 ...base,
@@ -698,7 +700,7 @@ describe('the copy group rule terms (PT-101)', () => {
                     stopAfter: dollars(500),
                 },
             }),
-        ).toContain('Daily stop trigger: $500.00.');
+        ).toContain('Stop trading at $500 on a day.');
     });
 
     it('omits the daily profit cap line when the group has none', () => {
@@ -722,7 +724,7 @@ describe('the copy group rule terms (PT-101)', () => {
                 },
             }),
         ).toContain(
-            `Profit ceiling today: $200.00. ${ENGINE_TEXT.t(`advisor.sizing.constraint.${SizingConstraint.ConsistencyCap}`)}`,
+            `At most $200 profit today. ${ENGINE_TEXT.t(`advisor.sizing.constraint.${SizingConstraint.ConsistencyCap}`)}`,
         );
         expect(
             copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
@@ -752,25 +754,13 @@ describe('the copy group rule terms (PT-101)', () => {
     it.each([
         [
             { dollars: 300, kind: DayStopRuleKind.AfterTarget },
-            'Stop rule: stop after $300.00 of profit.',
+            'Stop at a profit of $300.',
         ],
-        [
-            { k: 1, kind: DayStopRuleKind.AfterKLosses },
-            'Stop rule: stop after 1 loss.',
-        ],
-        [
-            { k: 2, kind: DayStopRuleKind.AfterKLosses },
-            'Stop rule: stop after 2 losses.',
-        ],
-        [
-            { kind: DayStopRuleKind.DayGreen },
-            'Stop rule: stop once the day is green.',
-        ],
-        [
-            { kind: DayStopRuleKind.FirstWin },
-            'Stop rule: stop after the first win.',
-        ],
-        [{ kind: DayStopRuleKind.None }, 'Stop rule: none.'],
+        [{ k: 1, kind: DayStopRuleKind.AfterKLosses }, 'Stop after 1 loss.'],
+        [{ k: 2, kind: DayStopRuleKind.AfterKLosses }, 'Stop after 2 losses.'],
+        [{ kind: DayStopRuleKind.DayGreen }, 'Stop once the day is in profit.'],
+        [{ kind: DayStopRuleKind.FirstWin }, 'Stop after the first win.'],
+        [{ kind: DayStopRuleKind.None }, 'No rule to stop for the day.'],
     ] as const)('states the stop rule %j', (stopRule, text) => {
         expect(
             copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
@@ -800,9 +790,7 @@ describe('the shared account-state reason text', () => {
         );
         expect(source).not.toContain('reconstructionReasonText');
         expect(source).not.toContain('reconstructionErrorText');
-        expect(source).not.toContain(
-            'sizing is not modeled yet for live accounts',
-        );
+        expect(source).not.toContain('not calculated for live accounts');
         expect(source).toContain('exposureUnavailableText');
     });
 
@@ -813,7 +801,7 @@ describe('the shared account-state reason text', () => {
             exposureUnavailableText(ACCOUNTS_TEXT, undefined, {
                 kind: ExposureUnavailableKind.LiveNotModeled,
             }),
-        ).toBe('sizing is not modeled yet for live accounts');
+        ).toBe('not calculated for live accounts');
         const reason = {
             kind: AccountStateUnavailableKind.NoSnapshot,
         } as const;

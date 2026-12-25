@@ -20,6 +20,7 @@ export {
     simInputsSizingIssue,
 } from './dayPolicyValidation';
 export {
+    freshRunOf,
     fromStateCashSamples,
     FUNDED_PAYOUT_COUNT_TAIL_BUCKET,
     liveTransferValueAfterPayout,
@@ -92,6 +93,8 @@ export {
     type EvalSimStart,
     type EvalWithRetriesOptions,
     type EvalWithRetriesResult,
+    type FreshRun,
+    type FromStateSharedError,
     type FromStateSimEstimates,
     type FromStateSimInputs,
     type FromStateSimOutputs,

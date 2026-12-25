@@ -113,30 +113,30 @@ const DIALOGS: readonly {
 }[] = [
     {
         failing: ['locations'],
-        name: 'new device',
+        name: 'When a device is added.',
         notices: ['locations'],
-        opener: 'New device',
+        opener: 'Add device',
         Panel: DevicesPanel,
     },
     {
         failing: ['devices', 'sensors'],
         name: 'new reading',
         notices: ['devices', 'sensors'],
-        opener: 'New reading',
+        opener: 'Add reading',
         Panel: ReadingsPanel,
     },
     {
         failing: ['devices'],
         name: 'new recording',
         notices: ['devices'],
-        opener: 'New recording',
+        opener: 'Add recording',
         Panel: RecordingsPanel,
     },
     {
         failing: ['units'],
         name: 'new sensor',
         notices: ['units'],
-        opener: 'New sensor',
+        opener: 'Add sensor',
         Panel: SensorsPanel,
     },
     {

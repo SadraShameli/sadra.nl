@@ -25,7 +25,7 @@ function sourceFiles(directory: string): string[] {
 describe('the followed rule explains its step in one place', () => {
     it('states why the step is one rounding step', () => {
         expect(ACCOUNTS_TEXT.t('metricNote.adherenceStep')).toBe(
-            'one rounding step, because a decision records no stop',
+            'the amount that risks are rounded to',
         );
     });
 
@@ -33,7 +33,7 @@ describe('the followed rule explains its step in one place', () => {
         const writers = sourceFiles(SOURCE_ROOT)
             .filter((file) =>
                 readFileSync(file, 'utf8').includes(
-                    'because a decision records no stop',
+                    'the amount that risks are rounded to',
                 ),
             )
             .map((file) => path.relative(SOURCE_ROOT, file));

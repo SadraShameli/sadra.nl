@@ -67,13 +67,13 @@ describe('the simulator results (PT-93, F-V9, F-V13): "Bust before passing" nami
 
     it('renders the KPI label "Bust before passing" with the bust probability as its value', () => {
         expect(
-            statStripValue(container, 'Bust before passing')?.textContent,
+            statStripValue(container, 'Lost before passing')?.textContent,
         ).toBe(formatPercent(result.bustProbability));
     });
 
     it('titles the KPI info with the same name and the shared description', () => {
         const info = container.querySelector(
-            '[data-info-title="Bust before passing"]',
+            '[data-info-title="Lost before passing"]',
         );
         expect(info?.textContent).toBe(
             kpiDescription(TOOL_PAGES_TEXT, 'bustBeforePassing'),
@@ -100,14 +100,14 @@ describe('the simulator results (PT-93, F-V9, F-V13): "Bust before passing" nami
         );
         if (!card) throw new Error('attempt economics card missing');
         for (const label of [
-            'Attempt price',
-            'Breakeven pass rate',
-            'Funded value / attempt cost',
+            'Cost per attempt',
+            'Pass rate to break even',
+            'Payouts for each $1 of cost',
         ]) {
             expect(card.textContent).toContain(label);
         }
         expect(
-            card.querySelector('[data-info-title="Breakeven pass rate"]')
+            card.querySelector('[data-info-title="Pass rate to break even"]')
                 ?.textContent,
         ).toBe(kpiDescription(TOOL_PAGES_TEXT, 'breakevenPassRate'));
     });

@@ -51,7 +51,7 @@ describe('a server-paged table', () => {
                 />,
             );
         });
-        expect(container.textContent).toContain('1 to 3 of 300');
+        expect(container.textContent).toContain('1-3 of 300');
         expect(container.querySelector(':scope input')).toBeNull();
         expect(container.querySelector(':scope thead button')).toBeNull();
     });

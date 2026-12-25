@@ -1,5 +1,5 @@
 export const liftingErrorMessages = {
-    dateFormat: 'YYYY-MM-DD',
+    dateFormat: 'Enter a date like 24 Dec 2026',
     enrollFailed: 'Could not enroll',
     enrollmentNotFound: 'Enrollment not found',
     exerciseInUse: 'This exercise is used in a workout, so it stays.',

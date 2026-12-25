@@ -71,7 +71,7 @@ export function OverviewView({
                 isLoading ? (
                     <SkeletonText className="w-40" />
                 ) : (
-                    format.weekdayDate(now)
+                    format.weekdayDateTitle(now)
                 )
             }
             title={t('title')}

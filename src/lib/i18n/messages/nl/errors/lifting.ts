@@ -4,7 +4,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchLiftingErrorMessages: Translated<
     typeof liftingErrorMessages
 > = {
-    dateFormat: 'JJJJ-MM-DD',
+    dateFormat: 'Vul een datum in, bijvoorbeeld 24 dec 2026',
     enrollFailed: 'Inschrijven is niet gelukt',
     enrollmentNotFound: 'Inschrijving niet gevonden',
     exerciseInUse:

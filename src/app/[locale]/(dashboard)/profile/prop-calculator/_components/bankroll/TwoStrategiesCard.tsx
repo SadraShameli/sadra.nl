@@ -318,7 +318,7 @@ export function TwoStrategiesCard({
                                                     )}
                                                 />
                                             ) : (
-                                                format.wholeOrCentsCurrency(
+                                                format.currency(
                                                     figure.quantity.value,
                                                 )
                                             ),
@@ -361,7 +361,7 @@ function StrategySummary({
                         value: readyValue(
                             summary,
                             (ready) =>
-                                `${format.wholeOrCentsCurrency(ready.finalCashP10)} / ${format.wholeOrCentsCurrency(ready.finalCashP50)} / ${format.wholeOrCentsCurrency(ready.finalCashP90)}`,
+                                `${format.currency(ready.finalCashP10)} / ${format.currency(ready.finalCashP50)} / ${format.currency(ready.finalCashP90)}`,
                         ),
                     },
                     ...growthStatItems(text, summary),

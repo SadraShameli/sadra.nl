@@ -127,10 +127,14 @@ describe('InvalidStoredDateRule', () => {
                 kind: AlertSubjectKind.Account,
             },
         });
-        expect(alerts[0]?.message).toContain('purchase date "2026-13-01"');
-        expect(alerts[0]?.message).toContain('snapshot date "yesterday"');
-        expect(alerts[0]?.message).toContain('2000 through 2100');
-        expect(alerts[0]?.message).toContain('not checked');
+        expect(alerts[0]?.message).toContain('purchase date “2026-13-01”');
+        expect(alerts[0]?.message).toContain('date of the balance “yesterday”');
+        expect(alerts[0]?.message).toContain(
+            'These dates are wrong: purchase date “2026-13-01”, date of the balance “yesterday”. They must lie between 2000 and 2100. Correct them to see the other alerts of this account',
+        );
+        expect(alerts[0]?.message).toContain(
+            '. Correct them to see the other alerts of this account',
+        );
     });
 
     it('names a malformed move-live date the same way as other malformed stored dates', () => {
@@ -140,7 +144,7 @@ describe('InvalidStoredDateRule', () => {
             events: [movedLiveEvent(broken, '2026-13-01')],
         });
         expect(alerts).toHaveLength(1);
-        expect(alerts[0]?.message).toContain('move-live date "2026-13-01"');
+        expect(alerts[0]?.message).toContain('date of going live “2026-13-01”');
     });
 
     it('is silent when every stored date is real', () => {
@@ -165,9 +169,13 @@ describe('the guarded account rule fallback', () => {
             alertKindLabel(ACCOUNTS_TEXT, AlertKind.EvalDayCapNear),
         );
         expect(message).not.toContain(AlertKind.EvalDayCapNear);
-        expect(message).toContain('failed in the code');
+        expect(message).toContain(
+            '“Few eval days left” could not be checked because of a mistake in the site (Error: boom)',
+        );
         expect(message).toContain('boom');
-        expect(message).not.toContain("fix the account's stored data");
+        expect(message).not.toContain(
+            'Not checked, because the date of the last trade is wrong',
+        );
     });
 
     it('blames the stored data for a date error', () => {
@@ -179,9 +187,13 @@ describe('the guarded account rule fallback', () => {
         expect(message).toContain(
             alertKindLabel(ACCOUNTS_TEXT, AlertKind.EvalDayCapNear),
         );
-        expect(message).toContain('stored data');
+        expect(message).toContain(
+            '” could not be checked, because something in this account is wrong (',
+        );
         expect(message).toContain('2026-02-30');
-        expect(message).not.toContain('failed in the code');
+        expect(message).not.toContain(
+            '“Few eval days left” could not be checked because of a mistake in the site (Error: boom)',
+        );
     });
 });
 

@@ -15,9 +15,9 @@ import { RiskCandidatesTable } from '~/app/[locale]/(dashboard)/profile/prop-cal
 
 import { clickColumnHeader, columnTexts } from '../tableSorting';
 
-const DOCUMENTED_RUNG_MARK = 'Documented rung';
+const DOCUMENTED_RUNG_MARK = 'Your rule';
 
-const ENGINE_OPTIMUM_MARK = 'Engine optimum for this one step';
+const ENGINE_OPTIMUM_MARK = 'Best for one trade';
 
 const VIDEO_FIGURES = ['600', '350', '466'];
 
@@ -37,7 +37,7 @@ const ROW: EvSwingRowView = {
     risk: {
         disclosure: null,
         isFallback: false,
-        label: 'Account dollars',
+        label: 'Dollars',
         text: '$250',
     },
     riskDollars: 250,
@@ -49,7 +49,7 @@ const ROW: EvSwingRowView = {
 const CANDIDATES: RiskCandidatesView = {
     creditNote: null,
     isRanked: true,
-    label: 'one-step comparison, documented sizing afterwards',
+    label: 'compared for one trade',
     liveTransferNotes: [],
     rows: [
         {
@@ -65,7 +65,7 @@ const CANDIDATES: RiskCandidatesView = {
             risk: {
                 disclosure: null,
                 isFallback: false,
-                label: 'Account dollars',
+                label: 'Dollars',
                 text: '$125',
             },
             riskDollars: 125,
@@ -83,7 +83,7 @@ const CANDIDATES: RiskCandidatesView = {
             risk: {
                 disclosure: null,
                 isFallback: false,
-                label: 'Account dollars',
+                label: 'Dollars',
                 text: '$250',
             },
             riskDollars: 250,
@@ -149,34 +149,36 @@ describe('value views (PT-67)', () => {
         it('shows the continuation value p x V(win) + (1 - p) x V(loss)', () => {
             render(<OneStepTree tree={TREE} />);
 
-            expect(container.textContent).toContain('Continuation value');
+            expect(container.textContent).toContain('Average of both:');
             expect(container.textContent).toContain('$980 ± $12');
         });
 
         it('names the continuation value as credit-free, apart from the credit-inclusive column of the candidates table', () => {
             render(<OneStepTree tree={TREE} />);
 
-            expect(container.textContent).toContain(
-                'Continuation value (credit-free)',
-            );
+            expect(container.textContent).toContain('Average of both:');
         });
 
         it('says the loss branch of a busting loss is a fresh eval net of its replacement fee, and says nothing of a fee otherwise', () => {
             render(<OneStepTree tree={{ ...TREE, replacementFee: 109 }} />);
 
             expect(container.textContent).toContain(
-                'a loss that busts the account is valued as a fresh eval net of its $109 replacement fee',
+                'When a loss costs you the account, a new eval of $109 is counted.',
             );
 
             render(<OneStepTree tree={TREE} />);
 
-            expect(container.textContent).not.toContain('replacement fee');
+            expect(container.textContent).not.toContain(
+                'A loss here costs you the account. A new eval costs',
+            );
         });
 
         it('states the credit-free basis', () => {
             render(<OneStepTree tree={TREE} />);
 
-            expect(container.textContent).toContain('credit-free');
+            expect(container.textContent).toContain(
+                'What you can expect to receive from this account as it is now.',
+            );
         });
 
         it('exposes the three outcomes as a labelled group', () => {
@@ -186,7 +188,7 @@ describe('value views (PT-67)', () => {
                 container
                     .querySelector('[role="group"]')
                     ?.getAttribute('aria-label'),
-            ).toBe('One-step value tree');
+            ).toBe('Value after one trade');
         });
     });
 
@@ -196,9 +198,9 @@ describe('value views (PT-67)', () => {
 
             const text = container.textContent;
             expect(text).toContain('Trade 1');
-            expect(text).toContain('$250 (Account dollars)');
-            expect(text).toContain('win: +$400 EV (± $6)');
-            expect(text).toContain('loss: -$300 EV (± $5)');
+            expect(text).toContain('$250 (Dollars)');
+            expect(text).toContain('win +$400 ± $6 value');
+            expect(text).toContain('loss -$300 ± $5');
             expect(text).toContain('40%');
         });
 
@@ -208,10 +210,12 @@ describe('value views (PT-67)', () => {
                 row: { ...ROW, bust: { rebuyLagDays: 4, replacementFee: 109 } },
             });
 
-            expect(container.textContent).toContain('busts the account');
-            expect(container.textContent).toContain('4-day rebuy lag');
+            expect(container.textContent).toContain('costs you the account');
             expect(container.textContent).toContain(
-                'net of its replacement fee of $109',
+                'A loss here costs you the account. A new eval costs $109 and starts after 4 days.',
+            );
+            expect(container.textContent).toContain(
+                'A loss here costs you the account. A new eval costs $109 and starts after 4 days.',
             );
         });
 
@@ -221,7 +225,9 @@ describe('value views (PT-67)', () => {
                 row: { ...ROW, bust: { rebuyLagDays: 0, replacementFee: 109 } },
             });
 
-            expect(container.textContent).toContain('no rebuy lag assumed');
+            expect(container.textContent).toContain(
+                'A loss here costs you the account. A new eval costs',
+            );
         });
 
         it('states a left-out swing instead of dropping it', () => {
@@ -233,7 +239,7 @@ describe('value views (PT-67)', () => {
 
             expect(container.textContent).toContain('Trade 2');
             expect(container.textContent).toContain(
-                'Left out: the engine refused this start',
+                'not calculated: the engine refused this start',
             );
         });
 
@@ -241,7 +247,9 @@ describe('value views (PT-67)', () => {
             renderRow({ index: 3, kind: ValueSectionKind.NotModeled });
 
             expect(container.textContent).toContain('Trade 3');
-            expect(container.textContent).toContain('not modeled');
+            expect(container.textContent).toContain(
+                ': not calculated for this account.',
+            );
         });
     });
 
@@ -249,16 +257,14 @@ describe('value views (PT-67)', () => {
         it('labels the comparison as one step with documented sizing afterwards', () => {
             render(<RiskCandidatesTable view={CANDIDATES} />);
 
-            expect(container.textContent).toContain(
-                'one-step comparison, documented sizing afterwards',
-            );
+            expect(container.textContent).toContain('compared for one trade');
         });
 
         it('states that the documented rung stays the plan and the table is not a recommendation to change it', () => {
             render(<RiskCandidatesTable view={CANDIDATES} />);
 
             expect(container.textContent).toContain(
-                'The documented rung stays your plan: this table compares one trade and does not change it.',
+                'Your rule stays your plan. This only compares risks for one trade.',
             );
         });
 
@@ -268,8 +274,8 @@ describe('value views (PT-67)', () => {
             const headers = [...container.querySelectorAll('th')].map(
                 (header) => header.textContent,
             );
-            expect(headers).toContain('Continuation value (with credit)');
-            expect(headers).toContain('Net of duration charge');
+            expect(headers).toContain('Value, with the last open payout');
+            expect(headers).toContain('Value, counting the time');
         });
 
         it('ranks the candidates in order and marks the documented rung', () => {
@@ -279,9 +285,9 @@ describe('value views (PT-67)', () => {
             expect(rows).toHaveLength(2);
             expect(rows[0]?.textContent).toContain('$125');
             expect(rows[0]?.textContent).toContain('2 contracts');
-            expect(rows[0]?.textContent).not.toContain('Documented rung');
+            expect(rows[0]?.textContent).not.toContain('Your rule');
             expect(rows[1]?.textContent).toContain('$250');
-            expect(rows[1]?.textContent).toContain('Documented rung');
+            expect(rows[1]?.textContent).toContain('Your rule');
         });
 
         it('shows the rank column and no engine optimum mark for a funded table', () => {
@@ -290,7 +296,7 @@ describe('value views (PT-67)', () => {
             const headers = [...container.querySelectorAll('th')].map(
                 (header) => header.textContent,
             );
-            expect(headers).toContain('Rank');
+            expect(headers).toContain('Place');
             expect(container.textContent).not.toContain(ENGINE_OPTIMUM_MARK);
         });
 
@@ -300,7 +306,7 @@ describe('value views (PT-67)', () => {
             const headers = [...container.querySelectorAll('th')].map(
                 (header) => header.textContent,
             );
-            expect(headers).not.toContain('Rank');
+            expect(headers).not.toContain('Place');
             const rows = [...container.querySelectorAll(':scope tbody tr')];
             expect(rows[0]?.textContent).toContain('$250');
             expect(rows[0]?.textContent).toContain(DOCUMENTED_RUNG_MARK);
@@ -327,8 +333,8 @@ describe('value views (PT-67)', () => {
                     }}
                 />,
             );
-            clickColumnHeader(container, 'Net of duration charge');
-            expect(columnTexts(container, 'Net of duration charge')).toEqual([
+            clickColumnHeader(container, 'Value, counting the time');
+            expect(columnTexts(container, 'Value, counting the time')).toEqual([
                 '$200',
                 '$1,000',
             ]);

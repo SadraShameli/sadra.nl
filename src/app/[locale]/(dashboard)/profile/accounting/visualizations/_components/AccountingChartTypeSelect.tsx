@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import { createContext, useId } from 'react';
-import { type NumberDomain } from 'recharts';
 import { z } from 'zod';
 
 import {
@@ -127,13 +126,6 @@ export function AccountingChartTypeSelect({
             </p>
         </div>
     );
-}
-
-export function accountingValueDomain([
-    minimum,
-    maximum,
-]: NumberDomain): NumberDomain {
-    return [Math.min(0, minimum), Math.max(0, maximum)];
 }
 
 export function isBreakdownOnlyChartView(

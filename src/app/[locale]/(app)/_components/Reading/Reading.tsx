@@ -11,9 +11,9 @@ import type { location } from '~/server/db/schemas/iot';
 import { ListLimitNote } from '~/components/ListLimitNote';
 import { LoadNotice } from '~/components/LoadedContent';
 import { StatStrip, StatStripSize } from '~/components/StatStrip';
-import { timeAxisOf } from '~/components/ui/chart/time-axis';
+import { ChartEmpty } from '~/components/ui/chart/chart-empty';
+import { unitTicks } from '~/components/ui/chart/tick-text';
 import { ClearFiltersButton } from '~/components/ui/clear-filters-button';
-import { EmptyState } from '~/components/ui/empty-state';
 import { FilterDateRange } from '~/components/ui/filter-date-range';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
@@ -29,6 +29,7 @@ import {
     isReadingsSpanWithinCap,
     type PublicDevice,
 } from '~/lib/schemas/sensor';
+import { useSensorText } from '~/lib/sensors/useSensorText';
 import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
 
@@ -38,10 +39,11 @@ import {
     earliestReadingDay,
     readingsPeriodText,
     readingsWindowOf,
-    SENSOR_READING_FRACTION_DIGITS,
 } from './helpers';
 
-const AreaChartNew = lazy(() => import('~/components/ui/chart/area-chart-new'));
+const TimeLineChart = lazy(
+    () => import('~/components/ui/chart/time-line-chart'),
+);
 
 const EARLY_PX = 6000;
 const PENDING_LOCATION = 'pending';
@@ -51,6 +53,7 @@ export default function ReadingSection() {
     const text = useText('sensorHub.series');
     const { format, t } = text;
     const hub = useTranslations('sensorHub');
+    const sensorText = useSensorText();
     const api = useTRPC();
     const today = useToday();
     const section = useRef<HTMLDivElement>(null);
@@ -114,14 +117,6 @@ export default function ReadingSection() {
         return Array.isArray(d) ? d : [];
     }, [devices.data]);
 
-    const currentSensorData = useMemo(
-        () =>
-            currentReading.data?.data?.find(
-                (r) => r.sensor.id === activeSensor?.id,
-            ),
-        [currentReading.data, activeSensor],
-    );
-
     const isAwaitingReadings =
         currentReading.data === undefined &&
         !locations.isError &&
@@ -139,7 +134,6 @@ export default function ReadingSection() {
               value: String(loc.id),
           }));
 
-    const unit = currentSensorData?.sensor.unit;
     const hasFilters =
         date !== undefined ||
         currentDevice !== undefined ||
@@ -278,7 +272,7 @@ export default function ReadingSection() {
                                     key={sensor.id}
                                     value={String(sensor.id)}
                                 >
-                                    {sensor.name}
+                                    {sensorText.nameOf(sensor.name)}
                                 </TabsTrigger>
                             ))}
                         </TabsList>
@@ -347,43 +341,28 @@ export default function ReadingSection() {
 
                             {isChartNear ? (
                                 <Suspense fallback={<ReadingPlot />}>
-                                    <AreaChartNew
-                                        area={{
-                                            dataKey: 'value',
-                                        }}
-                                        className={cn(
-                                            'app-reading__chart',
-                                            'm-6 w-auto',
+                                    <TimeLineChart
+                                        className="app-reading__chart m-6 w-auto"
+                                        label={sensorText.nameOf(
+                                            reading.sensor.name,
                                         )}
-                                        config={{
-                                            location: {
-                                                label: activeLocation?.location_name,
-                                            },
-                                            sensor: {
-                                                label: activeSensor?.name,
-                                            },
-                                        }}
-                                        data={reading.readings}
-                                        tooltip={{
-                                            labelKey: 'location',
-                                            nameKey: 'sensor',
-                                            valueFormatter: (value) =>
-                                                `${format.number(value, SENSOR_READING_FRACTION_DIGITS)} ${reading.sensor.unit}`,
-                                        }}
-                                        xAxis={{
-                                            dataKey: 'at',
-                                            time:
-                                                timeAxisOf(
-                                                    format,
-                                                    reading.readings.map(
-                                                        (point) => point.at,
-                                                    ),
-                                                ) ?? undefined,
-                                        }}
-                                        yAxis={{
-                                            tickFormatter: (value: number) =>
-                                                `${format.decimal(value, SENSOR_READING_FRACTION_DIGITS)} ${unit ?? ''}`,
-                                        }}
+                                        points={reading.readings}
+                                        tickTextOf={(scale) =>
+                                            unitTicks(
+                                                format,
+                                                scale,
+                                                sensorText.unitOf(
+                                                    reading.sensor.unit,
+                                                ),
+                                            )
+                                        }
+                                        timeText={format.dateTime}
+                                        valueText={(value) =>
+                                            sensorText.valueOf(
+                                                value,
+                                                reading.sensor.unit,
+                                            )
+                                        }
                                     />
                                 </Suspense>
                             ) : (
@@ -405,26 +384,24 @@ export default function ReadingSection() {
 
             {isAwaitingReadings && <PendingReadings />}
             {activeLocation === undefined && locations.data !== undefined ? (
-                <EmptyState
-                    className="m-6 min-h-64"
+                <ChartEmpty
+                    className="m-6 w-auto"
                     description={t('noLocationsDescription')}
                     icon={ChartIcon}
                     title={t('noLocationsTitle')}
                 />
             ) : currentReading.data === undefined ||
               currentReading.data.data ? null : (
-                <div className="m-6 flex min-h-64 items-center justify-center rounded-md border border-line-faint chart-well">
-                    <EmptyState
-                        className="rounded-md bg-surface-sunken p-6 md:p-6"
-                        description={t('emptyDescription')}
-                        icon={ChartIcon}
-                        title={
-                            <span className="type-display-item">
-                                {t('emptyTitle')}
-                            </span>
-                        }
-                    />
-                </div>
+                <ChartEmpty
+                    className="m-6 w-auto"
+                    description={t('emptyDescription')}
+                    icon={ChartIcon}
+                    title={
+                        <span className="type-display-item">
+                            {t('emptyTitle')}
+                        </span>
+                    }
+                />
             )}
         </div>
     );
@@ -470,10 +447,13 @@ function ReadingFigure({
     readonly value: number;
 }) {
     const format = useLocaleFormat();
+    const { numberOf, unitOf } = useSensorText();
     return (
         <>
-            {format.decimal(value, SENSOR_READING_FRACTION_DIGITS)}
-            <span className="text-2xl text-ink-muted italic"> {unit}</span>
+            {numberOf(value, unit)}
+            <span className="text-2xl text-ink-muted italic">
+                {format.withUnit('', unitOf(unit))}
+            </span>
         </>
     );
 }

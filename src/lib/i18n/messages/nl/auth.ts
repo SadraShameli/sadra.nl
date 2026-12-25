@@ -5,10 +5,11 @@ export const dutchAuthMessages: Translated<typeof authMessages> = {
     authError: {
         accessDenied: 'Toegang geweigerd.',
         accountGone: 'Dit account bestaat niet meer.',
-        callbackFailed: 'Inloggen mislukt bij de terugkeer van de provider.',
+        callbackFailed:
+            'Inloggen via die provider is mislukt. Probeer het opnieuw.',
         cancelled: 'Je hebt het inloggen via die provider geannuleerd.',
         configuration:
-            'De authenticatie is verkeerd ingesteld. Neem contact op met support.',
+            'Inloggen is niet goed ingesteld. Neem contact met ons op.',
         emailNotSent: 'De inlogmail kon niet worden verstuurd.',
         emailNotSentRetry:
             'De inlogmail kon niet worden verstuurd. Probeer het opnieuw.',
@@ -100,7 +101,7 @@ export const dutchAuthMessages: Translated<typeof authMessages> = {
         created: 'Account aangemaakt. Log in om door te gaan.',
         failed: 'Ongeldig e-mailadres of wachtwoord.',
         forgotPassword: 'Wachtwoord vergeten?',
-        noAccount: 'Geen account? <link>Maak er een aan</link>',
+        noAccount: 'Geen account? <link>Registreren</link>',
         passwordReset:
             'Wachtwoord opnieuw ingesteld. Log in met je nieuwe wachtwoord.',
         submit: 'Inloggen',
@@ -163,12 +164,12 @@ export const dutchAuthMessages: Translated<typeof authMessages> = {
                 verification:
                     'Vul je e-mailadres in, dan sturen we je een nieuwe bevestigingslink.',
             },
-            sent: 'We hebben je een link gestuurd. Klik erop om door te gaan.',
+            sent: 'We hebben je een link gestuurd. Open die om door te gaan.',
             sentLink: {
                 'sign-in':
-                    'We hebben je een inloglink gestuurd. Klik erop om door te gaan.',
+                    'We hebben je een inloglink gestuurd. Open die om door te gaan.',
                 verification:
-                    'We hebben je een bevestigingslink gestuurd. Klik erop om door te gaan.',
+                    'We hebben je een bevestigingslink gestuurd. Open die om door te gaan.',
             },
         },
         retry: 'Niets ontvangen? Kijk in je spammap of <link>vul een code in</link>',

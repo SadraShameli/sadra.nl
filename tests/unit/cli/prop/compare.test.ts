@@ -372,8 +372,8 @@ describe('compare table cells (D2 and TG-2)', () => {
                 fundedSurvivalProbability: 0.1,
             }).out,
         );
-        expect(cells[0]).toBe('80.0%');
-        expect(cells[1]).toBe('10.0%');
+        expect(cells[0]).toBe('80%');
+        expect(cells[1]).toBe('10%');
     });
 
     it('prints cost per funded account and expected spend per trial as separate columns', () => {
@@ -523,7 +523,7 @@ describe('call-up-only plans in compare (R1-34, D3)', () => {
                 { firm: FirmId.TopStep, variant: TopStepVariant.ProAccount },
                 false,
             ),
-        ).toThrow(/matched only call-up only plans/);
+        ).toThrow(/matched only By invitation plans/);
     });
 
     it('excludes the invite-only LucidMaxx by default (N-11)', () => {
@@ -555,7 +555,7 @@ describe('call-up-only plans in compare (R1-34, D3)', () => {
         const [proAccount] = excluded;
         if (!proAccount) throw new Error('Pro Account not excluded');
         expect(describeExcludedPlans(excluded)).toBe(
-            `excluded 1 call-up only plan(s): ${proAccount.label} (pass --include-callup to rank them)`,
+            `excluded 1 By invitation plan(s): ${proAccount.label} (pass --include-callup to rank them)`,
         );
         expect(describeExcludedPlans([])).toBeNull();
     });
@@ -593,7 +593,7 @@ describe('discontinued plans in compare (PT-71b, FNL:003 Expired on fundednext.c
                 },
                 false,
             ),
-        ).toThrow(/matched only no longer sold plans/);
+        ).toThrow(/matched only No longer sold plans/);
     });
 
     it('describes FNL:003 as no longer sold, distinctly from call-up-only exclusions', () => {
@@ -604,7 +604,7 @@ describe('discontinued plans in compare (PT-71b, FNL:003 Expired on fundednext.c
         const [fnl003] = excluded;
         if (!fnl003) throw new Error('FNL:003 not excluded');
         expect(describeExcludedPlans(excluded)).toBe(
-            `excluded 1 no longer sold plan(s): ${fnl003.label} (pass --include-callup to rank them)`,
+            `excluded 1 No longer sold plan(s): ${fnl003.label} (pass --include-callup to rank them)`,
         );
     });
 
@@ -614,8 +614,8 @@ describe('discontinued plans in compare (PT-71b, FNL:003 Expired on fundednext.c
         expect(variants).toContain(TopStepVariant.ProAccount);
         expect(variants).toContain(FundedNextVariant.Fnl003);
         const description = describeExcludedPlans(excluded);
-        expect(description).toContain('call-up only plan(s):');
-        expect(description).toContain('no longer sold plan(s):');
+        expect(description).toContain('By invitation plan(s):');
+        expect(description).toContain('No longer sold plan(s):');
     });
 });
 
@@ -863,8 +863,12 @@ describe('prop compare run (PT-54)', () => {
             '--tpd',
             '4',
         ]);
-        expect(stdout).toContain('Full Kelly would grow a bankroll');
-        expect(stdout).toContain('at 4 trades per day over 21 trading days');
+        expect(stdout).toContain(
+            'Kelly would grow your own money by 8.58% per trade; with 4 trades a day for 21 trading days it becomes more than 1,000×.',
+        );
+        expect(stdout).toContain(
+            'with a win rate of 70% and 1:1 (normal is up to +0.3R, strong up to +0.35R). Kelly would grow your own money by 8.58% per trade; with 4 trades a day for 21 trading days it becomes more than 1,000×',
+        );
     });
 
     it('prints the funded note at the funded trades per day (F-V22, PT-94b)', async () => {
@@ -882,7 +886,9 @@ describe('prop compare run (PT-54)', () => {
                 winrate: fraction(0.4),
             }) ?? 'missing note',
         );
-        expect(stdout).toContain('at 2 trades per day over 21 trading days');
+        expect(stdout).toContain(
+            'with a win rate of 40% and 3:1 (normal is up to +0.3R, strong up to +0.35R). Kelly would grow your own money by 5.56% per trade; with 2 trades a day for 21 trading days it becomes 9.71×',
+        );
     });
 });
 
@@ -1186,7 +1192,7 @@ describe('compare heading names the objective only when it drives the ranking (V
             objective: SizingObjective.CycleCash,
             sort: CompareSortKey.Cycle,
         });
-        expect(line).toContain('objective: cycle cash');
+        expect(line).toContain('objective: Net per cycle');
     });
 
     it('does not claim monthly net in the heading of a run sorted by pass', async () => {
@@ -1197,7 +1203,7 @@ describe('compare heading names the objective only when it drives the ranking (V
         ]);
         expect(stdout).toContain('sorted by pass');
         expect(stdout).toContain('objective: none');
-        expect(stdout).not.toContain('objective: monthly net');
+        expect(stdout).not.toContain('objective: Net per month');
     });
 });
 
@@ -1242,10 +1248,10 @@ describe('compare ruin-first never reads as a lowest-ruin pick without a ruin fi
         ]);
         expect(ranked.fallback).toBe(RuinFirstFallback.NoAttempt);
         expect(fallbackText(ranked.fallback)).toContain(
-            'bankroll affords no attempt',
+            'Your bankroll is too small for one attempt, so the table is sorted by net per month.',
         );
         expect(fallbackText(ranked.fallback)).toContain(
-            'fell back to monthly net',
+            'Your bankroll is too small for one attempt, so the table is sorted by net per month.',
         );
         expect(labels(ranked.rows)).toStrictEqual(['a', 'b']);
     });
@@ -1270,9 +1276,11 @@ describe('compare ruin-first never reads as a lowest-ruin pick without a ruin fi
     it('says the risk could not be priced, not that no attempt is affordable, when attempts are affordable but no loss figure exists', () => {
         const ranked = rankedNote([ruinRow('a', 10, null, 900)]);
         expect(ranked.fallback).toBe(RuinFirstFallback.Unpriced);
-        expect(fallbackText(ranked.fallback)).toContain('could not price');
+        expect(fallbackText(ranked.fallback)).toContain(
+            'Your bankroll buys too many attempts to calculate, so the table is sorted by net per month.',
+        );
         expect(fallbackText(ranked.fallback)).not.toContain(
-            'affords no attempt',
+            'Your bankroll is too small for one attempt, so the table is sorted by net per month.',
         );
     });
 
@@ -1291,8 +1299,12 @@ describe('compare ruin-first never reads as a lowest-ruin pick without a ruin fi
             '--winrate',
             '0.6',
         ]);
-        expect(stdout).toContain('could not price');
-        expect(stdout).not.toContain('bankroll affords no attempt');
+        expect(stdout).toContain(
+            'Your bankroll buys too many attempts to calculate, so the table is sorted by net per month.',
+        );
+        expect(stdout).not.toContain(
+            'Your bankroll is too small for one attempt, so the table is sorted by net per month.',
+        );
     });
 
     it('prints the warning and no best line for a bankroll below every cost per attempt', async () => {
@@ -1305,7 +1317,9 @@ describe('compare ruin-first never reads as a lowest-ruin pick without a ruin fi
             '--winrate',
             '0.6',
         ]);
-        expect(stdout).toContain('bankroll affords no attempt');
+        expect(stdout).toContain(
+            'Your bankroll is too small for one attempt, so the table is sorted by net per month.',
+        );
         expect(stdout).not.toContain('best by ruin-first');
     });
 });
@@ -1343,10 +1357,10 @@ describe('split table rows (PT-63, F-V24)', () => {
         expect(cells).toHaveLength(SPLIT_COLUMNS.length);
         expect(cells.slice(0, 5)).toStrictEqual([
             '2',
-            '$1,000.00',
+            '$1,000',
             '2',
-            '$800.00',
-            '$1,600.00',
+            '$800',
+            '$1,600',
         ]);
     });
 
@@ -1377,7 +1391,7 @@ describe('split table rows (PT-63, F-V24)', () => {
         );
         expect(cells).toStrictEqual([
             '10',
-            '$200.00',
+            '$200',
             'refused',
             'below one contract',
         ]);
@@ -1387,7 +1401,7 @@ describe('split table rows (PT-63, F-V24)', () => {
 describe('prop compare names the objective and runs split vs concentrate (PT-63, F-V15, F-V24)', () => {
     it('prints the active objective in the header, MonthlyNet by default', async () => {
         const stdout = await capturedCompareRun(SMALL_COMPARE);
-        expect(stdout).toContain('objective: monthly net');
+        expect(stdout).toContain('objective: Net per month');
         expect(stdout).toContain('sorted by net');
     });
 
@@ -1397,7 +1411,7 @@ describe('prop compare names the objective and runs split vs concentrate (PT-63,
             '--objective',
             'cycle',
         ]);
-        expect(stdout).toContain('objective: cycle cash');
+        expect(stdout).toContain('objective: Net per cycle');
         expect(stdout).toContain('sorted by cycle');
     });
 
@@ -1431,7 +1445,7 @@ describe('prop compare names the objective and runs split vs concentrate (PT-63,
             '--bankroll',
             '5000',
         ]);
-        expect(stdout).toContain('objective: ruin first');
+        expect(stdout).toContain('objective: Survive first');
         expect(stdout).toContain('sorted by ruin-first');
     });
 
@@ -1459,7 +1473,7 @@ describe('prop compare names the objective and runs split vs concentrate (PT-63,
             '--splits',
             '1,2,10',
         ]);
-        expect(stdout).toContain('objective: monthly net');
+        expect(stdout).toContain('objective: Net per month');
         expect(stdout).toContain('total risk $2,000');
         expect(stdout).toContain('seed 42');
         const lines = stdout
@@ -1492,12 +1506,12 @@ describe('prop compare names the objective and runs split vs concentrate (PT-63,
             '--splits',
             '1,2',
         ]);
-        expect(stdout).toContain('win rate 40% at 1:2');
+        expect(stdout).toContain('win rate 40% at 2:1,');
         expect(stdout).toContain('10 funded days');
-        expect(stdout).toContain('funded risk $250 per account');
-        expect(stdout).toContain('the fixed funded amount');
-        expect(stdout).toContain('payout request');
-        expect(stdout).toContain('rebuy lag is assumed zero');
+        expect(stdout).toContain('when funded you risk $250 on every account');
+        expect(stdout).toContain('when funded you risk');
+        expect(stdout).toContain('payouts of');
+        expect(stdout).toContain('a new account on the same day');
         expect(stdout).toContain(ENGINE_TEXT.t('advisor.copySplit.sameTrades'));
     });
 
@@ -1512,10 +1526,10 @@ describe('prop compare names the objective and runs split vs concentrate (PT-63,
             '1,10',
         ]);
         expect(stdout).toContain(
-            'after-target day cap $1,000 is a group total, so each account gets its share of it together with the risk in the eval',
+            'you stop for the day at $1,000 for all accounts together in the eval',
         );
         expect(stdout).toContain(
-            'the funded phase uses the default rulebook funded stop (none) per account, not the divided cap',
+            'when funded you stop for the day: never (standard rules)',
         );
     });
 
@@ -1529,7 +1543,7 @@ describe('prop compare names the objective and runs split vs concentrate (PT-63,
             '--splits',
             '1,2',
         ]);
-        expect(stdout).toContain('funded risk $300 per account as given');
+        expect(stdout).toContain('funded you risk $300 on every account');
     });
 
     it('shows the placed risk per account and for the group at the eval contract limit', async () => {
@@ -1548,8 +1562,8 @@ describe('prop compare names the objective and runs split vs concentrate (PT-63,
         ]);
         expect(stdout).toContain('placed/account');
         expect(stdout).toContain('placed group');
-        expect(stdout).toContain('$1,200.00');
-        expect(stdout).toContain('$1,600.00');
+        expect(stdout).toContain('$1,200');
+        expect(stdout).toContain('$1,600');
     });
 
     it('needs --total-risk and --splits together', async () => {

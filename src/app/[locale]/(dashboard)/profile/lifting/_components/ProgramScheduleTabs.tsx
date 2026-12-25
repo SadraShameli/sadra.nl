@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import type { ProgramSchedule } from '~/lib/lifting/types';
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+import { programWeekName } from '~/lib/lifting/programs/BuiltInProgramText';
 
 import { PendingProgramDayCard, ProgramDayCard } from './ProgramDayCard';
 
@@ -47,8 +48,7 @@ export function ProgramScheduleTabs({
                             key={index}
                             value={`week-${String(index + 1)}`}
                         >
-                            {week.name ??
-                                t('programs.week', { week: index + 1 })}
+                            {programWeekName(t, week.name, index + 1)}
                         </TabsTrigger>
                     ))}
                 </TabsList>

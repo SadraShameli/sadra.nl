@@ -14,6 +14,7 @@ vi.mock('recharts', async (importOriginal) => {
 });
 
 import AccountsPassedDistributionChart from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/AccountsPassedDistributionChart';
+import { PERCENT_SCALE } from '~/components/ui/chart/value-scale';
 
 describe('AccountsPassedDistributionChart caption prop (PT-61b)', () => {
     let container: HTMLDivElement;
@@ -33,7 +34,7 @@ describe('AccountsPassedDistributionChart caption prop (PT-61b)', () => {
         container.remove();
     });
 
-    it('defaults the axis caption to "# accounts passed" when no caption is given', () => {
+    it('names the accounts that pass when no caption is given', () => {
         act(() => {
             root.render(
                 <AccountsPassedDistributionChart
@@ -41,7 +42,7 @@ describe('AccountsPassedDistributionChart caption prop (PT-61b)', () => {
                 />,
             );
         });
-        expect(container.textContent).toContain('# accounts passed');
+        expect(container.textContent).toContain('Number of accounts that pass');
     });
 
     it('shows the given caption instead, for a payouts-per-funded-account distribution', () => {
@@ -54,6 +55,41 @@ describe('AccountsPassedDistributionChart caption prop (PT-61b)', () => {
             );
         });
         expect(container.textContent).toContain('# payouts per funded account');
-        expect(container.textContent).not.toContain('# accounts passed');
+        expect(container.textContent).not.toContain(
+            'Number of accounts that pass',
+        );
     });
+
+    it('numbers the scale in round steps and marks where half has passed', () => {
+        act(() => {
+            root.render(
+                <AccountsPassedDistributionChart
+                    distribution={[0.41, 0.59]}
+                    scale={PERCENT_SCALE}
+                />,
+            );
+        });
+        expect(numbersOf('yAxis')).toEqual(['0%', '25%', '50%', '75%', '100%']);
+        expect(container.textContent).toContain('Half passed');
+    });
+
+    it('stops at the last bar that can be seen and joins the rest', () => {
+        act(() => {
+            root.render(
+                <AccountsPassedDistributionChart
+                    distribution={[0.4, 0.3, 0.297, 0.002, 0.001, 0]}
+                    halfThreshold={false}
+                />,
+            );
+        });
+        expect(numbersOf('xAxis')).toEqual(['0', '1', '2', '3+']);
+    });
+
+    function numbersOf(axis: string): string[] {
+        return [
+            ...container.querySelectorAll(
+                `:scope .recharts-${axis}-tick-labels .recharts-cartesian-axis-tick-value`,
+            ),
+        ].map((label) => label.textContent);
+    }
 });

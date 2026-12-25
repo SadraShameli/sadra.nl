@@ -1,6 +1,6 @@
 import type { propAccount } from '~/server/db/schemas/prop';
 
-import { AccountStatus } from './AccountStatus';
+import { AccountStatus, isEndedStatus } from './AccountStatus';
 
 type ActiveAccountRow = Pick<
     typeof propAccount.$inferSelect,
@@ -28,4 +28,8 @@ export function dailyCapacityUnitsOf(
 
 export function isActiveAccountRow(row: ActiveAccountRow): boolean {
     return row.status === AccountStatus.Active && row.archivedAt === null;
+}
+
+export function isEndedAccountRow(row: ActiveAccountRow): boolean {
+    return isEndedStatus(row.status) || row.archivedAt !== null;
 }

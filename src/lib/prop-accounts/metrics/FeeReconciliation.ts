@@ -1,5 +1,5 @@
 import {
-    type FeeKind,
+    FeeKind,
     feePrefillCents,
     type FeePrefillPlan,
     type FirmKey,
@@ -49,7 +49,10 @@ export function feeCheckRowOf(
     plan: FeePrefillPlan | null,
     fee: FeeCheckInput,
 ): FeeCheckRow {
-    const listCents = plan === null ? null : feePrefillCents(plan, fee.kind);
+    const listCents =
+        plan === null || fee.kind === FeeKind.Refund
+            ? null
+            : feePrefillCents(plan, fee.kind);
     return {
         accountId: fee.accountId,
         check: priceCheck(fee.amountCents, listCents),

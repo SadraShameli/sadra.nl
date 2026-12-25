@@ -1,228 +1,204 @@
 export const payoutGateMessages = {
     blocked: {
-        'account-concluded':
-            'the account has already concluded (the lifetime payout limit is reached)',
-        'below-full-request':
-            'the ladder step affords less than the full requested amount',
-        'below-min-payout-profit':
-            'the account has not reached the minimum payout profit yet',
+        'account-concluded': 'the account has paid out all it can',
+        'below-full-request': 'you can take out less than you ask for',
+        'below-min-payout-profit': 'the profit is still too low for a payout',
         'below-min-request':
-            'the withdrawable amount is below the plan minimum request',
-        'day-gate-not-met':
-            'the day gate since the last pass or payout has not been met yet',
+            'what you can take out is below the minimum of the plan',
+        'day-gate-not-met': 'you need more days before the next payout',
         'early-withdrawal-below-floor':
-            'a one-time early withdrawal would put the balance at or below the floor',
+            'an early withdrawal would bring the balance to the drawdown limit',
         'early-withdrawal-below-minimum':
-            'a one-time early withdrawal would be below its own minimum',
+            'an early withdrawal would be below its minimum',
         'funded-consistency':
-            'the funded consistency rule is currently violated',
-        'ladder-exhausted': 'every payout-ladder step has already been used',
+            'one day has too large a part of the profit (consistency rule)',
+        'ladder-exhausted': 'all payouts of this plan are used',
         'ladder-step-unaffordable':
-            'the current ladder step cannot afford this request',
+            'the plan does not allow this amount for this payout',
         'lifetime-dollar-cap-reached':
-            'the lifetime payout dollar cap has been reached',
-        'nothing-withdrawable':
-            'nothing is withdrawable above the retained cushion',
+            'the account has paid out the maximum amount',
+        'nothing-withdrawable': 'there is nothing above the cushion you keep',
     },
     cleared: {
-        'account-concluded':
-            'the account is still open (the lifetime payout limit is not reached)',
-        'below-full-request':
-            'the ladder step affords the full requested amount',
-        'below-min-payout-profit':
-            'the account has reached the minimum payout profit',
-        'below-min-request':
-            'the withdrawable amount meets the plan minimum request',
-        'day-gate-not-met': 'the day gate since the last pass or payout is met',
+        'account-concluded': 'the account can still pay out',
+        'below-full-request': 'you can take out what you ask for',
+        'below-min-payout-profit': 'the profit is high enough',
+        'below-min-request': 'the amount is above the minimum of the plan',
+        'day-gate-not-met': 'you have enough days',
         'early-withdrawal-below-floor':
-            'no one-time early withdrawal puts the balance at or below the floor',
+            'the balance stays above the drawdown limit',
         'early-withdrawal-below-minimum':
-            'no one-time early withdrawal falls below its own minimum',
-        'funded-consistency': 'the funded consistency rule is met',
-        'ladder-exhausted': 'a payout-ladder step is still available',
-        'ladder-step-unaffordable':
-            'the current ladder step can afford this request',
-        'lifetime-dollar-cap-reached':
-            'the lifetime payout dollar cap is not reached',
-        'nothing-withdrawable':
-            'there is an amount withdrawable above the retained cushion',
+            'an early withdrawal is above its minimum',
+        'funded-consistency': 'the consistency rule is met',
+        'ladder-exhausted': 'there are payouts left',
+        'ladder-step-unaffordable': 'the plan allows this amount',
+        'lifetime-dollar-cap-reached': 'the maximum amount is not reached',
+        'nothing-withdrawable': 'there is money above the cushion you keep',
     },
     step: {
-        cleared: 'cleared: {gate}',
-        count: '{gate}: {countText} {count, plural, one {more} other {mores}}',
+        cleared: 'Done: {gate}',
+        count: '{gate}: {countText} {count, plural, one {more} other {more}}',
         days: '{gate}: {countText} {count, plural, one {day} other {days}} left',
-        dollars: '{gate}: {amount} left',
+        dollars: '{gate}: {amount} more needed',
     },
     wait: {
         calendarDays:
-            'wait: {countText} {count, plural, one {calendar day} other {calendar days}}',
-        never: 'wait: no further profit or time reaches this payout',
-        noClosedForm: 'wait: more profit or time (no closed-form estimate)',
-        profit: 'wait: {amount} more profit',
+            'Wait {countText} {count, plural, one {calendar day} other {calendar days}}',
+        never: 'This payout is no longer possible',
+        noClosedForm: 'Needs more profit or time',
+        profit: 'Needs {amount} more profit',
         qualifyingDays:
-            'wait: {countText} {count, plural, one {qualifying day} other {qualifying days}}',
+            'Needs {countText} more {count, plural, one {payout day} other {payout days}}',
     },
-    wouldTriggerLive:
-        'this payout would trigger a live-account transition ({trigger})',
+    wouldTriggerLive: 'this payout would move the account to live ({trigger})',
 } as const;
 
 export const payoutPlannerMessages = {
     assumptions: {
-        lead: 'Behind the readiness, the path and the sweep: funded risk {risk} and take profit {takeProfit} per trade, win rate {winrate}, reward-to-risk {ratio}, up to {trades} trades a day, retained cushion {cushion}, {trials} trials, seed {seed}, {horizon}-day funded horizon.',
-        title: 'Assumptions',
+        lead: 'Risk {risk}, take profit {takeProfit}, win rate {winrate}, reward to risk {ratio}, up to {trades, select, 1 {1 trade} other {{trades} trades}} a day, cushion {cushion}, {trials} simulations of {horizon} days (number {seed}).',
+        title: 'What is used',
     },
-    fixField: 'Fix the highlighted field to see the readiness.',
+    fixField: 'Correct the marked field to see the result.',
     input: {
         balance: 'Balance ($)',
-        balanceAtLastPayout: 'Balance at the last payout ($)',
+        balanceAtLastPayout: 'Balance after the last payout ($)',
         balanceAtLastPayoutInfo:
-            'The balance right after the last payout left the account. This plan counts the profit since then.',
-        balanceInvalid: 'Enter a positive balance in dollars.',
-        cycleBestDay: 'Best day this payout cycle ($)',
+            'This plan counts the profit you made since then.',
+        balanceInvalid: 'Enter a balance above 0.',
+        cycleBestDay: 'Best day since the last payout ($)',
         cycleBestDayInfo:
-            'The profit of your best day since the last payout, or since the account was funded. This plan limits how much of the profit one day may be.',
-        cycleBestDayInvalid:
-            'Enter the profit of the best day in dollars, 0 or more.',
-        firstFundedTradeOn: 'First funded trade date',
-        floor: 'Floor at the last payout ($, optional)',
-        floorInvalid:
-            'Enter a positive floor balance in dollars, or leave it blank.',
-        lastPayoutOn: 'Last payout date (optional)',
-        lastPayoutOnNeeded: 'Last payout date',
-        payoutsTaken: 'Payouts taken',
-        payoutsTakenInvalid: 'Enter a whole number of payouts taken.',
-        peak: 'Peak balance ($, optional)',
-        peakInvalid:
-            'Enter a positive peak balance in dollars, or leave it blank.',
-        qualifyingDays: 'Qualifying days',
+            'This plan limits how much of the profit may come from one day.',
+        cycleBestDayInvalid: 'Enter an amount of 0 or more.',
+        firstFundedTradeOn: 'Date of the first funded trade',
+        floor: 'Drawdown limit after the last payout ($) (optional)',
+        floorInvalid: 'Enter an amount above 0, or leave it empty.',
+        lastPayoutOn: 'Date of the last payout (optional)',
+        lastPayoutOnNeeded: 'Date of the last payout',
+        payoutsTaken: 'Payouts so far',
+        payoutsTakenInvalid: 'Enter a whole number.',
+        peak: 'Highest balance ($) (optional)',
+        peakInvalid: 'Enter an amount above 0, or leave it empty.',
+        qualifyingDays: 'Payout days so far',
         qualifyingDaysInfo:
-            "Qualifying days since your last payout, counted toward the plan's payout day gate.",
-        qualifyingDaysInvalid: 'Enter a whole number of qualifying days.',
-        requestSize: 'Requested payout size ($)',
-        requestSizeInvalid:
-            'Enter a positive requested payout size in dollars.',
+            'Days since the last payout with enough profit to count for the next one.',
+        qualifyingDaysInvalid: 'Enter a whole number.',
+        requestSize: 'Amount you want ($)',
+        requestSizeInvalid: 'Enter an amount above 0.',
         title: 'Account',
     },
     missingInput: {
         'balance-at-last-payout':
-            'Enter the balance at the last payout. This plan counts the profit since that payout, so without it there is no verdict and no size.',
+            'Enter the balance after the last payout. This plan counts the profit since then.',
         'cycle-best-day-profit':
-            'Enter the best day of this payout cycle. This plan limits how much of the profit one day may be, so without it there is no verdict and no size.',
+            'Enter your best day since the last payout. This plan limits the profit of one day.',
         'first-funded-trade-on':
-            'Enter the date of the first funded trade. This plan counts the days to a payout from it, so without it there is no verdict and no size.',
+            'Enter the date of the first funded trade. This plan counts the days from it.',
         'last-payout-on':
-            'Enter the date of the last payout. This plan counts the days to the next payout from it, so without it there is no verdict and no size.',
+            'Enter the date of the last payout. This plan counts the days from it.',
     },
     outlook: {
-        daysToPayout: 'Expected days to the next payout',
-        daysToPayoutAmongPaying:
-            'Expected days to the next payout {amongPaying}',
-        inDays: '{days} days',
-        inputFirst:
-            'Fill in the field named under Readiness to see the path to payout.',
-        lostBeforePayout: 'P(account lost before the next payout)',
-        notApplicable: 'not applicable',
+        daysToPayout: 'Days until the next payout',
+        daysToPayoutAmongPaying: 'Days until the next payout {amongPaying}',
+        inDays: '{days, select, 1 {1 day} other {{days} days}}',
+        inputFirst: 'First fill in the field that is asked for above.',
+        lostBeforePayout: 'Chance to lose the account first',
+        notApplicable: 'Does not apply',
         pastPayoutsNotCounted:
-            'Payouts you already took are not counted: the outlook simulations start from $0 paid toward this trigger, so an account that has paid out before reaches it sooner than shown. Compare the trigger with your own payout history.',
-        snapshotFirst: 'Fix the snapshot above to see the path to payout.',
-        title: 'Path to payout',
+            'Payouts you already had are not counted here, so you may go live sooner than shown.',
+        snapshotFirst: 'First correct your balance above.',
+        title: 'Your next payout',
     },
     peakAssumed:
-        'No peak balance was entered, so the current balance is assumed to be the peak, the most generous trailing-drawdown state.',
+        'Your current balance is used as the highest balance, because you did not enter one.',
     readiness: {
-        belowCushionRule: 'This is below {minimum}: your rulebook waives it.',
-        cushionKept: 'Minimum cushion kept: {amount} ({basis})',
-        firmMinimum: 'firm minimum {minimum} is above your {requested} request',
+        belowCushionRule: 'This is below {minimum}. Your rulebook allows it.',
+        cushionKept: 'Cushion that stays: {amount} ({basis})',
+        firmMinimum:
+            'The minimum of the firm is {minimum}, more than the {requested} you ask for',
         liveTriggersNotChecked:
-            "Live triggers are not checked here: this planner does not know how many payouts your accounts at the firm have been paid, so a payout that moves an account live is not flagged. Compare the firm's live-transition rule with your own payout history before you request.",
-        maximum: 'Maximum withdrawable above the cushion: {amount}',
+            'This page does not know your earlier payouts, so check yourself whether this payout moves the account to live.',
+        maximum: 'The most you can take out: {amount}',
         maximumInfo:
-            'A ceiling, not a recommendation: draining it is the mid-size danger zone.',
-        maximumTitle: 'Maximum withdrawable',
-        netAfterSplit: 'Net after the payout split on {amount}',
-        payoutRequest: 'Payout request',
+            'This is a limit, not advice. Taking out everything makes it more likely that you lose the account.',
+        maximumTitle: 'The most you can take out',
+        netAfterSplit: 'What you receive from {amount}',
+        payoutRequest: 'Payout',
         simStayCeiling:
-            "This planner's simulations send an account live once the payouts it receives, counted after the profit split, reach {limit} ({source}, fetched {date}), and the payout that reaches it is still paid, so a withdrawal size it favors can cross it. The size you type here is not checked against this trigger. Keep your total paid below it to stay simulated. The firm may count gross payouts rather than what you receive after the split and fees, which would put the ceiling lower in what you receive. This tool cannot subtract your past payouts, so compare the trigger with your own payout history.",
-        title: 'Readiness',
-        unreadable: 'The snapshot could not be rebuilt: {reason}',
+            'The firm moves an account to live once it has paid you {limit} in total ({source}, {date}). Payouts you already had are not counted here.',
+        title: 'Can you ask for a payout?',
+        unreadable: 'These figures do not fit together: {reason}',
     },
     rulebookFailed:
         'Your rulebook could not be loaded, so no payout figures are shown.',
     stake: {
-        continueNow: 'Continue: {amount}',
-        difference:
-            'Difference (request now minus continue): {amount}, {verdict}',
+        continueNow: 'Keep trading: {amount}',
+        difference: 'Difference: {amount}, {verdict}',
         noise: {
-            'beyond-noise': 'beyond simulation noise',
-            unknown: 'noise level unknown',
-            'within-noise':
-                'within simulation noise: not a verdict on whether to request now',
+            'beyond-noise': 'large enough to count',
+            unknown: 'margin unknown',
+            'within-noise': 'too small to say which is better',
         },
         notModeled: {
-            'live-not-modeled':
-                'Request now vs continue trading is not modeled for a live account.',
+            'live-not-modeled': 'Not calculated for live accounts.',
         },
-        requestedNow:
-            'Requested now: {requested} (you receive {received} after the split)',
-        requestNow: 'Request now: {amount}',
-        title: 'Request now vs continue trading',
-        titleWithCredit: 'Request now vs continue trading (credit-inclusive)',
+        requestedNow: 'You ask for {requested} and receive {received}',
+        requestNow: 'Ask for it now: {amount}',
+        title: 'Ask for it now or keep trading',
+        titleWithCredit: 'Ask for it now or keep trading',
     },
     stored: {
         cumulativePayout: 'Payouts received',
-        cushion: 'Your retained cushion',
-        dailyLoss: 'Your daily loss limit',
-        dailyProfit: 'Your daily profit cap',
-        floor: 'Drawdown floor',
-        highestEod: 'Highest end-of-day balance',
-        highestIntraday: 'Highest intraday balance',
-        info: 'The planner uses these figures of your saved account next to the fields above.',
-        maxRisk: 'Your risk per trade cap',
-        maxTrades: 'Your trades a day cap',
-        remove: 'Use the fields only',
-        snapshot: 'Snapshot',
+        cushion: 'Cushion you keep',
+        dailyLoss: 'Your own daily loss limit',
+        dailyProfit: 'Your own daily profit limit',
+        floor: 'Drawdown limit',
+        highestEod: 'Highest balance at the end of a day',
+        highestIntraday: 'Highest balance during a day',
+        info: 'These figures come from your saved account.',
+        maxRisk: 'Your own limit per trade',
+        maxTrades: 'Your own limit on trades per day',
+        remove: 'Do not use my account',
+        snapshot: 'Balance of',
         title: 'From your account',
     },
     sweep: {
-        basis: 'Simulated from a fresh account at your rulebook strategy; it does not use the balance, peak or payouts taken entered above.',
-        bustProbability: 'Bust probability (± SE)',
+        basis: 'Calculated for a new account with your rulebook, not with the balance above.',
+        bustProbability: 'Chance to lose the account',
         caption:
-            'Payout-size sweep: simulated request sizes with their monthly net and bust probability',
-        covers: 'covers {sizes}',
-        creditFree: 'Credit-free net/mo (± SE)',
-        creditInclusive: 'Credit-inclusive net/mo (± SE)',
+            'Net per month and chance to lose the account for each payout amount',
+        covers: 'Also {sizes}',
+        creditFree: 'Paid out per month',
+        creditInclusive: 'Net per month',
         creditSensitive:
-            'The credit-free ranking prefers a different size, so this optimum depends on the end-of-horizon credit.',
-        firmMinimum: 'firm minimum {minimum} is above the {requested} size',
+            'Counting only what is paid out, another amount comes first.',
+        firmMinimum:
+            'The minimum of the firm is {minimum}, more than {requested}',
         firmMinimumEntry:
-            'firm minimum {minimum} is above your {requested} entry',
+            'The minimum of the firm is {minimum}, more than your {requested}',
         hazardRanking:
-            "The engine optimum row is chosen at this hazard: a smaller request size means more paid payouts and so more transfer chances. The share of runs sent live above is the engine optimum row's.",
+            'Smaller payouts mean more payouts, and so more chances to go live.',
         higherBust:
-            'The engine optimum has a higher bust probability than the documented rule: a higher monthly mean is not a recommendation.',
+            'The amount with the highest net also loses the account more often than your own rule.',
         midSize:
-            'Mid-size requests ({from} to {to}) keep the balance pinned near the retained cushion and carried very high bust rates in the historical sweep.',
-        offGrid:
-            'The documented request size of {size} is not on the sweep grid.',
+            'Payouts from {from} to {to} leave little cushion, so many accounts are lost.',
+        offGrid: 'Your own payout of {size} is not in this table.',
         optimum:
-            'Engine optimum: {size} at {net} a month credit-inclusive and {bust} bust probability, against {documentedSize} at {documentedNet} a month credit-inclusive and {documentedBust} bust probability at the documented size.',
-        optimumIsDocumented:
-            'The engine optimum is the documented request size.',
-        outsideSafeBand: 'Outside the safe band',
-        ranking:
-            'Engine optimum, not advice: ranked on credit-inclusive expected monthly net (the horizon credit is one bounded end-of-horizon payout, T32); the credit-free realized monthly net is shown alongside.',
-        requestSize: 'Request size',
-        sentLive: 'Sent live',
+            'Highest net: {size} gives {net} per month, with a chance of {bust} to lose the account. Your own {documentedSize} gives {documentedNet} and {documentedBust}.',
+        optimumIsDocumented: 'Your own payout amount gives the highest net.',
+        outsideSafeBand: 'Little cushion left',
+        ranking: 'Sorted by net per month. This is a calculation, not advice.',
+        requestSize: 'Amount per payout',
+        sentLive: 'Go live',
         tag: {
-            documented: 'Documented rule',
-            optimum: 'Engine optimum',
+            documented: 'Your rule',
+            optimum: 'Highest net',
         },
-        title: 'Payout-size sweep',
+        title: 'Payout amounts compared',
         triggerRanking:
-            "The engine optimum row is chosen with this trigger in force: the request size changes how fast payouts add up to the cumulative amount, so each size sends a different share of runs live. The sent-live column shows each size's share.",
+            'The amount changes how soon the firm moves an account to live.',
         withinNoise:
-            'The engine optimum is within simulation noise of the documented size: treat the two as the same size.',
-        yourSize: 'Your entered size: {size}',
-        yourSizeEffective: 'Your entered size: {size} (effective {effective})',
+            'The amount with the highest net and your own amount are about equally good.',
+        yourSize: 'Your amount: {size}',
+        yourSizeEffective: 'Your amount: {size} (paid out as {effective})',
     },
 } as const;

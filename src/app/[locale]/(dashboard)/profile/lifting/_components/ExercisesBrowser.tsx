@@ -74,7 +74,7 @@ export function ExercisesBrowser() {
                     t(`labels.muscles.${exercise.primaryMuscle}`),
                 ),
                 cell: ({ row }) => (
-                    <span className="text-muted-foreground capitalize">
+                    <span className="text-muted-foreground">
                         {t(`labels.muscles.${row.original.primaryMuscle}`)}
                     </span>
                 ),
@@ -87,7 +87,7 @@ export function ExercisesBrowser() {
                     t(`labels.equipment.${exercise.equipment}`),
                 ),
                 cell: ({ row }) => (
-                    <span className="text-muted-foreground capitalize">
+                    <span className="text-muted-foreground">
                         {t(`labels.equipment.${row.original.equipment}`)}
                     </span>
                 ),

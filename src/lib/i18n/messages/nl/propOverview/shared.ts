@@ -8,43 +8,43 @@ export const dutchPropOverviewSharedMessages: Translated<
         '{count, plural, one {{count, number, ::group-off} poging} other {{count, number, ::group-off} pogingen}}',
     counting: {
         accounts:
-            '{count, plural, one {{count, number} account} other {{count, number} accounts}}, {independent} onafhankelijk',
+            '{count, plural, one {{count, number} account} other {{count, number} accounts}}, {independent} los van elkaar',
         attempts:
-            '{count, plural, one {{count, number, ::group-off} poging} other {{count, number, ::group-off} pogingen}}, {independent} onafhankelijk',
+            '{count, plural, one {{count, number, ::group-off} poging} other {{count, number, ::group-off} pogingen}}, {independent} los van elkaar',
     },
-    engineFailure: 'De enginekaarten konden niet worden berekend: {error}',
-    modeledSessions: '{value} sessies (SE {error})',
-    noModeledAccount: 'Nog geen account met een gemodelleerd plan',
+    engineFailure: 'Sommige cijfers konden niet worden berekend: {error}',
+    modeledSessions: '{value} handelsdagen ± {error}',
+    noModeledAccount: 'Nog geen account met een plan',
     notAvailable: 'Niet beschikbaar',
-    pending: 'In afwachting',
+    pending: 'Wordt berekend',
     pooledRate:
-        '{value} ({error, select, none {} other {SE {error}, }}{lower, select, none {} other {95%-BI {lower} tot {upper}, }}n = {n})',
+        '{value} ({error, select, none {} other {± {error}, }}{lower, select, none {} other {tussen {lower} en {upper}, }}uit {n})',
     sampledAmount:
-        '{value}{lower, select, none {} other { (95%-BI {lower} tot {upper})}}, n = {n}',
+        '{value}{lower, select, none {} other { (tussen {lower} en {upper})}}, uit {n}',
     sampleLevel: {
-        adequate: 'voldoende data',
-        low: 'weinig data',
-        none: 'geen data',
+        adequate: 'Genoeg resultaten',
+        low: 'Weinig resultaten',
+        none: 'Geen resultaten',
     },
     sessions:
-        '{value} sessies ({error, select, none {} other {SE {error}, }}n = {n})',
+        '{value} handelsdagen ({error, select, none {} other {± {error}, }}uit {n})',
     source: {
         accounts: 'accounts',
         copyGroups: 'copy groups',
-        decisions: 'sizingbeslissingen',
-        events: 'accountgebeurtenissen',
+        decisions: 'beslissingen',
+        events: 'gebeurtenissen',
         fees: 'kosten',
-        firmStatements: 'overzichten van firms',
+        firmStatements: 'overzichten',
         payouts: 'payouts',
         rounds: 'rondes',
         rulebook: 'regelboek',
         snapshots: 'laatste saldo’s',
-        transfers: 'bankrollstortingen en -opnames',
-        violations: 'regelovertredingen',
+        transfers: 'stortingen en opnames',
+        violations: 'overtredingen',
     },
     trials: '{trials} simulaties',
     undatedPaidPayouts:
-        '{count, plural, one {{count, number} uitbetaalde payout heeft} other {{count, number} uitbetaalde payouts hebben}} geen betaaldatum; {count, plural, one {die telt} other {die tellen}} niet mee in de cash tot vandaag, de beschikbare bankroll en de ROI.',
+        '{count, plural, one {{count, number} payout heeft} other {{count, number} payouts hebben}} geen datum en {count, plural, one {telt} other {tellen}} hier niet mee.',
     unresolvedAccounts:
-        '{count, plural, one {{count, number} account} other {{count, number} accounts}} met een plan dat niet meer is gemodelleerd {count, plural, one {telt} other {tellen}} hier niet mee.',
+        '{count, plural, one {{count, number} account} other {{count, number} accounts}} met een oud plan {count, plural, one {telt} other {tellen}} hier niet mee.',
 };

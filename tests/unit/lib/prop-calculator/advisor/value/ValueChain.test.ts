@@ -251,7 +251,7 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
             result.accountValue === null ||
             !isValueResult(result.accountValue)
         ) {
-            throw new Error('expected a value result for the account');
+            throw new Error('expected a value result for the-account');
         }
         const freshFunded = result.steps.find(
             (step) => step.kind === ValueChainStepKind.FreshFunded,
@@ -930,7 +930,7 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
             for (const step of valueChain(plan, spec).steps) {
                 const text = assumptionLines(step);
                 expect(text).toContain(
-                    `${spec.run.trials} trials with seed ${spec.run.seed}`,
+                    `${spec.run.trials} simulations (number ${spec.run.seed}) of 90 funded days and up to 40 eval days`,
                 );
                 expect(text).toContain(
                     `${spec.enginePolicy.fundedHorizonDays} funded days`,
@@ -938,16 +938,15 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
                 expect(text).toContain(
                     `win rate ${(strategy.winrate * 100).toFixed(0)}%`,
                 );
-                expect(text).toContain(`R:R ${strategy.rr}`);
+                expect(text).toContain(`${String(strategy.rr)}:1`);
                 expect(text).toContain(
-                    `funded risk ${formatCurrency(risk, 2)} and take-profit ${formatCurrency(risk * strategy.rr, 2)}`,
+                    `risk ${formatCurrency(risk, 2)} and take profit ${formatCurrency(risk * strategy.rr, 2)}`,
                 );
                 expect(text).toContain(
-                    `at most ${funded.tradesPerDayMax} trades per day`,
+                    `up to ${funded.tradesPerDayMax} trades a day`,
                 );
-                expect(text).toContain('Documented request');
-                expect(text).toContain('Retained cushion');
-                expect(text).toContain('Rebuy lag');
+                expect(text).toContain('Payouts of ');
+                expect(text).toContain('stays in the account after a payout');
             }
         });
 
@@ -961,10 +960,10 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
 
             const text = assumptionLines(step);
             expect(text).toContain(
-                `first payout taken from the first-payout-eligible state: ${formatCurrency(milestone.debited, 2)} leaves the account and you receive ${formatCurrency(milestone.traderReceives, 2)}`,
+                `After the first payout: ${formatCurrency(milestone.debited, 2)} leaves the account, you receive ${formatCurrency(milestone.traderReceives, 2)} and $52,100.01 is left`,
             );
             expect(text).toContain(
-                `balance after ${formatCurrency(milestone.state.balance, 2)}`,
+                `After the first payout: $500 leaves the account, you receive $450 and ${formatCurrency(milestone.state.balance, 2)} is left`,
             );
         });
 
@@ -975,24 +974,21 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
                 (spec.rulebook.funded.riskCents / 100) *
                 spec.rulebook.strategy.rr;
             const sessions = Number(
-                /(\d+) equal winning sessions?/.exec(text)?.[1],
+                /(\d+) days? with the same profit/.exec(text)?.[1],
             );
             const winsPerSession = Math.ceil(
                 Math.round((profit / sessions) * 100) /
                     Math.round(takeProfit * 100),
             );
 
-            expect(text).toContain('stylised state');
-            expect(text).toContain('not a path at your rulebook sizing');
+            expect(text).toContain('One trade per day until the first payout');
             expect(text).toContain(
-                `would need ${winsPerSession} take-profit wins of ${formatCurrency(takeProfit, 2)}`,
+                `is ${winsPerSession} wins of ${formatCurrency(takeProfit, 2)}`,
             );
             expect(text).toContain(
-                `above your cap of ${spec.rulebook.funded.tradesPerDayMax} trades per day`,
+                `more than your ${spec.rulebook.funded.tradesPerDayMax} trades a day`,
             );
-            expect(text).toMatch(
-                /the whole profit needs at least \d+ trading days? at that cap/,
-            );
+            expect(text).toMatch(/the whole profit takes at least \d+ days?/);
         });
 
         it('says within the cap when a session fits inside the trades-per-day cap', () => {
@@ -1014,14 +1010,14 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
 
             const text = assumptionLines(step);
             expect(text).toMatch(
-                /would need \d+ take-profit wins? of \$500\.00, within your cap of 4 trades per day/,
+                /per day is \d+ wins? of \$500, within your 4 trades a day/,
             );
         });
 
         it('states the number of equal winning sessions and why that many', () => {
             const { account, fresh, text } = eligibleStepAssumptions();
 
-            const match = /(\d+) equal winning sessions?/.exec(text);
+            const match = /(\d+) days? with the same profit/.exec(text);
             expect(match).not.toBeNull();
             const sessions = Number(match?.[1]);
             expect(sessions).toBeGreaterThanOrEqual(1);
@@ -1031,25 +1027,27 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
                 rebuilt = accountAfterClosedSession(rebuilt, profit / sessions);
             }
             expect(rebuilt.state.balance).toBeCloseTo(account.state.balance, 6);
-            expect(text).toMatch(/payout day gate needs \d+ session/);
+            expect(text).toMatch(/the plan asks for \d+ days? before a payout/);
         });
 
         it('states the total profit and the profit per session to the cent', () => {
             const { account, fresh, text } = eligibleStepAssumptions();
             const sessions = Number(
-                /(\d+) equal winning sessions?/.exec(text)?.[1],
+                /(\d+) days? with the same profit/.exec(text)?.[1],
             );
             const profit = account.state.balance - fresh.state.balance;
 
-            expect(text).toContain(`Total profit ${formatCurrency(profit, 2)}`);
             expect(text).toContain(
-                `${formatCurrency(profit / sessions, 2)} per session`,
+                `${formatCurrency(profit, 2)} profit, $2,600.01 per day: the least you need for a payout`,
+            );
+            expect(text).toContain(
+                `${formatCurrency(profit / sessions, 2)} per day`,
             );
         });
 
         it('states one closed trade per session', () => {
             expect(eligibleStepAssumptions().text).toMatch(
-                /one closed trade per session/i,
+                /one trade per day until the first payout/i,
             );
         });
 
@@ -1062,10 +1060,10 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
             );
 
             expect(text).toContain(
-                `Documented request ${formatCurrency(request, 2)}`,
+                `Payouts of ${formatCurrency(request, 2)} (from your rulebook)`,
             );
             expect(text).toContain(
-                `the engine settles ${formatCurrency(milestone.debited, 2)}`,
+                `${formatCurrency(milestone.debited, 2)} leaves the account and you receive $450`,
             );
             expect(text).toContain(
                 `you receive ${formatCurrency(milestone.traderReceives, 2)}`,
@@ -1082,11 +1080,11 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
             );
 
             expect(text).toContain(
-                `Retained cushion ${formatCurrency(cushion, 2)}`,
+                `${formatCurrency(cushion, 2)} stays in the account after a payout (from your rulebook)`,
             );
-            expect(text).toContain("your rulebook's retained cushion");
+            expect(text).toContain('from your rulebook');
             expect(text).not.toContain(HARD_RULE_2_BASIS_TEXT);
-            expect(text).not.toContain('your personal override');
+            expect(text).not.toContain('your own choice');
         });
 
         it('names your own retained cushion entry as the source when you set one', () => {
@@ -1105,8 +1103,9 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
             );
 
             const text = assumptionLines(step);
-            expect(text).toContain('Retained cushion $3,000.00');
-            expect(text).toContain('your personal override');
+            expect(text).toContain(
+                '$3,000 stays in the account after a payout (your own choice)',
+            );
         });
 
         it('attributes a $3,000 rulebook cushion to the rulebook size, not Hard Rule 2', () => {
@@ -1134,8 +1133,10 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
             );
 
             const text = assumptionLines(step);
-            expect(text).toContain('Retained cushion $3,000.00');
-            expect(text).toContain("your rulebook's retained cushion");
+            expect(text).toContain(
+                '$3,000 stays in the account after a payout (from your rulebook)',
+            );
+            expect(text).toContain('from your rulebook');
             expect(text).not.toContain(HARD_RULE_2_BASIS_TEXT);
         });
 
@@ -1165,10 +1166,12 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
             );
 
             const text = assumptionLines(step);
-            expect(text).toContain('Retained cushion $2,000.00');
-            expect(text).toContain("your rulebook's retained cushion");
             expect(text).toContain(
-                "raised to the plan's own floor from $1,000.00",
+                '$2,000 stays in the account after a payout (from your rulebook)',
+            );
+            expect(text).toContain('from your rulebook');
+            expect(text).toContain(
+                '$2,000 stays in the account after a payout (from your rulebook), because the plan asks for more than $1,000',
             );
             expect(text).not.toContain(HARD_RULE_2_BASIS_TEXT);
         });
@@ -1179,7 +1182,7 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
             const plan = rapidEodPlan();
 
             expect(eligibleText(plan, specFor(plan))).toContain(
-                "Documented request $500.00 from the rulebook's payout size",
+                'Payouts of $500 (from your rulebook)',
             );
         });
 
@@ -1195,9 +1198,7 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
 
             const text = eligibleText(plan, spec);
 
-            expect(text).toContain(
-                'Documented request $700.00 from your payout request entry',
-            );
+            expect(text).toContain('Payouts of $700 (as you filled in)');
             expect(text).not.toContain('raised');
         });
 
@@ -1207,7 +1208,7 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
             const text = eligibleText(plan, specFor(plan));
 
             expect(text).toContain(
-                "Documented request $1,000.00 from the rulebook's payout size, raised from $500.00 to the firm minimum",
+                'Payouts of $1,000, the minimum of the firm, instead of $500 (from your rulebook)',
             );
         });
     });
@@ -1244,7 +1245,7 @@ describe('the value chain prints the funded sizing it simulates at the personal 
         for (const step of valueChain(plan, spec).steps) {
             const text = assumptionLines(step);
             expect(text).toContain(
-                `funded risk ${formatCurrency(riskPerTrade, 2)} and take-profit ${formatCurrency(riskPerTrade * spec.rulebook.strategy.rr, 2)}`,
+                `risk ${formatCurrency(riskPerTrade, 2)} and take profit ${formatCurrency(riskPerTrade * spec.rulebook.strategy.rr, 2)}`,
             );
             expect(text).not.toContain(
                 `funded risk ${formatCurrency(DEFAULT_RULEBOOK.funded.riskCents / 100, 2)} `,
@@ -1257,7 +1258,7 @@ describe('the value chain prints the funded sizing it simulates at the personal 
         const spec = cappedSpecFor(plan, { maxRiskPerTrade: dollars(5000) });
 
         expect(textOf(plan, spec, ValueChainStepKind.FreshFunded)).toContain(
-            `funded risk ${formatCurrency(DEFAULT_RULEBOOK.funded.riskCents / 100, 2)} and take-profit`,
+            `risk ${formatCurrency(DEFAULT_RULEBOOK.funded.riskCents / 100, 2)} and take profit`,
         );
     });
 
@@ -1271,9 +1272,11 @@ describe('the value chain prints the funded sizing it simulates at the personal 
         const text = textOf(plan, spec, ValueChainStepKind.FirstPayoutEligible);
 
         expect(text).toMatch(
-            /would need \d+ take-profit wins? of \$200\.00, above your cap of 2 trades per day/,
+            /per day is \d+ wins? of \$200, more than your 2 trades a day/,
         );
-        expect(text).toContain('at most 2 trades per day');
+        expect(text).toContain(
+            'Your rulebook: win rate 40%, 2:1, risk $100 and take profit $200 per trade, up to 2 trades a day',
+        );
     });
 
     it('prints the take profit the simulator places when the funded reward multiple differs from the strategy one', () => {
@@ -1295,12 +1298,12 @@ describe('the value chain prints the funded sizing it simulates at the personal 
         expect(spec.rulebook.strategy.rr).not.toBe(3);
         for (const step of valueChain(plan, spec).steps) {
             expect(assumptionLines(step)).toContain(
-                'funded risk $100.00 and take-profit $300.00 per trade',
+                'Your rulebook: win rate 40%, 2:1, risk $100 and take profit $300 per trade, up to 4 trades a day',
             );
         }
         expect(
             textOf(plan, spec, ValueChainStepKind.FirstPayoutEligible),
-        ).toMatch(/would need \d+ take-profit wins? of \$300\.00,/);
+        ).toMatch(/per day is \d+ wins? of \$300,/);
     });
 
     it('prints the uncapped take profit from the funded multiple too', () => {
@@ -1318,7 +1321,7 @@ describe('the value chain prints the funded sizing it simulates at the personal 
         };
 
         expect(textOf(plan, spec, ValueChainStepKind.FreshFunded)).toContain(
-            'funded risk $250.00 and take-profit $750.00 per trade',
+            'Your rulebook: win rate 40%, 2:1, risk $250 and take profit $750 per trade, up to 4 trades a day',
         );
     });
 
@@ -1328,8 +1331,6 @@ describe('the value chain prints the funded sizing it simulates at the personal 
 
         expect(
             textOf(plan, spec, ValueChainStepKind.FirstPayoutEligible),
-        ).toMatch(
-            /of \$500\.00, (?:above|within) your cap of 4 trades per day/,
-        );
+        ).toMatch(/of \$500, (?:more than|within) your 4 trades a day/);
     });
 });

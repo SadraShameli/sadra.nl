@@ -1,7 +1,6 @@
 import {
     accountsMessage,
     AccountStage,
-    CentsDisplay,
     centsPart,
     datePart,
     PlanKeyResolutionKind,
@@ -59,7 +58,7 @@ export class SubscriptionRenewalDueRule extends AccountAlertRule {
             accountsMessage('alerts.subscriptionRenewal', {
                 cycleDays: SUBSCRIPTION_CYCLE_DAYS,
                 daysUntil,
-                fee: centsPart(feeCents, CentsDisplay.Always),
+                fee: centsPart(feeCents),
                 purchasedOn: datePart(purchasedOn),
                 renewsOn: datePart(renewsOn),
             }),

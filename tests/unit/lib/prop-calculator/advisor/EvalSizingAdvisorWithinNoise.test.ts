@@ -189,7 +189,9 @@ describe('EvalSizingAdvisor.assemble WithinNoise on the ladder result (PT-19g, F
                 ENGINE_TEXT,
                 reason ?? { kind: DifferenceReason.AssumedInputs },
             ),
-        ).toContain('within');
+        ).toContain(
+            'The difference of $0 is less than $2,000,001,000, so they are equally good.',
+        );
     });
 
     it('stays silent when the optimum beats the documented ladder by more than the combined noise', () => {

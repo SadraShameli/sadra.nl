@@ -1,59 +1,58 @@
 export const bustEvidenceMessages = {
     decisionsFollowed:
-        '{count, plural, one {{count, number} recorded decision} other {{count, number} recorded decisions}}, none above the accepted risk; the bust cause is max drawdown',
+        'You followed your plan in {count, plural, one {{count, number} decision} other {{count, number} decisions}} and lost the account to the drawdown',
     riskAboveAccepted:
-        'Actual risk {actual} exceeded the accepted risk {accepted}',
-    ruleBreach:
-        'The bust cause "{cause}" is a rule breach, not a drawdown reached while trading within the plan',
-    violation:
-        'A {violation} violation was recorded on {date}, inside the attempt window',
+        'You risked {actual}, more than the {accepted} you had accepted',
+    ruleBreach: 'You lost the account because a rule was broken: {cause}',
+    violation: 'You added a violation on {date}: {violation}',
 } as const;
 
 export const dayLossMessages = {
-    evalFeeHeuristic: '{amount} of estimated eval value',
+    evalFeeHeuristic: 'about {amount} on evals',
     evalFeeHeuristicNote:
-        'an eval loss is an approximation scaled to the retry fee, valid near a fresh eval; the fees already paid are never counted',
-    evalFromStateValue: '{amount} of eval value lost between the two snapshots',
+        'the loss on an eval is an estimate based on what a new attempt costs',
+    evalFromStateValue: '{amount} on evals',
     evalFromStateValueNote:
-        'an eval loss priced from the account state is the drop in its from-state value between the two snapshots, from the same simulated trials and seed',
-    fundedWithdrawable: '{amount} of withdrawable on funded accounts',
+        'the loss on an eval is how much less it is worth than at the previous balance',
+    fundedWithdrawable: '{amount} you could have taken out of funded accounts',
     fundedWithdrawableNote:
-        'a funded loss is the withdrawable above the retained cushion that was lost, so a loss that stays below the cushion shows as zero',
+        'on funded accounts only money above the cushion you keep counts as lost',
 } as const;
 
 export const liveTransferMessages = {
     'more-transfers-than-funded-months':
-        '{transfers, plural, one {{transfers, number} transfer} other {{transfers, number} transfers}} against {count, plural, one {{count, number} funded account-month} other {{count, number} funded account-months}}',
+        '{transfers, plural, one {{transfers, number} account} other {{transfers, number} accounts}} went live in {count, plural, one {{count, number} funded month} other {{count, number} funded months}}',
     'more-transfers-than-payouts':
-        '{transfers, plural, one {{transfers, number} transfer} other {{transfers, number} transfers}} against {count, plural, one {{count, number} paid payout} other {{count, number} paid payouts}}',
-    'no-funded-months': 'no funded account-months yet',
-    'no-paid-payouts': 'no paid payouts yet',
+        '{transfers, plural, one {{transfers, number} account} other {{transfers, number} accounts}} went live after {count, plural, one {{count, number} payout} other {{count, number} payouts}}',
+    'no-funded-months': 'no funded months yet',
+    'no-paid-payouts': 'no payouts yet',
 } as const;
 
 export const metricNoteMessages = {
-    adherenceStep: 'one rounding step, because a decision records no stop',
-    consistencyTargetDoubles: 'target doubles',
+    adherenceStep: 'the amount that risks are rounded to',
+    consistencyTargetDoubles: 'the target doubles',
     marginAboveBreakeven:
-        'Above breakeven only when the pass-rate interval alone clears the breakeven pass rate; the payout-rate and average-payout intervals are not applied.',
+        'You are above break-even when even your lowest likely pass rate is.',
     noRecordedCost:
-        'A violation with no recorded cost counts toward its count only, never its cost total.',
+        'A violation without an amount counts in the number, not in the cost.',
     notPathAdjusted:
-        'Not path-adjusted: a skipped trade changes later drawdown and bust paths, so this is a cash-basis estimate only.',
-    personalCushion: 'retaining {amount} as your personal retained cushion',
+        'An estimate: without these trades your later trades would also have been different.',
+    personalCushion: 'with {amount} as your own cushion',
 } as const;
 
 export const sampleNoteMessages = {
     allLost:
-        '{count, plural, =1 {The only attempt} other {All {count} attempts}} lost money (copied accounts count once)',
+        '{count, plural, =1 {Your only attempt} other {All {count} attempts}} lost money',
     noneLost:
-        '{count, plural, =1 {The only attempt has not} other {None of the {count} attempts}} lost money yet (copied accounts count once), so the risk of a loss cannot be estimated',
-    tooFew: '{count, plural, one {{count} ended attempt (copied accounts count once) is} other {{count} ended attempts (copied accounts count once) are}}{minimum, select, none {} other { below your minimum of {minimum},}} too few to tell whether there is an edge',
-    tooFewForRate: 'n = {count}, too few for a rate',
+        '{count, plural, =1 {Your only attempt has not} other {None of your {count} attempts has}} lost money, so the chance of a loss is not known',
+    tooFew: '{count, plural, one {{count} ended attempt is} other {{count} ended attempts are}}{minimum, select, none {} other { below your minimum of {minimum}, which is}} too few to say something',
+    tooFewForRate:
+        '{count, plural, one {only # result} other {only # results}}',
 } as const;
 
 export const scaleGateMessages = {
-    'not-enough-sample': 'Not enough sample',
-    'not-positive-after-cost': 'Not positive after cost',
-    ready: 'Ready to scale',
-    'thresholds-not-set': 'Sample thresholds not set',
+    'not-enough-sample': 'Too few results',
+    'not-positive-after-cost': 'No profit after cost',
+    ready: 'Ready for larger accounts',
+    'thresholds-not-set': 'Not filled in',
 } as const;

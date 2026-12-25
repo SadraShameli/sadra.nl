@@ -637,7 +637,7 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
             sessions: 5,
         });
         expect(bankrollPolicyText(ENGINE_TEXT, out.buyingPolicy)).toContain(
-            'not activated within 5 sessions of the pass, the activation window of the firm, is lost with its fee',
+            'After you pass, you have 5 trading days to activate the account.',
         );
         expect(out.cumulativeSpendP50[22]).toBe(200);
         expect(out.payoutP50.at(-1)).toBe(0);
@@ -657,7 +657,7 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
         expect(out.cumulativeSpendP50[22]).toBe(150);
         expect(out.payoutP50[22]).toBe(PAYOUT);
         expect(bankrollPolicyText(ENGINE_TEXT, out.buyingPolicy)).toContain(
-            'The firm lets you keep a passed account, so it waits without a limit for a place or its activation money.',
+            'You can keep an eval that you passed as long as you want.',
         );
         expect(purchaseOutlookText(ENGINE_TEXT, out.buyingPolicy)).toBeNull();
     });
@@ -671,7 +671,7 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
             sessions: 14,
         });
         expect(bankrollPolicyText(ENGINE_TEXT, short.buyingPolicy)).toContain(
-            "A passed account can wait at least 19 days, from the firm's example. The firm names no limit, so it counts as lost with its fee after those 14 sessions.",
+            'After you pass, you can wait at least 19 days (14 trading days) with the activation.',
         );
         expect(short.payoutP50.at(-1)).toBe(0);
         expect(heldAtLeast(40).payoutP50[22]).toBe(PAYOUT);
@@ -689,14 +689,14 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
         );
 
         expect(purchaseOutlookText(ENGINE_TEXT, out.buyingPolicy)).toBe(
-            '$120 a month does not cover the $150 for the evaluation and activation within 7 days, so a pass is lost unless its window reaches into the next month.',
+            '$120 a month is less than the $150 for an eval and its activation within 7 days, so you can lose an eval that you passed.',
         );
     });
 
     it.each([
         [
             650,
-            '$650 a month does not cover the $680 for the evaluation and activation within 7 days',
+            '$650 a month is less than the $680 for an eval and its activation within 7 days, so you can lose an eval that you passed.',
         ],
         [680, null],
         [700, null],
@@ -754,7 +754,7 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
             sessions: 5,
         });
         expect(bankrollPolicyText(ENGINE_TEXT, out.buyingPolicy)).toContain(
-            'waits 5 sessions, the idle limit of the firm,',
+            'After you pass, you lose the account when it is not used for 5 trading days.',
         );
     });
 

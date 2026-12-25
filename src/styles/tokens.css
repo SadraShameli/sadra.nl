@@ -8,9 +8,9 @@
         --surface-raised: #ffffff;
         --surface-high: #f2f2f2;
         --surface-muted: #f5f5f5;
-        --line-faint: #f2f2f2;
-        --line: #eaeaea;
-        --line-strong: #e0e0e0;
+        --line-faint: #ebebeb;
+        --line: #dfdfdf;
+        --line-strong: #d4d4d4;
         --line-hover: #c9c9c9;
         --line-camel: #c9c9c9;
         --grid: #f2f2f2;
@@ -43,6 +43,7 @@
         --shadow-capsule: 0 4px 16px rgba(0, 0, 0, 0.04);
         --shadow-watch: 0 30px 60px rgba(0, 0, 0, 0.12);
         --glass-blur: blur(18px) saturate(140%);
+        --card-gutter: 1.5rem;
         --object-brass-light: #ffffff;
         --object-brass: #b8b8b8;
         --object-brass-dark: #6e6e6e;

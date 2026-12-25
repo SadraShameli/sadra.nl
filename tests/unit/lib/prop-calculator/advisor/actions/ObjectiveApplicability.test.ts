@@ -49,8 +49,7 @@ describe('objectiveApplicability (F-V15, Hard Rule 3, Hard Rule 5, Mistake 10)',
         const reason = ENGINE_TEXT.t(
             'advisor.objective.ruinFirstNotApplicable',
         );
-        expect(reason).toMatch(/evals risk the most the constraints allow/);
-        expect(reason).toMatch(/funded risk is a fixed amount/);
+        expect(reason).toMatch(/your goal has no effect here/);
         expect(reason).not.toMatch(/hard rule|mistake \d/i);
     });
 

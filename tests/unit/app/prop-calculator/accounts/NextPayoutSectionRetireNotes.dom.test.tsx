@@ -93,8 +93,7 @@ const FRESH_HAZARD: LiveTransferHazardAssumption = {
     sentLiveShare: 0.52,
 };
 
-const RETIRE_LIST =
-    'ul[aria-label="Live-transfer and payout-trigger assumptions behind the retire comparison"]';
+const RETIRE_LIST = 'ul[aria-label="How this is calculated"]';
 
 const RETIRE_RESULT: RetireComparisonResult = {
     basis: RetireComparisonBasis.Simulator,
@@ -175,28 +174,27 @@ describe('NextPayoutSection renders the retire hazard lines as a list (PT-73g st
             replacementLiveTransfer: FRESH_HAZARD,
         });
 
-        const retire = infoContent(container, 'Keep or start a fresh account');
+        const retire = infoContent(container, 'Keep it or start again');
         const items = [...retire.querySelectorAll(`${RETIRE_LIST} > li`)].map(
             (item) => item.textContent,
         );
         expect(items).toStrictEqual([
-            `Keeping this account. ${assumptionText(ENGINE_TEXT, KEEP_HAZARD)}`,
-            `A fresh account. ${assumptionText(ENGINE_TEXT, FRESH_HAZARD)}`,
+            `Keep this account. ${assumptionText(ENGINE_TEXT, KEEP_HAZARD)}`,
+            `A new account. ${assumptionText(ENGINE_TEXT, FRESH_HAZARD)}`,
         ]);
-        expect(retire.textContent.toLowerCase()).toContain('information only');
+        expect(retire.textContent.toLowerCase()).toContain(
+            'this is information, not advice',
+        );
     });
 
     it('prints no list when no hazard was priced', () => {
         renderWith(RETIRE_RESULT);
 
-        expect(container.textContent).toContain(
-            'Keep or start a fresh account',
-        );
+        expect(container.textContent).toContain('Keep it or start again');
         expect(
-            infoContent(
-                container,
-                'Keep or start a fresh account',
-            ).querySelector(RETIRE_LIST),
+            infoContent(container, 'Keep it or start again').querySelector(
+                RETIRE_LIST,
+            ),
         ).toBeNull();
     });
 
@@ -214,13 +212,13 @@ describe('NextPayoutSection renders the retire hazard lines as a list (PT-73g st
             renderWith(NOT_COMPARABLE);
 
             expect(container.textContent).toContain(
-                'Not comparable at this hazard',
+                'Cannot be compared: a new account does not count the chance to go live',
             );
             expect(container.textContent).not.toContain(
-                'A fresh account, after its cost',
+                'A new account, after its cost',
             );
-            expect(container.textContent).toContain('Keeping this account');
-            expect(container.textContent).toContain('Cost of switching');
+            expect(container.textContent).toContain('Keep this account');
+            expect(container.textContent).toContain('Cost of a new account');
         });
 
         it('shows the fresh-account rate beside the keep rate when they are comparable', () => {
@@ -233,10 +231,10 @@ describe('NextPayoutSection renders the retire hazard lines as a list (PT-73g st
             });
 
             expect(container.textContent).toContain(
-                'A fresh account, after its cost',
+                'A new account, after its cost',
             );
             expect(container.textContent).not.toContain(
-                'Not comparable at this hazard',
+                'Cannot be compared: a new account does not count the chance to go live',
             );
         });
     });

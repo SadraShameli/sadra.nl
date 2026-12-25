@@ -126,9 +126,9 @@ describe('the copy split request carries the signed-in funded sizing (PT-63c, F-
             result.result.basis,
         ).join('\n');
         expect(lines).toContain(
-            'the funded phase uses your rulebook funded stop (after 2 losses) per account',
+            'funded you stop for the day: after 2 losses (your rulebook)',
         );
-        expect(lines).not.toContain('the default rulebook funded stop');
+        expect(lines).not.toContain('the standard rules funded stop');
     });
 
     it('names the default rulebook when the visitor is signed out', () => {
@@ -138,7 +138,7 @@ describe('the copy split request carries the signed-in funded sizing (PT-63c, F-
         }
         expect(
             copySplitBasisLines(ENGINE_TEXT, result.result.basis).join('\n'),
-        ).toContain('the funded phase uses the default rulebook funded stop');
+        ).toContain('(standard rules)');
     });
 
     it('keeps the defaults helper unchanged for the section inputs', () => {

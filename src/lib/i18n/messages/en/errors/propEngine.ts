@@ -31,18 +31,18 @@ export const propEngineErrorMessages = {
             'a win rate to fit must be a number strictly between 0 and 1, got {winrate}',
     },
     ladderGrid: {
-        atLeastBound: '{field} must be >= {bound}, got "{value}"',
-        atLeastOne: '{field} must be >= 1, got "{value}"',
-        atMost: '{field} must be <= {limit}, got "{value}"',
-        finiteNumber: '{field} must be a finite number, got "{value}"',
-        positive: '{field} must be > 0, got "{value}"',
+        atLeastBound: '{field} must be {bound} or more, not "{value}"',
+        atLeastOne: '{field} must be 1 or more, not "{value}"',
+        atMost: '{field} must be {limit} or less, not "{value}"',
+        finiteNumber: '{field} must be a number, not "{value}"',
+        positive: '{field} must be above 0, not "{value}"',
         tooLarge:
             'ladder grid has {size, number} ladders, above the {limit, number} limit',
         tooLargeRemedies:
             'ladder grid has {size, number} ladders, above the {limit, number} limit: raise {step}, lower {slots} or narrow {lo}/{max}',
         tooLargeRemediesWithLimit:
             'ladder grid has {size, number} ladders, above the {limit, number} limit: raise {step}, lower {slots}, narrow {lo}/{max} or raise {limitField}',
-        wholeNumber: '{field} must be a whole number, got "{value}"',
+        wholeNumber: '{field} must be a whole number, not "{value}"',
     },
     policy: {
         capNeedsCountTrigger:
@@ -75,9 +75,9 @@ export const propEngineErrorMessages = {
         ladderFractions:
             'ladder fractions must sum to 1, got {total, number, exact}',
         retainedCushion:
-            'retained cushion below the standard minimum cushion of {minimum, number, usd} kept after a payout; set allowBelowHardRule2 to keep it',
+            'Keep at least {minimum, number, usd} after a payout, or allow a lower retained cushion in the rulebook',
         retainedCushionRequest:
-            'a retained cushion request below the standard minimum cushion of {minimum, number, usd} kept after a payout; set the rulebook allowBelowHardRule2 to keep it',
+            'Keep at least {minimum, number, usd} after a payout, or allow a lower retained cushion in the rulebook',
     },
     simInputs: {
         belowOneContract:
@@ -123,9 +123,10 @@ export const propEngineErrorMessages = {
     },
     start: {
         closedForInactivity:
-            "consecutiveIdleDays ({days}) is at or beyond {plan}'s inactivity limit of {limit} for the {phase} phase: the account is already closed for inactivity",
+            'the account is already closed for inactivity: {days} days without a trade, and {plan} allows {limit} in the {phase} phase',
         evalBusted: 'the account is already busted',
-        evalPassed: 'the account has already passed the eval',
+        evalPassed:
+            'the balance has reached the profit target; record that the account passed the evaluation first',
         fundedBusted: 'the funded account is already busted',
         fundedConcluded: 'the funded account has already concluded',
         noSessionInHorizon:
@@ -133,7 +134,7 @@ export const propEngineErrorMessages = {
         noSessionUnderDayCap:
             'elapsedDays ({elapsed}) leaves no session under the eval-day cap ({cap})',
         payoutRequestBelowMinimum:
-            "payoutRequestPolicy is FullRequestOnly with payoutRequestSize {request}, below {plan}'s minimum payout request of {minimum}",
+            'the payout request of {request} is below the minimum of {minimum} on {plan}',
     },
     valueChain: {
         eligibleStepFailed:

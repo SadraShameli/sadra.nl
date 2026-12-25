@@ -1,53 +1,54 @@
 'use client';
 
+import { eachDayOfInterval, parseISO } from 'date-fns';
 import { useMemo } from 'react';
-import { Bar, BarChart, ReferenceLine, XAxis, YAxis } from 'recharts';
+import { BarChart, BarStack } from 'recharts';
 
 import type { ConversionResult } from '~/lib/accounting/core/types';
 
 import { ToolPanel } from '~/components/ToolPanel';
+import { type ChartConfig, ChartContainer } from '~/components/ui/chart';
 import {
-    CHART_BAR_PROPS,
-    CHART_REFERENCE_LINE_PROPS,
-    CHART_X_AXIS_PROPS,
-    CHART_Y_AXIS_PROPS,
-    type ChartConfig,
-    ChartContainer,
-    ChartTooltip,
-    ChartTooltipContent,
-} from '~/components/ui/chart';
+    CHART_MARGIN,
+    ChartPeriodAxis,
+    ChartValueAxis,
+} from '~/components/ui/chart/chart-axes';
+import { ChartBar } from '~/components/ui/chart/chart-series';
+import { ChartTooltip } from '~/components/ui/chart/chart-tooltip';
+import { SeriesLook, SeriesShape } from '~/components/ui/chart/series-look';
+import { euroTicks } from '~/components/ui/chart/tick-text';
+import { valueScaleOf } from '~/components/ui/chart/value-scale';
 import { useText } from '~/lib/i18n/useText';
+import { localIsoDate } from '~/lib/localDate';
 
 const TOP_COUNTERPART_COUNT = 10;
 const FULL_WIDTH_PERCENT = 100;
 
+interface BookedDay {
+    readonly date: string;
+    readonly in: number;
+    readonly out: number;
+}
+
 export function ResultsCharts({ result }: { result: ConversionResult }) {
     const { format, t } = useText('accounting.bookings.charts');
     const perDayConfig = {
-        in: { color: 'var(--chart-1)', label: t('in') },
-        out: { color: 'var(--chart-1)', label: t('out') },
+        in: {
+            label: t('in'),
+            look: SeriesLook.Solid,
+            shape: SeriesShape.Bar,
+        },
+        out: {
+            label: t('out'),
+            look: SeriesLook.Striped,
+            shape: SeriesShape.Bar,
+        },
     } satisfies ChartConfig;
-    const byDay = useMemo(() => {
-        const map = new Map<
-            string,
-            { date: string; dateLabel: string; in: number; out: number }
-        >();
-        for (const b of result.bookings) {
-            const row = map.get(b.date) ?? {
-                date: b.date,
-                dateLabel: format.date(b.date),
-                in: 0,
-                out: 0,
-            };
-            if (b.direction === 'IN') row.in += b.amountEur;
-            else row.out -= b.amountEur;
-            map.set(b.date, row);
-        }
-        return map
-            .values()
-            .toArray()
-            .toSorted((a, b) => a.date.localeCompare(b.date));
-    }, [format, result]);
+    const byDay = useMemo(() => bookedPerDay(result.bookings), [result]);
+    const scale = valueScaleOf(
+        byDay.flatMap((day) => [day.in, day.out]),
+        { hasZero: true },
+    );
 
     const topCounterparts = useMemo(() => {
         const map = new Map<string, number>();
@@ -71,48 +72,27 @@ export function ResultsCharts({ result }: { result: ConversionResult }) {
                 title={t('perDayTitle')}
             >
                 <ChartContainer config={perDayConfig}>
-                    <BarChart data={byDay} stackOffset="sign">
-                        <XAxis {...CHART_X_AXIS_PROPS} dataKey="dateLabel" />
-                        <YAxis
-                            {...CHART_Y_AXIS_PROPS}
-                            tickFormatter={(v: number) => format.wholeEuros(v)}
+                    <BarChart
+                        data={byDay}
+                        margin={CHART_MARGIN}
+                        stackOffset="sign"
+                    >
+                        <ChartValueAxis
+                            scale={scale}
+                            text={euroTicks(format, scale)}
                         />
-                        <ChartTooltip
-                            content={
-                                <ChartTooltipContent
-                                    formatter={(
-                                        value: unknown,
-                                        name: unknown,
-                                    ) => (
-                                        <span className="flex w-full justify-between gap-3">
-                                            <span className="text-muted-foreground">
-                                                {String(name)}
-                                            </span>
-                                            <span className="font-mono font-medium">
-                                                {format.wholeEuros(
-                                                    Number(value),
-                                                )}
-                                            </span>
-                                        </span>
-                                    )}
-                                />
-                            }
+                        <ChartPeriodAxis
+                            dataKey="date"
+                            text={format.dayMonth}
                         />
-                        <ReferenceLine {...CHART_REFERENCE_LINE_PROPS} y={0} />
-                        <Bar
-                            {...CHART_BAR_PROPS}
-                            dataKey="in"
-                            fill="var(--color-in)"
-                            name={t('in')}
-                            stackId="stack"
+                        <ChartTooltip<BookedDay>
+                            labelOf={({ date }) => format.date(date)}
+                            valueText={(value) => format.euros(value)}
                         />
-                        <Bar
-                            {...CHART_BAR_PROPS}
-                            dataKey="out"
-                            fill="var(--color-out)"
-                            name={t('out')}
-                            stackId="stack"
-                        />
+                        <BarStack radius={3}>
+                            <ChartBar dataKey="in" isStacked />
+                            <ChartBar dataKey="out" isStacked />
+                        </BarStack>
                     </BarChart>
                 </ChartContainer>
             </ToolPanel>
@@ -125,7 +105,7 @@ export function ResultsCharts({ result }: { result: ConversionResult }) {
                                 <span className="truncate text-ink">
                                     {row.name}
                                 </span>
-                                <span className="shrink-0 font-mono text-ink-muted tabular-nums">
+                                <span className="shrink-0 text-ink-muted tabular-nums">
                                     {format.wholeEuros(row.value)}
                                 </span>
                             </div>
@@ -149,4 +129,29 @@ export function ResultsCharts({ result }: { result: ConversionResult }) {
             </ToolPanel>
         </div>
     );
+}
+
+function bookedPerDay(bookings: ConversionResult['bookings']): BookedDay[] {
+    const byDate = Map.groupBy(bookings, ({ date }): string => date);
+    const dates = byDate
+        .keys()
+        .toArray()
+        .toSorted((one, other) => one.localeCompare(other));
+    const start = dates[0];
+    const end = dates.at(-1);
+    if (start === undefined || end === undefined) return [];
+    return eachDayOfInterval({
+        end: parseISO(end),
+        start: parseISO(start),
+    }).map((day) => {
+        const date = localIsoDate(day);
+        let received = 0;
+        let paid = 0;
+        const booked = byDate.get(date) ?? [];
+        for (const { amountEur, direction } of booked) {
+            if (direction === 'IN') received += amountEur;
+            else paid += amountEur;
+        }
+        return { date, in: received, out: 0 - paid };
+    });
 }

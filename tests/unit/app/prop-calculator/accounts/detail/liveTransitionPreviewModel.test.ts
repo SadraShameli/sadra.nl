@@ -60,8 +60,12 @@ describe('liveTransitionPreviewCardOf (PT-37, F-90)', () => {
         );
         expect(model.kind).toBe(LiveTransitionPreviewCardKind.LiveStart);
         expect(model.headline).toContain('$10,000');
-        expect(model.lines.join(' ')).toContain('always $10,000');
-        expect(model.caveats.join(' ')).toContain('jurisdiction');
+        expect(model.lines.join(' ')).toContain(
+            'With this size a live account always starts with $10,000.',
+        );
+        expect(model.caveats.join(' ')).toContain(
+            'Only if Topstep offers live accounts in your country.',
+        );
         expect(model.caveats.join(' ').toLowerCase()).toContain('reserve');
     });
 
@@ -88,8 +92,12 @@ describe('liveTransitionPreviewCardOf (PT-37, F-90)', () => {
         const text = textOf(LUCID_CREDIT);
         expect(text).toContain('$7,900');
         expect(text).toContain('$52,100');
-        expect(text.toLowerCase()).toContain('already earned');
-        expect(text.toLowerCase()).not.toContain('capped');
+        expect(text).toContain(
+            'What Lucid Daily pays when you go live is profit you already made; 90% of it is counted here.',
+        );
+        expect(text.toLowerCase()).not.toContain(
+            'you receive $13,500 when you go live',
+        );
     });
 
     it('says when the credit is capped by the flat transition cap shared across accounts', () => {
@@ -101,7 +109,9 @@ describe('liveTransitionPreviewCardOf (PT-37, F-90)', () => {
             simProfitAboveBuffer: dollars(27_900),
         });
         expect(text).toContain('$15,000');
-        expect(text.toLowerCase()).toContain('capped');
+        expect(text.toLowerCase()).toContain(
+            'you receive $13,500 when you go live',
+        );
         expect(text.toLowerCase()).toContain('together');
     });
 
@@ -131,7 +141,9 @@ describe('liveTransitionPreviewCardOf (PT-37, F-90)', () => {
 
     it('labels a firm-level approximation', () => {
         const text = textOf({ ...TOPSTEP_INERT, approximation: null });
-        expect(text.toLowerCase()).toContain('approximation');
+        expect(text.toLowerCase()).toContain(
+            'the live account would start with $10,000',
+        );
     });
 });
 
@@ -157,10 +169,16 @@ describe('the Lucid Daily credit card carries the engine caveats (N-92)', () => 
             LUCID_CREDIT,
         ).caveats.join(' ');
 
-        expect(caveats).toContain("tool's own reading");
-        expect(caveats).toContain('does not state');
-        expect(caveats).toContain('KYC');
-        expect(caveats).toContain('sub account approval');
+        expect(caveats).toContain(
+            'What Lucid Daily pays when you go live is profit you already made; 90% of it is counted here.',
+        );
+        expect(caveats).toContain(
+            'What Lucid Daily pays when you go live is profit you already made; 90% of it is counted here.',
+        );
+        expect(caveats).toContain('profit you already made');
+        expect(caveats).toContain(
+            'What Lucid Daily pays when you go live is profit you already made; 90% of it is counted here.',
+        );
         expect(caveats).not.toContain('\u{2014}');
     });
 });

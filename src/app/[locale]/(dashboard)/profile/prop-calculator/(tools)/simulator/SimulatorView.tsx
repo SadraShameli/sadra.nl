@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 
 import { HEADER_SCROLL_MARGIN } from '~/app/[locale]/(app)/_components/headerHeight';
 import { readyValue } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/bankrollStatItems';
+import { RulebookSource } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/rulebookSource';
 import { CalculatorInputsForm } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorInputsForm';
 import {
     useBaseResult,
@@ -30,10 +31,13 @@ import {
 import { FundedValueCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/FundedValueCard';
 import {
     valueBasisText,
+    type ValueCardsInput,
     valueCardsInputFor,
+    ValueCardsInputKind,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/valueCardsModel';
 import { ValueChainCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/ValueChainCard';
 import { accountPrefillHref } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountPrefill';
+import { SampledSentence } from '~/components/SampledText';
 import { ToolSectionHeading } from '~/components/ToolSectionHeading';
 import { Button } from '~/components/ui/button';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -42,6 +46,10 @@ import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { ToolSectionId } from '~/lib/site/toolSectionIds';
 import { cn } from '~/lib/utilities';
+
+const VALUE_CARDS_LOADING: ValueCardsInput = {
+    kind: ValueCardsInputKind.Loading,
+};
 
 export function SimulatorView() {
     const t = useTranslations('propToolPages.section.simulator');
@@ -65,9 +73,13 @@ export function SimulatorView() {
         source: rulebookSource,
         status: rulebookStatus,
     } = useToolRulebook();
+    const isRulebookLoading = rulebookStatus === ToolRulebookStatus.Loading;
     const valueCards = useMemo(
-        () => valueCardsInputFor(toolText, toolsText, state, rulebook),
-        [rulebook, state, toolText, toolsText],
+        () =>
+            isRulebookLoading
+                ? VALUE_CARDS_LOADING
+                : valueCardsInputFor(toolText, toolsText, state, rulebook),
+        [isRulebookLoading, rulebook, state, toolText, toolsText],
     );
 
     return (
@@ -196,31 +208,50 @@ export function SimulatorView() {
                     className={cn('flex flex-col gap-6', HEADER_SCROLL_MARGIN)}
                     id="value"
                 >
-                    <div className="flex items-center gap-2">
-                        <ToolSectionHeading id="value-heading">
-                            {t('value')}
-                        </ToolSectionHeading>
-                        <InfoPopover title={t('value')}>
-                            {valueBasisText(
-                                toolText,
-                                state,
-                                rulebook,
-                                rulebookSource,
+                    <div className="flex flex-col gap-1.5">
+                        <div className="flex items-center gap-2">
+                            <ToolSectionHeading id="value-heading">
+                                {t('value')}
+                            </ToolSectionHeading>
+                            <InfoPopover title={t('value')}>
+                                {toolText.t('value.notCounted')}
+                            </InfoPopover>
+                        </div>
+                        <p className="m-0 text-sm text-pretty text-ink-muted">
+                            {isRulebookLoading ? (
+                                <SampledSentence
+                                    write={(sampled) =>
+                                        valueBasisText(
+                                            toolText,
+                                            state,
+                                            rulebook,
+                                            RulebookSource.User,
+                                            sampled,
+                                        )
+                                    }
+                                />
+                            ) : (
+                                valueBasisText(
+                                    toolText,
+                                    state,
+                                    rulebook,
+                                    rulebookSource,
+                                )
                             )}
-                        </InfoPopover>
+                        </p>
                     </div>
                     <DeferredPanel>
                         <ValueChainCard
                             cards={valueCards}
+                            fundedHorizonDays={state.fundedHorizonDays}
                             isInstantFunded={state.plan.isInstantFunded}
                         />
                     </DeferredPanel>
                     <DeferredPanel>
                         <FundedValueCard
                             cards={valueCards}
-                            isRulebookLoading={
-                                rulebookStatus === ToolRulebookStatus.Loading
-                            }
+                            fundedHorizonDays={state.fundedHorizonDays}
+                            isRulebookLoading={isRulebookLoading}
                             rulebookSampleThreshold={
                                 rulebook.samples.minFundedAccounts
                             }

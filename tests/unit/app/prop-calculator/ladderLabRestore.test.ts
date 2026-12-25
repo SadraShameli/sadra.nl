@@ -302,7 +302,9 @@ describe('labViewForSlot', () => {
             }),
             LadderLabViewKind.InputsChanged,
         );
-        expect(view.notice).toContain('Inputs changed since this run');
+        expect(view.notice).toContain(
+            'Your inputs changed. Run the search again before you use a ladder.',
+        );
         expect(view.result).toBe(run);
         expect(view.form).toEqual(restoreForm(slot));
     });
@@ -327,7 +329,9 @@ describe('labViewForSlot', () => {
             labViewForSlot(TOOLS_TEXT, slot, searchInputs),
             LadderLabViewKind.Cancelled,
         );
-        expect(view.notice).toContain('Search cancelled by navigation');
+        expect(view.notice).toContain(
+            'Search stopped because you left the page',
+        );
         expect(view.notice).toContain('40 of 120');
         expect(view.progress).toEqual(progress);
         expect(view.form).toEqual(restoreForm(slot));
@@ -339,7 +343,7 @@ describe('labViewForSlot', () => {
             labViewForSlot(TOOLS_TEXT, slot, searchInputs),
             LadderLabViewKind.Cancelled,
         );
-        expect(view.notice).toContain('Search cancelled');
+        expect(view.notice).toContain('Search stopped');
         expect(view.notice).not.toContain('navigation');
     });
 

@@ -77,6 +77,7 @@ import {
 } from '~/components/ui/select';
 import { useSession } from '~/lib/auth/client';
 import { errorText } from '~/lib/i18n/ErrorText';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 import { localIsoDate } from '~/lib/localDate';
@@ -95,11 +96,15 @@ import {
     parseMoneyText,
     payoutLag,
     type PayoutLag,
+    PayoutStatus,
     PortfolioLedger,
     ReportedPayoutBasis,
     reportedPayoutBasisLabel,
     type SampledEstimate,
+    signedFeeCents,
+    signedUsdCentsText,
     summarizeCash,
+    type UsdCents,
     usdCents,
     usdCentsText,
     usdCentsToText,
@@ -111,6 +116,7 @@ import {
     DEFAULT_LEDGER_FILTERS,
     filterLedgerEntries,
     type LedgerAccount,
+    LedgerCashFlow,
     ledgerCashFlow,
     ledgerCsv,
     ledgerCsvFileName,
@@ -177,6 +183,11 @@ interface AccountFilterOption {
     readonly label: string;
     readonly value: string;
 }
+
+type LedgerPayout = Extract<
+    LedgerEntry,
+    { kind: LedgerEntryKind.Payout }
+>['payout'];
 
 type LedgerText = TextContext<'propAccountPages.ledger'>;
 
@@ -421,6 +432,15 @@ function approvedOnOf(entry: LedgerEntry): null | string {
         : null;
 }
 
+function cashFlowText({ t }: LedgerText, entry: LedgerEntry): string {
+    const flow = ledgerCashFlow(entry);
+    const isRefused =
+        flow === LedgerCashFlow.None &&
+        entry.kind === LedgerEntryKind.Payout &&
+        isPayoutRefused(entry.payout.status);
+    return t(`cashFlow.${isRefused ? 'never' : flow}`);
+}
+
 function DepositsWithdrawalsSection() {
     const { format, t } = useText('propAccountPages.ledger');
     const accountsText = useText('propAccounts');
@@ -504,7 +524,7 @@ function DepositsWithdrawalsSection() {
                             {
                                 accessorFn: (row) => row.amountCents,
                                 cell: ({ row: { original: row } }) => (
-                                    <>{usdCentsText(format, row.amountCents)}</>
+                                    <>{transferAmountText(format, row)}</>
                                 ),
                                 header: t('transfer.amount'),
                                 id: TransferColumn.Amount,
@@ -621,13 +641,17 @@ function emptyTransferValues(): TransferFormValues {
 }
 
 function EntryAmount({ entry }: { entry: LedgerEntry }) {
-    const { format, t } = useText('propAccountPages.ledger');
+    const text = useText('propAccountPages.ledger');
+    const { format, t } = text;
     switch (entry.kind) {
         case LedgerEntryKind.Fee: {
-            return <>{usdCentsText(format, entry.fee.amountCents)}</>;
+            return (
+                <>{signedUsdCentsText(format, ledgerFeeCashCents(entry.fee))}</>
+            );
         }
         case LedgerEntryKind.Payout: {
-            const { grossCents, netCents } = entry.payout;
+            const { grossCents } = entry.payout;
+            const netText = payoutNetText(text, entry.payout);
             return (
                 <>
                     <div>
@@ -635,13 +659,11 @@ function EntryAmount({ entry }: { entry: LedgerEntry }) {
                             amount: usdCentsText(format, grossCents),
                         })}
                     </div>
-                    <div className="text-xs text-muted-foreground">
-                        {netCents === null
-                            ? t('netNotEntered')
-                            : t('receivedAmount', {
-                                  amount: usdCentsText(format, netCents),
-                              })}
-                    </div>
+                    {netText !== null && (
+                        <div className="text-xs text-muted-foreground">
+                            {netText}
+                        </div>
+                    )}
                 </>
             );
         }
@@ -650,7 +672,7 @@ function EntryAmount({ entry }: { entry: LedgerEntry }) {
 
 function entryAmountCents(entry: LedgerEntry): number {
     return entry.kind === LedgerEntryKind.Fee
-        ? entry.fee.amountCents
+        ? ledgerFeeCashCents(entry.fee)
         : entry.payout.grossCents;
 }
 
@@ -924,13 +946,13 @@ function formatLagDays(
     estimate: null | SampledEstimate,
 ): string {
     if (estimate === null) return format.notApplicable;
-    const days = format.fixed(estimate.value, 1);
+    const days = format.number(estimate.value, 1);
     const sampleSize = String(estimate.n);
     return estimate.standardError === null
         ? t('payoutLag.days', { days, sampleSize })
         : t('payoutLag.daysWithError', {
               days,
-              error: format.fixed(estimate.standardError, 1),
+              error: format.number(estimate.standardError, 1),
               sampleSize,
           });
 }
@@ -947,7 +969,7 @@ function isEntryMatch(
             ? text.t('deletedAccount')
             : accountName(text, entry.account),
         describeEntry(accountsText, entry),
-        text.t(`cashFlow.${ledgerCashFlow(entry)}`),
+        cashFlowText(text, entry),
         entryNote(entry) ?? '',
     ].some((shown) => shown.toLocaleLowerCase().includes(needle));
 }
@@ -959,6 +981,10 @@ function isLedgerFiltered(filters: LedgerFilters): boolean {
         filters.from !== DEFAULT_LEDGER_FILTERS.from ||
         filters.to !== DEFAULT_LEDGER_FILTERS.to
     );
+}
+
+function isPayoutRefused(status: PayoutStatus): boolean {
+    return status === PayoutStatus.Cancelled || status === PayoutStatus.Denied;
 }
 
 function ledgerColumns(
@@ -1022,9 +1048,8 @@ function ledgerColumns(
             id: LedgerColumn.ApprovedOn,
         },
         {
-            accessorFn: (entry) => t(`cashFlow.${ledgerCashFlow(entry)}`),
-            cell: ({ row: { original: entry } }) =>
-                t(`cashFlow.${ledgerCashFlow(entry)}`),
+            accessorFn: (entry) => cashFlowText(text, entry),
+            cell: ({ row: { original: entry } }) => cashFlowText(text, entry),
             header: t('columns.cashFlow'),
             id: LedgerColumn.CashFlow,
         },
@@ -1039,6 +1064,12 @@ function ledgerColumns(
             id: LedgerColumn.Note,
         },
     ];
+}
+
+function ledgerFeeCashCents(
+    fee: Parameters<typeof signedFeeCents>[0],
+): UsdCents {
+    return usdCents(0 - signedFeeCents(fee));
 }
 
 function LedgerFilterFields({
@@ -1304,6 +1335,32 @@ function payoutLagRowsOf(
         requestToPaidDays: entry.requestToPaid?.value ?? null,
     }));
 }
+
+function payoutNetText(
+    { format, t }: LedgerText,
+    { netCents, status }: Pick<LedgerPayout, 'netCents' | 'status'>,
+): null | string {
+    switch (status) {
+        case PayoutStatus.Cancelled:
+        case PayoutStatus.Denied: {
+            return null;
+        }
+        case PayoutStatus.Paid: {
+            return netCents === null
+                ? t('netNotEntered')
+                : t('receivedAmount', {
+                      amount: usdCentsText(format, netCents),
+                  });
+        }
+        case PayoutStatus.Requested: {
+            return netCents === null
+                ? t('netNotEntered')
+                : t('expectedAmount', {
+                      amount: usdCentsText(format, netCents),
+                  });
+        }
+    }
+}
 function StatementForm({
     editing,
     externalFirms,
@@ -1567,6 +1624,14 @@ function statementFormSchema(editingId: null | string) {
         });
         return parsedOrIssues(parsed, context);
     });
+}
+
+function transferAmountText(
+    format: LocaleFormat,
+    { amountCents, kind }: Pick<TransferRow, 'amountCents' | 'kind'>,
+): string {
+    const sign = kind === BankrollTransferKind.Withdrawal ? '-' : '+';
+    return `${sign}${usdCentsText(format, amountCents)}`;
 }
 
 const statementFormShape = z.object({

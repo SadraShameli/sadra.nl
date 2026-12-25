@@ -85,9 +85,11 @@ describe('ResiliencePanel', () => {
             },
             lossesToFloor,
         );
-        expect(rowOf(container, lossesToFloor)).toContain('Bust');
-        expect(container.textContent).toContain('at risk');
-        expect(container.textContent).toContain('max safe risk is $399.99');
+        expect(rowOf(container, lossesToFloor)).toContain('Lost');
+        expect(container.textContent).toContain('At risk');
+        expect(container.textContent).toContain(
+            'To survive 5 losses in a row, risk at most $399.99 (0.8% of the account).',
+        );
     });
 
     it('reports the streak probability as unavailable when no trial passed, instead of 0%', () => {
@@ -128,6 +130,6 @@ describe('ResiliencePanel', () => {
             [...(row?.querySelectorAll<HTMLElement>(':scope > td') ?? [])].map(
                 (cell) => cell.dataset.label,
             ),
-        ).toEqual(['P(occurs in eval)', 'Damage', 'Survive?']);
+        ).toEqual(['Chance in an eval', 'Damage', 'Survives']);
     });
 });

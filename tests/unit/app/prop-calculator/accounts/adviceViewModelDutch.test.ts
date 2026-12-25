@@ -97,11 +97,13 @@ describe('the advice view model in Dutch', () => {
         };
         const view = readyViewOf(adviceOf(), limits);
 
-        expect(view.headline).toMatch(/, per 23 sep\.? 2026$/u);
+        expect(view.headline).toMatch(/, 23 sep 2026$/u);
         expect(view.dailyPlanCard?.windowRuleText).toMatch(
-            /^Handelsvenster: hoogstens (?:één trade|\d+ trades) per handelsvenster$/u,
+            /^Hoogstens (?:één trade|\d+ trades) per venster$/u,
         );
-        expect(view.dailyPlanCard?.stopReasonText).toMatch(/^Gestopt: /u);
+        expect(view.dailyPlanCard?.stopReasonText).toMatch(
+            /^Het plan stopt na \d+ trades?/u,
+        );
     });
 
     it('keeps the amounts, the basis and the missing profit of a payout exact', () => {
@@ -126,10 +128,10 @@ describe('the advice view model in Dutch', () => {
         ).payoutAdvice;
 
         expect(plain(wait?.documentedText)).toBe(
-            'Wacht: nog $ 1.234,50 winst nodig.',
+            'Je hebt nog $ 1.234,50 winst nodig.',
         );
         expect(plain(wait?.withdrawableText ?? undefined)).toBe(
-            'Opneembaar volgens de regels $ 2.500,00, beperkt door de ondergrens na de payout en je behouden cushion',
+            'Je kunt $ 2.500 opnemen, vanwege de buffer die je houdt',
         );
     });
 
@@ -148,11 +150,8 @@ describe('the advice view model in Dutch', () => {
 
         expect(view).toMatchObject({
             kind: AdviceDisplayKind.Stale,
-            message:
-                'Voer het saldo van vandaag in om de berekende bedragen weer te zien.',
-            reasonTexts: [
-                'Er is meer dan één handelssessie voorbij sinds het saldo voor het laatst is ingevoerd.',
-            ],
+            message: 'Vul het saldo van vandaag in om weer advies te krijgen.',
+            reasonTexts: ['Je laatste saldo is meer dan één handelsdag oud.'],
         });
     });
 
@@ -172,7 +171,7 @@ describe('the advice view model in Dutch', () => {
         ).optima;
 
         expect(row?.text).toMatch(
-            /^Weggelaten: .*het account is al verloren$/u,
+            /^Niet berekend: .*het account is al verloren$/u,
         );
     });
 });

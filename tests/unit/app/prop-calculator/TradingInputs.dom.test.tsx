@@ -68,7 +68,7 @@ describe('TradingInputs on a phone', () => {
             container.querySelector('label[for="commission"]')?.textContent,
         ).toBe('Commission ($)');
         expect(infoText(container, 'Commission ($)')).toContain(
-            'Round-trip commission',
+            'What one trade costs in commission, in and out together.',
         );
     });
 });

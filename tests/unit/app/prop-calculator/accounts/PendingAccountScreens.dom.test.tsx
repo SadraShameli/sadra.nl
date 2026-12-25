@@ -41,14 +41,14 @@ interface Screen {
 
 const SCREENS: readonly Screen[] = [
     {
-        headings: ['Journal edge'],
-        known: ['Win rate', 'Your journal', 'Rulebook assumes'],
+        headings: ['Edge'],
+        known: ['Win rate', 'Your journal', 'Your rulebook'],
         name: 'edge',
         view: <EdgeView />,
     },
     {
-        headings: ['Scale gate', 'Firm roster'],
-        known: ['Moved live', 'Live-transfer rate'],
+        headings: ['Ready for larger accounts?', 'Your firms'],
+        known: ['Moved live', 'Chance to go live'],
         name: 'firms',
         view: <FirmsView />,
     },
@@ -56,26 +56,26 @@ const SCREENS: readonly Screen[] = [
         headings: [
             'Payouts and fees',
             'Deposits and withdrawals',
-            'Firm-reported total reconciliation',
+            'Compare with your firms',
         ],
-        known: ['All accounts', 'Add transfer', 'Add statement', 'Cash flow'],
+        known: ['All accounts', 'Add transfer', 'Add statement', 'Net'],
         name: 'ledger',
         view: <LedgerView />,
     },
     {
-        headings: ['Rounds by firm', 'Your rounds', 'New round'],
-        known: ['Choose a firm', 'Add round', 'Mean multiple'],
+        headings: ['Rounds by firm', 'Your rounds', 'Add round'],
+        known: ['Choose a firm', 'Add round', 'Average return so far'],
         name: 'rounds',
         view: <RoundsView />,
     },
     {
-        headings: ['Ranked', 'Listed, not ranked: unverified'],
+        headings: ['Plans to buy', 'Rules not checked'],
         known: [
-            'Ranking objective',
+            'Goal',
             'Rank by',
-            'Cycle net',
-            'Ranked by the objective above.',
-            'Capacity: ',
+            'Net per cycle',
+            'Sorted by the goal above.',
+            'The order can still change.',
         ],
         name: 'next slot',
         view: <NextSlotView userId="" />,
@@ -84,8 +84,8 @@ const SCREENS: readonly Screen[] = [
         headings: ['', 'Accounts not in a group'],
         known: [
             'Copy groups',
-            'Create group',
-            'Worst-case daily loss',
+            'Add copy group',
+            'Most you can lose in a day',
             'Choose an account',
         ],
         name: 'copy groups',
@@ -93,52 +93,52 @@ const SCREENS: readonly Screen[] = [
     },
     {
         headings: ['Import accounts'],
-        known: ['Snapshots', 'CSV text'],
+        known: ['Balances', 'CSV text'],
         name: 'import',
         view: <ImportView />,
     },
     {
-        headings: ['Adherence', ''],
+        headings: ['Did you follow the plan?', ''],
         known: [
-            'Balance at the last payout',
+            'Balance after the last payout',
             'Trading days',
-            'no recorded actual risk',
+            'no real risk yet. Fill it in on the account page.',
             'Next account',
-            'Submit this week’s review',
+            'Save this week',
         ],
         name: 'weekly review',
         view: <WeeklyReviewView />,
     },
     {
-        headings: ['Firm and plan', 'Details', 'Personal stricter rules'],
-        known: ['Purchased on', 'Copy group', 'Save'],
+        headings: ['Firm and plan', 'Details', 'Your own limits'],
+        known: ['Bought on', 'Copy group', 'Save'],
         name: 'account edit',
         view: <AccountEditor id="" />,
     },
     {
         headings: [
             'Plan rules',
-            'Account state',
-            'Sizing advice',
+            'Cushion and drawdown',
+            'Advice',
             'Alerts',
-            'Snapshot history',
+            'Balances',
             'Payouts',
             'Fees',
             'Events',
             'Violations',
-            'Replacement chain',
+            'Replaced accounts',
         ],
         known: [
             'All accounts',
             'Next action',
-            'These figures simulate your personal payout request',
-            'Floor',
-            'Cash you receive from that payout',
-            'Simulated with your personal rules.',
-            'Path to the next payout',
-            'Position in the value chain of the plan',
-            'Keeping this account',
-            'Running loss after',
+            'With your own limits.',
+            'Drawdown limit',
+            'You receive',
+            'With your own limits.',
+            'Next payout',
+            'Compared with a new account',
+            'Keep this account',
+            'Lost in total after this',
             'Add payout',
         ],
         name: 'account',
@@ -222,7 +222,7 @@ describe('an account page while its data is held back', () => {
         ];
         expect(fields.length).toBeGreaterThan(20);
         expect(fields.filter(({ value }) => value !== '')).toEqual([]);
-        expect(container.textContent).toContain('Funded risk per trade');
+        expect(container.textContent).toContain('Risk per trade');
         expect(container.textContent).not.toMatch(/Fix the/);
         expect(container.querySelector('form')?.inert).toBe(true);
     });
@@ -235,7 +235,7 @@ describe('an account page while its data is held back', () => {
                 initialPlan={null}
             />,
         );
-        expect(container.textContent).toContain('Initial snapshot');
+        expect(container.textContent).toContain('First balance');
         expect(
             [
                 ...container.querySelectorAll<HTMLInputElement>(

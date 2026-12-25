@@ -11,7 +11,7 @@ import { missingValueText } from './missingValue';
 import { statStripCaption, statStripValue } from './statStripValue';
 import { clickColumnHeader, columnTexts } from './tableSorting';
 
-const TAIL_RATIO_LABEL = 'Tail ratio';
+const TAIL_RATIO_LABEL = 'Best against worst cases';
 
 const TRIALS_PER_SIDE = 50;
 
@@ -62,9 +62,9 @@ describe('TailRiskPanel grades the tail ratio in words, not colour (wave 7 revie
     }
 
     it.each([
-        { bench: 'healthy', gain: 3000, ratio: '3.00' },
-        { bench: 'marginal', gain: 1200, ratio: '1.20' },
-        { bench: 'downside-heavy', gain: 600, ratio: '0.60' },
+        { bench: 'Healthy', gain: 3000, ratio: '3' },
+        { bench: 'Weak', gain: 1200, ratio: '1.2' },
+        { bench: 'More loss than gain', gain: 600, ratio: '0.6' },
     ])(
         'reads a $ratio tail ratio as $bench beside its definition',
         ({ bench, gain, ratio }) => {
@@ -74,7 +74,7 @@ describe('TailRiskPanel grades the tail ratio in words, not colour (wave 7 revie
             ).toBe(ratio);
             expect(
                 statStripCaption(container, TAIL_RATIO_LABEL)?.textContent,
-            ).toBe(`upside / downside tail · ${bench}`);
+            ).toBe(`Gain of the best divided by loss of the worst · ${bench}`);
         },
     );
 });
@@ -157,11 +157,11 @@ describe('TailRiskPanel grades P(loss) and P(gain) in words, not colour (wave 8)
             'Lose 25% of capital',
         );
         const [, lossAt50] = scenarioCells(container, 'Lose 50% of capital');
-        expect(figureLines(lossAt10)).toStrictEqual(['30.0%', 'high']);
-        expect(figureLines(lossAt25)).toStrictEqual(['20.0%', 'moderate']);
-        expect(figureLines(lossAt50)).toStrictEqual(['5.0%', 'low']);
-        expect(figureLines(gainAt10)).toStrictEqual(['60.0%', 'strong']);
-        expect(figureLines(gainAt25)).toStrictEqual(['30.0%', 'fair']);
+        expect(figureLines(lossAt10)).toStrictEqual(['30%', 'High']);
+        expect(figureLines(lossAt25)).toStrictEqual(['20%', 'Moderate']);
+        expect(figureLines(lossAt50)).toStrictEqual(['5%', 'Low']);
+        expect(figureLines(gainAt10)).toStrictEqual(['60%', 'Large']);
+        expect(figureLines(gainAt25)).toStrictEqual(['30%', 'Fair']);
     });
 
     it('keeps the unmeasured gain last in both sort directions', () => {
@@ -171,10 +171,10 @@ describe('TailRiskPanel grades P(loss) and P(gain) in words, not colour (wave 8)
         );
         if (table === null) throw new Error('no tail risk table');
         for (let click = 0; click < 2; click++) {
-            clickColumnHeader(table, 'P(gain ≥ threshold)');
-            expect(columnTexts(table, 'P(gain ≥ threshold)').at(-1)).toBe(
-                missingValueText(),
-            );
+            clickColumnHeader(table, 'Chance to win this much');
+            expect(
+                columnTexts(table, 'Chance to win this much').at(-1),
+            ).toContain(missingValueText());
         }
     });
 
@@ -185,8 +185,8 @@ describe('TailRiskPanel grades P(loss) and P(gain) in words, not colour (wave 8)
             'Lose 10% of capital',
         );
         const gainAt50 = scenarioCells(container, 'Lose 50% of capital')[2];
-        expect(figureLines(lossAt10)).toStrictEqual(['0.0%', 'low']);
-        expect(figureLines(gainAt10)).toStrictEqual(['0.0%', 'slim']);
+        expect(figureLines(lossAt10)).toStrictEqual(['0%', 'Low']);
+        expect(figureLines(gainAt10)).toStrictEqual(['0%', 'Small']);
         expect(gainAt50?.textContent).not.toMatch(/slim|fair|strong/);
     });
 });

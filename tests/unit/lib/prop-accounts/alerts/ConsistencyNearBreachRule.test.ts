@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
     AlertKind,
+    alertKindLabel,
     AlertSeverity,
+    ConsistencyBrokenRule,
     ConsistencyNearBreachRule,
 } from '~/lib/prop-accounts/alerts';
 import { AccountStage } from '~/lib/prop-accounts/core';
@@ -19,6 +21,7 @@ import {
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import {
     evalReconstructed,
     fundedReconstructed,
@@ -26,7 +29,11 @@ import {
 } from '../reconstructionFixtures';
 import { accountFor, alertsOf } from './alertFixtures';
 
-const rule = new ConsistencyNearBreachRule();
+const RULES = [new ConsistencyBrokenRule(), new ConsistencyNearBreachRule()];
+
+function consistencyAlertsOf(inputs: Parameters<typeof alertsOf>[1]) {
+    return RULES.flatMap((rule) => alertsOf(rule, inputs));
+}
 
 function documentedEvalWinOf(
     plan: ReturnType<typeof ftmoEval>,
@@ -58,7 +65,7 @@ function evalAlertsOf(
         balance: plan.accountSize + profit,
         bestDayProfit,
     });
-    return alertsOf(rule, {
+    return consistencyAlertsOf({
         accounts: [account],
         accountStates: [reconstructedEntry(account.id, plan, evalAccount)],
         rulebook,
@@ -104,8 +111,8 @@ function tptEval() {
     return plan;
 }
 
-describe('ConsistencyNearBreachRule', () => {
-    it('is critical, with the extra cycle profit needed, once the rule is already violated', () => {
+describe('ConsistencyBrokenRule and ConsistencyNearBreachRule', () => {
+    it('says the rule is broken, never nearly broken, with the extra cycle profit needed, once it is violated', () => {
         const plan = mffBuilder();
         const account = accountFor(
             { firmId: plan.id.firm, plan },
@@ -117,12 +124,15 @@ describe('ConsistencyNearBreachRule', () => {
             lastPayoutBalance: plan.accountSize,
             payoutsIssued: 0,
         });
-        const alerts = alertsOf(rule, {
+        const alerts = consistencyAlertsOf({
             accounts: [account],
             accountStates: [reconstructedEntry(account.id, plan, funded)],
         });
         expect(alerts).toHaveLength(1);
-        expect(alerts[0]?.kind).toBe(AlertKind.ConsistencyNearBreach);
+        expect(alerts[0]?.kind).toBe(AlertKind.ConsistencyBroken);
+        expect(alertKindLabel(ACCOUNTS_TEXT, AlertKind.ConsistencyBroken)).toBe(
+            'Consistency rule broken',
+        );
         expect(alerts[0]?.severity).toBe(AlertSeverity.Critical);
         expect(alerts[0]?.message).toContain('$6,000');
     });
@@ -139,7 +149,7 @@ describe('ConsistencyNearBreachRule', () => {
             lastPayoutBalance: plan.accountSize,
             payoutsIssued: 0,
         });
-        const alerts = alertsOf(rule, {
+        const alerts = consistencyAlertsOf({
             accounts: [account],
             accountStates: [reconstructedEntry(account.id, plan, funded)],
         });
@@ -162,7 +172,7 @@ describe('ConsistencyNearBreachRule', () => {
             lastPayoutBalance: plan.accountSize,
             payoutsIssued: 0,
         });
-        const alerts = alertsOf(rule, {
+        const alerts = consistencyAlertsOf({
             accounts: [account],
             accountStates: [reconstructedEntry(account.id, plan, funded)],
         });
@@ -181,7 +191,7 @@ describe('ConsistencyNearBreachRule', () => {
             lastPayoutBalance: plan.accountSize,
             payoutsIssued: 0,
         });
-        const alerts = alertsOf(rule, {
+        const alerts = consistencyAlertsOf({
             accounts: [account],
             accountStates: [reconstructedEntry(account.id, plan, funded)],
         });
@@ -205,8 +215,7 @@ describe('ConsistencyNearBreachRule', () => {
             expect(alerts[0]?.message).toContain(
                 `$${win.toLocaleString('en-US')}`,
             );
-            expect(alerts[0]?.message).toContain('winning eval day');
-            expect(alerts[0]?.message).toContain('profit target');
+            expect(alerts[0]?.message).toContain('One more day');
         });
 
         it('is silent for the same documented day on an exclusive share, which the profit target still covers', () => {
@@ -263,12 +272,10 @@ describe('ConsistencyNearBreachRule', () => {
             const alerts = evalAlertsOf(plan, 1000, 800);
             expect(alerts).toHaveLength(1);
             expect(alerts[0]?.severity).toBe(AlertSeverity.Critical);
-            expect(alerts[0]?.message).toContain(
-                'Consistency already violated',
-            );
-            expect(alerts[0]?.message).toContain('$1,000');
-            expect(alerts[0]?.message).not.toContain('more cycle profit');
-            expect(alerts[0]?.message).not.toContain('target doubles');
+            expect(alerts[0]?.kind).toBe(AlertKind.ConsistencyBroken);
+            expect(alerts[0]?.message).toContain('$1,000 more profit');
+            expect(alerts[0]?.message).not.toContain('next payout');
+            expect(alerts[0]?.message).not.toContain('To pass');
         });
 
         it('names the profit target when it is above twice the best day', () => {
@@ -277,12 +284,11 @@ describe('ConsistencyNearBreachRule', () => {
             const alerts = evalAlertsOf(plan, 1000, 800);
             expect(alerts).toHaveLength(1);
             expect(alerts[0]?.severity).toBe(AlertSeverity.Critical);
-            expect(alerts[0]?.message).toContain('target doubles');
+            expect(alerts[0]?.message).toContain('To pass');
             expect(alerts[0]?.message).toContain('$3,000');
-            expect(alerts[0]?.message).toContain('profit target');
             expect(alerts[0]?.message).toContain('$2,000 more');
             expect(alerts[0]?.message).not.toContain('$1,600');
-            expect(alerts[0]?.message).not.toContain('more cycle profit');
+            expect(alerts[0]?.message).not.toContain('next payout');
         });
 
         it('names twice the best day when it is above the profit target', () => {
@@ -291,11 +297,10 @@ describe('ConsistencyNearBreachRule', () => {
             const alerts = evalAlertsOf(plan, 3500, 2000);
             expect(alerts).toHaveLength(1);
             expect(alerts[0]?.severity).toBe(AlertSeverity.Critical);
-            expect(alerts[0]?.message).toContain('target doubles');
+            expect(alerts[0]?.message).toContain('To pass');
             expect(alerts[0]?.message).toContain('more than $4,000');
-            expect(alerts[0]?.message).toContain('twice the $2,000 best day');
-            expect(alerts[0]?.message).toContain('$500 more');
-            expect(alerts[0]?.message).not.toContain('profit target)');
+            expect(alerts[0]?.message).toContain('Your best day of $2,000');
+            expect(alerts[0]?.message).toContain('more than $500 extra');
         });
 
         it('keeps the funded wording for a funded account', () => {
@@ -310,11 +315,13 @@ describe('ConsistencyNearBreachRule', () => {
                 lastPayoutBalance: plan.accountSize,
                 payoutsIssued: 0,
             });
-            const alerts = alertsOf(rule, {
+            const alerts = consistencyAlertsOf({
                 accounts: [account],
                 accountStates: [reconstructedEntry(account.id, plan, funded)],
             });
-            expect(alerts[0]?.message).toContain('more cycle profit needed');
+            expect(alerts[0]?.message).toContain(
+                'more profit before the next payout',
+            );
         });
     });
 });

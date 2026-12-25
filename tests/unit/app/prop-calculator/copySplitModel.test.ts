@@ -197,7 +197,7 @@ describe('copySplitHeader', () => {
                 `advisor.objective.label.${SizingObjective.MonthlyNet}`,
             ),
         );
-        expect(header.title).toContain('objective');
+        expect(header.title).toContain('One account or several, goal:');
         expect(header.trialsText).toContain('150');
         expect(header.note).toBeNull();
     });
@@ -208,11 +208,13 @@ describe('copySplitHeader', () => {
             isObjectiveNotApplicable: true,
             requestedObjective: SizingObjective.RuinFirst,
         });
-        expect(header.title).toContain('monthly net');
+        expect(header.title).toContain('Net per month');
         expect(header.note).toContain(
             ENGINE_TEXT.t('advisor.objective.ruinFirstNotApplicable'),
         );
-        expect(header.note).toContain('ranked by monthly net instead');
+        expect(header.note).toContain(
+            'This table is sorted by net per month, because your goal has no effect here.',
+        );
     });
 
     it('carries the basis lines of the run, including the funded risk and the correlation of the copies', () => {
@@ -225,10 +227,10 @@ describe('copySplitHeader', () => {
     it('explains the noise marks only when a row is within noise', () => {
         expect(
             copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT).noiseNote,
-        ).toContain('combined standard errors');
+        ).toContain('Rows marked “about equal” are as good as the best row.');
         expect(
             copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT).noiseNote,
-        ).toContain('do not read their order as a ranking');
+        ).toContain('Rows marked “about equal” are as good as the best row.');
         expect(
             copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, {
                 ...RESULT,
@@ -258,14 +260,14 @@ describe('copySplitRowViews', () => {
     it('shows the whole group: total monthly net with its SE, total fees, net per fee dollar, cycle net beside', () => {
         const [two] = views;
         expect(two?.label).toBe('2 accounts at $1,000');
-        expect(two?.monthlyNet).toBe('$300 (SE $15)');
-        expect(two?.cycleNet).toBe('$150 (SE $20)');
+        expect(two?.monthlyNet).toBe('$300 ± $15');
+        expect(two?.cycleNet).toBe('$150 ± $20');
         expect(two?.totalFees).toBe('$100');
-        expect(two?.netPerFeeDollar).toBe('1.50');
-        expect(two?.passRate).toBe('40.0%');
+        expect(two?.netPerFeeDollar).toBe('1.5');
+        expect(two?.passRate).toBe('40%');
         expect(two?.daysToPass).toBe('8');
         expect(two?.contracts).toBe(
-            '2 contracts at the eval limit, $800 placed per account, $1,600 for the group',
+            '2 contracts at the eval limit: $800 per account, $1,600 for the group',
         );
     });
 

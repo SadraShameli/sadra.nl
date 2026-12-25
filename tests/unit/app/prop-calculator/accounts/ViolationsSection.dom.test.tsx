@@ -30,8 +30,7 @@ type ViolationRow = RouterOutputs['propAccounts']['violation']['list'][number];
 const ACCOUNT_ID = 'a1111111-1111-4111-8111-111111111111';
 const DECISION_ID = 'd2222222-2222-4222-8222-222222222222';
 const VIOLATION_ID = 'e3333333-3333-4333-8333-333333333333';
-const VIOLATION_ROW_LABEL =
-    'the Position above the documented size violation of 12 Sep 2026';
+const VIOLATION_ROW_LABEL = 'the Position too large violation of 12 Sep 2026';
 
 interface FakeQuery {
     data: unknown;
@@ -256,17 +255,13 @@ describe('ViolationsSection', () => {
 
     it('says no violations are recorded yet when the list is empty', () => {
         render([]);
-        expect(container.textContent).toContain(
-            'No rule violations recorded yet',
-        );
+        expect(container.textContent).toContain('No violations yet');
     });
 
     it('lists a violation with its date, kind label, cost and note', () => {
         render([violation()]);
         expect(container.textContent).toContain('12 Sep 2026');
-        expect(container.textContent).toContain(
-            'Position above the documented size',
-        );
+        expect(container.textContent).toContain('Position too large');
         expect(container.textContent).toContain('$50');
         expect(container.textContent).toContain('sized up after a loss');
     });
@@ -275,41 +270,40 @@ describe('ViolationsSection', () => {
         act(() => {
             buttonLabelled(container, 'Add violation').click();
         });
-        return dialogTitled('Add a violation');
+        return dialogTitled('Add violation');
     }
 
     it('shows the ForcedRecovery disclaimer that a documented step-up after a loss is not a violation', async () => {
         render([]);
         const dialog = openAddDialog();
         await pickOption(
-            inputLabelled(dialog, 'Kind'),
-            'Risk above the documented rung to recover a loss',
+            inputLabelled(dialog, 'Type'),
+            'Took more risk to win back a loss',
         );
         expect(dialog.textContent).toContain(
-            "the documented ladder's step up after a loss is not a violation",
+            '(a larger step of your ladder is allowed)',
         );
     });
 
     it('shows only the plain kind label for a kind with no disclaimer', async () => {
         render([]);
         const dialog = openAddDialog();
-        await pickOption(
-            inputLabelled(dialog, 'Kind'),
-            'Position above the documented size',
+        await pickOption(inputLabelled(dialog, 'Type'), 'Position too large');
+        expect(dialog.textContent).not.toContain(
+            '(a larger step of your ladder is allowed)',
         );
-        expect(dialog.textContent).not.toContain('is not a violation');
     });
 
     it('creates a violation with a blank cost and no linked decision as null, then closes the dialog', async () => {
         render([]);
         const dialog = openAddDialog();
         await pickOption(
-            inputLabelled(dialog, 'Kind'),
-            'Took an unplanned trade to win back a loss',
+            inputLabelled(dialog, 'Type'),
+            'Took an extra trade to win back a loss',
         );
         typeInto(inputLabelled(dialog, 'Date'), '2026-09-15');
         await submit(dialog, 'Add violation');
-        expect(findDialogTitled('Add a violation')).toBeNull();
+        expect(findDialogTitled('Add violation')).toBeNull();
         expect(harness.mutateAsyncOf('violation.create')).toHaveBeenCalledWith({
             accountId: ACCOUNT_ID,
             costCents: null,
@@ -324,7 +318,7 @@ describe('ViolationsSection', () => {
         render([]);
         const dialog = openAddDialog();
         await pickOption(
-            inputLabelled(dialog, 'Linked decision'),
+            inputLabelled(dialog, 'Decision'),
             `Decision on ${formatDisplayDate(decision().decidedOn)}`,
         );
         typeInto(inputLabelled(dialog, 'Date'), '2026-09-15');

@@ -76,7 +76,7 @@ describe('the lists of the levers card in Dutch', () => {
             'true',
         );
         expect(container.textContent).toContain(
-            'Vul hele getallen boven 0 in, gescheiden door puntkomma’s.',
+            'Vul hele getallen boven 0 in, met puntkomma’s ertussen.',
         );
     });
 

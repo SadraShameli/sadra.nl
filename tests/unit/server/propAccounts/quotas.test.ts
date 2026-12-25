@@ -105,7 +105,7 @@ function snapshotInput(accountId: string) {
 const QUOTA_CASES: readonly QuotaCase[] = [
     {
         call: (caller) => caller.account.create(accountCreateInput()),
-        name: 'the 201st account',
+        name: 'the 201st-account',
         quota: PropQuota.Accounts,
         table: TABLES.account,
     },

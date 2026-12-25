@@ -19,6 +19,6 @@ function browserTitle(title: unknown): string {
 describe('the resume page title', () => {
     it('names the resume page instead of falling back to the site name', async () => {
         const { title } = await generateMetadata();
-        expect(browserTitle(title)).toBe('Resumes · Sadra Shameli');
+        expect(browserTitle(title)).toBe('CVs · Sadra Shameli');
     });
 });

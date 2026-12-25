@@ -61,7 +61,6 @@ import {
 } from './useOpenInSimulator';
 
 const DEBOUNCE_MS = 600;
-const MAX_TRIALS = 500;
 
 export interface Row {
     isBest: boolean;
@@ -109,7 +108,6 @@ export default function PlanComparisonTable({
         key,
         DEBOUNCE_MS,
         (signal) => {
-            const trials = Math.min(MAX_TRIALS, baseInputs.trials);
             const candidates = comparedPlans.map((plan) => ({
                 plan,
                 ptdd: planPtdd(plan),
@@ -122,7 +120,6 @@ export default function PlanComparisonTable({
                     packInputs({
                         ...baseInputs,
                         plan: withPlanOptIns(plan, planOptIns),
-                        trials,
                     }),
                 ),
                 (outputs) => {
@@ -188,7 +185,7 @@ export default function PlanComparisonTable({
                 accessorFn: (r) => r.ptdd,
                 cell: ({ row }) => (
                     <span className="flex flex-col">
-                        <span className="font-mono">
+                        <span className="tabular-nums">
                             {formatPtdd(format, row.original.ptdd)}
                         </span>
                         <span className="text-xs text-muted-foreground">

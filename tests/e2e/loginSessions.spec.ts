@@ -65,7 +65,7 @@ test('password login, aged sessions, revocation and logout share one account', a
             .fill(password);
         const submit = page.getByRole('button', {
             exact: true,
-            name: 'Sign in',
+            name: 'Log in',
         });
         await page.route(
             '**/api/auth/sign-in/email',
@@ -128,9 +128,10 @@ test('password login, aged sessions, revocation and logout share one account', a
         const revokeOthers = page.getByRole('button', {
             name: 'Log out everywhere else',
         });
-        await page.getByRole('button', { name: /Actions for/u }).click();
-        await page.getByRole('menuitem', { name: 'Revoke' }).click();
-        await page.getByRole('button', { exact: true, name: 'Revoke' }).click();
+        await page.getByRole('button', { name: /^Log out: /u }).click();
+        await page
+            .getByRole('button', { exact: true, name: 'Log out' })
+            .click();
         await expect(revokeOthers).toHaveCount(0);
         await signInOther();
         await page.reload();

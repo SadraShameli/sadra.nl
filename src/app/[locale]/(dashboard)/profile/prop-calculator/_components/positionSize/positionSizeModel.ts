@@ -90,7 +90,7 @@ export interface PositionSizeResult {
 const POINTS_DISPLAY_DECIMALS = 4;
 
 export function formatPoints(format: LocaleFormat, value: number): string {
-    return format.decimal(value, POINTS_DISPLAY_DECIMALS);
+    return format.number(value, POINTS_DISPLAY_DECIMALS);
 }
 
 export function fundedTierOptions(

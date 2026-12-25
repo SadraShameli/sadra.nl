@@ -168,7 +168,7 @@ describe('takeProfitWhatIfRowViews', () => {
         expect(otherRow?.label).toBe(
             takeProfitWhatIfNonAnchorLabel(TOOLS_TEXT, 3),
         );
-        expect(otherRow?.label).toContain('1:3.00');
+        expect(otherRow?.label).toContain('3:1');
         expect(otherRow?.label).not.toContain('fixed 1:2');
     });
 

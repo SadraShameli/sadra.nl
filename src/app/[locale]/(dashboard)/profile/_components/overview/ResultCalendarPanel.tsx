@@ -95,7 +95,7 @@ function DayCell({ cell }: { readonly cell: ResultCell }) {
     );
     if (resultR === null)
         return (
-            <span className={cn(className, 'border-transparent')}>
+            <span className={cn(className, 'border-line-faint')}>
                 <span className="sr-only">
                     {t('noTrades', { date: format.dayMonth(date) })}
                 </span>

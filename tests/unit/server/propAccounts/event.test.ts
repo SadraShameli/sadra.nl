@@ -172,13 +172,13 @@ const IMPLIED_PASS_CASES: readonly ImpliedPassCase[] = [
     {
         account: { funded_on: '2026-09-15', stage: AccountStage.Funded },
         bound: null,
-        name: 'a Funded row whose pass is recorded',
+        name: 'a Funded row whose pass is added.',
         passOn: '2026-09-05',
     },
     {
         account: { stage: AccountStage.Funded },
         bound: null,
-        name: 'a Funded row with no funded date whose pass is recorded',
+        name: 'a Funded row with no funded date whose pass is added.',
         passOn: '2026-09-05',
     },
     {
@@ -265,7 +265,7 @@ describe('propAccounts.event.record', () => {
         );
         const shape = errorShapeOf(error);
         expect(shape.data.code).toBe('BAD_REQUEST');
-        expect(shape.message).toBe('The account is not in its evaluation');
+        expect(shape.message).toBe('This account is not an eval');
         expect(shape.data.propRejection).toEqual(
             mutationRejection(
                 PropMutationRejection.LifecycleTransition,
@@ -794,8 +794,8 @@ describe('propAccounts.event.record on a ledger-only account', () => {
                 LifecycleRejection.FundedResetNotOffered,
             ),
         );
-        expect(shape.message).toMatch(/ledger-only/i);
-        expect(shape.message).toMatch(/bust reversal/);
+        expect(shape.message).toMatch(/no plan with a funded reset/i);
+        expect(shape.message).toMatch(/the firm restored it/);
         expect(shape.message).not.toMatch(/This plan/);
         expect(propWrites(queries)).toHaveLength(0);
     });

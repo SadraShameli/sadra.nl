@@ -1,42 +1,44 @@
 export const tradeChecklistPrepMessages = {
     checks: {
-        accountRiskReset: 'Account risk reset',
-        economicEventsChecked: 'Economic events checked',
-        htfBiasConfirmed: 'HTF bias confirmed',
-        journalReviewed: 'Journal reviewed',
-        keyLevelsMarked: 'Key levels marked',
-        mentalCheckIn: 'Mental check-in',
-        setupPlanWritten: 'Setup plan written',
+        accountRiskReset: 'Risk for today set',
+        economicEventsChecked: 'News calendar checked',
+        htfBiasConfirmed: 'Direction on the higher charts checked',
+        journalReviewed: 'Journal read',
+        keyLevelsMarked: 'Key price levels marked',
+        mentalCheckIn: 'State of mind checked',
+        setupPlanWritten: 'Plan for the setup written',
     },
-    clearDay: 'Clear day',
+    clearDay: 'Delete this day',
     dayScore: '{date} · {score}',
     dayScoreLabel: '{date}: {score}',
-    deleteFailed: 'The prep could not be deleted.',
-    disciplineScore: 'Discipline score',
+    deleteFailed: 'The preparation could not be deleted.',
+    disciplineScore: 'Done today',
     hints: {
-        accountRiskReset: 'Risk per trade reset, max trades for today decided.',
-        economicEventsChecked:
-            'Reviewed today’s news calendar and flagged times to avoid.',
+        accountRiskReset:
+            'You know your risk per trade and how many trades you may take.',
+        economicEventsChecked: 'You know at which times to stay out.',
         htfBiasConfirmed:
-            'Weekly and daily bias still match what was on the chart yesterday.',
+            'The weekly and daily direction are still the same as yesterday.',
         journalReviewed:
-            'Read yesterday’s assessments, noted what to repeat or avoid.',
+            'You read yesterday’s trades and noted what to repeat or avoid.',
         keyLevelsMarked:
-            'PD arrays, swing points, and liquidity pools drawn on every timeframe.',
-        mentalCheckIn: 'Rested, focused, no off-screen distractions queued up.',
+            'Highs, lows and price zones are drawn on every chart.',
+        mentalCheckIn:
+            'Rested, focused and nothing else that needs your attention.',
         setupPlanWritten:
-            'Concrete plan written down: DOL, entry trigger, invalidation.',
+            'Price target, what makes you enter and what makes the idea wrong.',
     },
     last30Days: 'Last 30 days',
-    noPrep: 'no prep',
-    notesPlaceholder: 'One concrete thing you are watching for today.',
-    prepFor: 'Prep for {date}',
-    readOnly: 'Read-only view of a past day.',
-    save: 'Save prep',
-    saveFailed: 'The prep could not be saved. Your changes are still here.',
-    today: "Today's prep",
+    noPrep: 'No preparation',
+    notesPlaceholder: 'One thing you watch for today.',
+    prepFor: 'Preparation for {date}',
+    readOnly: 'You can only look at a past day.',
+    save: 'Save preparation',
+    saveFailed:
+        'The preparation could not be saved. Your changes are still here.',
+    today: 'Today’s preparation',
     unreadableDetail:
-        'A check that could not be read shows as not done. The stored score is unchanged until you save again.',
+        'They show as not done. The saved score stays until you save again.',
     unreadableTitle: 'Some checks of this day could not be read',
-    update: 'Update prep',
+    update: 'Save changes',
 } as const;

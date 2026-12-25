@@ -1,17 +1,28 @@
 'use client';
 
-import { Area, ComposedChart, Line, XAxis, YAxis } from 'recharts';
+import { ComposedChart } from 'recharts';
 
 import type { ProjectionMonthEnd } from '~/lib/prop-calculator/economics';
 
+import { monthAxisOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/charts/months';
+import { type ChartConfig, ChartContainer } from '~/components/ui/chart';
 import {
-    CHART_STROKE_WIDTH,
-    CHART_X_AXIS_PROPS,
-    CHART_Y_AXIS_PROPS,
-    type ChartConfig,
-    ChartContainer,
-} from '~/components/ui/chart';
+    CHART_MARGIN,
+    ChartNumberAxis,
+    ChartValueAxis,
+} from '~/components/ui/chart/chart-axes';
+import { ChartBand, ChartLine } from '~/components/ui/chart/chart-series';
+import { ChartTooltip } from '~/components/ui/chart/chart-tooltip';
+import { SeriesLook, SeriesShape } from '~/components/ui/chart/series-look';
+import { currencyTicks } from '~/components/ui/chart/tick-text';
+import { valueScaleOf } from '~/components/ui/chart/value-scale';
 import { useText } from '~/lib/i18n/useText';
+
+interface MonthPoint {
+    readonly band: readonly [number, number];
+    readonly median: number;
+    readonly month: number;
+}
 
 export default function MonthEndChart({
     monthEnds,
@@ -21,68 +32,45 @@ export default function MonthEndChart({
     const { format, t } = useText('propToolPages.chart');
     const chartConfig: ChartConfig = {
         band: {
-            color: 'color-mix(in oklab, var(--chart-1) 18%, transparent)',
             label: t('series.bankrollBand'),
+            look: SeriesLook.Solid,
+            shape: SeriesShape.Band,
         },
-        median: { color: 'var(--chart-1)', label: t('series.medianBankroll') },
+        median: {
+            label: t('series.medianBankroll'),
+            look: SeriesLook.Solid,
+        },
     };
-    const data = monthEnds.map((row) => ({
-        low: row.cashP10,
+    const data = monthEnds.map((row): MonthPoint => ({
+        band: [row.cashP10, row.cashP90],
         median: row.cashP50,
         month: row.month,
-        range: row.cashP90 - row.cashP10,
     }));
+    const scale = valueScaleOf(data.flatMap(({ band }) => band));
     return (
         <ChartContainer
             className="app-prop-calculator__bankroll-month-end-chart"
             config={chartConfig}
+            xAxisLabel={t('axis.months')}
         >
-            <ComposedChart
-                data={data}
-                margin={{ bottom: 28, left: 0, right: 12, top: 10 }}
-            >
-                <XAxis
-                    {...CHART_X_AXIS_PROPS}
+            <ComposedChart data={data} margin={CHART_MARGIN}>
+                <ChartValueAxis
+                    scale={scale}
+                    text={currencyTicks(format, scale)}
+                />
+                <ChartNumberAxis
                     dataKey="month"
-                    label={{
-                        fontSize: 11,
-                        offset: 12,
-                        position: 'bottom',
-                        value: t('axis.months'),
-                    }}
-                    tickFormatter={(value: number) =>
-                        t('axis.monthTick', { months: String(value) })
+                    scale={monthAxisOf(data.map(({ month }) => month))}
+                    text={format.count}
+                />
+                <ChartTooltip<MonthPoint>
+                    labelOf={({ month }) =>
+                        t('axis.monthAt', { month: format.count(month) })
                     }
+                    valueText={(value) => format.currency(value)}
                 />
-                <YAxis
-                    {...CHART_Y_AXIS_PROPS}
-                    tickFormatter={format.compactCurrency}
-                />
-                <Area
-                    dataKey="low"
-                    fill="transparent"
-                    isAnimationActive={false}
-                    legendType="none"
-                    stackId="band"
-                    stroke="none"
-                />
-                <Area
-                    dataKey="range"
-                    fill="var(--color-median)"
-                    fillOpacity={0.18}
-                    isAnimationActive={false}
-                    legendType="none"
-                    stackId="band"
-                    stroke="none"
-                />
-                <Line
-                    dataKey="median"
-                    dot={false}
-                    isAnimationActive={false}
-                    stroke="var(--color-median)"
-                    strokeWidth={CHART_STROKE_WIDTH}
-                    type="monotone"
-                />
+                <ChartBand dataKey="band" />
+                <ChartLine dataKey="median" hasDots />
             </ComposedChart>
         </ChartContainer>
     );

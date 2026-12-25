@@ -75,7 +75,6 @@ import {
 import { ValueOrMissing } from './ValueOrMissing';
 
 const DEBOUNCE_MS = 700;
-const MAX_TRIALS = 500;
 
 export interface ComparisonViewRequest {
     bankrollCents: null | number;
@@ -171,7 +170,6 @@ export default function FirmComparisonTable({
         DEBOUNCE_MS,
         (signal) => {
             if (candidates.length === 0) return [];
-            const trials = Math.min(MAX_TRIALS, baseInputs.trials);
             return runSimulation(
                 signal,
                 'batch',
@@ -179,7 +177,6 @@ export default function FirmComparisonTable({
                     packInputs({
                         ...baseInputs,
                         plan: withPlanOptIns(plan, planOptIns),
-                        trials,
                     }),
                 ),
                 (outputs) => {
@@ -360,11 +357,11 @@ export default function FirmComparisonTable({
                     {shownRows.length < ranked.rows.length
                         ? t('comparison.firmClosestShown', {
                               shown: String(shownRows.length),
-                              size: format.fixed(targetAccountSize / 1000, 0),
+                              size: format.number(targetAccountSize / 1000, 0),
                               total: String(ranked.rows.length),
                           })
                         : t('comparison.firmClosest', {
-                              size: format.fixed(targetAccountSize / 1000, 0),
+                              size: format.number(targetAccountSize / 1000, 0),
                           })}
                 </p>
             )}

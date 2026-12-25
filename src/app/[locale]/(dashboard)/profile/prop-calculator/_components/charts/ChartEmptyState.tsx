@@ -1,13 +1,14 @@
 import { ChartNoAxesColumn } from 'lucide-react';
 
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { type ChartSize } from '~/components/ChartSkeleton';
+import { ChartEmpty } from '~/components/ui/chart/chart-empty';
 
-export function ChartEmptyState({ title }: { readonly title: string }) {
-    return (
-        <EmptyState
-            icon={ChartNoAxesColumn}
-            size={EmptyStateSize.Compact}
-            title={title}
-        />
-    );
+export function ChartEmptyState({
+    size,
+    title,
+}: {
+    readonly size?: ChartSize;
+    readonly title: string;
+}) {
+    return <ChartEmpty icon={ChartNoAxesColumn} size={size} title={title} />;
 }

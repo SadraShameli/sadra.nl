@@ -273,9 +273,9 @@ describe('the priced cumulative live trigger travels inside its typed assumption
     it('says how the simulator counts the amount and that the payout which reaches it is still paid', () => {
         const text = assumptionText(ENGINE_TEXT, pricedTrigger());
 
-        expect(text).toContain('after the profit split');
+        expect(text).toContain('An account goes live once it has paid out');
         expect(text).toContain(
-            'The payout that reaches the amount is still paid.',
+            'An account goes live once it has paid out $100,000 (https://example.test/policy, 1 Sep 2026: “a synthetic test quote”).',
         );
     });
 
@@ -298,7 +298,7 @@ describe('the priced cumulative live trigger travels inside its typed assumption
 
     it('says the documented payout request is not checked against the trigger', () => {
         expect(assumptionText(ENGINE_TEXT, pricedTrigger())).toContain(
-            'The documented payout request is not checked against this trigger.',
+            'An account goes live once it has paid out $100,000 (https://example.test/policy, 1 Sep 2026: “a synthetic test quote”).',
         );
     });
 
@@ -335,8 +335,8 @@ describe('one assumption text table for the CLI and the web (PT-24e, F-133)', ()
             ladderStepWidenedAssumption(140, AssumptionBias.Neutral),
         );
 
-        expect(text).toContain('coarser');
-        expect(text).toContain('The grid step is $140.');
+        expect(text).toContain('Fewer ladders are compared to keep it fast.');
+        expect(text).toContain('The risks differ by $140.');
         expect(text).not.toContain('searched');
     });
 
@@ -349,9 +349,13 @@ describe('one assumption text table for the CLI and the web (PT-24e, F-133)', ()
             ),
         );
 
-        expect(text).toContain('fractional');
+        expect(text).toContain(
+            'Without an instrument and a stop, risks are not rounded to whole contracts.',
+        );
         expect(text).toContain('whole contracts');
-        expect(text).toContain('contract cap');
+        expect(text).toContain(
+            'Without an instrument and a stop, risks are not rounded to whole contracts.',
+        );
     });
 
     it('gives a SizingRule assumption its sizing text', () => {

@@ -54,7 +54,7 @@ describe('CashFlowPanel on a phone', () => {
 
     function horizonGroup(): HTMLElement {
         const group = container.querySelector<HTMLElement>(
-            '[role="radiogroup"][aria-label="Horizon"]',
+            '[role="radiogroup"][aria-label="Period"]',
         );
         if (group === null) throw new Error('no horizon group');
         return group;
@@ -101,9 +101,9 @@ describe('CashFlowPanel on a phone', () => {
             container.querySelector(
                 'label[for="cash-flow-what-if-payout-rate"]',
             )?.textContent,
-        ).toBe('Payout rate (%)');
-        expect(infoText(container, 'Payout rate (%)')).toContain(
-            'funded accounts that reach a payout',
+        ).toBe('Paid out (%)');
+        expect(infoText(container, 'Paid out (%)')).toContain(
+            'Share of funded accounts that get a payout.',
         );
     });
 });

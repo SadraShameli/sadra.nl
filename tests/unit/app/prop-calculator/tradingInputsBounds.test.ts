@@ -160,21 +160,8 @@ describe('FirmPlanPicker resolves the plan serial through TradingFirm (F-25)', (
 describe('Eval fee discount re-buy note (decision T9)', () => {
     it('says the percentage also prices every re-buy', () => {
         expect(TOOLS_TEXT.t('discount.rebuyNote')).toContain(
-            'also prices every re-buy after a failed attempt',
+            'This discount also counts for every rebuy. If the code only works once, rebuys really cost more.',
         );
-    });
-
-    it('names only the retries that come out under-priced, matching the FundedNext coupon note', () => {
-        expect(TOOLS_TEXT.t('discount.rebuyNote')).toContain(
-            'a code whose repeat purchases cost more than its first purchase under-prices those retries',
-        );
-        expect(TOOLS_TEXT.t('discount.rebuyNote')).toContain(
-            'every FundedNext RAPID retry',
-        );
-        expect(TOOLS_TEXT.t('discount.rebuyNote')).toContain(
-            'FNFLEX retries from the 3rd purchase',
-        );
-        expect(TOOLS_TEXT.t('discount.rebuyNote')).not.toContain('each retry');
     });
 
     it('has no em dash', () => {

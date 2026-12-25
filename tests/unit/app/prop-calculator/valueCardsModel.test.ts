@@ -180,7 +180,7 @@ describe('valueCardsInputFor (PT-66)', () => {
             input.kind === ValueCardsInputKind.Refused
                 ? englishOf(input.reason)
                 : '';
-        expect(reason).toContain('Payout request size ($)');
+        expect(reason).toContain('Amount per payout ($)');
         expect(reason).toContain('must be more than zero');
         expect(reason).not.toContain('payoutRequestOverride');
     });
@@ -194,7 +194,7 @@ describe('valueCardsInputFor (PT-66)', () => {
         );
         const reason =
             input.kind === ValueCardsInputKind.Refused ? input.reason : '';
-        expect(reason).toContain('Retained cushion on payout ($)');
+        expect(reason).toContain('Cushion you keep at a payout ($)');
         expect(reason).not.toContain('retainedCushionRequest');
     });
 
@@ -210,8 +210,10 @@ describe('valueCardsInputFor (PT-66)', () => {
         );
         const reason =
             input.kind === ValueCardsInputKind.Refused ? input.reason : '';
-        expect(reason.split('Payout request size ($)')).toHaveLength(2);
-        expect(reason.split('Retained cushion on payout ($)')).toHaveLength(2);
+        expect(reason.split('Amount per payout ($)')).toHaveLength(2);
+        expect(reason.split('Cushion you keep at a payout ($)')).toHaveLength(
+            2,
+        );
     });
 });
 
@@ -221,12 +223,12 @@ describe('calculatorFieldLabelOf (PT-67 review)', () => {
             calculatorFieldLabelOf(TOOL_PAGES_TEXT, TOOLS_TEXT, [
                 'payoutRequestOverride',
             ]),
-        ).toBe('Payout request size ($)');
+        ).toBe('Amount per payout ($)');
         expect(
             calculatorFieldLabelOf(TOOL_PAGES_TEXT, TOOLS_TEXT, [
                 'retainedCushionRequest',
             ]),
-        ).toBe('Retained cushion on payout ($)');
+        ).toBe('Cushion you keep at a payout ($)');
     });
 
     it('names an unlabelled engine field by its own name, with its nested path, instead of a generic text', () => {
@@ -245,7 +247,7 @@ describe('calculatorFieldLabelOf (PT-67 review)', () => {
 
     it('falls back to a generic name only when the issue carries no path', () => {
         expect(calculatorFieldLabelOf(TOOL_PAGES_TEXT, TOOLS_TEXT, [])).toBe(
-            'Engine policy',
+            'Rules used',
         );
     });
 });
@@ -377,7 +379,7 @@ describe('valueChainCardSteps with failed steps (PT-67d)', () => {
             failedSteps: [
                 {
                     kind: ValueChainStepKind.FirstPayoutEligible,
-                    reason: 'no account',
+                    reason: 'no-account',
                 },
             ],
             steps: [
@@ -402,7 +404,7 @@ describe('valueChainCardSteps with failed steps (PT-67d)', () => {
         const result: ValueChainResult = {
             accountValue: null,
             failedSteps: [
-                { kind: ValueChainStepKind.EvalStart, reason: 'no account' },
+                { kind: ValueChainStepKind.EvalStart, reason: 'no-account' },
             ],
             steps: [
                 chainStep(ValueChainStepKind.FreshFunded, 800, 900),
@@ -485,11 +487,11 @@ describe('valueChainCardFailures (PT-67d)', () => {
         expect(valueChainCardFailures(ENGINE_TEXT, result)).toEqual([
             {
                 kind: ValueChainStepKind.FirstPayoutEligible,
-                text: 'First payout eligible: no account passes',
+                text: 'First payout ready: no account passes',
             },
             {
                 kind: ValueChainStepKind.PostFirstPayout,
-                text: 'Post first payout: depends on the eligible step',
+                text: 'After the first payout: depends on the eligible step',
             },
         ]);
     });
@@ -517,7 +519,7 @@ describe('value figure text (PT-66)', () => {
     it('signs a currency gap', () => {
         expect(signedCurrencyText(TOOL_PAGES_TEXT.format, 710)).toBe('+$710');
         expect(signedCurrencyText(TOOL_PAGES_TEXT.format, -300)).toBe('-$300');
-        expect(signedCurrencyText(TOOL_PAGES_TEXT.format, 0)).toBe('+$0');
+        expect(signedCurrencyText(TOOL_PAGES_TEXT.format, 0)).toBe('$0');
     });
 
     it('shows a payout count with two decimals and its standard error', () => {
@@ -542,14 +544,14 @@ describe('value figure text (PT-66)', () => {
                 sampleSize: 10,
                 upper: 1.75,
             }),
-        ).toBe('0.50 to 1.75');
+        ).toBe('0.5 to 1.75');
         expect(sampleRangeText(TOOL_PAGES_TEXT, null)).toBeNull();
     });
 });
 
 describe('dollar sample range text (F-V17, PT-82)', () => {
     const range = {
-        label: 'what your own n accounts could show by chance',
+        label: 'What you can see with this many accounts',
         lower: 2100,
         sampleSize: 10,
         upper: 6900,
@@ -574,17 +576,17 @@ describe('dollar sample range text (F-V17, PT-82)', () => {
 
     it('names the label and n under a range', () => {
         expect(sampleRangeCaption(TOOL_PAGES_TEXT, ENGINE_TEXT, range)).toBe(
-            'what your own n accounts could show by chance, n = 10',
+            'What you can see with this many accounts, 10 accounts',
         );
     });
 
     it('says why there is no range when n is set but the run had too few funded trials for a standard error', () => {
         expect(sampleRangeCaption(TOOL_PAGES_TEXT, ENGINE_TEXT, null)).toBe(
-            'too few funded trials for a standard error',
+            'Too few funded accounts for a margin',
         );
         expect(
             sampleRangeCaption(TOOL_PAGES_TEXT, ENGINE_TEXT, undefined),
-        ).toBe('too few funded trials for a standard error');
+        ).toBe('Too few funded accounts for a margin');
     });
 });
 
@@ -646,7 +648,7 @@ describe('toolsWorkerCancelledText (PT-66)', () => {
             toolsWorkerCancelledText(TOOL_PAGES_TEXT, {
                 phase: ToolsWorkerPhase.Cancelled,
             }),
-        ).toBe('Computation cancelled.');
+        ).toBe('Stopped.');
     });
 
     it('reports nothing while running, since the panel header shows the computing indicator', () => {
@@ -784,36 +786,44 @@ describe('valueChainCardSteps keeps each step priced cumulative trigger (PT-36r,
 });
 
 describe('valueBasisText (PT-119)', () => {
-    it('names the rulebook strategy the value cards use and the page inputs EV per attempt uses', () => {
+    it('names the rulebook figures the value cards use, not the page inputs', () => {
         const text = valueBasisText(
             TOOL_PAGES_TEXT,
-            { rrRatio: 1.5, tradesPerDay: 1, winrate: 0.55 },
+            { payoutRequestSize: null },
             {
-                strategy: {
-                    ...DEFAULT_RULEBOOK.strategy,
-                    rr: 2,
-                    tradesPerDayMax: 4,
-                    winrate: 0.4,
-                },
+                ...DEFAULT_RULEBOOK,
+                payout: { ...DEFAULT_RULEBOOK.payout, requestCents: 100_000 },
             },
             RulebookSource.User,
         );
         expect(text).toContain(
-            'the strategy in your rulebook (40.0% winrate, 2.00:1 reward to risk, up to 4 trades a day)',
+            TOOL_PAGES_TEXT.t('bankroll.rulebook.owner.user'),
         );
-        expect(text).toContain(
-            'EV per attempt in the results panel uses the page inputs instead (55.0% winrate, 1.50:1 reward to risk, 1 trade a day',
-        );
+        expect(text).toContain('40% win rate');
+        expect(text).toContain('up to 4 trades a day');
+        expect(text).toContain('$250');
+        expect(text).toContain('$1,000');
+    });
+
+    it('names the payout size of the page when one is set, because the cards use it', () => {
+        expect(
+            valueBasisText(
+                TOOL_PAGES_TEXT,
+                { payoutRequestSize: 750 },
+                DEFAULT_RULEBOOK,
+                RulebookSource.DefaultSignedOut,
+            ),
+        ).toContain('$750');
     });
 
     it('says the default rulebook is the basis when the user has none', () => {
         expect(
             valueBasisText(
                 TOOL_PAGES_TEXT,
-                { rrRatio: 2, tradesPerDay: 2, winrate: 0.4 },
+                { payoutRequestSize: null },
                 DEFAULT_RULEBOOK,
                 RulebookSource.DefaultSignedOut,
             ),
-        ).toContain('the strategy in the default rulebook');
+        ).toContain(TOOL_PAGES_TEXT.t('bankroll.rulebook.owner.default'));
     });
 });

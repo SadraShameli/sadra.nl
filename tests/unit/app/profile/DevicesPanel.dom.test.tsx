@@ -108,7 +108,7 @@ describe('DevicesPanel row menu', () => {
     it('offers every device action in one menu per row', () => {
         openRowActions('Hallway board');
         expect(rowActionLabels()).toEqual([
-            'Rotate token',
+            'Replace token',
             'Revoke token',
             'Manage sensors',
             'Edit',
@@ -124,14 +124,14 @@ describe('DevicesPanel row menu', () => {
     });
 
     it('asks before rotating a live token but issues a first token straight away', () => {
-        chooseRowAction('Hallway board', 'Rotate token');
+        chooseRowAction('Hallway board', 'Replace token');
         expect(harness.issued).toEqual([]);
-        confirmRowAction('Rotate token');
+        confirmRowAction('Replace token');
         expect(harness.issued).toEqual([{ id: 1 }]);
 
         openRowActions('Garage board');
         expect(rowActionLabels()).not.toContain('Revoke token');
-        clickRowAction('Issue token');
+        clickRowAction('Create token');
         expect(harness.issued).toEqual([{ id: 1 }, { id: 2 }]);
     });
 

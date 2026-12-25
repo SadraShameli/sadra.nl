@@ -61,7 +61,7 @@ describe('RoundBudgetReachedRule', () => {
         expect(alerts[0]?.severity).toBe(AlertSeverity.Info);
         expect(alerts[0]?.subject.kind).toBe(AlertSubjectKind.Portfolio);
         expect(alerts[0]?.message).toContain('September round');
-        expect(alerts[0]?.message).toContain('$1,000.00');
+        expect(alerts[0]?.message).toContain('$1,000');
     });
 
     it('fires past the budget too', () => {

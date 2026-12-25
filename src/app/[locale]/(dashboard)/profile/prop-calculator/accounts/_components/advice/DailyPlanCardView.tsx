@@ -104,6 +104,9 @@ export function DailyPlanCardView({
                                 card.valueAfterWin,
                             ),
                         })}
+                        {sizing?.phase === TradingPhase.Funded &&
+                            sizing.entry.stopPoints !== null &&
+                            ` ${t('advicePanel.dailyPlan.valueAtStop')}`}
                     </p>
                 )}
             {isStopSettled && unplacedTrades.length > 0 && (
@@ -146,7 +149,7 @@ function CardLimits({ card }: { readonly card: DailyPlanCardViewModel }) {
         !isSameCeiling(dailyProfitCeiling, profitCeiling);
     return (
         <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
-            <li>{card.windowRuleText}</li>
+            {card.windowRuleText !== null && <li>{card.windowRuleText}</li>}
             <li>
                 {t(
                     'advicePanel.dailyPlan.dailyLossCap',

@@ -199,7 +199,7 @@ describe('TopStep Trading Combine carries no inactivity rule, N-94 (b) and WP62b
     });
 
     it.each(tradingCombinePlans.map((plan) => [plan.label, plan] as const))(
-        'leaves the Combine of %s without an idle limit and keeps the XFA at 31 sessions',
+        'leaves the Combine of %s without an idle limit and keeps the XFA at 31 trading days',
         (_label, plan) => {
             expect(
                 plan.maxConsecutiveIdleDaysFor(TradingPhase.Eval),

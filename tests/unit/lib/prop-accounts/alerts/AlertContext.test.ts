@@ -194,7 +194,7 @@ describe('createAlertContext', () => {
         const [monitored] = contextOf({
             accounts: [accountFor(ANY_EVAL_PLAN)],
         }).accounts;
-        if (monitored === undefined) throw new Error('expected one account');
+        if (monitored === undefined) throw new Error('expected one-account');
         expect(isActive(monitored)).toBe(true);
         expect(
             isActive({
@@ -449,7 +449,7 @@ function monitoredWith(
         })),
         snapshots: [snapshotFor(account, { payoutsTaken })],
     }).accounts;
-    if (monitored === undefined) throw new Error('expected one account');
+    if (monitored === undefined) throw new Error('expected one-account');
     return monitored;
 }
 

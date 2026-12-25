@@ -53,7 +53,7 @@ export function CalendarView({ assessments, month }: CalendarViewProperties) {
                     isPending ? (
                         <SkeletonText className="w-28" />
                     ) : (
-                        format.month(month)
+                        format.monthTitle(month)
                     )
                 }
             >

@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, LogOut } from 'lucide-react';
+import { ChevronRight, LogOut, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { BlockableLink } from '~/components/NavigationBlocker';
@@ -14,6 +14,7 @@ import {
     Dialog,
     DialogContent,
     DialogDescription,
+    DialogHeader,
     DialogTitle,
 } from '~/components/ui/dialog';
 import { useSidebar } from '~/components/ui/sidebar';
@@ -24,18 +25,21 @@ import { cn } from '~/lib/utilities';
 import { DashboardToolPages } from './DashboardToolPages';
 import {
     type DashboardGroup,
+    DashboardGroupId,
     type DashboardItem,
     type DashboardLocation,
     dashboardLocation,
 } from './navigationItems';
 
 const ROW_CLASS =
-    'flex h-11 w-full items-center gap-2.5 text-ink aria-[current=page]:font-semibold focus-camel';
+    'flex h-11 w-full items-center gap-2.5 rounded-md text-ink aria-[current=page]:font-semibold';
 
 export function DashboardMenuDialog({
     groups,
+    onSearch,
 }: {
     readonly groups: readonly DashboardGroup[];
+    readonly onSearch: () => void;
 }) {
     const t = useTranslations('profile');
     const { openMobile, setOpenMobile } = useSidebar();
@@ -43,37 +47,70 @@ export function DashboardMenuDialog({
     const location = dashboardLocation(usePathname());
     return (
         <Dialog onOpenChange={setOpenMobile} open={openMobile}>
-            <DialogContent className="max-h-[85svh] gap-2 overflow-y-auto px-5 pt-5 pb-3">
-                <DialogTitle className="type-dashboard-section">
-                    {t('shell.menu')}
-                </DialogTitle>
-                <DialogDescription className="sr-only">
-                    {t('shell.menuDescription')}
-                </DialogDescription>
-                <nav aria-label={t('shell.profile')} className="text-sm">
-                    {groups
-                        .flatMap((group) => group.items)
-                        .map((entry) => (
-                            <MenuRow
-                                entry={entry}
-                                key={entry.href}
-                                location={location}
-                                onChoose={() => setOpenMobile(false)}
-                            />
-                        ))}
+            <DialogContent className="max-h-[85svh] pb-3 [--dialog-gap:--spacing(3)] [--dialog-pad:--spacing(5)]">
+                <DialogHeader>
+                    <DialogTitle>{t('shell.menu')}</DialogTitle>
+                    <DialogDescription className="sr-only">
+                        {t('shell.menuDescription')}
+                    </DialogDescription>
                     <Button
-                        className={cn(
-                            ROW_CLASS,
-                            'justify-start rounded-none border-t border-line-faint px-0! font-normal hover:bg-transparent',
-                        )}
-                        disabled={isPending}
-                        onClick={signOut}
+                        className="mt-2 h-10 w-full justify-start px-3! font-normal text-ink-muted"
+                        onClick={() => {
+                            setOpenMobile(false);
+                            onSearch();
+                        }}
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                     >
-                        <LogOut aria-hidden className="size-4 text-ink-muted" />
-                        {signOutLabel}
+                        <Search aria-hidden />
+                        {t('search.title')}
                     </Button>
+                </DialogHeader>
+                <nav aria-label={t('shell.profile')} className="text-sm">
+                    {groups.map((group) => (
+                        <section
+                            aria-label={t(`navigation.groups.${group.id}`)}
+                            className="not-first:mt-3"
+                            key={group.id}
+                        >
+                            {group.id !== DashboardGroupId.Workspace && (
+                                <p
+                                    aria-hidden
+                                    className="m-0 pb-1 text-xs font-medium text-ink-muted"
+                                >
+                                    {t(`navigation.groups.${group.id}`)}
+                                </p>
+                            )}
+                            <div>
+                                {group.items.map((entry) => (
+                                    <MenuRow
+                                        entry={entry}
+                                        key={entry.href}
+                                        location={location}
+                                        onChoose={() => setOpenMobile(false)}
+                                    />
+                                ))}
+                            </div>
+                        </section>
+                    ))}
+                    <div className="mt-3 border-t border-line-faint pt-1">
+                        <Button
+                            className={cn(
+                                ROW_CLASS,
+                                'justify-start px-0! font-normal hover:bg-transparent',
+                            )}
+                            disabled={isPending}
+                            onClick={signOut}
+                            type="button"
+                            variant="ghost"
+                        >
+                            <LogOut
+                                aria-hidden
+                                className="size-4 text-ink-muted"
+                            />
+                            {signOutLabel}
+                        </Button>
+                    </div>
                 </nav>
             </DialogContent>
         </Dialog>

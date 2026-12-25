@@ -203,11 +203,8 @@ function HistoryRow({
                     </ItemMedia>
                     <ItemContent className="min-w-0">
                         <ItemTitle className="flex-wrap">
-                            <span className="font-mono tabular-nums">
-                                {format.decimal(row.score, 0)}
-                                <span className="text-muted-foreground">
-                                    /100
-                                </span>
+                            <span className="tabular-nums">
+                                {format.score(row.score)}
                             </span>
                             {row.outcome !== null && (
                                 <OutcomeBadge

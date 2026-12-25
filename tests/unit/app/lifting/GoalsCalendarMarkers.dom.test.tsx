@@ -122,8 +122,12 @@ describe('GoalsView target calendar', () => {
 
     it('names each marked day for what happened on it, so a screen reader hears the marker', () => {
         expect(nameOf(5)).toBe('Monday, October 5th, 2026, Achieved');
-        expect(nameOf(10)).toBe('Saturday, October 10th, 2026, Target overdue');
-        expect(nameOf(20)).toBe('Tuesday, October 20th, 2026, Target upcoming');
+        expect(nameOf(10)).toBe(
+            'Saturday, October 10th, 2026, Target date passed',
+        );
+        expect(nameOf(20)).toBe(
+            'Tuesday, October 20th, 2026, Target date ahead',
+        );
         expect(nameOf(12)).toBe('Monday, October 12th, 2026');
     });
 

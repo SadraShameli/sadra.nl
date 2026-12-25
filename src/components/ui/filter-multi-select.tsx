@@ -56,7 +56,7 @@ export function FilterMultiSelect<T extends string>({
                     aria-label={label}
                     className={cn(
                         FILTER_CONTROL_CLASS,
-                        'size-auto min-h-9 shrink-0 gap-1.5 px-4 py-1.5 font-normal whitespace-normal',
+                        'size-auto min-h-10 shrink-0 gap-1.5 px-4 py-1.5 font-normal whitespace-normal md:size-auto md:min-h-9',
                         className,
                     )}
                     disabled={disabled}

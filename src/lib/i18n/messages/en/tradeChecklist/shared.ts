@@ -3,9 +3,9 @@ export const tradeChecklistSharedMessages = {
     grade: 'Grade',
     noAssessmentsYet: 'No assessments yet',
     notes: 'Notes',
-    outcome: 'Outcome',
+    outcome: 'Result',
     plan: 'Plan',
-    runChecklist: 'Run the checklist',
+    runChecklist: 'Start the checklist',
     setupType: 'Setup type',
     winRate: 'Win rate',
 } as const;

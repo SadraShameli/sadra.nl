@@ -27,7 +27,7 @@ describe('formatRiskDisplay (F-V16, PT-61)', () => {
         expect(formatted).toEqual({
             disclosure: null,
             isFallback: false,
-            label: 'Account dollars',
+            label: 'Dollars',
             text: '$1,234',
         });
     });
@@ -46,7 +46,7 @@ describe('formatRiskDisplay (F-V16, PT-61)', () => {
         expect(formatted).toEqual({
             disclosure: NEAR_FRESH_EVAL_TEXT,
             isFallback: false,
-            label: 'Fee equivalent',
+            label: 'In cost of a new attempt',
             text: '$500',
         });
     });
@@ -81,7 +81,7 @@ describe('formatRiskDisplay (F-V16, PT-61)', () => {
         expect(formatted).toEqual({
             disclosure: null,
             isFallback: false,
-            label: 'EV at stake',
+            label: 'Expected value at risk',
             text: '$210',
         });
     });
@@ -100,7 +100,7 @@ describe('formatRiskDisplay (F-V16, PT-61)', () => {
         expect(formatted).toEqual({
             disclosure: NEAR_FRESH_EVAL_TEXT,
             isFallback: true,
-            label: 'Fee equivalent (EV at stake unavailable)',
+            label: 'Cost of a new attempt (expected value not available)',
             text: '$500',
         });
     });
@@ -127,9 +127,7 @@ describe('formatRiskDisplay (F-V16, PT-61)', () => {
             evAtStake: null,
             feeEquivalent: 500,
         };
-        expect(NEAR_FRESH_EVAL_TEXT).toBe(
-            'approximation, valid near a fresh eval',
-        );
+        expect(NEAR_FRESH_EVAL_TEXT).toBe('an estimate, best for a new eval');
         expect(
             formatRiskDisplay(
                 TOOLS_TEXT,

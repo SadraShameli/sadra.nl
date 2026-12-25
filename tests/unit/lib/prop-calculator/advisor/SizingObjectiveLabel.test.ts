@@ -17,9 +17,9 @@ const LABEL_USERS = [
 describe('SIZING_OBJECTIVE_LABEL (PT-63b)', () => {
     it('sits next to SizingObjective and names every objective once', () => {
         expect(SIZING_OBJECTIVE_LABEL).toStrictEqual({
-            [SizingObjective.CycleCash]: 'cycle cash',
-            [SizingObjective.MonthlyNet]: 'monthly net',
-            [SizingObjective.RuinFirst]: 'ruin first',
+            [SizingObjective.CycleCash]: 'Net per cycle',
+            [SizingObjective.MonthlyNet]: 'Net per month',
+            [SizingObjective.RuinFirst]: 'Survive first',
         });
         for (const label of Object.values(SIZING_OBJECTIVE_LABEL)) {
             expect(label).not.toContain('\u{2014}');

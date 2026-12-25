@@ -605,7 +605,7 @@ function PlanReference() {
                             {
                                 accessorFn: (row) => row.firmId,
                                 cell: ({ row }) => (
-                                    <span className="font-mono">
+                                    <span className="tabular-nums">
                                         {row.original.firmId}
                                     </span>
                                 ),
@@ -615,7 +615,7 @@ function PlanReference() {
                             {
                                 accessorFn: (row) => row.planSerial,
                                 cell: ({ row }) => (
-                                    <span className="font-mono">
+                                    <span className="tabular-nums">
                                         {row.original.planSerial}
                                     </span>
                                 ),

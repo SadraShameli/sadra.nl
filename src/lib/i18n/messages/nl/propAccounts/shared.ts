@@ -14,7 +14,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchAccountStageMessages: Translated<
     typeof accountStageMessages
 > = {
-    eval: 'Evaluatie',
+    eval: 'Eval',
     funded: 'Funded',
     live: 'Live',
 };
@@ -22,90 +22,84 @@ export const dutchAccountStageMessages: Translated<
 export const dutchLedgerOnlyFieldMessages: Translated<
     typeof ledgerOnlyFieldMessages
 > = {
-    asOf: 'de datum van de snapshot',
+    asOf: 'de datum van het saldo',
     balanceCents: 'het saldo',
-    cumulativePayoutCents: 'de cumulatieve payouts',
-    dashboardFloorCents: 'de ondergrens op het dashboard',
-    payoutsTaken: 'het aantal opgenomen payouts',
+    cumulativePayoutCents: 'het totaal aan payouts',
+    dashboardFloorCents: 'de drawdownlimiet',
+    payoutsTaken: 'het aantal payouts',
 };
 
 export const dutchLifecycleRejectionMessages: Translated<
     typeof lifecycleRejectionMessages
 > = {
     'account-already-open':
-        'Het account is al open; een nieuwe aankoop is een nieuw account',
-    'account-not-open': 'Voor dit account is nog geen aankoop vastgelegd',
-    'already-ended': 'Het account is al beëindigd',
+        'Dit account is al open. Voeg een nieuw account toe als je er nog een hebt gekocht',
+    'account-not-open': 'Dit account is nog niet gekocht',
+    'already-ended': 'Dit account is al afgelopen',
     'eval-cannot-conclude':
-        'Een evaluatie kan niet worden afgerond; dat kan alleen bij funded of live accounts',
-    'eval-on-instant-funded-plan':
-        'Dit plan is direct funded en heeft geen evaluatiefase',
-    'funded-reset-not-offered': 'Dit plan biedt geen funded reset',
+        'Alleen funded en live accounts kunnen worden afgerond',
+    'eval-on-instant-funded-plan': 'Dit plan heeft geen eval',
+    'funded-reset-not-offered': 'Dit plan heeft geen funded reset',
     ledgerOnlyFundedReset:
-        'Een kasboekaccount heeft geen planregels die een funded reset bieden; leg met een notitie vast dat de firm het account heeft hersteld, of zet het account eerst om naar een gemodelleerd plan',
+        'Dit account heeft geen plan met een funded reset. Leg vast dat de firm het heeft hersteld, of kies eerst een plan',
     'live-bust-is-final':
-        'Een verloren live account komt alleen terug als de firm het herstelt',
-    'not-active': 'Het account is niet actief',
-    'not-busted':
-        'Alleen een verloren account kan een funded reset krijgen of door de firm worden hersteld',
-    'not-eval': 'Het account zit niet in de evaluatie',
-    'not-funded': 'Het account is niet funded',
+        'Een verloren live account kan niet worden gereset. Alleen de firm kan het herstellen',
+    'not-active': 'Dit account is niet actief',
+    'not-busted': 'Alleen een verloren account kan worden gereset of hersteld',
+    'not-eval': 'Dit account is geen eval',
+    'not-funded': 'Dit account is niet funded',
     'not-reopenable':
-        'Alleen een gesloten of verloren account kan worden heropend',
-    'not-suspended': 'Het account is niet opgeschort',
+        'Alleen een gesloten of verloren account kan opnieuw worden geopend',
+    'not-suspended': 'Dit account is niet opgeschort',
     staysBusted:
-        'Een verloren account blijft verloren; leg in plaats daarvan vast dat de firm het account heeft hersteld',
+        'Een verloren account blijft verloren. Leg in plaats daarvan vast dat de firm het heeft hersteld',
     staysBustedFunded:
-        'Een verloren funded account blijft verloren; het komt alleen terug als de firm het herstelt',
+        'Een verloren funded account komt alleen terug als de firm het herstelt',
     staysBustedFundedWithReset:
-        'Een verloren funded account blijft verloren; leg in plaats daarvan een funded reset of een herstel door de firm vast',
+        'Een verloren funded account blijft verloren. Leg een funded reset vast, of dat de firm het heeft hersteld',
     staysBustedLive:
-        'Een verloren live account blijft verloren; het komt alleen terug als de firm het herstelt',
+        'Een verloren live account komt alleen terug als de firm het herstelt',
     'use-funded-reset':
-        'Een verloren funded account komt alleen terug via een funded reset of een herstel door de firm',
+        'Een verloren funded account komt alleen terug met een funded reset of als de firm het herstelt',
 };
 
 export const dutchPlanOptInMessages: Translated<typeof planOptInMessages> = {
     'funded-reset': 'funded reset',
-    'one-time-early-withdrawal': 'eenmalige vroege opname',
+    'one-time-early-withdrawal': 'één vroege opname',
 };
 
 export const dutchRuleViolationKindMessages: Translated<
     typeof ruleViolationKindMessages
 > = {
-    'broke-daily-stop':
-        'Doorgehandeld nadat de gedocumenteerde dagstop was geraakt',
-    'chased-loss': 'Ongeplande trade genomen om een verlies terug te winnen',
-    'forced-recovery':
-        'Risico boven de gedocumenteerde rung om een verlies goed te maken',
-    'ignored-stop': 'Stop loss verplaatst of genegeerd',
-    other: 'Andere regelovertreding',
-    oversize: 'Positie groter dan de gedocumenteerde omvang',
+    'broke-daily-stop': 'Doorgehandeld na de stop voor de dag',
+    'chased-loss': 'Extra trade genomen om een verlies terug te winnen',
+    'forced-recovery': 'Meer risico genomen om een verlies terug te winnen',
+    'ignored-stop': 'Stop verplaatst of genegeerd',
+    other: 'Andere regel',
+    oversize: 'Positie te groot',
     'tilt-after-mis-size':
-        'Op tilt geraakt na een trade met de verkeerde omvang',
-    'traded-when-payout-ready':
-        'Risico boven de gedocumenteerde rung terwijl een payout beschikbaar was',
-    'wrong-instrument': 'Een instrument buiten het plan getraded',
+        'Controle verloren na een trade met de verkeerde grootte',
+    'traded-when-payout-ready': 'Te veel risico terwijl een payout klaarstond',
+    'wrong-instrument': 'Een ander instrument gehandeld dan gepland',
 };
 
 export const dutchSnapshotFieldMessages: Translated<
     typeof snapshotFieldMessages
 > = {
-    asOf: 'Datum van de snapshot',
-    balanceAtLastPayoutCents: 'Saldo bij de laatste payout',
+    asOf: 'Datum',
+    balanceAtLastPayoutCents: 'Saldo na de laatste payout',
     balanceCents: 'Saldo',
-    cumulativePayoutCents: 'Cumulatief ontvangen payouts na winstverdeling',
-    cycleBestDayProfitCents: 'Winst op de beste dag van deze payoutcyclus',
-    dashboardFloorCents: 'Drawdown-ondergrens op het dashboard',
-    evalBestDayProfitCents: 'Winst op de beste dag van de evaluatie',
-    floorAtLastPayoutCents: 'Ondergrens bij de laatste payout',
+    cumulativePayoutCents: 'Ontvangen payouts in totaal',
+    cycleBestDayProfitCents: 'Beste dag sinds de laatste payout',
+    dashboardFloorCents: 'Drawdownlimiet die de firm toont',
+    evalBestDayProfitCents: 'Beste dag in de eval',
+    floorAtLastPayoutCents: 'Drawdownlimiet na de laatste payout',
     highestEodBalanceCents: 'Hoogste saldo aan het einde van een dag',
     highestIntradayBalanceCents: 'Hoogste saldo tijdens een dag',
     lastPayoutOn: 'Datum van de laatste payout',
     lastTradedOn: 'Datum van de laatste trade',
-    payoutsTaken: 'Opgenomen payouts',
-    qualifyingDaysSinceLastPayout:
-        'Kwalificerende dagen sinds de laatste payout',
+    payoutsTaken: 'Aantal payouts',
+    qualifyingDaysSinceLastPayout: 'Payoutdagen sinds de laatste payout',
     tradingDays: 'Handelsdagen',
 };
 
@@ -113,11 +107,12 @@ export const dutchUnresolvedPlanMessages: Translated<
     typeof unresolvedPlanMessages
 > = {
     'account-size-mismatch':
-        'Accountgrootte {accountSize} past niet bij plan "{plan}"',
-    'corrupt-opt-ins': 'De opgeslagen opties van plan "{plan}" zijn ongeldig',
-    'opt-in-not-offered': 'Plan "{plan}" biedt niet elke gekozen optie',
-    'unknown-firm': 'Onbekende prop firm "{firm}"',
-    'unknown-plan-serial': 'Plan "{plan}" is geen plan van firm "{firm}"',
+        'De grootte {accountSize} past niet bij het plan “{plan}”',
+    'corrupt-opt-ins': 'De extra opties van het plan “{plan}” zijn niet geldig',
+    'opt-in-not-offered':
+        'Het plan “{plan}” heeft niet alle opties die je koos',
+    'unknown-firm': 'De firm “{firm}” is niet bekend',
+    'unknown-plan-serial': '“{plan}” is geen plan van “{firm}”',
 };
 
 export const dutchUpgradeChangeMessages: Translated<

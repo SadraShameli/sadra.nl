@@ -145,13 +145,13 @@ describe('accountPlanOptions', () => {
     it('labels every tag', () => {
         expect(
             planTagLabel(ACCOUNT_DETAIL_TEXT, AccountPlanTag.CallUpOnly),
-        ).toBe('call-up only');
+        ).toBe('By invitation');
         expect(
             planTagLabel(ACCOUNT_DETAIL_TEXT, AccountPlanTag.InstantFunded),
-        ).toBe('instant funded');
+        ).toBe('No eval');
         expect(
             planTagLabel(ACCOUNT_DETAIL_TEXT, AccountPlanTag.Discontinued),
-        ).toBe('no longer sold');
+        ).toBe('No longer sold');
     });
 
     it('leaves a discontinued plan (PT-71b, FundedNext FNL:003) out of a new purchase (PT-71e)', () => {
@@ -274,7 +274,7 @@ describe('accountSizeOptions', () => {
         expect(unmodeled.length).toBeGreaterThan(0);
         for (const option of unmodeled) {
             expect(option.planSerial).toBeNull();
-            expect(option.label).toContain('not modeled');
+            expect(option.label).toContain('(not known here)');
             expect(
                 firm.plans.some(
                     (p) =>
@@ -310,7 +310,7 @@ describe('accountSizeOptions', () => {
         const unmodeled = options.filter((option) => !option.isModeled);
         expect(unmodeled.length).toBeGreaterThan(0);
         for (const option of unmodeled) {
-            expect(option.label).toContain('ledger only');
+            expect(option.label).toContain('(money only)');
             expect(option.label).not.toContain('not modeled');
         }
         expect(
@@ -377,7 +377,7 @@ describe('accountStageOptions', () => {
             accountStageOptions(ACCOUNTS_TEXT, plan).map(
                 (option) => option.label,
             ),
-        ).toEqual(['Evaluation', 'Funded', 'Live']);
+        ).toEqual(['Eval', 'Funded', 'Live']);
     });
 });
 
@@ -589,7 +589,7 @@ describe('personalPayoutOverrideNotice', () => {
             usdCents(12_345),
         );
         expect(notice).toContain(
-            `firm minimum $${minimum.toLocaleString('en-US')} is above your $123.45`,
+            `The minimum of the firm is $${minimum.toLocaleString('en-US')}, more than your $123.`,
         );
     });
 
@@ -602,7 +602,9 @@ describe('personalPayoutOverrideNotice', () => {
         );
         expect(notice).not.toBeNull();
         expect(notice).not.toContain('firm minimum');
-        expect(notice).toContain('not a tighter cap');
+        expect(notice).toContain(
+            'is used for this account instead of the amount in your rulebook.',
+        );
     });
 });
 

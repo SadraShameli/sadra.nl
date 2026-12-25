@@ -4,11 +4,11 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchPropOverviewTimelineMessages: Translated<
     typeof propOverviewTimelineMessages
 > = {
-    cash: 'Cash',
+    cash: 'Bedrag',
     date: 'Datum',
-    emptyTitle: 'Nog geen kosten, payout of gebeurtenis vastgelegd',
-    entry: 'Regel',
-    info: 'Cash die je hebt ontvangen staat als positief en cash die je hebt uitgegeven als negatief. Een payout die niet is uitbetaald heeft geen cash verplaatst.',
-    payoutGrossCounted: '{status} (geen nettobedrag, bruto geteld)',
-    payoutNoCash: '{status} ({amount} bruto, geen cash ontvangen)',
+    emptyTitle: 'Er is nog niets gebeurd',
+    entry: 'Wat er gebeurde',
+    info: 'Geld dat je ontving heeft een plus, geld dat je uitgaf een min.',
+    payoutGrossCounted: '{status} (bruto geteld)',
+    payoutNoCash: '{status} ({amount}, niet ontvangen)',
 };

@@ -26,7 +26,7 @@ const PTDD_BENCH_BANDS: readonly PtddBenchBand[] = [
 ];
 
 export function formatPtdd(format: LocaleFormat, ratio: number): string {
-    return `${format.fixed(ratio, 2)}×`;
+    return format.multiple(ratio);
 }
 
 export function planPtdd(plan: Plan): number {

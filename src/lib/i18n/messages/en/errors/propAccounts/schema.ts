@@ -1,6 +1,6 @@
 export const accountSchemaErrorMessages = {
     control: 'must not contain control characters',
-    dateFormat: 'must be a date written as YYYY-MM-DD',
+    dateFormat: 'Enter a date like 24 Dec 2026',
     dateYear: 'must be a date from {firstYear} through {lastYear}',
     empty: 'must not be empty',
     firmName: 'The firm name {problem}.',

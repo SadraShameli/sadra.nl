@@ -57,30 +57,24 @@ const USE_FUNDED_SWEEP_PATH = path.join(
 );
 const NOTICE_COMPONENT = 'AppliedEvalLadderNotice';
 const NOTICE_PATH = path.join(COMPONENTS_ROOT, `${NOTICE_COMPONENT}.tsx`);
-const NOTICE_LEAD = 'Eval ladder applied from the ladder lab';
+const NOTICE_LEAD = 'Eval ladder in use:';
 const NOT_USED_HERE_SCOPE = 'EvalLadderScope.NotUsedHere';
 const DROPS_EVAL_DAY_POLICY = 'evalDayPolicy: undefined';
 
 const LADDER_LAB_PANEL_PATH = path.join(COMPONENTS_ROOT, 'LadderLabPanel.tsx');
 const LADDER_LAB_POPOVER_OPENER = 'function LadderLabInfo() {';
 const DAY_STOP_LABELS = [
-    'Stop after K losses',
-    'Stop after $ target',
-    'Stop when day is green',
-    'Stop after first win',
-    'No stop',
-    'Stop when green',
-    'Stop on win',
-    'Take all',
-    'stops once the day is green',
+    'After a number of losses',
+    'At a profit in $',
+    'When the day is in profit',
+    'After the first win',
+    'When in profit',
+    'After a win',
+    'stops once the day is in profit',
     'stops after the first win',
     'no day stop',
 ];
-const RUNG_SIZING_LABELS = [
-    'Cap to cushion',
-    'Skip trade',
-    'Unaffordable rung',
-];
+const RUNG_SIZING_LABELS = ['Make it smaller', 'Skip the trade'];
 const RUNG_SIZING_VALUES = ['capToCushion', 'skipIfUnaffordable'];
 const EVAL_DAY_POLICY_PAGES = [
     'simulator',
@@ -1145,9 +1139,11 @@ describe('the ladder lab InfoPopover', () => {
     });
 
     it('no longer claims every rung is capped to the cushion', () => {
-        expect(popoverBody()).not.toContain('Each rung is capped');
+        expect(popoverBody()).not.toContain(
+            'Each risk stays within the contract limit for',
+        );
         expect(propToolsMessages.ladderLab.info).not.toContain(
-            'Each rung is capped',
+            'Each risk stays within the contract limit for',
         );
     });
 });

@@ -1,65 +1,62 @@
 export const accountDetailValuesMessages = {
     atRisk: {
-        atLeast:
-            'At risk if busted: at least {amount} (the retry fee; exact only at a fresh eval)',
-        exact: 'At risk if busted: {amount}',
+        atLeast: 'Losing this account costs you at least {amount}',
+        exact: 'Losing this account costs you {amount}',
         freshWorthMore:
-            'A fresh eval is worth more than this account net of the retry fee, so the bust cost is shown as {zero} (the unclamped figure is {amount}). {disclosure}',
-        unavailable: 'At risk if busted is not available: {reason}',
+            'A new eval is worth more than this account ({amount}), so losing it costs {zero}. {disclosure}',
+        unavailable: 'What you lose with the account is not known: {reason}',
     },
-    estimatedHow: 'How this is estimated',
+    endedNotValued:
+        'A lost, closed or archived account has no value or next payout.',
+    estimatedHow: 'How this is calculated',
     evPerAttempt: {
-        basisEngine: 'Funded value: engine.',
-        basisFundedRealized: 'Funded value: realized, n = {n}.',
-        basisPassModeled: 'Pass rate: modeled.',
-        basisPassRealized: 'Pass rate: realized, n = {n}.',
-        label: 'EV per attempt:',
-        note: 'Per attempt, ignores time; not the ranking objective.',
-        value: 'EV per attempt: {amount}',
+        basisEngine: 'Payouts: from the simulation.',
+        basisFundedRealized: 'Payouts: from {n} of your own accounts.',
+        basisPassModeled: 'Chance to pass: from the simulation.',
+        basisPassRealized: 'Chance to pass: from {n} of your own attempts.',
+        label: 'Expected per attempt:',
+        note: 'Does not count how long an attempt takes.',
+        value: 'Expected per attempt: {amount}',
     },
-    figuresUnavailable:
-        'The figures from this state cannot be computed: {reason}',
+    figuresUnavailable: 'Not calculated: {reason}',
     firmCountUnknown:
-        'The firm payout count is unknown, so no figures from this state are computed.',
-    liveNotValued: 'A live account has no from-state value model.',
-    missingAccount:
-        'This account is not among the accounts that were loaded, so no figures from its state can be computed.',
-    missingState: 'its state could not be built',
-    mixedUsers:
-        'The accounts belong to more than one user, so no values are shown.',
+        'Not calculated, because the payouts at this firm are not known.',
+    liveNotValued: 'Not calculated for live accounts.',
+    missingAccount: 'Not calculated, because this account was not loaded.',
+    missingState: 'its balance does not fit the plan',
+    mixedUsers: 'Not calculated.',
     nextAction: {
-        basis: 'Basis: {basis}.',
-        documentedRisk: 'Documented risk per trade: {risk}.',
-        noSizing: 'The engine documents no sizing for this account.',
-        reasonTitle: 'Why this action',
-        request: 'Request {amount}; {cushion} stays in the account as cushion.',
+        basis: 'Based on: {basis}.',
+        documentedRisk: 'Risk per trade: {risk}.',
+        noSizing: 'Your rulebook has no risk for this account.',
+        reasonTitle: 'Why',
+        request: 'Ask for {amount}; {cushion} stays in the account.',
         requestWithNet:
-            'Request {amount}, you receive {net} after the split; {cushion} stays in the account as cushion.',
-        sizingUnchanged:
-            'Documented sizing is unchanged: {risk} risk per trade.',
-        staleSnapshot: 'The latest snapshot ({date}) is out of date.',
-        stopForToday: 'The documented day plan has no risk room left today.',
+            'Ask for {amount}, you receive {net}; {cushion} stays in the account.',
+        sizingUnchanged: 'Your risk per trade stays {risk}.',
+        staleSnapshot: 'Your last balance ({date}) is too old.',
+        stopForToday: 'Your rules allow no more risk today.',
     },
     nextPayout: {
-        averaged: 'Days are averaged over the trials that reached a payout.',
-        breach: 'The first payout caused a breach: {share}.',
-        days: '{days} calendar days',
-        daysWithError: '{days} calendar days (SE {standardError})',
+        averaged: 'The average of the simulations with a payout.',
+        breach: 'Chance that the payout itself costs you the account: {share}.',
+        days: '{days, select, 1 {1 day} other {{days} days}}',
+        daysWithError:
+            '{days, select, 1 {1 day} other {{days} days}} ± {standardError}',
         eligibleNow:
-            "By the engine's payout check on the latest snapshot, at the retained cushion and payout request of your rulebook or personal rules; {caveat}.",
+            'According to your latest balance and your rules; {caveat}.',
         evidence: '{evidence}.',
-        lost: 'Account lost before the first payout: {share}.',
-        none: 'No next payout figure for this account.',
+        lost: 'Chance to lose the account first: {share}.',
+        none: 'Not calculated for this account.',
         notFunded: 'Not funded yet',
         soon: 'Soon',
         soonRule:
-            'Marked soon when the first payout is expected within {days} calendar days and at least {share} of the simulated trials reach one.',
+            '“Soon” means within {days} days, in at least {share} of the simulations.',
     },
     portfolioUnavailable:
-        'Expected payouts and next actions are unavailable because your accounts, ledger or rulebook could not be loaded.',
-    suspendedNotValued: 'A suspended account is neither sized nor valued.',
+        'Not calculated, because some of your data could not be loaded.',
+    suspendedNotValued: 'Not calculated for suspended accounts.',
     unavailable: {
-        'ledger-only':
-            'Ledger only: the engine does not model this account, so it is not valued or sized.',
+        'ledger-only': 'You only keep track of the money here.',
     },
 } as const;

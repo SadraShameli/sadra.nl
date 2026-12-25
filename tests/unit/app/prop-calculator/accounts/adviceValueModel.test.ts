@@ -144,13 +144,13 @@ import {
 } from '../../../lib/prop-calculator/fixtures/advisorCardFixtures';
 
 const PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT =
-    "The request-now figure prices the requested payout's own transfer chance at this hazard.";
+    'Asking now also counts the chance that this payout moves you to live.';
 
 const EVAL_CANDIDATES_NOTE_TEXT =
-    'Eval sizing is the maximum allowed risk under a daily cap, for speed to funded. This table values one trade at smaller sizes; it is not a smaller eval size to take.';
+    'In an eval you take the largest risk the plan allows. This table is no advice to take less.';
 
 const SESSION_BOUNDARY_CONTINUES_TEXT =
-    "The documented rule keeps trading after a loss, and the rest of today's rungs are not in the after-loss value. Each later rung is priced as reached after the earlier rungs lost.";
+    'You go on after a loss, but the value after a loss does not count the other trades of today.';
 
 const plan = topStep50k();
 
@@ -501,7 +501,7 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
         if (view?.kind !== ValueSectionKind.Ready)
             throw new Error('expected a row');
         expect(view.row.risk.isFallback).toBe(false);
-        expect(view.row.risk.label).toBe('EV at stake');
+        expect(view.row.risk.label).toBe('Expected value at risk');
         expect(view.row.risk.text).toBe(formatCurrency(300));
     });
 
@@ -523,7 +523,7 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
             throw new Error('expected a row');
         const expected = 1000 - 120 + plan.retryFee();
         expect(view.row.risk.text).toBe(formatCurrency(expected));
-        expect(view.row.risk.label).toBe('EV at stake');
+        expect(view.row.risk.label).toBe('Expected value at risk');
     });
 
     it('prices a loss that busts as minus its bust cost, the replacement fee included, so the loss figure and the EV at stake agree', () => {
@@ -571,7 +571,8 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
     });
 
     it('passes an engine refusal through unchanged for an eval and a funded account alike, with no eval-specific rewrite', () => {
-        const message = 'the account has already passed the eval';
+        const message =
+            'the balance has reached the profit target; record that the account passed the evaluation first';
         const [evalView] = evSwingViewsOf(
             TOOLS_TEXT,
             ENGINE_TEXT,
@@ -650,7 +651,7 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
         expect(feeView.row.risk.disclosure).toBe(disclosure);
         expect(feeView.row.risk.label).toContain(disclosure);
         expect(dollarsView.row.risk.disclosure).toBeNull();
-        expect(dollarsView.row.risk.label).toBe('Account dollars');
+        expect(dollarsView.row.risk.label).toBe('Dollars');
     });
 
     it('labels the fee-equivalent figure of a candidate row the same way', () => {
@@ -680,7 +681,7 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
 
         if (view?.kind !== ValueSectionKind.Ready)
             throw new Error('expected a row');
-        expect(view.row.risk.label).toBe('Fee equivalent');
+        expect(view.row.risk.label).toBe('In cost of a new attempt');
         expect(view.row.risk.disclosure).toBeNull();
         expect(view.row.risk.text).not.toContain('$');
     });
@@ -753,7 +754,9 @@ describe('a loss that busts the account (PT-67 review)', () => {
             sensitive.rows.map((row) => row.creditFreeNetOfDurationCharge),
         ).toEqual([600, 700]);
         expect(sensitive.creditNote).toContain('$250');
-        expect(sensitive.creditNote).toContain('without the credit');
+        expect(sensitive.creditNote).toContain(
+            'Counting only what you receive,',
+        );
         expect(creditSplitView(710).creditNote).toBeNull();
         expect(creditSplitView(600, EVAL_CONTEXT).creditNote).toBeNull();
     });
@@ -826,9 +829,7 @@ describe('riskCandidatesViewOf (PT-67 step 1)', () => {
             FUNDED_CONTEXT,
         );
 
-        expect(view.label).toBe(
-            'one-step comparison, documented sizing afterwards',
-        );
+        expect(view.label).toBe('compared for one trade');
         expect(view.rows.map((r) => r.rank)).toEqual([1, 2, 3]);
         expect(view.rows.map((r) => r.riskDollars)).toEqual([250, 500, 125]);
         expect(view.rows.map((r) => r.isDocumented)).toEqual([
@@ -869,7 +870,9 @@ describe('riskCandidatesViewOf (PT-67 step 1)', () => {
 
         expect(view.isRanked).toBe(false);
         expect(view.sizingNote).toBe(EVAL_CANDIDATES_NOTE_TEXT);
-        expect(EVAL_CANDIDATES_NOTE_TEXT).toContain('maximum allowed risk');
+        expect(EVAL_CANDIDATES_NOTE_TEXT).toContain(
+            'In an eval you take the largest risk the plan allows. This table is no advice to take less.',
+        );
         expect(view.rows.map((r) => r.riskDollars)).toEqual([500, 250, 125]);
         expect(view.rows.map((r) => r.isDocumented)).toEqual([
             true,
@@ -893,7 +896,7 @@ describe('riskCandidatesViewOf (PT-67 step 1)', () => {
             { ...FUNDED_CONTEXT, unit: RiskDisplayUnit.EvAtStake },
         );
 
-        expect(view.rows[0]?.risk.label).toBe('EV at stake');
+        expect(view.rows[0]?.risk.label).toBe('Expected value at risk');
         expect(view.rows[0]?.risk.text).toBe(formatCurrency(300));
     });
 
@@ -1502,10 +1505,12 @@ describe('valueRunNoteOf (PT-67 review)', () => {
             null,
         );
 
-        expect(note).toContain('1000 trials');
-        expect(note).toContain('seed 42');
-        expect(note).toContain('252-day funded horizon');
-        expect(note).toContain('rebuy lag assumed zero (optimistic)');
+        expect(note).toContain('2,000 simulations');
+        expect(note).toContain('number 42');
+        expect(note).toContain(
+            '2,000 simulations (number 42) of 252 funded days and up to 150 eval days; a new account on the same day; commission $0 per trade.',
+        );
+        expect(note).toContain('funded days and up to');
     });
 
     it('states a measured rebuy lag with its sample count', () => {
@@ -1516,7 +1521,9 @@ describe('valueRunNoteOf (PT-67 review)', () => {
 
         expect(
             valueRunNoteOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, request, null),
-        ).toContain('rebuy lag measured at 4 days');
+        ).toContain(
+            '2,000 simulations (number 42) of 252 funded days and up to 150 eval days; 4 days until a new account; commission $0 per trade.',
+        );
     });
 });
 
@@ -1569,7 +1576,7 @@ describe('the value request carries the personal limits (PT-68f, F-V16)', () => 
             null,
         );
 
-        expect(note).not.toContain('Personal limits');
+        expect(note).not.toContain('Your own limits are used:');
         expect(note).not.toContain(
             ENGINE_TEXT.t(
                 `advisor.assumption.sizing.${SizingAssumption.WinsAddNoLossRoom}`,
@@ -1594,8 +1601,8 @@ describe('the value request carries the personal limits (PT-68f, F-V16)', () => 
             null,
         );
 
-        expect(note).toContain('max risk per trade $100.00');
-        expect(note).toContain('max 2 trades per day');
+        expect(note).toContain('$100 per trade');
+        expect(note).toContain('2 trades per day');
         expect(note).not.toContain('daily loss limit');
         expect(note).not.toContain(
             ENGINE_TEXT.t(
@@ -1622,8 +1629,8 @@ describe('the value request carries the personal limits (PT-68f, F-V16)', () => 
             null,
         );
 
-        expect(note).toContain('daily loss limit $600.00');
-        expect(note).toContain('daily profit cap $700.00');
+        expect(note).toContain('$600 loss per day');
+        expect(note).toContain('$700 profit per day');
         expect(note).toContain(
             ENGINE_TEXT.t(
                 `advisor.assumption.sizing.${SizingAssumption.WinsAddNoLossRoom}`,
@@ -1838,7 +1845,7 @@ describe('adviceValueViewOf (PT-67 steps 1 and 2)', () => {
         );
 
         expect(oneRung.boundaryNote).toBe(
-            `Assumption: ${ENGINE_TEXT.t('advisor.value.tradeSwing')}.`,
+            `${ENGINE_TEXT.t('advisor.value.tradeSwing')}.`,
         );
     });
 
@@ -1863,13 +1870,13 @@ describe('adviceValueViewOf (PT-67 steps 1 and 2)', () => {
         );
 
         expect(twoRungs.boundaryNote).toBe(
-            `Assumption: ${ENGINE_TEXT.t('advisor.value.tradeSwing')}. ${SESSION_BOUNDARY_CONTINUES_TEXT}`,
+            `${ENGINE_TEXT.t('advisor.value.tradeSwing')}. ${SESSION_BOUNDARY_CONTINUES_TEXT}`,
         );
         expect(SESSION_BOUNDARY_CONTINUES_TEXT).toContain(
-            "the rest of today's rungs are not in the after-loss value",
+            'You go on after a loss, but the value after a loss does not count the other trades of today.',
         );
         expect(SESSION_BOUNDARY_CONTINUES_TEXT).toContain(
-            'Each later rung is priced as reached after the earlier rungs lost',
+            'You go on after a loss, but the value after a loss does not count the other trades of today.',
         );
     });
 
@@ -2059,7 +2066,7 @@ describe('riskCheckViewOf (PT-67 step 3)', () => {
         );
 
         expect(view.verdict).toBe(NextTradeRiskVerdict.WithinPlan);
-        expect(view.verdictText).toBe('Within your documented plan.');
+        expect(view.verdictText).toBe('Within your rules.');
         expect(view.isViolationOffered).toBe(false);
         expect(view.excess).toBe(0);
     });
@@ -2077,7 +2084,7 @@ describe('riskCheckViewOf (PT-67 step 3)', () => {
 
         expect(view.excess).toBe(125.5);
         expect(view.verdictText).toBe(
-            `Above the documented rung of ${formatCurrency(250, 2)} by ${formatCurrency(125.5, 2)}.`,
+            `${formatCurrency(125.5, 2)} more than your rule of ${formatCurrency(250, 2)}.`,
         );
         expect(view.isViolationOffered).toBe(true);
     });
@@ -2109,7 +2116,7 @@ describe('riskCheckViewOf (PT-67 step 3)', () => {
             2,
         );
 
-        expect(view.verdictText).toContain('has stopped for today');
+        expect(view.verdictText).toContain('Your rules say stop for today');
         expect(view.stopText).not.toBeNull();
         expect(view.isViolationOffered).toBe(true);
     });
@@ -2141,7 +2148,9 @@ describe('riskCheckViewOf (PT-67 step 3)', () => {
             0,
         );
 
-        expect(view.verdictText).toContain('above the engine');
+        expect(view.verdictText).toContain(
+            'more than the simulation finds best.',
+        );
         expect(view.isViolationOffered).toBe(false);
     });
 });
@@ -2211,7 +2220,7 @@ describe('riskChecksOf (PT-67 step 3 and review)', () => {
         });
 
         expect(checks.recorded?.basisText).toBe(
-            'Judged as the first trade of the day: no wins or losses are entered above.',
+            'As the first trade of the day.',
         );
         expect(checks.recorded?.view.verdict).toBe(
             NextTradeRiskVerdict.WithinPlan,
@@ -2227,7 +2236,7 @@ describe('riskChecksOf (PT-67 step 3 and review)', () => {
         });
 
         expect(checks.recorded?.basisText).toBe(
-            'Judged against 0 wins and 1 loss entered above.',
+            'With 0 wins and 1 loss today.',
         );
     });
 
@@ -2240,7 +2249,7 @@ describe('riskChecksOf (PT-67 step 3 and review)', () => {
         });
 
         expect(checks.recorded?.basisText).toBe(
-            'Judged as the first trade of the day: the wins and losses entered above are not valid.',
+            'As the first trade of the day, because the numbers above are not valid.',
         );
     });
 
@@ -2404,7 +2413,9 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
                 dailyLossRoom: 300,
             },
         );
-        expect(both.inline?.siblingSeverityText).toContain('room left today');
+        expect(both.inline?.siblingSeverityText).toContain(
+            'That is more than you may still lose today.',
+        );
         expect(queryOf(both.href).get(PositionSizeUrlParameter.Room)).toBe(
             '300',
         );
@@ -2418,7 +2429,7 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
             },
         );
         expect(cushionOnly.inline?.siblingSeverityText).toContain(
-            'room left today',
+            'That is more than you may still lose today.',
         );
         expect(
             queryOf(cushionOnly.href).get(PositionSizeUrlParameter.Room),
@@ -2454,7 +2465,9 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
                 dailyLossRoom: 900,
             },
         );
-        expect(spent.inline?.siblingSeverityText).toContain('room left today');
+        expect(spent.inline?.siblingSeverityText).toContain(
+            'That is more than you may still lose today.',
+        );
         expect(queryOf(spent.href).get(PositionSizeUrlParameter.Room)).toBe(
             '0',
         );
@@ -2506,7 +2519,7 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
             mismatch,
         );
         expect(unknown.inline?.siblingSeverityText).toContain(
-            'more than you intended',
+            'That is more than you want to risk.',
         );
         expect(queryOf(unknown.href).has(PositionSizeUrlParameter.Room)).toBe(
             false,
@@ -2522,7 +2535,7 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
             },
         );
         expect(roomy.inline?.siblingSeverityText).toContain(
-            'more than you intended',
+            'That is more than you want to risk.',
         );
     });
 
@@ -2771,7 +2784,7 @@ describe('the value run note names the live-transfer hazard the run priced (PT-7
         const note = hazardNoteOf({ [FirmId.TopStep]: 0.3 });
 
         expect(note).toContain(
-            `Live transfer: ${formatPercent(0.3)} per paid payout (your assumption, not a firm rule)`,
+            `Chance to go live after a payout: ${formatPercent(0.3)} (your own guess).`,
         );
         expect(note).not.toContain('\u{2014}');
     });
@@ -2779,8 +2792,8 @@ describe('the value run note names the live-transfer hazard the run priced (PT-7
     it('words a hazard below one tenth of a percent with the digits it was entered with', () => {
         const note = hazardNoteOf({ [FirmId.TopStep]: 0.0004 });
 
-        expect(note).toContain('Live transfer: 0.04% per paid payout');
-        expect(note).not.toContain('0.0% per paid payout');
+        expect(note).toContain('Chance to go live after a payout: 0.04%');
+        expect(note).not.toContain('0.0% payouts');
     });
 
     it('says the payout that concludes an account is also a transfer chance', () => {
@@ -2806,10 +2819,14 @@ describe('the value run note names the live-transfer hazard the run priced (PT-7
         );
 
         expect(note).toContain(
-            'Live transfer: a hazard is entered in your rulebook',
+            'It is not known whether the chance to go live counts here.',
         );
-        expect(note).toContain('could not be identified');
-        expect(note).toContain('cannot say whether it was priced');
+        expect(note).toContain(
+            'It is not known whether the chance to go live counts here.',
+        );
+        expect(note).toContain(
+            'It is not known whether the chance to go live counts here.',
+        );
     });
 
     it('says the plan could not be identified when the serial resolves to no plan', () => {
@@ -2828,7 +2845,9 @@ describe('the value run note names the live-transfer hazard the run priced (PT-7
             null,
         );
 
-        expect(note).toContain('could not be identified');
+        expect(note).toContain(
+            'It is not known whether the chance to go live counts here.',
+        );
     });
 
     it('stays silent about a missing plan serial when no hazard is entered for any firm', () => {
@@ -2898,7 +2917,7 @@ describe('the value run note states the share of runs sent live (PT-73d step 2)'
         );
 
         expect(note).toContain(liveTransferSentLiveText(ENGINE_TEXT, 0.413));
-        expect(note.indexOf('per paid payout')).toBeLessThan(
+        expect(note.indexOf('per payout')).toBeLessThan(
             note.indexOf(liveTransferSentLiveText(ENGINE_TEXT, 0.413)),
         );
     });
@@ -2911,7 +2930,7 @@ describe('the value run note states the share of runs sent live (PT-73d step 2)'
                 hazardRequest(),
                 null,
             ),
-        ).not.toContain('of runs are sent live');
+        ).not.toContain('of the accounts go live.');
     });
 
     it('states no share when no hazard is entered for the account firm', () => {

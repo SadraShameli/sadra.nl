@@ -5,115 +5,102 @@ export const dutchPropEngineAdvisorDifferenceReasonMessages: Translated<
     typeof propEngineAdvisorDifferenceReasonMessages
 > = {
     cause: {
-        'no-gate-run': 'er is geen gate-run vastgelegd',
-        'retained-cushion-mismatch':
-            'de behouden cushion kwam niet overeen met de vaste baseline',
-        'solve-cap-reached':
-            'de solver bereikte zijn limiet voordat hij convergeerde',
-        'stale-tree': 'de gate draaide op een verouderde code-tree',
+        'no-gate-run': 'het is nog niet gecontroleerd',
+        'retained-cushion-mismatch': 'er is een andere buffer gebruikt',
+        'solve-cap-reached': 'de berekening was niet klaar',
+        'stale-tree': 'de controle is verouderd',
     },
     override: {
         beyondNoise:
-            'je payout-aanvraag levert meer op dan de beste payoutgrootte van de engine, buiten de ruisband van de sweep, dus de beste rij van de sweep is niet de beste grootte',
+            'je payoutbedrag levert meer op dan het beste dat is gevonden',
         figures:
-            '{overrideNet} bij een aanvraag van {overrideRequest} tegenover {optimumNet} bij {optimumRequest}, kans op verlies van het account {overrideBust} tegenover {optimumBust}, met {cushion} behouden ({basis}).',
+            '{overrideNet} met payouts van {overrideRequest}, {optimumNet} met {optimumRequest}; kans om het account te verliezen {overrideBust} en {optimumBust}; {cushion} blijft in het account ({basis}).',
         fromStart:
-            'In de sweep van payoutgroottes over {days} funded dagen: {comparison}. Netto per maand inclusief credit {figures}',
+            'Over {days} funded dagen: {comparison}. Netto per maand: {figures}',
         fromState:
-            'In de sweep van payoutgroottes over {days} funded dagen: {comparison}. Verwachte cash inclusief credit over het funded venster {figures}',
+            'Over {days} funded dagen: {comparison}. Verwacht in totaal: {figures}',
         moreBust:
-            'je payout-aanvraag levert meer op dan de beste payoutgrootte van de engine, maar met een hogere kans op verlies van het account',
-        underperforms:
-            'je payout-aanvraag presteert slechter dan de beste payoutgrootte van de engine',
+            'je payoutbedrag levert meer op dan het beste dat is gevonden, maar verliest vaker het account',
+        underperforms: 'je payoutbedrag levert minder op dan het beste',
     },
     refusal: {
         'flat-below-one-contract':
-            'het gedocumenteerde vaste risico komt uit onder één contract bij de ingevulde stop',
+            'het risico uit je regels is te klein voor één contract bij deze stop',
         'no-candidates':
-            'voor dit plan en deze stop kon geen funded kandidaat worden gemaakt',
+            'voor dit plan en deze stop is er niets te vergelijken',
         'payout-override-rejected':
-            'de persoonlijke payout-aanvraag is geen positief bedrag in hele centen, dus die is genegeerd en de aanvraag uit het regelboek is gebruikt',
+            'je eigen payoutbedrag is niet geldig, dus dat uit je regelboek wordt gebruikt',
     },
     text: {
         aggressiveOptimumChurn:
-            'Een geverifieerd gedragspatroon markeert dit als agressieve sizing: "{quote}"',
+            'De firm kan dit als te agressief handelen zien: “{quote}”',
         assumedInputs:
-            'Een of meer invoerwaarden zijn standaardwaarden, niet gemeten; zie de lijst met aannames.',
+            'Je hebt iets leeg gelaten, dus er wordt een standaardwaarde gebruikt.',
         candidatesLeftOut:
-            '{count, plural, one {# kandidaat} other {# kandidaten}} weggelaten uit de sweep.',
-        ceilingCap: 'Beperkt tot het winstplafond van {ceiling} voor vandaag.',
+            '{count, plural, one {# risico} other {# risico’s}} weggelaten.',
+        ceilingCap: 'Je stopt vandaag bij {ceiling} winst.',
         consistencyCap:
-            'Beperkt tot {maximum}, de hoogste winst van vandaag voordat de payout opschuift.',
-        consistencyNotEvaluated:
-            'Dit plan heeft geen consistency-regel om te beoordelen.',
+            'Meer dan {maximum} winst vandaag zou je payout uitstellen.',
+        consistencyNotEvaluated: 'Dit plan heeft geen consistentieregel.',
         cushionCap:
-            'Beperkt zodat minstens {cushion} aan behouden cushion overblijft.',
-        dailyLossCap: 'Beperkt door de daily loss limit van {limit}.',
+            'Beperkt tot de {cushion} die nog boven de drawdownlimiet staat.',
+        dailyLossCap: 'Je kunt op een dag hoogstens {limit} verliezen.',
         documentedLadderNeverFunded:
-            'Je gedocumenteerde ladder kreeg het account in {sims} gesimuleerde pogingen nooit funded, dus er zijn geen kosten of snelheid om met het optimum te vergelijken.',
+            'Je ladder slaagde in {sims} simulaties nooit.',
         documentedLadderNotScored:
-            'Je gedocumenteerde ladder is aangevraagd maar niet beoordeeld ({sims} simulaties gepland), dus die is niet met het optimum vergeleken.',
+            'Je ladder is niet vergeleken ({sims} simulaties).',
         dpGridMisaligned:
-            'De drawdown van {drawdown} is geen heel veelvoud van de cushionstap van {step}; alleen ter informatie.',
-        dpGridSaturation:
-            'Het DP-raster is bij deze stand verzadigd; de oplossing kan hier minder betrouwbaar zijn.',
-        dpIneligible: 'Niet geschikt voor de DP: {reason}',
-        dpModelGap: 'Het DP-model heeft hier een bekende beperking: {gap}',
-        dpNotValidated: 'Het DP-resultaat is niet gevalideerd ({cause}).',
-        dpObjectiveMismatch:
-            'Deze DP-rij is berekend voor een ander doel dan hier getoond.',
-        dpPayoutPolicyMismatch:
-            'Deze DP-rij gebruikte een ander payoutbeleid dan het hoofdadvies.',
-        dpStateUnreached:
-            'Dag {day} ligt voorbij de horizon van deze DP-oplossing; de stand is nooit bereikt.',
-        engineInputsRefused: 'De engine weigerde deze invoer: {refusal}.',
+            'De drawdown van {drawdown} is niet door {step} te delen, dus dit is een schatting.',
+        dpGridSaturation: 'Je saldo is zo hoog dat dit minder precies is.',
+        dpIneligible: 'Dit is niet te berekenen: {reason}',
+        dpModelGap: 'Deze berekening laat iets weg: {gap}',
+        dpNotValidated: 'Niet gecontroleerd ({cause}).',
+        dpObjectiveMismatch: 'Dit is voor een ander doel berekend.',
+        dpPayoutPolicyMismatch: 'Dit is met een ander payoutbedrag berekend.',
+        dpStateUnreached: 'Dag {day} is verder dan er is berekend.',
+        engineInputsRefused: 'Dit is niet te berekenen: {refusal}.',
         engineLadderNeverFunded:
-            'De beste ladder van de engine kreeg het account in {sims} gesimuleerde pogingen nooit funded, dus kosten of snelheid tot funded zijn hier niet te vergelijken.',
+            'Zelfs de beste ladder slaagde in {sims} simulaties nooit.',
         firmMinimumAboveRequest:
-            'Aangevraagd {requested}, verhoogd naar het minimum van de firm van {minimum}.',
+            'Het minimum van de firm is {minimum}, meer dan jouw {requested}.',
         flatRiskIgnoresState:
-            'Het gedocumenteerde vaste risico van {documented} negeert je huidige stand; een vergelijking over één stap verkiest {optimum} boven de gedocumenteerde {documented}, {gap}; daarna gedocumenteerde sizing.',
+            'Je regel riskeert altijd {documented}. Voor één trade zou {optimum} nu beter zijn ({gap}).',
         freshStartApproximation:
-            'Dit optimum is berekend vanaf een verse start, niet vanaf de huidige stand van het account.',
-        gapExact: 'een exact verschil zonder gemeten onzekerheid',
-        gapInStandardErrors: '{count} gecombineerde SE’s uit elkaar',
+            'Berekend voor een nieuw account, niet voor je saldo.',
+        gapExact: 'een exact verschil',
+        gapInStandardErrors: '{count} keer de marge',
         horizonCreditOneRequest:
-            'Over de horizon van {days} dagen omvat het credit maar één payout-aanvraag.',
+            'Er telt maar één payout mee die na {days} dagen nog openstaat.',
         liveFloorMinimumTrade:
-            'Dit account staat op zijn live-ondergrens, waarop het nog leeft. De kleinste trade die te plaatsen is, is {isPlaced, select, yes {één contract bij je ingevulde stop} other {één cent, omdat er geen instrument en stop zijn ingevuld}}, {risk} risico. Elk verlies gaat door de live-ondergrens, en een live account is niet opnieuw te kopen. Dat deze ene trade wordt aangeboden is de afspraak van deze tool over een minimale trade, geen regel van de firm; niet handelen is het alternatief.',
+            'Je live account staat op de drawdownlimiet. De kleinste trade is {isPlaced, select, yes {één contract bij je stop} other {één cent}}, {risk} risico, en elk verlies kost je het account. Je kunt ook stoppen met handelen.',
         liveFloorMinimumTradeLimited:
-            '{trade} De limieten ernaast (de dagelijkse verliesruimte en een eventueel persoonlijk maximaal risico per trade) laten maar {affordable} risico over.',
+            '{trade} Je limieten laten maar {affordable} risico over.',
         liveFloorMinimumTradeRefused:
-            '{trade} De limieten ernaast (de dagelijkse verliesruimte en een eventueel persoonlijk maximaal risico per trade) laten er geen ruimte voor, dus er wordt geen trade aangeboden.',
+            '{trade} Je limieten laten er geen ruimte voor.',
         liveModelApproximation:
-            'Voor deze firm bestaat geen livemodel op accountniveau; in plaats daarvan is de regel op firmniveau gebruikt.',
-        liveNotModeled:
-            'Regels voor de livefase zijn voor deze firm niet gemodelleerd.',
+            'De algemene liveregels van de firm worden gebruikt.',
+        liveNotModeled: 'De liveregels van deze firm zijn niet bekend.',
         liveTriggersNotChecked:
-            'Triggers voor de overgang naar live zijn nog niet geverifieerd; de enginecijfers hier zijn optimistisch.',
+            'Er is niet gecontroleerd wanneer de firm een account live zet, dus de cijfers kunnen te hoog zijn.',
         noCushion:
-            'Er is geen behouden cushion ingesteld, dus er geldt geen cushionlimiet.',
+            'Er staat niets meer boven de drawdownlimiet, dus er is geen ruimte voor een trade.',
         objectiveSpeedVsMonthlyNet:
-            'Dit optimum is gekozen op snelheid tot funded, niet op verwacht netto per maand.',
+            'Dit is de snelste keuze, niet die met het hoogste netto per maand.',
         payoutPolicyDiffers:
-            'De gedocumenteerde payout-aanvraag van het hoofdadvies is {headline}, maar dit cijfer gebruikte het optimum voor de payoutgrootte van {engine}.',
-        personalCap:
-            'Beperkt door je persoonlijke maximale risico per trade van {cap}.',
+            'Je payoutbedrag is {headline}, maar dit gebruikt {engine}.',
+        personalCap: 'Je eigen limiet is {cap} per trade.',
         planRulesChanged:
-            'De regels van dit plan zijn veranderd sinds het advies is berekend; ververs het.',
-        remainingTargetCap:
-            'Beperkt tot de {remaining} die nog resten tot het winstdoel.',
+            'De regels van het plan zijn gewijzigd. Bereken het advies opnieuw.',
+        remainingTargetCap: 'Tot het winstdoel is nog maar {remaining} nodig.',
         retainedCushionBasis:
-            'De behouden cushion is de hoogste van {rulebook} uit het regelboek en {d4} uit D4.',
+            'De buffer die blijft staan is de hoogste van {rulebook} (je regelboek) en {d4} (het plan).',
         staleAdvice:
-            'Dit advies is van de snapshot van {date} en is verouderd; rungbedragen worden niet getoond.',
-        suspended:
-            'Dit account is opgeschort, dus er is geen advies over sizing, dagplan of payout.',
+            'Je saldo is van {date} en te oud, dus er staan geen bedragen.',
+        suspended: 'Dit account is opgeschort, dus er is geen advies.',
         wholeContractPlacement:
-            'Geplaatst als {contracts, plural, one {# heel contract} other {# hele contracten}}, naar beneden afgerond vanaf het gedocumenteerde risico.',
+            'Naar beneden afgerond op {contracts, plural, one {# heel contract} other {# hele contracten}}.',
         withinNoise:
-            'Het verschil van {gap} valt binnen {threshold} aan ruis; behandel deze als gelijk.',
-        wouldTriggerLive:
-            'Dit zou een overgang naar een live account activeren: {trigger}.',
+            'Het verschil van {gap} is minder dan {threshold}, dus ze zijn even goed.',
+        wouldTriggerLive: 'Dit zou het account live zetten: {trigger}.',
     },
 };

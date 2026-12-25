@@ -58,6 +58,7 @@ import { isIsoDateInRange } from '~/lib/localDate';
 import { ConversionNotes } from './ConversionNotes';
 import { DialogMode, useDialogSubmitLabels } from './dialogSubmitLabels';
 import {
+    directedAmount,
     DirectionBadge,
     useDirectionLabel,
     useDirectionOptions,
@@ -222,7 +223,13 @@ export function BookingsTable({
                 accessorKey: 'amountEur',
                 cell: ({ row }) => (
                     <span className="tabular-nums">
-                        {format.euros(row.original.amountEur)}
+                        {format.signedAmount(
+                            directedAmount(
+                                row.original.direction,
+                                row.original.amountEur,
+                            ),
+                            'EUR',
+                        )}
                     </span>
                 ),
                 header: t('amount'),
@@ -391,7 +398,13 @@ export function MatchAuditTable({ result }: { result: ConversionResult }) {
                 accessorKey: 'totalEur',
                 cell: ({ row }) => (
                     <span className="tabular-nums">
-                        {format.euros(row.original.totalEur)}
+                        {format.signedAmount(
+                            directedAmount(
+                                row.original.direction,
+                                row.original.totalEur,
+                            ),
+                            'EUR',
+                        )}
                     </span>
                 ),
                 header: t('total'),
@@ -790,7 +803,7 @@ function BookingDetail({
                     id: 'reference',
                     label: t('reference'),
                     value: (
-                        <span className="font-mono text-muted-foreground">
+                        <span className="text-muted-foreground tabular-nums">
                             {booking.txnId}
                         </span>
                     ),

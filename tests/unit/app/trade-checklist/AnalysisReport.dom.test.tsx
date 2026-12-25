@@ -114,7 +114,7 @@ describe('the analysis report', () => {
             'Risk on this account: $187.50',
         );
         expect(container.textContent).toContain(
-            'Marginal setup: consider reduced size ($94 vs $187.50 standard).',
+            'Doubtful setup: risk $94 instead of $187.50.',
         );
         expect(statStripValue(container, 'Recommended risk')?.textContent).toBe(
             '$94',
@@ -134,14 +134,14 @@ describe('the analysis report', () => {
         });
         const labels = statStripLabels(container);
         expect(labels).not.toContain('Avg R');
-        expect(labels.filter((label) => label === 'Expectancy')).toHaveLength(
-            1,
-        );
-        expect(statStripValue(container, 'Expectancy')?.textContent).toBe(
-            '+0.50R',
-        );
-        expect(statStripCaption(container, 'Expectancy')?.textContent).toBe(
-            'avg R over 2 outcomes with R',
-        );
+        expect(
+            labels.filter((label) => label === 'Average per trade'),
+        ).toHaveLength(1);
+        expect(
+            statStripValue(container, 'Average per trade')?.textContent,
+        ).toBe('+0.5R');
+        expect(
+            statStripCaption(container, 'Average per trade')?.textContent,
+        ).toBe('Average R over 2 results');
     });
 });

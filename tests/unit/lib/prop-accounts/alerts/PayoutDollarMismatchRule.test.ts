@@ -62,7 +62,7 @@ describe('PayoutDollarMismatchRule', () => {
         expect(alerts[0]?.kind).toBe(AlertKind.PayoutDollarMismatch);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.message).toContain('$901.01');
-        expect(alerts[0]?.message).toContain('$900.00');
+        expect(alerts[0]?.message).toContain('$900');
         expect(alerts[0]?.disclosures).toEqual([]);
     });
 
@@ -84,8 +84,8 @@ describe('PayoutDollarMismatchRule', () => {
         });
         const alerts = alertsWith(50_000, [grossOnly]);
         expect(alerts).toHaveLength(1);
-        expect(alerts[0]?.message).toContain('$600.00');
-        expect(alerts[0]?.message).toContain('1 counted at gross');
+        expect(alerts[0]?.message).toContain('$600');
+        expect(alerts[0]?.message).toContain('(1 counted gross)');
         expect(alerts[0]?.disclosures).toEqual([
             AlertDisclosure.GrossUsedForMissingNet,
         ]);
@@ -100,7 +100,9 @@ describe('PayoutDollarMismatchRule', () => {
         });
         const alerts = alertsWith(45_000, [undated]);
         expect(alerts).toHaveLength(1);
-        expect(alerts[0]?.message).toContain('sum to $0.00');
+        expect(alerts[0]?.message).toContain(
+            'Your balance of 21 Sep 2026 says $450 of payouts, your ledger has $0 (0 counted gross)',
+        );
     });
 
     it('is silent when the snapshot has no cumulative payout', () => {

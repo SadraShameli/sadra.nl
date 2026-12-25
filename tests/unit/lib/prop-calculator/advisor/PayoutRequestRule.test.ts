@@ -809,7 +809,7 @@ describe('retainedCushionForStage (F-105i)', () => {
                 postLock: fraction(0.1),
                 preLock: fraction(0.05),
             },
-            label: 'synthetic trailing, no lock',
+            label: 'synthetic trailing, keeps moving',
             liveDailyLossLimit: null,
             liveDrawdown: new EodTrailingDrawdown({ amount: dollars(2000) }),
             payoutTiers: [

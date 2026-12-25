@@ -14,7 +14,7 @@ export const dutchProfileAccountMessages: Translated<
     deletion: {
         description: 'Verwijder je account en al je gegevens definitief.',
         dialogDescription:
-            'We mailen je een link om te bevestigen. Als je die opent, worden je account en alle bijbehorende gegevens definitief verwijderd. Dit kun je niet ongedaan maken.',
+            'We mailen je een link om te bevestigen. Als je die opent, worden je account en al je gegevens definitief verwijderd.',
         failed: 'Je account kon niet worden verwijderd.',
         title: 'Account verwijderen',
     },
@@ -40,7 +40,8 @@ export const dutchProfileAccountMessages: Translated<
     parts: { email: 'e-mailadres', name: 'naam', password: 'wachtwoord' },
     password: 'Wachtwoord',
     passwordFailed: 'Je wachtwoord kon niet worden gewijzigd.',
-    passwordHint: 'Als je het wijzigt, worden je andere sessies uitgelogd.',
+    passwordHint:
+        'Als je het wijzigt, word je op je andere apparaten uitgelogd.',
     profile: 'Profiel',
     saved: 'Profiel opgeslagen.',
     sessions: 'Actieve sessies',

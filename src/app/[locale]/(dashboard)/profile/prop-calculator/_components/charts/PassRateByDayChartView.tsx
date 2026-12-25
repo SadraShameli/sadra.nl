@@ -1,30 +1,36 @@
 'use client';
 
-import { Area, AreaChart, XAxis, YAxis } from 'recharts';
+import { AreaChart } from 'recharts';
 
 import { ChartSize } from '~/components/ChartSkeleton';
+import { type ChartConfig, ChartContainer } from '~/components/ui/chart';
 import {
-    CHART_STROKE_WIDTH,
-    CHART_X_AXIS_PROPS,
-    CHART_Y_AXIS_PROPS,
-    type ChartConfig,
-    ChartContainer,
-} from '~/components/ui/chart';
+    CHART_MARGIN,
+    ChartNumberAxis,
+    ChartValueAxis,
+} from '~/components/ui/chart/chart-axes';
+import { ChartArea } from '~/components/ui/chart/chart-series';
+import { ChartTooltip } from '~/components/ui/chart/chart-tooltip';
+import { SeriesLook } from '~/components/ui/chart/series-look';
+import { percentTicks } from '~/components/ui/chart/tick-text';
+import { numberAxisOf, valueScaleOf } from '~/components/ui/chart/value-scale';
 import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
 
 import { ChartEmptyState } from './ChartEmptyState';
 
 interface ChartRow {
-    day: number;
-    passRate: number;
+    readonly day: number;
+    readonly passRate: number;
 }
 
 interface Properties {
-    maxEvalDays: number;
-    result: SimOutputs;
-    totalTrials: number;
+    readonly maxEvalDays: number;
+    readonly result: SimOutputs;
+    readonly totalTrials: number;
 }
+
+const MAX_DAY_STEPS = 8;
 
 export default function PassRateByDayChartView({
     maxEvalDays,
@@ -34,54 +40,54 @@ export default function PassRateByDayChartView({
     const { format, t } = useText('propToolPages.chart');
     const chartConfig: ChartConfig = {
         passRate: {
-            color: 'var(--chart-1)',
             label: t('series.cumulativePassRate'),
+            look: SeriesLook.Solid,
         },
     };
-    if (result.daysToPassValues.length === 0) {
-        return <ChartEmptyState title={t('empty.noPassingTrials')} />;
-    }
-
     const data = buildPassRateCurve(
         result.daysToPassValues,
         totalTrials,
         maxEvalDays,
     );
-
+    if (result.daysToPassValues.length === 0 || data.length === 0) {
+        return (
+            <ChartEmptyState
+                size={ChartSize.Tall}
+                title={t('empty.noPassingTrials')}
+            />
+        );
+    }
+    const scale = valueScaleOf(
+        data.map(({ passRate }) => passRate),
+        { hasZero: true },
+    );
     return (
         <ChartContainer
             className="app-prop-calculator__pass-rate-chart"
             config={chartConfig}
             size={ChartSize.Tall}
+            xAxisLabel={t('axis.tradingDay')}
         >
-            <AreaChart
-                data={data}
-                margin={{ bottom: 28, left: 0, right: 12, top: 10 }}
-            >
-                <XAxis
-                    {...CHART_X_AXIS_PROPS}
+            <AreaChart data={data} margin={CHART_MARGIN}>
+                <ChartValueAxis
+                    scale={scale}
+                    text={percentTicks(format, scale)}
+                />
+                <ChartNumberAxis
                     dataKey="day"
-                    label={{
-                        fontSize: 11,
-                        offset: 12,
-                        position: 'bottom',
-                        value: t('axis.tradingDay'),
-                    }}
+                    scale={numberAxisOf(
+                        data.map(({ day }) => day),
+                        { isWhole: true, maxSteps: MAX_DAY_STEPS },
+                    )}
+                    text={format.count}
                 />
-                <YAxis
-                    {...CHART_Y_AXIS_PROPS}
-                    domain={[0, 1]}
-                    tickFormatter={(v: number) => format.percent(v, 0)}
+                <ChartTooltip<ChartRow>
+                    labelOf={({ day }) =>
+                        `${t('axis.tradingDay')} ${format.count(day)}`
+                    }
+                    valueText={(value) => format.percent(value)}
                 />
-                <Area
-                    dataKey="passRate"
-                    fill="var(--color-passRate)"
-                    fillOpacity={0.18}
-                    isAnimationActive={false}
-                    stroke="var(--color-passRate)"
-                    strokeWidth={CHART_STROKE_WIDTH}
-                    type="monotone"
-                />
+                <ChartArea dataKey="passRate" type="stepAfter" />
             </AreaChart>
         </ChartContainer>
     );

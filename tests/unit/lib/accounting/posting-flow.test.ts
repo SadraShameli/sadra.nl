@@ -395,9 +395,9 @@ describe('posting to Moneybird', () => {
 
         const run = storedRun();
         expect(run.status).toBe('partial');
-        expect(run.errorMessage).toContain('not sent yet');
+        expect(run.errorMessage).toContain('. Send the run again to continue.');
         expect(logTexts(events)).toContainEqual(
-            expect.stringContaining('not sent yet'),
+            expect.stringContaining('. Send the run again to continue.'),
         );
 
         server.requestsLeft = Infinity;

@@ -7,6 +7,7 @@ import { FeesSection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/
 import { LedgerOnlySnapshotForm } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/LedgerOnlySnapshotForm';
 import { PayoutsSection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/PayoutsSection';
 import { ViolationsSection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/ViolationsSection';
+import { readTypedDate } from '~/lib/i18n/typedDate';
 import {
     AccountStage,
     AccountStatus,
@@ -146,7 +147,7 @@ const CASES: readonly FormCase[] = [
         create: 'propAccounts.fee.create',
         date: (container) => inputLabelled(container, 'Paid on'),
         dateKey: 'paidOn',
-        dialog: { title: 'Add a fee', trigger: 'Add fee' },
+        dialog: { title: 'Add fee', trigger: 'Add fee' },
         fill: (container) => {
             typeInto(inputLabelled(container, 'Amount'), '99');
         },
@@ -168,7 +169,7 @@ const CASES: readonly FormCase[] = [
         create: 'propAccounts.payout.create',
         date: (container) => inputLabelled(container, 'Requested on'),
         dateKey: 'requestedOn',
-        dialog: { title: 'Add a payout', trigger: 'Add payout' },
+        dialog: { title: 'Add payout', trigger: 'Add payout' },
         fill: (container) => {
             typeInto(inputLabelled(container, 'Gross amount'), '1000');
         },
@@ -189,7 +190,7 @@ const CASES: readonly FormCase[] = [
         create: 'propAccounts.violation.create',
         date: (container) => inputLabelled(container, 'Date'),
         dateKey: 'occurredOn',
-        dialog: { title: 'Add a violation', trigger: 'Add violation' },
+        dialog: { title: 'Add violation', trigger: 'Add violation' },
         name: 'the violation form',
         render: (root) => {
             root.render(
@@ -208,7 +209,7 @@ const CASES: readonly FormCase[] = [
         date: (container) => inputLabelled(container, 'Date'),
         dateKey: 'occurredOn',
         fill: async (container) => {
-            await pickOption(inputLabelled(container, 'Event'), 'Busted');
+            await pickOption(inputLabelled(container, 'Event'), 'Lost');
         },
         name: 'the event form',
         render: (root) => {
@@ -226,7 +227,7 @@ const CASES: readonly FormCase[] = [
                 />,
             );
         },
-        submit: 'Record event',
+        submit: 'Add event',
     },
     {
         create: 'propAccounts.snapshot.create',
@@ -259,7 +260,7 @@ const CASES: readonly FormCase[] = [
                 />,
             );
         },
-        submit: 'Add snapshot',
+        submit: 'Add balance',
     },
 ];
 
@@ -309,9 +310,9 @@ describe('an open form follows the day across midnight while its date is untouch
 
         it('shows the new day in an untouched date field', () => {
             const form = mount();
-            expect(formCase.date(form).value).toBe(FIRST_DAY);
+            expect(readTypedDate(formCase.date(form).value)).toBe(FIRST_DAY);
             crossMidnight();
-            expect(formCase.date(form).value).toBe(NEXT_DAY);
+            expect(readTypedDate(formCase.date(form).value)).toBe(NEXT_DAY);
         });
 
         it('records the new day when submitted without touching the date', async () => {

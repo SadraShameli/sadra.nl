@@ -46,7 +46,7 @@ describe('SelectTrigger', () => {
             ...(container.querySelector('[data-slot="select-trigger"]')
                 ?.classList ?? []),
         ];
-        expect(classes).toContain('min-h-9');
+        expect(classes).toContain('md:min-h-9');
         expect(classes).not.toContain('h-9');
         expect(classes).not.toContain('whitespace-nowrap');
         expect(classes).not.toContain('[&>span]:truncate');
@@ -92,7 +92,7 @@ describe.each([
         const text = button?.querySelector('span');
         expect(text?.textContent).toBe(LONG_LEDGER.label);
         const classes = [...(button?.classList ?? [])];
-        expect(classes).toContain('min-h-9');
+        expect(classes).toContain('md:min-h-9');
         expect(classes).not.toContain('h-9');
         expect(classes).not.toContain('whitespace-nowrap');
         expect([...(text?.classList ?? [])]).not.toContain('truncate');

@@ -244,37 +244,37 @@ describe('describeCsvFailure', () => {
                 kind: CsvFailureKind.TooLarge,
                 limit: MAX_CSV_BYTES,
             }),
-        ).toBe('The CSV is 300,000 bytes; the limit is 262,144 bytes (256 KB)');
+        ).toBe(
+            'The file has 300,000 bytes; at most 262,144 are allowed (256 KB)',
+        );
         expect(
             describeCsvFailure(ACCOUNTS_TEXT, {
                 actual: 201,
                 kind: CsvFailureKind.TooManyRows,
                 limit: 200,
             }),
-        ).toBe(
-            'The CSV has 201 data rows; at most 200 can be imported at once',
-        );
+        ).toBe('The file has 201 rows; at most 200 are allowed');
         expect(
             describeCsvFailure(ACCOUNTS_TEXT, {
                 columns: ['amount', 'label'],
                 kind: CsvFailureKind.MissingColumns,
             }),
-        ).toBe('The header is missing the columns: amount, label');
+        ).toBe('These columns are missing: amount, label');
         expect(
             describeCsvFailure(ACCOUNTS_TEXT, {
                 columns: ['amnt'],
                 kind: CsvFailureKind.UnknownColumns,
             }),
-        ).toBe('The header has unknown columns: amnt');
+        ).toBe('These columns are not known: amnt');
         expect(
             describeCsvFailure(ACCOUNTS_TEXT, {
                 columns: ['label'],
                 kind: CsvFailureKind.DuplicateColumns,
             }),
-        ).toBe('The header repeats the columns: label');
+        ).toBe('These columns appear twice: label');
         expect(
             describeCsvFailure(ACCOUNTS_TEXT, { kind: CsvFailureKind.Empty }),
-        ).toBe('The CSV has no data rows');
+        ).toBe('The file has no rows');
     });
 });
 
@@ -305,7 +305,7 @@ describe('CsvRowReader', () => {
     });
 
     it.each(['12.345', 'abc', '1e3', '21474836.48', '-21474836.49'])(
-        'rejects the money cell "%s" with a cell issue naming the format and the storable range',
+        'rejects the money cell "%s" with a cell issue naming the format',
         (text) => {
             const reader = readerFor({ [Column.Amount]: text });
 
@@ -314,8 +314,7 @@ describe('CsvRowReader', () => {
                 {
                     column: Column.Amount,
                     kind: CsvIssueKind.Cell,
-                    message:
-                        'must be a dollar amount like 1234.56 with at most 2 decimals, from -21474836.48 to 21474836.47',
+                    message: 'must be a dollar amount like 1234.56',
                     rowNumber: 7,
                 },
             ]);
@@ -383,7 +382,7 @@ describe('CsvRowReader', () => {
         ).toEqual([
             'must be a whole number of 0 or more',
             'must be one of: dark-blue, red',
-            'must be a real date written as YYYY-MM-DD, in the years 2000 to 2100',
+            'must be a real date written as YYYY-MM-DD, such as 2026-12-24, in the years 2000 to 2100',
             'must be yes or no',
         ]);
     });
@@ -399,7 +398,7 @@ describe('CsvRowReader', () => {
                     column: Column.Note,
                     kind: CsvIssueKind.Cell,
                     message:
-                        'must be a real date written as YYYY-MM-DD, in the years 2000 to 2100',
+                        'must be a real date written as YYYY-MM-DD, such as 2026-12-24, in the years 2000 to 2100',
                     rowNumber: 7,
                 },
             ]);

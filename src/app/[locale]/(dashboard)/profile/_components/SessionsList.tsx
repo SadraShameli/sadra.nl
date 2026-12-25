@@ -176,45 +176,43 @@ export function SessionsList({ userId }: { readonly userId: string }) {
                     filterPlaceholder={t('search')}
                     hasExternalFilters={hasFilters}
                     headerActions={
-                        <>
-                            <FilterSelect
-                                label={t('session')}
-                                onValueChange={(v) =>
-                                    setStatusFilter(
-                                        STATUS_VALUES.find((s) => s === v) ??
-                                            'all',
-                                    )
-                                }
-                                options={STATUS_VALUES.filter(
-                                    (s) => s !== 'all',
-                                ).map((s) => ({
-                                    label: t(`filters.${s}`),
-                                    value: s,
-                                }))}
-                                placeholder={t('filters.all')}
-                                value={
-                                    statusFilter === 'all'
-                                        ? undefined
-                                        : statusFilter
-                                }
-                            />
-                            {hasOthers && (
-                                <Button
-                                    className="order-last ml-auto"
-                                    disabled={pending}
-                                    onClick={() => revoke(null)}
-                                    size="sm"
-                                    variant="outline"
-                                >
-                                    <LogOut className="size-3.5" />
-                                    {t('signOutOthers')}
-                                </Button>
-                            )}
-                        </>
+                        <FilterSelect
+                            label={t('session')}
+                            onValueChange={(v) =>
+                                setStatusFilter(
+                                    STATUS_VALUES.find((s) => s === v) ?? 'all',
+                                )
+                            }
+                            options={STATUS_VALUES.filter(
+                                (s) => s !== 'all',
+                            ).map((s) => ({
+                                label: t(`filters.${s}`),
+                                value: s,
+                            }))}
+                            placeholder={t('filters.all')}
+                            value={
+                                statusFilter === 'all'
+                                    ? undefined
+                                    : statusFilter
+                            }
+                        />
                     }
                     isLoading={loading}
                     onResetFilters={reset}
                     rowId={(r) => r.id}
+                    toolbarEnd={
+                        hasOthers ? (
+                            <Button
+                                disabled={pending}
+                                onClick={() => revoke(null)}
+                                size="sm"
+                                variant="outline"
+                            >
+                                <LogOut className="size-3.5" />
+                                {t('signOutOthers')}
+                            </Button>
+                        ) : undefined
+                    }
                 />
             </LoadedContent>
         </div>

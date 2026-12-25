@@ -1,25 +1,21 @@
 export const visualizationMessages = {
     bookings: {
-        activityAll:
-            'Every mutation in the selected dates, including general journals.',
-        activityInvoices:
-            'Purchase and external sales invoices supplied by this connection.',
+        activityAll: 'Every mutation in this period.',
+        activityInvoices: 'Purchase and sales invoices in this period.',
         activityTitle: 'Booking activity',
-        byLedgerDescription:
-            'Number of mutations assigned to each primary ledger.',
+        byLedgerDescription: 'Number of mutations per ledger.',
         byLedgerTitle: 'Most active ledgers',
-        byTypeDescription: 'Number of mutations of each booking type.',
+        byTypeDescription: 'Number of mutations per type.',
         byTypeTitle: 'Mutation types',
-        invoicesDescription:
-            'Invoices by issue date. Payments are shown in recorded money movement.',
+        invoicesDescription: 'Invoices by issue date.',
         invoicesTitle: 'Invoice activity',
         ledger: 'Ledger {ledgerId}',
         missingInvoiceAmounts:
-            '{count, plural, one {# invoice entry} other {# invoice entries}} without an amount in euros. Totals use entries with known amounts.',
+            '{count, plural, one {# invoice has} other {# invoices have}} no amount in euros and {count, plural, one {is} other {are}} not in the totals.',
         mutations: 'Mutations',
         purchaseInvoices: 'Purchase invoices',
         salesInvoices: 'Sales invoices',
-        unassigned: 'Unassigned ledger',
+        unassigned: 'No ledger',
     },
     chart: {
         category: 'Category',
@@ -31,8 +27,8 @@ export const visualizationMessages = {
         rankingValues: '{title} values',
         returnUnavailable: 'Return is unavailable for these periods.',
         seriesOf: '{title} series',
-        shareNote: 'Share of absolute values for the displayed categories.',
-        shareZero: 'All displayed values are zero.',
+        shareNote: 'Share of the categories shown.',
+        shareZero: 'Everything shown is zero.',
         showAll: 'Show all {count}',
         showFewer: 'Show fewer',
         unavailable: 'Unavailable',
@@ -67,15 +63,14 @@ export const visualizationMessages = {
         },
     },
     dashboard: {
-        availableHistory: 'Available history {range}',
-        emptyDescription:
-            'Visualizations will appear once this connection has mutations.',
-        emptyTitle: 'No mutations available',
+        availableHistory: 'Bookings from {range}',
+        emptyDescription: 'Charts appear once there are bookings.',
+        emptyTitle: 'No bookings yet',
         historyTitle: 'Booking history',
         ledgersTitle: 'Ledger movements',
         ledgersUnavailable:
-            'This provider supplies mutation history. Ledger movement reports are unavailable on this connection.',
-        ledgersUnavailableTitle: 'Ledger movements unavailable',
+            'Your accounting software does not share amounts per ledger account.',
+        ledgersUnavailableTitle: 'Amounts per ledger not available',
         profitLoss: 'Profit and loss',
         refresh: 'Refresh data',
         refreshing: 'Refreshing data',
@@ -113,76 +108,68 @@ export const visualizationMessages = {
         bookedSpending: 'Booked spending',
         cashAccounts: 'Cash accounts',
         cashAccountsDescription:
-            'Net change in each liquid asset account during the selected dates.',
+            'What was added to or taken from each account in this period.',
         cashAndVat: 'Cash and VAT',
         chooseIncome: 'Choose income ledgers',
         chooseLedgers: 'Choose ledgers to show this chart.',
         chooseSpending: 'Choose spending ledgers',
         cumulativeDescription:
-            'Running EUR totals and return on cumulative spending from the start of the selected dates.',
+            'Income, spending and return, added up from the start of this period.',
         cumulativeTitle: 'Cumulative returns',
         income: 'Income',
         incomeAndSpending: 'Income and spending',
         incomeByLedger: 'Income by ledger',
-        incomeByLedgerDescription:
-            'Net credit movement in the selected income accounts.',
-        incomeDescription:
-            'Credits less debits on the selected income ledgers.',
+        incomeByLedgerDescription: 'What each income account brought in.',
+        incomeDescription: 'All income accounts together.',
         incomeLedgers: 'Income ledgers',
         incomeReturnDescription:
-            'Net bookings for the selected ledgers in each interval. Return uses the percentage axis.',
+            'Income and spending per period. The return is on the right scale.',
         incomeReturnTitle: 'Income, spending and return',
         ledger: 'Ledger {code}',
         liquidDescription:
-            'Change across liquid asset accounts. Transfers may span reporting dates.',
-        liquidMovement: 'Net liquid-account movement',
+            'What was added to or taken from all your accounts together.',
+        liquidMovement: 'Change in cash',
         netResult: 'Net result',
         profitLoss: 'Profit and loss',
         profitLossByLedger: 'Profit and loss by ledger',
-        profitLossByLedgerDescription:
-            'Signed result by profit-and-loss ledger. Credits are positive.',
-        profitLossDescription:
-            'Credits less debits across all profit-and-loss accounts.',
+        profitLossByLedgerDescription: 'What is left, per account.',
+        profitLossDescription: 'What is left after all costs.',
         retryFilters: 'Retry ledger filters',
         returnCalculation: 'Return calculation',
-        returnChoose:
-            'Choose the profit-and-loss ledgers used for income, spending, and return. Suggestions use each ledger’s net posting over the full available history.',
+        returnChoose: 'Choose which accounts count as income and as spending.',
         returnFormula:
-            'Return equals (income minus spending) divided by net spending. Select both ledger groups and a period with positive net spending to see a percentage.',
+            'Return = (income − spending) ÷ spending. Without spending there is no percentage.',
         returnOnSpending: 'Return on spending',
-        runningIncome: 'Running income',
-        runningNet: 'Running net',
-        runningReturn: 'Running return',
-        runningSpending: 'Running spending',
+        runningIncome: 'Income so far',
+        runningNet: 'Net so far',
+        runningReturn: 'Return so far',
+        runningSpending: 'Spending so far',
         spending: 'Spending',
         spendingByLedger: 'Spending by ledger',
-        spendingByLedgerDescription:
-            'Net debit movement in the selected spending accounts.',
-        spendingDescription:
-            'Debits less credits on the selected spending ledgers.',
+        spendingByLedgerDescription: 'What was spent on each spending account.',
+        spendingDescription: 'All spending accounts together.',
         spendingLedgers: 'Spending ledgers',
         useSuggested: 'Use suggested ledgers',
         vatDescription:
-            'Posted tax-account movements. Debits are positive and credits are negative.',
-        vatTitle: 'VAT ledger movements',
+            'VAT per account. A plus is VAT you get back, a minus is VAT you owe.',
+        vatTitle: 'VAT',
     },
     overview: {
         missingPaymentAmounts:
-            '{count, plural, one {# payment entry} other {# payment entries}} without an amount in euros. Totals use entries with known amounts.',
+            '{count, plural, one {# payment has} other {# payments have}} no amount in euros and {count, plural, one {is} other {are}} not in the totals.',
         movementDescription:
-            'Invoice payments and direct money movements by booking date. Transfers and signed corrections can be included.',
-        movementTitle: 'Recorded money movement',
+            'Money received and paid, by booking date. Transfers between your own accounts can be included.',
+        movementTitle: 'Money in and out',
         mutations: 'Mutations',
-        netMovement: 'Net movement',
-        noAmountsDescription:
-            'Payment amounts appear when the provider supplies them for the selected dates.',
-        noAmountsTitle: 'No payment amounts',
-        payments: 'Recorded payments',
-        receipts: 'Recorded receipts',
-        recordedNet: 'Net recorded movement',
+        netMovement: 'Net',
+        noAmountsDescription: 'Payments in this period appear here.',
+        noAmountsTitle: 'No payments',
+        payments: 'Paid',
+        receipts: 'Received',
+        recordedNet: 'Net',
         runningDescription:
-            'Running sum of recorded receipts less payments from the start of this period.',
-        runningNet: 'Running net movement',
+            'Received minus paid, added up from the start of this period.',
+        runningNet: 'Net so far',
     },
     periods: {
         quarter: 'Q{quarter} {year}',

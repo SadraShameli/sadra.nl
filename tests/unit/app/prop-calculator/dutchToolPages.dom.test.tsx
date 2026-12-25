@@ -112,7 +112,7 @@ describe('the tool pages in Dutch, with only the texts their pages send', () => 
         );
         const text = container.textContent.replaceAll('\u{A0}', ' ');
         expect(text).toContain('Risico per trade ($)');
-        expect(text).toContain('bij een stop van 7,5 punten');
+        expect(text).toContain('een stop van 7,5 punten;');
         expect(text).toContain('$ 475,50');
         expect(text).not.toMatch(MESSAGE_KEY);
     });
@@ -161,11 +161,13 @@ describe('the tool pages in Dutch, with only the texts their pages send', () => 
             ),
         );
         const text = container.textContent.replaceAll('\u{A0}', ' ');
-        expect(text).toContain('Vul het saldo bij de laatste payout in.');
-        expect(text).toContain('Saldo bij de laatste payout ($)');
+        expect(text).toContain(
+            'Vul het saldo na de laatste payout in. Dit plan telt de winst sindsdien.',
+        );
+        expect(text).toContain('Saldo na de laatste payout ($)');
         expect(text).toContain('Uit je account');
-        expect(text).toContain('Drawdown-ondergrens$ 50.100');
-        expect(text).toContain('Alleen de velden gebruiken');
+        expect(text).toContain('Drawdownlimiet$ 50.100');
+        expect(text).toContain('Mijn account niet gebruiken');
         expect(text).not.toMatch(MESSAGE_KEY);
     });
 
@@ -209,9 +211,9 @@ describe('the tool pages in Dutch, with only the texts their pages send', () => 
             ),
         );
         const text = container.textContent.replaceAll('\u{A0}', ' ');
-        expect(text).toContain('Gereedheid');
-        expect(text).toContain('Route naar de payout');
-        expect(text).toContain('funded risico $ ');
+        expect(text).toContain('Kun je een payout aanvragen?');
+        expect(text).toContain('Je volgende payout');
+        expect(text).toContain('hele contracten');
         expect(text).not.toMatch(MESSAGE_KEY);
     });
 });

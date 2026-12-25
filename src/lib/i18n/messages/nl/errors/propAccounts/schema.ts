@@ -10,7 +10,7 @@ export const dutchAccountSchemaErrorMessages: Translated<
     typeof accountSchemaErrorMessages
 > = {
     control: 'mag geen besturingstekens bevatten',
-    dateFormat: 'moet een datum zijn in de vorm YYYY-MM-DD',
+    dateFormat: 'Vul een datum in, bijvoorbeeld 24 dec 2026',
     dateYear: 'moet een datum zijn van {firstYear} tot en met {lastYear}',
     empty: 'mag niet leeg zijn',
     firmName: 'De naam van de firm {problem}.',

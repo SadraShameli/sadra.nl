@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import { useIntentPrefetch } from '~/app/[locale]/(app)/_components/useIntentPrefetch';
+import { PageCrumb } from '~/app/[locale]/(dashboard)/_components/PageCrumb';
 import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate';
 import { type AccountDetailText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountDetailText';
 import {
@@ -24,6 +25,7 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountPlanOptions';
 import { AccountPlanPicker } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountPlanPicker';
 import { ArchiveAccountButton } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountsTable';
+import { ACCOUNT_STATUS_TONE } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountStatusTone';
 import { reconstructedMaxRiskOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/personalRuleOptions';
 import { DeleteAccountDialog } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/DeleteAccountDialog';
 import {
@@ -48,6 +50,7 @@ import {
 import { periodTerminated } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
 import { useAccountDetailValues } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/useAccountValues';
 import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
+import { StatusBadge, StatusBadgeTone } from '~/components/dashboard';
 import { InfoNote } from '~/components/InfoNote';
 import { NearViewport } from '~/components/NearViewport';
 import { PageHeader } from '~/components/PageHeader';
@@ -59,6 +62,7 @@ import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard } from '~/components/ToggleCard';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
+import { ChartEmpty } from '~/components/ui/chart/chart-empty';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { SkeletonText } from '~/components/ui/skeleton';
@@ -76,6 +80,7 @@ import {
     type ExternalFirmName,
     hasUnreadablePersonalRules,
     isActiveAccount,
+    isEndedAccountRow,
     isModeledAccount,
     latestTwoSnapshots,
     LEDGER_ONLY_LIFECYCLE_FACTS,
@@ -536,6 +541,7 @@ export function AccountDetailView({
                         firmName={firmName}
                         optIns={account.optIns}
                         plan={plan}
+                        stage={account.stage}
                     />
                 )}
             </DetailSection>
@@ -668,7 +674,10 @@ export function PendingAccountDetail({
                 </DetailSection>
                 {advice}
                 <DetailSection id="alerts" title={t('state.section.alerts')}>
-                    <AlertsCenter alerts={[]} pendingAlerts={PENDING_ACCOUNT_ALERTS} />
+                    <AlertsCenter
+                        alerts={[]}
+                        pendingAlerts={PENDING_ACCOUNT_ALERTS}
+                    />
                 </DetailSection>
                 <DetailSection
                     id="snapshots"
@@ -737,7 +746,10 @@ function AccountAlerts({ alerts }: { readonly alerts: OverviewAlerts }) {
         case OverviewSectionStatus.Pending: {
             return (
                 <PendingPage>
-                    <AlertsCenter alerts={[]} pendingAlerts={PENDING_ACCOUNT_ALERTS} />
+                    <AlertsCenter
+                        alerts={[]}
+                        pendingAlerts={PENDING_ACCOUNT_ALERTS}
+                    />
                 </PendingPage>
             );
         }
@@ -774,54 +786,61 @@ function AccountHeader({
         plan: accountPlanLabel(account),
     });
     return (
-        <PageHeader
-            actions={
-                <>
-                    {!isReadOnly && (
-                        <Button asChild variant="outline">
-                            <Link
-                                {...editIntent}
-                                href={routes.propCalculator.accounts.edit(
-                                    account.id,
-                                )}
-                            >
-                                <Pencil />
-                                {commonText.t('actions.edit')}
-                            </Link>
-                        </Button>
-                    )}
-                    <ArchiveAccountButton account={account} />
-                    <DeleteAccountDialog
-                        accountId={account.id}
-                        label={account.label}
-                        onDeleted={() => {
-                            router.push(routes.propCalculator.accounts.index);
-                        }}
-                    />
-                </>
-            }
-            backLink={{
-                href: routes.propCalculator.accounts.index,
-                label: t('state.allAccounts'),
-            }}
-            className="mb-0"
-            lead={
-                <>
-                    {account.externalAlias === null
+        <>
+            <PageCrumb name={account.label} />
+            <PageHeader
+                actions={
+                    <>
+                        {!isReadOnly && (
+                            <Button asChild variant="outline">
+                                <Link
+                                    {...editIntent}
+                                    href={routes.propCalculator.accounts.edit(
+                                        account.id,
+                                    )}
+                                >
+                                    <Pencil />
+                                    {commonText.t('actions.edit')}
+                                </Link>
+                            </Button>
+                        )}
+                        <ArchiveAccountButton account={account} />
+                        <DeleteAccountDialog
+                            accountId={account.id}
+                            label={account.label}
+                            onDeleted={() => {
+                                router.push(
+                                    routes.propCalculator.accounts.index,
+                                );
+                            }}
+                        />
+                    </>
+                }
+                backLink={{
+                    href: routes.propCalculator.accounts.index,
+                    label: t('state.allAccounts'),
+                }}
+                className="mb-0"
+                lead={
+                    account.externalAlias === null
                         ? planName
                         : t('state.dashboardName', {
                               alias: account.externalAlias,
                               plan: planName,
-                          })}
-                    <span className="mt-3 flex flex-wrap gap-2">
+                          })
+                }
+                meta={
+                    <>
                         <Badge>
                             {accountStageLabel(accountsText, account.stage)}
                         </Badge>
-                        <Badge>
+                        <StatusBadge tone={ACCOUNT_STATUS_TONE[account.status]}>
                             {accountStatusLabel(text, account.status)}
-                        </Badge>
+                        </StatusBadge>
                         {account.archivedAt !== null && (
-                            <Badge>{t('accounts.archived')}</Badge>
+                            <StatusBadge tone={StatusBadgeTone.Quiet}>
+                                {t('accounts.archived')}
+                            </StatusBadge>
                         )}
                         {account.tracking === AccountTracking.LedgerOnly && (
                             <Badge>{t('accounts.ledgerOnly')}</Badge>
@@ -829,11 +848,11 @@ function AccountHeader({
                         {account.tags.map((tag) => (
                             <Badge key={tag}>{tag}</Badge>
                         ))}
-                    </span>
-                </>
-            }
-            title={account.label}
-        />
+                    </>
+                }
+                title={account.label}
+            />
+        </>
     );
 }
 
@@ -870,7 +889,11 @@ function AccountStateSection({
     today,
 }: {
     readonly account: ModeledAccountRow<
-        Pick<StoredAccount, 'personalRules' | 'readIssues'> & SnapshotAccountRow
+        Pick<
+            StoredAccount,
+            'archivedAt' | 'personalRules' | 'readIssues' | 'status'
+        > &
+            SnapshotAccountRow
     >;
     readonly eventsQuery: ListQuery<AccountEventRow>;
     readonly firmPayoutCount: FirmPayoutCountOutcome;
@@ -885,6 +908,7 @@ function AccountStateSection({
     readonly today: string;
 }) {
     const { t } = useText('propAccountDetail');
+    const isEnded = isEndedAccountRow(account);
     const events = eventsQuery.data;
     const payouts = payoutsQuery.data;
     const snapshots = snapshotsQuery.data;
@@ -1026,40 +1050,47 @@ function AccountStateSection({
             )}
             {view.state.kind === StateCardKind.Ready && (
                 <>
-                    <div className="flex flex-col gap-2">
-                        <PanelSubheading>
-                            {t('state.section.valueAndPayout')}
-                        </PanelSubheading>
-                        <NextPayoutSection
-                            account={view.state.account}
-                            detail={fromStateDetail}
-                            input={view.state.input}
-                            rulebook={rulebook}
-                            rulebookError={rulebookError}
-                        />
-                        {view.state.account.kind === TradingPhase.Funded ? (
-                            <PlanPayoutLink
-                                account={account}
-                                paidPayoutsSinceLastLiveAccount={
-                                    view.paidPayoutsSinceLastLiveAccount
-                                }
-                                pendingPayoutCounts={pendingPayoutCountsOf(
-                                    view.state.account,
-                                )}
-                                plan={plan}
-                                snapshot={view.state.input}
-                            />
-                        ) : null}
-                    </div>
-                    <div className="flex flex-col gap-2">
-                        <PanelSubheading>
-                            {t('state.section.livePreview')}
-                        </PanelSubheading>
-                        <LiveTransitionPreviewCard
-                            account={view.state.account}
-                            plan={plan}
-                        />
-                    </div>
+                    {isEnded ? (
+                        <EndedAccountValue />
+                    ) : (
+                        <>
+                            <div className="flex flex-col gap-2">
+                                <PanelSubheading>
+                                    {t('state.section.valueAndPayout')}
+                                </PanelSubheading>
+                                <NextPayoutSection
+                                    account={view.state.account}
+                                    detail={fromStateDetail}
+                                    input={view.state.input}
+                                    rulebook={rulebook}
+                                    rulebookError={rulebookError}
+                                />
+                                {view.state.account.kind ===
+                                TradingPhase.Funded ? (
+                                    <PlanPayoutLink
+                                        account={account}
+                                        paidPayoutsSinceLastLiveAccount={
+                                            view.paidPayoutsSinceLastLiveAccount
+                                        }
+                                        pendingPayoutCounts={pendingPayoutCountsOf(
+                                            view.state.account,
+                                        )}
+                                        plan={plan}
+                                        snapshot={view.state.input}
+                                    />
+                                ) : null}
+                            </div>
+                            <div className="flex flex-col gap-2">
+                                <PanelSubheading>
+                                    {t('state.section.livePreview')}
+                                </PanelSubheading>
+                                <LiveTransitionPreviewCard
+                                    account={view.state.account}
+                                    plan={plan}
+                                />
+                            </div>
+                        </>
+                    )}
                     {!hasUnreadablePersonalRules(account) && (
                         <div className="flex flex-col gap-2">
                             <PanelSubheading>
@@ -1109,6 +1140,18 @@ function BustDiagnosisSubsection({
     );
 }
 
+function EndedAccountValue() {
+    const { t } = useText('propAccountDetail');
+    return (
+        <div className="flex flex-col gap-2">
+            <PanelSubheading>
+                {t('state.section.valueAndPayout')}
+            </PanelSubheading>
+            <InfoNote>{t('values.endedNotValued')}</InfoNote>
+        </div>
+    );
+}
+
 function ignoreFailure(): void {
     return;
 }
@@ -1128,7 +1171,7 @@ function lagLineOf(
         : {
               kind: LagLineKind.Measured,
               text: t('state.replacement.measuredLag', {
-                  days: format.fixed(line.value.days, 1),
+                  days: format.number(line.value.days, 1),
                   n: String(line.value.samples),
               }),
           };
@@ -1328,9 +1371,9 @@ function SnapshotHistory({
                         {rows === undefined ? (
                             <ChartSkeleton size={ChartSize.Compact} />
                         ) : series.points.length === 0 ? (
-                            <EmptyState
+                            <ChartEmpty
                                 icon={ChartLine}
-                                size={EmptyStateSize.Compact}
+                                size={ChartSize.Compact}
                                 title={t('state.history.empty')}
                             />
                         ) : (

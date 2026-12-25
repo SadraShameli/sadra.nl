@@ -20,6 +20,7 @@ export function dailyPlanCardOf(
         },
         dailyLossRoom: null,
         dailyProfitCeiling: null,
+        maxTradesPerDay: 4,
         maxTradesPerWindow: 1,
         oneContractRisk: null,
         profitCeiling: null,

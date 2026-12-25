@@ -41,7 +41,7 @@ export function PlateVisualizer({
     const perSideString =
         load.perSide.length === 0
             ? '-'
-            : load.perSide.map((p) => format.decimal(p)).join(' · ');
+            : load.perSide.map((p) => format.number(p)).join(' · ');
 
     return (
         <Card
@@ -62,12 +62,11 @@ export function PlateVisualizer({
                         {load.remainderKg > 0 && (
                             <span className="ml-1 text-ink">
                                 {t('log.platesShort', {
-                                    amount: format.decimal(
+                                    amount: format.number(
                                         WeightUnit.toDisplay(
                                             load.remainderKg,
                                             unitWeight,
                                         ),
-                                        2,
                                         2,
                                     ),
                                 })}
@@ -82,7 +81,7 @@ export function PlateVisualizer({
                             key={`${weight}-${index}`}
                             style={plateSize(weight)}
                         >
-                            {format.decimal(weight)}
+                            {format.number(weight)}
                         </div>
                     ))}
                     <div className="h-3 flex-1 rounded-full bg-muted-foreground/60" />
@@ -96,7 +95,7 @@ export function PlateVisualizer({
                             key={`r-${weight}-${index}`}
                             style={plateSize(weight)}
                         >
-                            {format.decimal(weight)}
+                            {format.number(weight)}
                         </div>
                     ))}
                 </div>

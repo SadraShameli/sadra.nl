@@ -142,7 +142,7 @@ describe('the fee row shows its price verdict (PT-91, F-V32)', () => {
             feeRow('f1', FeeKind.EvalPurchase, LIST_CENTS - 1000, '2026-09-01'),
         ]);
         const text = differenceCell(0);
-        expect(text).toContain('Discounted');
+        expect(text).toContain('With discount');
         expect(text).toContain(formatUsdCents(usdCents(-1000)));
         expect(formatUsdCents(usdCents(-1000))).toContain('-');
     });
@@ -152,10 +152,19 @@ describe('the fee row shows its price verdict (PT-91, F-V32)', () => {
             feeRow('f1', FeeKind.EvalPurchase, LIST_CENTS, '2026-09-02'),
             feeRow('f2', FeeKind.EvalPurchase, LIST_CENTS + 1500, '2026-09-01'),
         ]);
-        expect(differenceCell(0)).toContain('At list');
-        expect(differenceCell(0)).not.toContain('Discounted');
-        expect(differenceCell(1)).toContain('Above list');
+        expect(differenceCell(0)).toContain('List price');
+        expect(differenceCell(0)).not.toContain('With discount');
+        expect(differenceCell(1)).toContain('Above the list price');
         expect(differenceCell(1)).toContain(formatUsdCents(usdCents(1500)));
+    });
+
+    it('shows a refund as money back, without a list price to compare it with', () => {
+        render(PLAN, [
+            feeRow('f1', FeeKind.EvalPurchase, 42_000, '2026-09-02'),
+            feeRow('f2', FeeKind.Refund, 10_000, '2026-09-01'),
+        ]);
+        expect(columnTexts(container, 'Amount')).toEqual(['$420', '-$100']);
+        expect(differenceCell(1)).toContain('No list price');
     });
 
     it('sorts the fees by amount and by difference as numbers, a fee without a list price last', () => {

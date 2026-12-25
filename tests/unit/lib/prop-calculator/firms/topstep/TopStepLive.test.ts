@@ -525,7 +525,7 @@ describe('TopStep LFA Reserve and Capital Expansion (N-44, article 10657969: "80
         const plain = createInitialLiveAccountState(10_000, 1000);
 
         expect(() => plan.recordDayClose(plain, true)).toThrow(
-            'TopStep Live Funded Account (LFA): the session close needs the Reserve progress that initialState() creates',
+            'Topstep Live Funded Account (LFA): the session close needs the Reserve progress that initialState() creates',
         );
     });
 
@@ -534,7 +534,7 @@ describe('TopStep LFA Reserve and Capital Expansion (N-44, article 10657969: "80
         const plain = createInitialLiveAccountState(10_000, 1000);
 
         expect(() => plan.withdrawableAmount(plain, dollars(0))).toThrow(
-            'TopStep Live Funded Account (LFA): a payout needs the Reserve progress that initialState() creates',
+            'Topstep Live Funded Account (LFA): a payout needs the Reserve progress that initialState() creates',
         );
     });
 });
@@ -894,7 +894,7 @@ describe('TopStep LFA Daily Loss Limit Safeguard (N-58, article 11748475: "Trada
         expect(() =>
             plan.dailyLossLimitFor(createInitialLiveAccountState(10_000, 1000)),
         ).toThrow(
-            'TopStep Live Funded Account (LFA): needs the LFA progress that initialState() creates',
+            'Topstep Live Funded Account (LFA): needs the LFA progress that initialState() creates',
         );
     });
 });

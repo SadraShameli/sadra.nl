@@ -24,7 +24,7 @@ import { StatementCard } from '~/app/[locale]/(dashboard)/profile/prop-calculato
 import { infoText } from '../infoPopover';
 
 const STATEMENT: StatementCardModel = {
-    caveat: 'calendar months mix purchase cohorts',
+    caveat: 'A month mixes accounts you bought at different times.',
     chart: [
         { month: '2026-06', payouts: 900, spend: 350 },
         { month: '2026-07', payouts: 1200, spend: 400 },
@@ -67,7 +67,7 @@ const STATEMENT: StatementCardModel = {
 
 const REPEATABILITY: RepeatabilityCardModel = {
     basisNote:
-        'Mean, standard deviation, worst, best and share positive are net per month. The share at or above target compares payouts per month with your monthly payout target.',
+        'All figures are net per month, only the goal compares your payouts.',
     overall: {
         best: '$800.00',
         count: '1',
@@ -113,13 +113,13 @@ describe('StatementCard and RepeatabilityCard', () => {
             'Month',
             'Spend',
             'Payouts received',
-            'Payout count',
+            'Number of payouts',
             'Net',
-            'Cumulative net',
-            'Multiple',
-            'Trailing 3-month multiple',
-            'Growth',
-            'Meets target',
+            'Net so far',
+            'Return',
+            'Return, last 3 months',
+            'Change',
+            'Goal reached',
         ]);
         expect(rows[1]).toEqual([
             'Jun 2026',
@@ -130,11 +130,11 @@ describe('StatementCard and RepeatabilityCard', () => {
             '$550.00',
             '2.57x',
             '2.57x',
-            '–Not available',
+            '-Not availableThe month before has no payouts to compare with.',
             'Yes',
         ]);
         expect(rows[2]).toEqual([
-            'Jul 2026(partial)',
+            'Jul 2026(not over yet)',
             '$400.00',
             '$1,200.00',
             '2',
@@ -143,7 +143,7 @@ describe('StatementCard and RepeatabilityCard', () => {
             '3.00x',
             '2.80x',
             '33.3%',
-            'No',
+            'Not yet',
         ]);
     });
 
@@ -180,17 +180,19 @@ describe('StatementCard and RepeatabilityCard', () => {
         act(() => {
             root.render(<RepeatabilityCard model={REPEATABILITY} />);
         });
-        const info = infoText(container, 'Repeatability');
-        expect(info).toContain('share positive are net per month');
+        const info = infoText(container, 'Good and bad months');
         expect(info).toContain(
-            'The share at or above target compares payouts per month',
+            'All figures are net per month, only the goal compares your payouts.',
+        );
+        expect(info).toContain(
+            'All figures are net per month, only the goal compares your payouts.',
         );
         const terms = [...container.querySelectorAll('dt')].map(
             (term) => term.textContent,
         );
-        expect(terms).toContain('Mean (net per month)');
-        expect(terms).toContain('Share at or above target (payouts per month)');
-        expect(terms).not.toContain('Standard deviation (net per month)');
+        expect(terms).toContain('Average month');
+        expect(terms).toContain('Months that reached the goal');
+        expect(terms).not.toContain('Difference between months');
         expect(container.textContent).not.toContain('n/a');
     });
 

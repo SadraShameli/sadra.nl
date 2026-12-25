@@ -110,7 +110,8 @@ describe('CalculatorInputsForm rebuy lag field (PT-111, F-76)', () => {
     function field(): HTMLInputElement {
         const input =
             container.querySelector<HTMLInputElement>('#rebuy-lag-days');
-        if (input === null) throw new Error('no rebuy lag input');
+        if (input === null)
+            throw new Error('A lost account is replaced the same day here.');
         return input;
     }
 
@@ -120,7 +121,7 @@ describe('CalculatorInputsForm rebuy lag field (PT-111, F-76)', () => {
 
     it('shows a labelled field beside the funded horizon holding the state value', () => {
         const label = container.querySelector('label[for="rebuy-lag-days"]');
-        expect(label?.textContent).toBe('Rebuy lag (trading days)');
+        expect(label?.textContent).toBe('Trading days until rebuy');
         expect(field().value).toBe('2.5');
         expect(field().type).toBe('number');
         const ids = [...container.querySelectorAll('input')].map(
@@ -146,8 +147,8 @@ describe('CalculatorInputsForm rebuy lag field (PT-111, F-76)', () => {
     });
 
     it('explains what the lag is', () => {
-        expect(infoText(container, 'Rebuy lag (trading days)')).toContain(
-            'slot sits empty',
+        expect(infoText(container, 'Trading days until rebuy')).toContain(
+            'Trading days between losing an account and starting the next one.',
         );
         expect(defaultCalculatorState().rebuyLagDays).toBe(0);
     });

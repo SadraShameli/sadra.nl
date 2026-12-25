@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { Locale } from '~/lib/i18n/Locale';
+import { localeFormat } from '~/lib/i18n/LocaleFormat';
 import {
     AlertDisclosure,
     AlertKind,
@@ -106,7 +108,11 @@ describe('IdleSessionLimitRule', () => {
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.message).toContain(String(LIMIT - 2));
         expect(alerts[0]?.message).toContain(String(LIMIT));
-        expect(alerts[0]?.message).toContain('calendar days');
+        expect(alerts[0]?.message).toContain('. The limit is');
+        expect(alerts[0]?.message).toContain(
+            `since ${localeFormat(Locale.English).date(lastTradedOn)}.`,
+        );
+        expect(alerts[0]?.message).not.toContain(lastTradedOn);
         expect(alerts[0]?.disclosures).toEqual([
             AlertDisclosure.SessionLimitApproximatedAsCalendarDays,
         ]);

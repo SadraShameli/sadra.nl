@@ -4,13 +4,9 @@ import type { DailyPreparationRow } from '~/lib/schemas/tradingRows';
 
 import { useIsPagePending } from '~/components/PendingPage';
 import { Button } from '~/components/ui/button';
-import { HeatScale } from '~/components/ui/heat-scale';
+import { EMPTY_HEAT_CLASS, HeatScale } from '~/components/ui/heat-scale';
+import { HeatTip } from '~/components/ui/heat-tip';
 import { Skeleton } from '~/components/ui/skeleton';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '~/components/ui/tooltip';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
@@ -19,13 +15,11 @@ const SHOWN_DAYS = 30;
 const DAY_CLASS =
     'app-trade-checklist__prep-history-day aspect-square h-auto w-full rounded-xl';
 
-const NO_PREP_CLASS = 'bg-card/40 border-border/20 text-muted-foreground';
+const NO_PREP_CLASS = cn(EMPTY_HEAT_CLASS, 'text-ink-muted');
 
 const MAX_PREP_SCORE_PERCENT = 100;
 
 const PREP_SCORE_SCALE = HeatScale.between(0, MAX_PREP_SCORE_PERCENT);
-
-const SCORED_PREP_CLASS = 'border-line text-ink';
 
 interface PrepHistoryStripProperties {
     history: DailyPreparationRow[];
@@ -66,37 +60,39 @@ export function PrepHistoryStrip({
                 const day = {
                     date: format.date(d),
                     score:
-                        score === null
-                            ? t('prep.noPrep')
-                            : `${format.decimal(score, 0)}%`,
+                        score === null ? t('prep.noPrep') : format.score(score),
                 };
                 return (
-                    <Tooltip key={d}>
-                        <TooltipTrigger asChild>
-                            <Button
-                                aria-label={t('prep.dayScoreLabel', day)}
-                                aria-pressed={isSelected}
+                    <HeatTip key={d} text={t('prep.dayScore', day)}>
+                        <Button
+                            aria-label={t('prep.dayScoreLabel', day)}
+                            aria-pressed={isSelected}
+                            className={cn(
+                                DAY_CLASS,
+                                'overflow-hidden p-0 text-xs tabular-nums',
+                                isSelected && 'ring-2 ring-foreground',
+                                isToday &&
+                                    !isSelected &&
+                                    'ring-1 ring-foreground/50',
+                            )}
+                            data-state={isSelected ? 'selected' : 'idle'}
+                            onClick={() => onSelect(d)}
+                            type="button"
+                            variant="ghost"
+                        >
+                            <span
                                 className={cn(
-                                    DAY_CLASS,
-                                    'border p-0 font-mono text-xs',
-                                    scoreTone(score),
-                                    isSelected && 'ring-2 ring-foreground',
-                                    isToday &&
-                                        !isSelected &&
-                                        'ring-1 ring-foreground/50',
+                                    'flex size-full items-center justify-center rounded-[inherit]',
+                                    score === null
+                                        ? NO_PREP_CLASS
+                                        : PREP_SCORE_SCALE.tileClassName(score),
                                 )}
-                                data-state={isSelected ? 'selected' : 'idle'}
-                                onClick={() => onSelect(d)}
-                                type="button"
-                                variant="ghost"
+                                data-slot="prep-score"
                             >
                                 {dayNumber}
-                            </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            {t('prep.dayScore', day)}
-                        </TooltipContent>
-                    </Tooltip>
+                            </span>
+                        </Button>
+                    </HeatTip>
                 );
             })}
         </div>
@@ -118,10 +114,4 @@ function lastDays(today: string, count: number): string[] {
         cursor.setUTCDate(cursor.getUTCDate() - 1);
     }
     return out;
-}
-
-function scoreTone(score: null | number): string {
-    return score === null
-        ? NO_PREP_CLASS
-        : cn(SCORED_PREP_CLASS, PREP_SCORE_SCALE.tileClassName(score));
 }

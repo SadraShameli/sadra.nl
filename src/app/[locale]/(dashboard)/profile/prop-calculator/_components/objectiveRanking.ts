@@ -24,6 +24,7 @@ import {
     type BatchLossPricing,
     priceBatchLoss,
     rankRuinFirst,
+    RuinFirstFallback,
 } from '~/lib/prop-calculator/economics';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
@@ -200,21 +201,18 @@ export function rankComparison<Row extends ComparisonRankFigures>(
                         : dollars(request.bankrollCents / CENTS_PER_DOLLAR),
                 batchLoss: request.batchLoss,
             });
-            return ranking.fallback === null
-                ? rankedAs(
-                      engineText,
-                      SizingObjective.RuinFirst,
-                      null,
-                      ranking.rows,
-                  )
-                : rankedAs(
-                      engineText,
-                      SizingObjective.MonthlyNet,
-                      engineText.t(
+            return rankedAs(
+                engineText,
+                isRankedRuinFirst(ranking.fallback)
+                    ? SizingObjective.RuinFirst
+                    : SizingObjective.MonthlyNet,
+                ranking.fallback === null
+                    ? null
+                    : engineText.t(
                           `economics.ruinFirstFallback.${ranking.fallback}`,
                       ),
-                      ranking.rows,
-                  );
+                ranking.rows,
+            );
         }
     }
 }
@@ -276,6 +274,10 @@ function byMonthlyNet(
     b: ComparisonRankFigures,
 ): number {
     return b.out.expectedMonthlyNet - a.out.expectedMonthlyNet;
+}
+
+function isRankedRuinFirst(fallback: null | RuinFirstFallback): boolean {
+    return fallback === null || fallback === RuinFirstFallback.NoPositiveEv;
 }
 
 function rankedAs<Row>(

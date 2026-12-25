@@ -12,7 +12,7 @@ import {
     rowActionLabels,
 } from '../../components/rowActionsMenu';
 
-const LOUDNESS_ALERT = 'Loudness threshold exceeded';
+const LOUDNESS_ALERT = 'Too loud';
 
 const harness = vi.hoisted(() => ({
     saved: [] as unknown[],
@@ -92,12 +92,12 @@ describe('SubscriptionsPanel row menu', () => {
             );
         });
         expect(container.textContent).toContain('Gebeurtenis');
-        expect(container.textContent).toContain('Geluidsdrempel overschreden');
+        expect(container.textContent).toContain('Te veel geluid');
         expect(container.textContent).not.toContain(LOUDNESS_ALERT);
     });
 
     it('subscribes to an event from its row menu', () => {
-        openRowActions('New device registered');
+        openRowActions('New device');
         expect(rowActionLabels()).toEqual(['Subscribe']);
         clickRowAction('Subscribe');
         expect(harness.saved).toEqual([

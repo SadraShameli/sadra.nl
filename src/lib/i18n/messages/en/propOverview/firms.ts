@@ -1,9 +1,9 @@
 export const propOverviewFirmsMessages = {
     active: 'Active',
-    failedTitle: 'The firms summary could not be computed',
-    openRoster: 'Open the firm roster and scale gate',
-    scaleGate: 'Scale gate',
-    sentLive: 'Sent live',
-    unmet: '{count} unmet',
-    used: 'Firms used',
+    failedTitle: 'Your firms could not be shown',
+    openRoster: 'Open your firms',
+    scaleGate: 'Larger accounts',
+    sentLive: 'Went live',
+    unmet: '{count} points left',
+    used: 'Firms',
 } as const;

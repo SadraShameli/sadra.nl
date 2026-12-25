@@ -107,12 +107,12 @@ describe('GoalsView row menu', () => {
     it('offers the status changes that fit each goal', () => {
         openRowActions('Bodyweight 80 kg');
         expect(rowActionLabels()).toEqual([
-            'Mark achieved',
+            'Mark as achieved',
             'Pause',
-            'Mark failed',
+            'Mark as not achieved',
             'Delete',
         ]);
-        clickRowAction('Mark achieved');
+        clickRowAction('Mark as achieved');
         expect(harness.achieved).toEqual([{ id: 'goal-active' }]);
 
         openRowActions('Bodyweight 78 kg');

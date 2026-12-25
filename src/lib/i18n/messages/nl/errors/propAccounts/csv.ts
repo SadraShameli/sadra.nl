@@ -10,7 +10,7 @@ export const dutchCsvIssueErrorMessages: Translated<
     atPath: '{path}: {problem}',
     choice: 'moet een van deze waarden zijn: {options}',
     count: 'moet een heel getal van 0 of meer zijn',
-    date: 'moet een echte datum zijn in de vorm YYYY-MM-DD, in de jaren {firstYear} tot en met {lastYear}',
+    date: 'moet een echte datum zijn in de vorm JJJJ-MM-DD, bijvoorbeeld 2026-12-24, in de jaren {firstYear} tot en met {lastYear}',
     fieldCount:
         'heeft {actual, plural, one {{actual, number} veld} other {{actual, number} velden}}, de kopregel heeft er {expected}',
     firmUnknown:
@@ -24,7 +24,7 @@ export const dutchCsvIssueErrorMessages: Translated<
     ledgerOnlyOptIn:
         'opties gelden alleen voor gemodelleerde plannen; laat dit leeg op een rij met een kasboekaccount',
     missingQuotes: 'heeft een aanhalingsteken dat nooit wordt gesloten',
-    money: 'moet een dollarbedrag zijn zoals 1234.56 met maximaal 2 decimalen, van {min} tot en met {max}',
+    money: 'moet een dollarbedrag zijn zoals 1234.56',
     planUnresolved:
         'het plan kan niet worden herleid, dus de saldo’s kunnen niet worden gecontroleerd: {problem}',
     required: 'is verplicht',

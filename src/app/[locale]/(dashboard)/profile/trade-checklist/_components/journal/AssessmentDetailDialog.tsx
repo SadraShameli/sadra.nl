@@ -196,8 +196,8 @@ export function AssessmentDetailDialog({
                 <DialogHeader className="gap-2 pr-10">
                     <DialogTitle className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
                         <span className="font-serif text-3xl">{row.grade}</span>
-                        <span className="font-mono text-sm text-muted-foreground">
-                            {format.decimal(row.score, 1, 1)} / 100
+                        <span className="text-sm text-muted-foreground tabular-nums">
+                            {format.score(row.score)}
                         </span>
                         <Badge>
                             {recommendationLabel(t, row.recommendation)}

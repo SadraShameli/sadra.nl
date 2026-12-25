@@ -64,7 +64,7 @@ const FUNDED: AccountSnapshotInput = {
 };
 
 const SLOT_RATE_TEXT =
-    'The fresh-account rate is the average-reward DP slot rate, which prices no live-transfer hazard, while the keep rate prices yours.';
+    'The figure for a new account does not count the chance to go live.';
 
 const RETIRE_RESULT: RetireComparisonResult = {
     basis: RetireComparisonBasis.Simulator,
@@ -123,12 +123,14 @@ describe('the retire model carries its hazard lines as a typed list (PT-73g step
         });
 
         expect(model.liveTransferNotes).toStrictEqual([
-            `Keeping this account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
-            `A fresh account. ${assumptionText(ENGINE_TEXT, hazardOf(0.52))}`,
+            `Keep this account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
+            `A new account. ${assumptionText(ENGINE_TEXT, hazardOf(0.52))}`,
         ]);
-        expect(model.comparedWith.toLowerCase()).toContain('information only');
+        expect(model.comparedWith.toLowerCase()).toContain(
+            'this is information, not advice',
+        );
         expect(model.comparedWith).not.toContain('Live transfer');
-        expect(model.comparedWith).not.toContain('Keeping this account.');
+        expect(model.comparedWith).not.toContain('Keep this account.');
     });
 
     it('lists the slot-rate sentence between the keep and fresh-account lines, not inside the note', () => {
@@ -140,7 +142,7 @@ describe('the retire model carries its hazard lines as a typed list (PT-73g step
         });
 
         expect(model.liveTransferNotes).toStrictEqual([
-            `Keeping this account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
+            `Keep this account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
             SLOT_RATE_TEXT,
         ]);
         expect(model.comparedWith).not.toContain(SLOT_RATE_TEXT);

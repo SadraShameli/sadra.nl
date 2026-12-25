@@ -144,9 +144,9 @@ const VIEWS: readonly {
         name: 'analytics',
         nouns: [
             SETTINGS_NOUN,
-            'your streaks',
+            'your weeks in a row',
             'your training volume',
-            'the frequency heatmap',
+            'your training days',
         ],
         view: <AnalyticsDashboard range={RANGE} />,
     },
@@ -264,7 +264,7 @@ describe('a lifting view whose requests failed', () => {
     it('does not offer to enroll or clone twice', () => {
         render(<ProgramEnrollCard program={PROGRAM} />);
         expect(button('Enroll')?.disabled).toBe(true);
-        expect(button('Clone to custom')?.disabled).toBe(true);
+        expect(button('Copy to my programs')?.disabled).toBe(true);
     });
 
     it('says so in the exercise search', () => {

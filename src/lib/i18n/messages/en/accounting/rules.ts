@@ -1,17 +1,17 @@
 export const ruleMessages = {
     backtest: {
-        checking: 'Checking against the last {days} days',
+        checking: 'Checking the last {days} days',
         result: 'Would match <strong>{matched}</strong> of {total, plural, one {# transaction} other {# transactions}} in the last {days} days.',
         resultWithTotals:
             'Would match <strong>{matched}</strong> of {total, plural, one {# transaction} other {# transactions}} in the last {days} days, totaling {totals}.',
     },
     banks: {
-        add: 'Add account',
+        add: 'Add bank account',
         allCurrencies: 'All currencies',
         allLedgers: 'All ledgers',
         currency: 'Currency',
         deleteDescription:
-            'New runs skip transactions in this currency until it is mapped to a ledger again.',
+            'New imports skip transactions in this currency until you add it again.',
         deleteTitle: 'Delete the {currency} bank account?',
         description:
             'Map each bank account or currency to the ledger it books to.',
@@ -19,11 +19,11 @@ export const ruleMessages = {
         emptyDescription: 'Map a bank currency to a ledger to start importing.',
         emptyTitle: 'No bank accounts',
         ledger: 'Ledger',
-        newTitle: 'New bank account',
+        newTitle: 'Add bank account',
         noMatches: 'No bank accounts match these filters.',
         noMatchesTitle: 'No matches',
         row: '{currency} bank account',
-        search: 'Search accounts…',
+        search: 'Search bank accounts',
         title: 'Bank accounts',
     },
     form: {
@@ -36,14 +36,14 @@ export const ruleMessages = {
         direction: 'Direction',
         editTitle: 'Edit rule',
         ledger: 'Ledger',
-        match: 'Match (merchant contains)',
+        match: 'Merchant contains',
         matchPlaceholder: 'e.g. amazon',
-        matchType: 'Match type',
-        maxAmount: 'Max amount (optional)',
+        matchType: 'How to compare',
+        maxAmount: 'Maximum amount (optional)',
         maxAmountPlaceholder: 'e.g. 500',
-        minAmount: 'Min amount (optional)',
+        minAmount: 'Minimum amount (optional)',
         minAmountPlaceholder: 'e.g. 10',
-        newTitle: 'New rule',
+        newTitle: 'Add rule',
         vatCode: 'VAT code',
     },
     list: {
@@ -53,11 +53,11 @@ export const ruleMessages = {
         allVatCodes: 'All VAT codes',
         counterpart: 'Counterpart',
         deleteDescription:
-            'New runs list the transactions it matched as unknown until another rule covers them.',
+            'New imports show the transactions it recognized as unknown.',
         deleteTitle: 'Delete the rule for “{match}”?',
         description:
-            'Match a counterpart to a ledger, a direction and a VAT code.',
-        directionColumn: 'Dir',
+            'Book a counterpart on a ledger, a direction and a VAT code.',
+        directionColumn: 'Direction',
         emptyDescription: 'Rules decide how each transaction is booked.',
         emptyTitle: 'No rules yet',
         ledger: 'Ledger',
@@ -67,13 +67,13 @@ export const ruleMessages = {
         needsFix: 'Needs a fix',
         noMatches: 'No rules match these filters.',
         noMatchesTitle: 'No matches',
-        search: 'Search rules…',
+        search: 'Search rules',
         title: 'Rules',
         vat: 'VAT',
     },
     matchTypes: {
         contains: 'Contains',
         exact: 'Exact match',
-        regex: 'Regex',
+        regex: 'Pattern (regex)',
     },
 } as const;

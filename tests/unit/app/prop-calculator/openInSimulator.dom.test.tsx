@@ -50,8 +50,8 @@ enum ComparisonTable {
 }
 
 const ORIGIN = 'http://localhost';
-const ACTIONS_LABEL = /^Actions for (.+)$/;
-const OPEN_ITEM = 'Open in the simulator';
+const OPEN_ITEM = 'Open in simulator';
+const ACTIONS_LABEL = /^Open in simulator: (.+)$/;
 
 const navigation = await vi.hoisted(async () => {
     const { createContext } = await import('react');
@@ -173,22 +173,6 @@ function Location({ children, start }: { children: ReactNode; start: string }) {
     );
 }
 
-function openItemOf(trigger: HTMLButtonElement): HTMLElement {
-    act(() => {
-        trigger.focus();
-        trigger.dispatchEvent(
-            new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
-        );
-    });
-    const item = [
-        ...document.body.querySelectorAll<HTMLElement>(
-            ':scope [role="menuitem"]',
-        ),
-    ].find((candidate) => candidate.textContent === OPEN_ITEM);
-    if (item === undefined) throw new Error(`no ${OPEN_ITEM} item`);
-    return item;
-}
-
 function pathnameOf(url: string | URL = ''): string {
     return new URL(String(url), ORIGIN).pathname;
 }
@@ -272,7 +256,7 @@ describe('Open in the simulator from a comparison table', () => {
             (table === ComparisonTable.Plan
                 ? [current.plan]
                 : current.firm.plans
-            ).map((plan) => `Actions for ${plan.label}`),
+            ).map((plan) => `${OPEN_ITEM}: ${plan.label}`),
         );
         const candidate = actionTriggers().find(
             (button) =>
@@ -292,10 +276,9 @@ describe('Open in the simulator from a comparison table', () => {
             const label = ACTIONS_LABEL.exec(
                 trigger.getAttribute('aria-label') ?? '',
             )?.[1];
-            const item = openItemOf(trigger);
 
             await act(async () => {
-                item.click();
+                trigger.click();
                 await vi.advanceTimersByTimeAsync(0);
             });
 

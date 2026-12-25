@@ -3,9 +3,17 @@
 import { type ReactNode, useState, useSyncExternalStore } from 'react';
 
 import { SidebarProvider } from '~/components/ui/sidebar';
+import { useDoesMediaMatch } from '~/components/useDoesMediaMatch';
+import { useIsClient } from '~/components/useIsClient';
 import { localStorageOrNull } from '~/lib/browserStorage';
+import { cn } from '~/lib/utilities';
 
 const SIDEBAR_STORAGE_KEY = 'dashboard-sidebar';
+
+const NARROW_QUERY = '(width < 1200px)';
+
+export const FOLDED_BEFORE_START_CLASS =
+    'max-[1200px]:in-data-[starting=true]:hidden';
 
 enum SidebarPreference {
     Collapsed = 'collapsed',
@@ -13,15 +21,22 @@ enum SidebarPreference {
 }
 
 export function DashboardFrame({ children }: { readonly children: ReactNode }) {
-    const wasOpen = useSyncExternalStore(
+    const stored = useSyncExternalStore(
         subscribeToNothing,
-        isStoredOpen,
-        isOpenOnServer,
+        storedPreference,
+        noPreference,
     );
+    const isStarting = !useIsClient();
+    const isNarrow = useDoesMediaMatch(NARROW_QUERY);
     const [choice, setChoice] = useState<boolean | null>(null);
     return (
         <SidebarProvider
-            className="app-dashboard min-w-0 bg-sidebar text-sm lg:h-dvh lg:overflow-hidden print:block print:h-auto! print:overflow-visible!"
+            className={cn(
+                'app-dashboard min-w-0 bg-sidebar text-sm lg:h-dvh lg:overflow-hidden print:block print:h-auto! print:overflow-visible!',
+                isStarting &&
+                    'max-[1200px]:[--sidebar-width:var(--sidebar-width-icon)]!',
+            )}
+            data-starting={isStarting}
             onOpenChange={(isOpen) => {
                 setChoice(isOpen);
                 localStorageOrNull()?.setItem(
@@ -31,26 +46,25 @@ export function DashboardFrame({ children }: { readonly children: ReactNode }) {
                         : SidebarPreference.Collapsed,
                 );
             }}
-            open={choice ?? wasOpen}
+            open={choice ?? stored ?? !isNarrow}
         >
             {children}
         </SidebarProvider>
     );
 }
 
-function isOpenOnServer(): boolean {
-    return true;
-}
-
-function isStoredOpen(): boolean {
-    return (
-        localStorageOrNull()?.getItem(SIDEBAR_STORAGE_KEY) !==
-        SidebarPreference.Collapsed
-    );
+function noPreference(): null {
+    return null;
 }
 
 function stopNothing(): void {
     return;
+}
+
+function storedPreference(): boolean | null {
+    const stored = localStorageOrNull()?.getItem(SIDEBAR_STORAGE_KEY);
+    if (stored === SidebarPreference.Collapsed.valueOf()) return false;
+    return stored === SidebarPreference.Expanded.valueOf() ? true : null;
 }
 
 function subscribeToNothing(): () => void {

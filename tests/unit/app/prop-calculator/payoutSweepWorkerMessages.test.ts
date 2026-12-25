@@ -107,7 +107,7 @@ const RULEBOOK_VARIANTS: readonly (readonly [string, RulebookParameters])[] = [
         },
     ],
     [
-        'strategy reward to risk',
+        'a reward to risk of strategy',
         {
             ...DEFAULT_RULEBOOK,
             strategy: {

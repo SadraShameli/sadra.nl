@@ -84,14 +84,14 @@ describe('the runs table', () => {
             container.querySelector(':scope tbody th[scope="row"]')
                 ?.textContent,
         ).toBe(created);
-        openRowActions(`run created ${created}`);
+        openRowActions(`Import of ${created}`);
         expect(rowActionItem('Open').getAttribute('href')).toBe(
             routes.accounting.run(RUN.id),
         );
     });
 
     it('counts every run the server holds in the page footer', () => {
-        expect(container.textContent).toContain('1 to 1 of 31');
+        expect(container.textContent).toContain('1-1 of 31');
         const next = [...container.querySelectorAll('button')].find(
             (button) => button.getAttribute('aria-label') === 'Go to next page',
         );
@@ -101,8 +101,8 @@ describe('the runs table', () => {
 
 it('renders a stable UTC timestamp and action label before hydration', () => {
     const html = renderToString(<RunsBrowser />);
-    expect(html).toContain('2026-10-01 09:30 UTC');
-    expect(html).toContain('run created 2026-10-01 09:30 UTC');
+    expect(html).toContain('1 Oct 2026, 09:30');
+    expect(html).toContain('Import of 1 Oct 2026, 09:30');
 });
 
 it('names an interrupted run in the list', () => {

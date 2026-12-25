@@ -58,10 +58,12 @@ export function PendingAccountHeader() {
                 <>
                     <SkeletonText className="w-72" />{' '}
                     <SkeletonText className="w-20 md:hidden" />
-                    <span className="mt-3 flex flex-wrap gap-2">
-                        <PendingBadge className="w-12" />
-                        <PendingBadge className="w-10" />
-                    </span>
+                </>
+            }
+            meta={
+                <>
+                    <PendingBadge className="w-12" />
+                    <PendingBadge className="w-10" />
                 </>
             }
             title={<SkeletonText className="w-64" />}
@@ -218,40 +220,41 @@ export function PendingHeaderFigures() {
     const { t } = useText('propAccountDetail');
     return (
         <div className="flex flex-col gap-2">
-        <StatStrip
-            isLoading
-            items={[
-                {
-                    caption: '',
-                    id: 'next-action',
-                    label: t('accounts.column.nextAction'),
-                    pendingCaption: (
+            <StatStrip
+                isLoading
+                isStackedOnPhone
+                items={[
+                    {
+                        caption: '',
+                        id: 'next-action',
+                        label: t('accounts.column.nextAction'),
+                        pendingCaption: (
                             <PendingText
                                 characters={PENDING_REASON_CHARACTERS}
                             />
                         ),
                         pendingValue: <PendingText characters={28} />,
-                    value: null,
-                },
-                {
-                    id: 'expected-payouts',
-                    label: t('accounts.column.expectedPayouts'),
-                    value: null,
-                },
-                {
-                    caption: '',
-                    id: 'next-payout',
-                    label: t('accounts.column.nextPayout'),
-                    pendingCaption: (
-                        <PendingText
-                            characters={PENDING_PAYOUT_NOTE_CHARACTERS}
-                        />
-                    ),
-                    value: null,
-                },
-            ]}
-            label={t('state.valueStrip')}
-        />
+                        value: null,
+                    },
+                    {
+                        id: 'expected-payouts',
+                        label: t('accounts.column.expectedPayouts'),
+                        value: null,
+                    },
+                    {
+                        caption: '',
+                        id: 'next-payout',
+                        label: t('accounts.column.nextPayout'),
+                        pendingCaption: (
+                            <PendingText
+                                characters={PENDING_PAYOUT_NOTE_CHARACTERS}
+                            />
+                        ),
+                        value: null,
+                    },
+                ]}
+                label={t('state.valueStrip')}
+            />
             <p className="text-xs text-muted-foreground">
                 {t('fromState.personalRules.note')}
             </p>

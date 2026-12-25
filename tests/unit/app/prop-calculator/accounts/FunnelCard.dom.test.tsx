@@ -121,7 +121,7 @@ describe('FunnelCard', () => {
         });
         expect(container.textContent).toContain('3');
         expect(container.textContent).toContain('2');
-        expect(infoText(container, 'Stage funnel')).toContain(
+        expect(infoText(container, 'From eval to payout')).toContain(
             'A bust counts as structural only when a rule violation is recorded against that account.',
         );
     });
@@ -153,14 +153,14 @@ describe('FunnelCard', () => {
                 <FunnelCard
                     model={model({
                         biggestWeakness:
-                            'The biggest-weakness ranking is pending the engine cards: no modeled run is compared against these realized numbers yet.',
+                            'Your weakest stage appears once the simulation is done.',
                         rows: [row({ firm: 'Alpha Prop', key: 'alpha' })],
                     })}
                 />,
             );
         });
         expect(container.textContent).toContain(
-            'The biggest-weakness ranking is pending the engine cards',
+            'Your weakest stage appears once the simulation is done.',
         );
     });
     it('lists a biggest-weakness row per plan, naming the plan, the stage and its dollars per attempt and per month', () => {
@@ -173,12 +173,12 @@ describe('FunnelCard', () => {
                             {
                                 key: 'plan-a',
                                 plan: 'Alpha Prop $50K',
-                                text: 'Pass rate: -$12.00 per attempt, -$120.00 per month versus the engine.',
+                                text: 'Pass rate: -$12.00 per attempt, -$120.00 per month compared with the simulation.',
                             },
                             {
                                 key: 'plan-b',
                                 plan: 'Beta Prop $100K',
-                                text: 'Payout rate: -$3.00 per attempt, -$30.00 per month versus the engine.',
+                                text: 'Payout rate: -$3.00 per attempt, -$30.00 per month compared with the simulation.',
                             },
                         ],
                     })}
@@ -187,12 +187,12 @@ describe('FunnelCard', () => {
         });
         const items = [
             ...container.querySelectorAll(
-                ':scope ul[aria-label="Biggest weakness by plan"] li',
+                ':scope ul[aria-label="Weakest stage per plan"] li',
             ),
         ].map((item) => item.textContent);
         expect(items).toEqual([
-            'Biggest weakness, Alpha Prop $50K: Pass rate: -$12.00 per attempt, -$120.00 per month versus the engine.',
-            'Biggest weakness, Beta Prop $100K: Payout rate: -$3.00 per attempt, -$30.00 per month versus the engine.',
+            'Weakest stage, Alpha Prop $50K: Pass rate: -$12.00 per attempt, -$120.00 per month compared with the simulation.',
+            'Weakest stage, Beta Prop $100K: Payout rate: -$3.00 per attempt, -$30.00 per month compared with the simulation.',
         ]);
     });
 
@@ -208,7 +208,7 @@ describe('FunnelCard', () => {
         });
         expect(
             container.querySelectorAll(
-                ':scope ul[aria-label="Biggest weakness by plan"]',
+                ':scope ul[aria-label="Weakest stage per plan"]',
             ),
         ).toHaveLength(0);
     });
@@ -221,17 +221,17 @@ describe('FunnelCard', () => {
                         rows: [
                             row({
                                 firm: 'Alpha Prop',
-                                funded: '3 accounts, 1 independent',
+                                funded: '3 accounts, 1 separate',
                                 key: 'alpha',
-                                passed: '3 accounts, 1 independent',
-                                purchased: '3 accounts, 1 independent',
+                                passed: '3 accounts, 1 separate',
+                                purchased: '3 accounts, 1 separate',
                             }),
                         ],
                     })}
                 />,
             );
         });
-        expect(container.textContent).toContain('3 accounts, 1 independent');
+        expect(container.textContent).toContain('3 accounts, 1 separate');
     });
 
     it('shows fees, net payouts and net per stage under the label of the cohort they cover', () => {
@@ -263,9 +263,7 @@ describe('FunnelCard', () => {
             );
         });
         const title = [...container.querySelectorAll('h3')].find(
-            (heading) =>
-                heading.textContent ===
-                'Dollars per stage (fees of the accounts that reached this stage)',
+            (heading) => heading.textContent === 'Spend per stage',
         );
         const rows = [
             ...(title?.parentElement?.querySelectorAll(':scope tbody tr') ??
@@ -291,7 +289,7 @@ describe('FunnelCard', () => {
                             {
                                 key: 'plan-a-payouts',
                                 plan: 'Alpha Prop $50K',
-                                text: 'Payouts per paid funded account: -$20.00 per attempt, -$40.00 per month versus the engine; not tested for noise.',
+                                text: 'Payouts per paid funded account: -$20.00 per attempt, -$40.00 per month compared with the simulation. This can be luck.',
                             },
                         ],
                     })}
@@ -300,11 +298,11 @@ describe('FunnelCard', () => {
         });
         const items = [
             ...container.querySelectorAll(
-                ':scope ul[aria-label="Untested stages by plan"] li',
+                ':scope ul[aria-label="Can be luck"] li',
             ),
         ].map((item) => item.textContent);
         expect(items).toEqual([
-            'Alpha Prop $50K: Payouts per paid funded account: -$20.00 per attempt, -$40.00 per month versus the engine; not tested for noise.',
+            'Alpha Prop $50K: Payouts per paid funded account: -$20.00 per attempt, -$40.00 per month compared with the simulation. This can be luck.',
         ]);
     });
 

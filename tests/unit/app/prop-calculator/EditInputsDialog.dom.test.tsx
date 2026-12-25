@@ -53,9 +53,8 @@ vi.mock(
     }),
 );
 
-const APPLIED_LEAD = 'Eval ladder applied from the ladder lab:';
-const NOT_USED_LEAD =
-    'Eval ladder applied from the ladder lab, but these results do not use it:';
+const APPLIED_LEAD = 'Eval ladder in use:';
+const NOT_USED_LEAD = 'Your eval ladder is not used on this page:';
 const NOTICE = '.app-prop-calculator__applied-eval-ladder';
 
 const LADDER: DayPolicy = {
@@ -98,7 +97,7 @@ describe('EditInputsDialog', () => {
 
     function trigger(): HTMLButtonElement {
         const button = [...container.querySelectorAll('button')].find(
-            (candidate) => candidate.textContent.trim() === 'Edit inputs',
+            (candidate) => candidate.textContent.trim() === 'Change inputs',
         );
         if (button === undefined) throw new Error('no trigger');
         return button;
@@ -132,9 +131,9 @@ describe('EditInputsDialog', () => {
         open();
         const opened = dialog();
         expect(opened).not.toBeNull();
-        expect(opened?.querySelector('h2')?.textContent).toBe('Edit inputs');
+        expect(opened?.querySelector('h2')?.textContent).toBe('Change inputs');
         expect(opened?.textContent).toContain(
-            'Firm, plan and trading inputs shared by every tool.',
+            'Every tool uses these inputs. Changes apply right away.',
         );
         expect(opened?.getAttribute('aria-labelledby')).not.toBeNull();
         expect(opened?.getAttribute('aria-describedby')).not.toBeNull();
@@ -180,7 +179,9 @@ describe('EditInputsDialog', () => {
         const notice = dialog()?.querySelector(NOTICE);
         expect(notice?.textContent).toContain(APPLIED_LEAD);
         expect(notice?.textContent).not.toContain(NOT_USED_LEAD);
-        expect(notice?.textContent).toContain('Unaffordable rung');
+        expect(notice?.textContent).toContain(
+            'When the next risk is too large',
+        );
     });
 
     it('says the results do not use the ladder where the page ignores it, with no unaffordable rung row', () => {

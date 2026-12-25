@@ -114,7 +114,7 @@ export function ProgramsManager() {
                 accessorFn: (program) =>
                     labels(`programCategories.${program.category}`),
                 cell: ({ row }) => (
-                    <MutedCell className="capitalize">
+                    <MutedCell>
                         {labels(`programCategories.${row.original.category}`)}
                     </MutedCell>
                 ),
@@ -186,7 +186,7 @@ export function ProgramsManager() {
                 accessorFn: (enrollment) =>
                     labels(`programStatuses.${enrollment.status}`),
                 cell: ({ row }) => (
-                    <Badge className="capitalize">
+                    <Badge>
                         {labels(`programStatuses.${row.original.status}`)}
                     </Badge>
                 ),

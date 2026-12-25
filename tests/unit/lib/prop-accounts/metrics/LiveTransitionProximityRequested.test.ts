@@ -103,7 +103,7 @@ describe('live proximity counts the requested payouts toward a verified trigger 
         ['an unreadable payout requested date', { requestedOn: 'someday' }],
         ['an unreadable payout paid date', { paidOn: 'sometime in September' }],
     ])(
-        'reads not checked, never a full distance, with %s on a sibling account',
+        'reads not checked, never a full distance, with %s on a sibling-account',
         (_label, options) => {
             const acc = account(EVAL_PLAN, { stage: AccountStage.Funded });
             const sibling = account(EVAL_PLAN, { stage: AccountStage.Funded });

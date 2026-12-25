@@ -92,7 +92,6 @@ interface SimulatableEntry {
 }
 
 const DEBOUNCE_MS = 600;
-const MAX_TRIALS = 500;
 const EMPTY_SIMMED: SimmedEntry[] = [];
 const NO_AWAITED_IDS: ReadonlySet<string> = new Set();
 
@@ -122,7 +121,6 @@ export default function PortfolioPanel({
         DEBOUNCE_MS,
         (signal) => {
             if (simulatable.length === 0) return EMPTY_SIMMED;
-            const trials = Math.min(MAX_TRIALS, baseInputs.trials);
             return runSimulation(
                 signal,
                 'batch',
@@ -133,7 +131,6 @@ export default function PortfolioPanel({
                         discounts: toCouponDiscounts(entry),
                         ...entryPositionSizing(baseInputs, entry),
                         plan: withPlanOptIns(plan, planOptIns),
-                        trials,
                     }),
                 ),
                 (outputs) =>

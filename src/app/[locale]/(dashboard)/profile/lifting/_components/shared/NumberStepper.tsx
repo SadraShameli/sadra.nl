@@ -93,7 +93,7 @@ export function NumberStepper({
 
     useEffect(() => clearHold, []);
 
-    const display = format.decimal(value, decimals, decimals);
+    const display = format.number(value, decimals);
 
     return (
         <div className={cn('flex flex-col gap-1', className)}>

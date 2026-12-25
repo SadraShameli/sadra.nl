@@ -413,7 +413,7 @@ describe('previewAccountCsv', () => {
             {
                 column: AccountCsvColumn.FundedReset,
                 kind: CsvIssueKind.Schema,
-                message: `Plan "${serializePlanId(EVAL_PLAN.plan.id)}" does not offer every selected opt-in: funded reset`,
+                message: `The plan “${serializePlanId(EVAL_PLAN.plan.id)}” does not have all options you chose: funded reset`,
                 rowNumber: 2,
             },
         ]);
@@ -424,7 +424,7 @@ describe('previewAccountCsv', () => {
             csv(
                 row(INSTANT_PLAN, { [AccountCsvColumn.Label]: 'instant eval' }),
                 row(INSTANT_PLAN, {
-                    [AccountCsvColumn.Label]: 'instant funded',
+                    [AccountCsvColumn.Label]: 'No eval',
                     [AccountCsvColumn.Stage]: AccountStage.Funded,
                 }),
             ),

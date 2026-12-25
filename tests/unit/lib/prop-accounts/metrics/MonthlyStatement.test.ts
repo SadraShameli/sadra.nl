@@ -198,7 +198,7 @@ describe('monthlyStatement fills and disclosures', () => {
                     }),
                 ],
             }),
-            '2026-07-20',
+            '2026-08-20',
             NO_TARGETS,
         );
         expect(months[0]?.multiple).toBeCloseTo(2, 6);
@@ -206,6 +206,30 @@ describe('monthlyStatement fills and disclosures', () => {
         expect(months[1]?.multiple).toBeCloseTo(4, 6);
         expect(months[1]?.payoutGrowth).toBeCloseTo(1, 6);
         expect(months[1]?.trailingThreeMonthMultiple).toBeCloseTo(3, 6);
+    });
+
+    it('gives no growth for the month that is still running, because part of a month is no match for a whole one', () => {
+        const owner = account(EVAL_PLAN, { purchasedOn: '2026-06-01' });
+        const book = ledger({
+            accounts: [owner],
+            payouts: [
+                payout(owner, 20_000, {
+                    netCents: 20_000,
+                    paidOn: '2026-06-15',
+                }),
+                payout(owner, 5000, { netCents: 5000, paidOn: '2026-07-02' }),
+            ],
+        });
+        const running = monthlyStatement(book, '2026-07-03', NO_TARGETS).months;
+        expect(running[1]?.isPartial).toBe(true);
+        expect(running[1]?.payoutGrowth).toBeNull();
+        const finished = monthlyStatement(
+            book,
+            '2026-08-01',
+            NO_TARGETS,
+        ).months;
+        expect(finished[1]?.payoutGrowth).toBeCloseTo(-0.75, 6);
+        expect(finished[2]?.payoutGrowth).toBeNull();
     });
 
     it('flags months at or above the review targets, and leaves the flag null without a target', () => {

@@ -234,7 +234,7 @@ export function buildTopStepLivePlan(
     );
     if (startingBalance <= AUTO_LIQUIDATION_BALANCE) {
         throw new Error(
-            `TopStep LFA: a capped XFA balance of $${cumulativeXfaBalance} starts at $${startingBalance}, at or under the $${AUTO_LIQUIDATION_BALANCE} liquidation floor; the tool requires a start above the floor, since a start with no cushion cannot absorb a loss and the firm states no minimum capped balance`,
+            `Topstep LFA: a capped XFA balance of $${cumulativeXfaBalance} starts at $${startingBalance}, at or under the $${AUTO_LIQUIDATION_BALANCE} liquidation floor; the tool requires a start above the floor, since a start with no cushion cannot absorb a loss and the firm states no minimum capped balance`,
         );
     }
     return new TopStepLivePlan({
@@ -243,7 +243,7 @@ export function buildTopStepLivePlan(
             minis: EXPANSION_POSITION_LIMITS,
         },
         cushionPercent,
-        label: 'TopStep Live Funded Account (LFA)',
+        label: 'Topstep Live Funded Account (LFA)',
         liveDailyLossLimit: TOPSTEP_LIVE_DAILY_LOSS_LIMIT,
         liveDrawdown: new StrictlyBelowStaticDrawdown({
             amount: dollars(startingBalance - AUTO_LIQUIDATION_BALANCE),

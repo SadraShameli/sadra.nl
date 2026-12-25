@@ -49,9 +49,11 @@ const SAMPLE_VALUE: UncertainValue = {
 
 export function ValueChainCard({
     cards,
+    fundedHorizonDays,
     isInstantFunded = false,
 }: {
     cards: ValueCardsInput;
+    fundedHorizonDays: number;
     isInstantFunded?: boolean;
 }) {
     const writeError = useErrorText();
@@ -108,6 +110,9 @@ export function ValueChainCard({
     return (
         <section aria-labelledby="value-chain-heading">
             <ToolPanel
+                description={t('valueChain.window', {
+                    days: format.exact(fundedHorizonDays),
+                })}
                 info={<ValueChainAssumptions cardSteps={cardSteps} />}
                 isComputing={isComputing}
                 title={t('valueChain.title')}

@@ -120,7 +120,7 @@ function storedRow(): DpAdviceRow {
         eligible: true,
         gaps: [],
         gateFailure: DpGateFailureCode.BelowBestFlat,
-        gateResult: '0.99x best flat (credit-free)',
+        gateResult: '0.99× the best fixed risk (credit-free)',
         ineligibleReason: null,
         objective: SizingObjective.MonthlyNet,
         planRulesFingerprint: STALE_FINGERPRINT,
@@ -238,7 +238,7 @@ describe('propAccounts.dpAdvice.listForAccount', () => {
                         assumed_instrument: 'MNQ',
                         assumed_stop_points: 12.5,
                         gate_failure: 'below-best-flat',
-                        gate_result: '0.99x best flat (credit-free)',
+                        gate_result: '0.99× the best fixed risk (credit-free)',
                     }),
                 ],
             }),
@@ -250,7 +250,7 @@ describe('propAccounts.dpAdvice.listForAccount', () => {
             assumedInstrument: InstrumentSymbol.MNQ,
             assumedStopPoints: 12.5,
             gateFailure: DpGateFailureCode.BelowBestFlat,
-            gateResult: '0.99x best flat (credit-free)',
+            gateResult: '0.99× the best fixed risk (credit-free)',
         });
     });
 
@@ -471,7 +471,7 @@ describe('DpAdviceRepo.record', () => {
         expect(insert?.params).toEqual(
             expect.arrayContaining([
                 DpGateFailureCode.BelowBestFlat,
-                '0.99x best flat (credit-free)',
+                '0.99× the best fixed risk (credit-free)',
                 InstrumentSymbol.MNQ,
                 12.5,
             ]),

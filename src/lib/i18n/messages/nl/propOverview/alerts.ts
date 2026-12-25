@@ -5,32 +5,31 @@ export const dutchPropOverviewAlertsMessages: Translated<
     typeof propOverviewAlertsMessages
 > = {
     decisionsFailed:
-        'De melding voor risico boven de gedocumenteerde rung op een payoutklaar account kon niet worden gecontroleerd omdat het laden van je {sources} is mislukt.',
+        'De melding voor te veel risico voor een payout is niet gecontroleerd: je {sources} zijn niet geladen.',
     decisionsPending:
-        'De melding voor risico boven de gedocumenteerde rung op een payoutklaar account is nog niet beschikbaar omdat je sizingbeslissingen nog laden.',
-    detail: 'Detail',
+        'De melding voor te veel risico voor een payout verschijnt zodra je beslissingen geladen zijn.',
+    detail: 'Wat er aan de hand is',
     disclosure: {
         'gross-used-for-missing-net':
-            'Payouts zonder nettobedrag tellen mee voor hun brutobedrag.',
+            'Payouts zonder nettobedrag tellen bruto mee.',
         'live-triggers-not-checked':
-            'Het aantal payouts voor de live-trigger sinds het laatste live account wordt hier niet gecontroleerd.',
-        'no-holiday-calendar':
-            'Elke doordeweekse dag telt als handelssessie; feestdagen van de beurs zijn niet bekend.',
+            'Live gaan wordt niet voor elke firm gecontroleerd.',
+        'no-holiday-calendar': 'Feestdagen tellen als handelsdagen.',
         'session-limit-approximated-as-calendar-days':
-            'De inactiviteitslimiet wordt gecontroleerd in kalenderdagen sinds de laatste trade; de engine telt dezelfde limiet in handelssessies, dus deze waarschuwing kan te vroeg komen.',
+            'De melding voor dagen zonder trade kan een paar dagen te vroeg komen.',
         'thirty-day-billing-cycle':
-            'Aangenomen is dat abonnementen elke 30 dagen vanaf de aankoopdatum worden verlengd.',
+            'Maandkosten worden elke 30 dagen verwacht vanaf de dag waarop je het account kocht.',
     },
-    emptyTitle: 'Nu geen meldingen',
-    failed: 'De meldingen konden niet worden gecontroleerd omdat het laden van je {sources} is mislukt.',
+    emptyTitle: 'Geen meldingen',
+    failed: 'De meldingen konden niet worden gecontroleerd: je {sources} zijn niet geladen.',
     historyFailed:
-        'Meldingen die van de accounthistorie afhangen konden niet worden gecontroleerd omdat het laden van je {sources} is mislukt.',
+        'Sommige meldingen konden niet worden gecontroleerd: je {sources} zijn niet geladen.',
     historyPending:
-        'Meldingen die van de accounthistorie afhangen zijn nog niet beschikbaar omdat je kasboek nog laadt.',
+        'Sommige meldingen verschijnen zodra je kasboek geladen is.',
     search: 'Accounts zoeken',
     severityCount: {
-        critical: '{count, plural, other {{count, number} kritiek}}',
-        info: '{count, plural, other {{count, number} info}}',
+        critical: '{count, plural, other {{count, number} dringend}}',
+        info: '{count, plural, one {{count, number} opmerking} other {{count, number} opmerkingen}}',
         warning:
             '{count, plural, one {{count, number} waarschuwing} other {{count, number} waarschuwingen}}',
     },

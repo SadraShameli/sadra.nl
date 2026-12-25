@@ -5,13 +5,13 @@ export const dutchLiftingRoutinesMessages: Translated<
     typeof liftingRoutinesMessages
 > = {
     deleteDescription:
-        '“{name}” wordt definitief verwijderd. Eerdere trainingen die je met deze routine hebt gemaakt, blijven bewaard.',
+        '“{name}” wordt verwijderd. Trainingen die je ermee hebt gedaan, blijven staan.',
     deleteTitle: 'Routine verwijderen?',
     emptyDescription:
-        'Open een eerdere training en kies Opslaan als routine om met één tik te starten.',
+        'Open een eerdere training en kies “Opslaan als routine”.',
     emptyTitle: 'Nog geen routines',
     exerciseCount: '{count, plural, one {# oefening} other {# oefeningen}}',
     openHistory: 'Geschiedenis openen',
-    start: 'Starten',
-    unreadable: 'De oefeningen van deze routine zijn niet te lezen',
+    start: 'Training starten',
+    unreadable: 'De oefeningen van deze routine zijn niet te lezen.',
 };

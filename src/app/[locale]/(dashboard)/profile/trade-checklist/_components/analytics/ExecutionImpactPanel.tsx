@@ -131,7 +131,7 @@ export function ExecutionImpactPanel({
                                 <span>
                                     {executionDeviationLabel(t, d.deviation)}
                                 </span>
-                                <span className="font-mono text-xs text-muted-foreground">
+                                <span className="text-xs text-muted-foreground tabular-nums">
                                     {t('analytics.deviationDetail', {
                                         count: d.count,
                                         winRate: format.percent(d.winRate, 0),

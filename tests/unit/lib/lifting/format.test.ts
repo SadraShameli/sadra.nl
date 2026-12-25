@@ -7,7 +7,6 @@ import {
     IncompatibleMeasurementUnitsError,
     LengthUnit,
     MeasurementUnitConversion,
-    TonnageFormat,
     WeightUnit,
 } from '~/lib/lifting/format';
 
@@ -41,19 +40,17 @@ describe('measurements in the language of the reader', () => {
     const english = localeFormat(Locale.English);
     const dutch = localeFormat(Locale.Dutch);
 
-    it('writes weights without grouping and with the decimal separator of the reader', () => {
+    it('writes weights with a thousands sign and the decimal separator of the reader', () => {
         expect(WeightUnit.format(english, 82.54, 'kg')).toBe('82.5 kg');
         expect(WeightUnit.format(dutch, 82.54, 'kg')).toBe('82,5 kg');
-        expect(WeightUnit.format(english, 12_345, 'kg')).toBe('12345 kg');
+        expect(WeightUnit.format(english, 12_345, 'kg')).toBe('12,345 kg');
         expect(WeightUnit.format(dutch, 80, 'kg')).toBe('80 kg');
     });
 
-    it('writes lengths, tonnage and short durations the same way', () => {
+    it('writes lengths and short durations the same way', () => {
         expect(LengthUnit.format(english, 38.25, 'cm')).toBe('38.3 cm');
         expect(LengthUnit.format(dutch, 38.25, 'cm')).toBe('38,3 cm');
-        expect(TonnageFormat.format(english, 12_340, 'kg')).toBe('12.3k kg');
-        expect(TonnageFormat.format(dutch, 12_340, 'kg')).toBe('12,3k kg');
-        expect(DurationFormat.ms(english, 1500)).toBe('1.5s');
-        expect(DurationFormat.ms(dutch, 1500)).toBe('1,5s');
+        expect(DurationFormat.ms(english, 1500)).toBe('1.5 s');
+        expect(DurationFormat.ms(dutch, 1500)).toBe('1,5 s');
     });
 });

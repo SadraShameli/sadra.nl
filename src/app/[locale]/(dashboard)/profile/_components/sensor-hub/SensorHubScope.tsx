@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { FilterSelect } from '~/components/ui/filter-select';
+import { useSensorText } from '~/lib/sensors/useSensorText';
 
 export type SensorHubScopeController = {
     isActive: boolean;
@@ -48,6 +49,7 @@ export function SensorHubScopeFilters({
     sensors?: readonly ScopeEntity[];
 }) {
     const t = useTranslations('sensorHub.scope');
+    const sensorText = useSensorText();
     const { scope } = controller;
     const devicesInLocation = devices?.filter(
         (device) =>
@@ -85,7 +87,7 @@ export function SensorHubScopeFilters({
                     label={t('sensor')}
                     onValueChange={(value) => controller.setSensor(toId(value))}
                     options={sensors.map((sensor) => ({
-                        label: sensor.name,
+                        label: sensorText.nameOf(sensor.name),
                         value: String(sensor.id),
                     }))}
                     placeholder={t('allSensors')}

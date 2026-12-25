@@ -16,6 +16,8 @@ import { deleteRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
+import { ChartEmpty } from '~/components/ui/chart/chart-empty';
+import { unitTicks } from '~/components/ui/chart/tick-text';
 import {
     DataTable,
     type DataTableColumn,
@@ -142,6 +144,7 @@ export function BodyView() {
                 <BodyStatStrip
                     isLoading={measurements.isPending}
                     stats={stats}
+                    unitWeight={unitWeight}
                 />
             )}
 
@@ -167,11 +170,6 @@ export function BodyView() {
                                 <>
                                     <DataTableFacetSelect
                                         column={table.getColumn('kind')}
-                                        format={(kind) => (
-                                            <span className="capitalize">
-                                                {kind}
-                                            </span>
-                                        )}
                                         label={t('shared.kind')}
                                         placeholder={t('shared.allKinds')}
                                     />
@@ -273,20 +271,16 @@ function AddMeasurementCard({
                                         id={`${formId}-kind`}
                                     >
                                         <SelectValue>
-                                            <span className="capitalize">
-                                                {measurementKindName(
-                                                    t,
-                                                    field.value,
-                                                )}
-                                            </span>
+                                            {measurementKindName(
+                                                t,
+                                                field.value,
+                                            )}
                                         </SelectValue>
                                     </SelectTrigger>
                                     <SelectContent>
                                         {MEASUREMENT_KIND_VALUES.map((k) => (
                                             <SelectItem key={k} value={k}>
-                                                <span className="capitalize">
-                                                    {measurementKindName(t, k)}
-                                                </span>
+                                                {measurementKindName(t, k)}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -432,9 +426,11 @@ function AddMeasurementCard({
 function BodyStatStrip({
     isLoading,
     stats,
+    unitWeight,
 }: {
     isLoading: boolean;
     stats: Stats;
+    unitWeight: UnitWeight;
 }) {
     const formatDate = useDisplayDate();
     const { format, t } = useText('lifting');
@@ -442,7 +438,7 @@ function BodyStatStrip({
         stats.weightDelta30d === null ? (
             <MissingValue reason={t('body.deltaMissing')} />
         ) : (
-            `${stats.weightDelta30d >= 0 ? '+' : ''}${format.decimal(stats.weightDelta30d, 1, 1)}`
+            format.withUnit(format.signed(stats.weightDelta30d, 1), unitWeight)
         );
     return (
         <StatStrip
@@ -528,11 +524,7 @@ function MeasurementsHistoryTable({
                 ...labelColumn(format, (r: MeasurementRow) =>
                     measurementKindName(t, r.kind),
                 ),
-                cell: ({ row }) => (
-                    <span className="capitalize">
-                        {measurementKindName(t, row.original.kind)}
-                    </span>
-                ),
+                cell: ({ row }) => measurementKindName(t, row.original.kind),
                 filterFn: DataTableFilterFunction.Equals,
                 header: t('shared.kind'),
                 id: 'kind',
@@ -618,7 +610,6 @@ function MeasurementTrendChart({
     unitLength: UnitLength;
     unitWeight: UnitWeight;
 }) {
-    const formatDate = useDisplayDate();
     const { format, t } = useText('lifting');
     const api = useTRPC();
     const [chartKind, setChartKind] = useState<MeasurementKind>(
@@ -641,14 +632,14 @@ function MeasurementTrendChart({
                     MeasurementUnitConversion.canDisplay(r.unit, displayUnit),
                 )
                 .map((r) => ({
-                    date: formatDate(r.takenAt),
+                    at: new Date(r.takenAt).getTime(),
                     value: MeasurementUnitConversion.toDisplay(
                         r.valueNumeric,
                         r.unit,
                         displayUnit,
                     ),
                 })),
-        [displayUnit, formatDate, trendData.data],
+        [displayUnit, trendData.data],
     );
 
     return (
@@ -663,11 +654,7 @@ function MeasurementTrendChart({
                         if (kind) setChartKind(kind);
                     }}
                     options={MEASUREMENT_KIND_VALUES.map((k) => ({
-                        label: (
-                            <span className="capitalize">
-                                {measurementKindName(t, k)}
-                            </span>
-                        ),
+                        label: measurementKindName(t, k),
                         value: k,
                     }))}
                     value={chartKind}
@@ -677,30 +664,24 @@ function MeasurementTrendChart({
                 {trendData.isPending ? (
                     <ChartSkeleton />
                 ) : chartPoints.length === 0 ? (
-                    <EmptyState
+                    <ChartEmpty
                         description={t('body.trendEmptyDescription')}
                         icon={LineChart}
                         title={t('shared.noDataYet')}
                     />
                 ) : (
                     <TrendChart
-                        area={{ dataKey: 'value' }}
-                        config={{
-                            value: {
-                                color: 'var(--chart-1)',
-                                label: t('body.value'),
-                            },
-                        }}
-                        data={chartPoints}
-                        tooltip={{ labelKey: 'date', nameKey: 'value' }}
-                        xAxis={{ dataKey: 'date' }}
-                        yAxis={{
-                            tickFormatter: (v: number) =>
-                                measurementValue(format, {
-                                    unit: displayUnit,
-                                    valueNumeric: v,
-                                }),
-                        }}
+                        label={measurementKindName(t, chartKind)}
+                        points={chartPoints}
+                        tickTextOf={(scale) =>
+                            unitTicks(format, scale, displayUnit)
+                        }
+                        valueText={(valueNumeric) =>
+                            measurementValue(format, {
+                                unit: displayUnit,
+                                valueNumeric,
+                            })
+                        }
                     />
                 )}
             </LoadedContent>
@@ -712,7 +693,10 @@ function measurementValue(
     format: LocaleFormat,
     { unit, valueNumeric }: Pick<MeasurementRow, 'unit' | 'valueNumeric'>,
 ): string {
-    return `${format.decimal(valueNumeric, MEASUREMENT_FRACTION_DIGITS)} ${unit}`;
+    return format.withUnit(
+        format.number(valueNumeric, MEASUREMENT_FRACTION_DIGITS),
+        unit,
+    );
 }
 
 function useStats(rows: MeasurementRow[], unitWeight: UnitWeight): Stats {

@@ -137,7 +137,7 @@ function riskCandidateColumns(
         {
             accessorFn: (row) => row.netOfDurationCharge,
             cell: ({ row: { original: row } }) =>
-                format.wholeOrCentsCurrency(row.netOfDurationCharge),
+                format.currency(row.netOfDurationCharge),
             header: t('advicePanel.candidates.column.netOfDurationCharge'),
             id: RiskCandidateColumn.NetOfDurationCharge,
             meta: { align: DataTableAlign.End },
@@ -145,7 +145,7 @@ function riskCandidateColumns(
         {
             accessorFn: (row) => row.creditFreeNetOfDurationCharge,
             cell: ({ row: { original: row } }) =>
-                format.wholeOrCentsCurrency(row.creditFreeNetOfDurationCharge),
+                format.currency(row.creditFreeNetOfDurationCharge),
             header: t('advicePanel.candidates.column.creditFree'),
             id: RiskCandidateColumn.CreditFree,
             meta: { align: DataTableAlign.End },

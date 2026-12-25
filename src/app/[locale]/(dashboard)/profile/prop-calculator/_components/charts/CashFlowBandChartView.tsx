@@ -1,132 +1,101 @@
 'use client';
 
-import {
-    Area,
-    ComposedChart,
-    Line,
-    ReferenceLine,
-    XAxis,
-    YAxis,
-} from 'recharts';
+import { ComposedChart } from 'recharts';
 
 import { ChartSize } from '~/components/ChartSkeleton';
+import { type ChartConfig, ChartContainer } from '~/components/ui/chart';
 import {
-    CHART_REFERENCE_LABEL_PROPS,
-    CHART_REFERENCE_LINE_PROPS,
-    CHART_STROKE_WIDTH,
-    CHART_X_AXIS_PROPS,
-    CHART_Y_AXIS_PROPS,
-    type ChartConfig,
-    ChartContainer,
-} from '~/components/ui/chart';
+    CHART_MARGIN,
+    ChartNumberAxis,
+    ChartValueAxis,
+} from '~/components/ui/chart/chart-axes';
+import { ChartBand, ChartLine } from '~/components/ui/chart/chart-series';
+import { ChartTooltip } from '~/components/ui/chart/chart-tooltip';
+import { SeriesLook, SeriesShape } from '~/components/ui/chart/series-look';
+import { currencyTicks } from '~/components/ui/chart/tick-text';
+import {
+    type ValueScale,
+    valueScaleOf,
+} from '~/components/ui/chart/value-scale';
 import { useText } from '~/lib/i18n/useText';
-import { TRADING_DAYS_PER_MONTH } from '~/lib/prop-calculator';
 import { type PortfolioTimelineResult } from '~/lib/prop-calculator/portfolioTimeline';
 
 import { ChartEmptyState } from './ChartEmptyState';
+import { monthAxisOf, monthOfDay } from './months';
 
 interface ChartRow {
-    low: number;
-    month: number;
-    net50: number;
-    range: number;
+    readonly band: readonly [number, number];
+    readonly median: number;
+    readonly month: number;
 }
 
 interface Properties {
-    result: PortfolioTimelineResult;
+    readonly result: PortfolioTimelineResult;
+    readonly scale?: ValueScale;
+    readonly size?: ChartSize;
 }
 
-export default function CashFlowBandChartView({ result }: Properties) {
+export default function CashFlowBandChartView({
+    result,
+    scale = cashFlowScaleOf([result]),
+    size = ChartSize.Tall,
+}: Properties) {
     const { format, t } = useText('propToolPages.chart');
     const chartConfig: ChartConfig = {
         band: {
-            color: 'color-mix(in oklab, var(--chart-1) 18%, transparent)',
             label: t('series.netBand'),
+            look: SeriesLook.Solid,
+            shape: SeriesShape.Band,
         },
-        median: { color: 'var(--chart-1)', label: t('series.medianNet') },
+        median: { label: t('series.medianNet'), look: SeriesLook.Solid },
     };
     if (result.days.length === 0) {
-        return <ChartEmptyState title={t('empty.noData')} />;
+        return <ChartEmptyState size={size} title={t('empty.noData')} />;
     }
-
-    const data = buildChartData(result);
-
+    const data = result.days.map((day, index): ChartRow => {
+        const low = result.netP10[index] ?? 0;
+        return {
+            band: [low, Math.max(low, result.netP90[index] ?? 0)],
+            median: result.netP50[index] ?? 0,
+            month: monthOfDay(day),
+        };
+    });
     return (
         <ChartContainer
             className="app-prop-calculator__cash-flow-band-chart"
             config={chartConfig}
-            size={ChartSize.Tall}
+            size={size}
+            xAxisLabel={t('axis.months')}
         >
-            <ComposedChart
-                data={data}
-                margin={{ bottom: 28, left: 0, right: 12, top: 10 }}
-            >
-                <XAxis
-                    {...CHART_X_AXIS_PROPS}
+            <ComposedChart data={data} margin={CHART_MARGIN}>
+                <ChartValueAxis
+                    scale={scale}
+                    text={currencyTicks(format, scale)}
+                    zeroLabel={t('line.breakEven')}
+                />
+                <ChartNumberAxis
                     dataKey="month"
-                    label={{
-                        fontSize: 11,
-                        offset: 12,
-                        position: 'bottom',
-                        value: t('axis.months'),
-                    }}
-                    tickFormatter={(v: number) =>
-                        t('axis.monthTick', { months: format.exact(v) })
+                    scale={monthAxisOf(data.map(({ month }) => month))}
+                    text={format.count}
+                />
+                <ChartTooltip<ChartRow>
+                    labelOf={({ month }) =>
+                        t('axis.monthAt', { month: format.number(month, 1) })
                     }
+                    valueText={(value) => format.currency(value)}
                 />
-                <YAxis
-                    {...CHART_Y_AXIS_PROPS}
-                    tickFormatter={format.compactCurrency}
-                />
-                <ReferenceLine
-                    {...CHART_REFERENCE_LINE_PROPS}
-                    label={{
-                        ...CHART_REFERENCE_LABEL_PROPS,
-                        position: 'insideBottomLeft',
-                        value: t('line.breakEven'),
-                    }}
-                    stroke="var(--muted-foreground)"
-                    y={0}
-                />
-                <Area
-                    dataKey="low"
-                    fill="transparent"
-                    isAnimationActive={false}
-                    legendType="none"
-                    stackId="band"
-                    stroke="none"
-                />
-                <Area
-                    dataKey="range"
-                    fill="var(--color-median)"
-                    fillOpacity={0.18}
-                    isAnimationActive={false}
-                    legendType="none"
-                    stackId="band"
-                    stroke="none"
-                />
-                <Line
-                    dataKey="net50"
-                    dot={false}
-                    isAnimationActive={false}
-                    stroke="var(--color-median)"
-                    strokeWidth={CHART_STROKE_WIDTH}
-                    type="monotone"
-                />
+                <ChartBand dataKey="band" />
+                <ChartLine dataKey="median" />
             </ComposedChart>
         </ChartContainer>
     );
 }
 
-function buildChartData(result: PortfolioTimelineResult): ChartRow[] {
-    return result.days.map((day, index) => {
-        const low = result.netP10[index] ?? 0;
-        const high = result.netP90[index] ?? 0;
-        return {
-            low,
-            month: +(day / TRADING_DAYS_PER_MONTH).toFixed(1),
-            net50: result.netP50[index] ?? 0,
-            range: Math.max(0, high - low),
-        };
-    });
+export function cashFlowScaleOf(
+    results: readonly PortfolioTimelineResult[],
+): ValueScale {
+    return valueScaleOf(
+        results.flatMap(({ netP10, netP90 }) => [...netP10, ...netP90]),
+        { hasZero: true },
+    );
 }

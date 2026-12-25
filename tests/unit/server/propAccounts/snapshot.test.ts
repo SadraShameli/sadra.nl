@@ -333,7 +333,7 @@ describe('propAccounts.snapshot', () => {
         expect(shape.message).toContain('"Eval one"');
         expect(shape.message).toContain('2026-09-21');
         expect(shape.message).toContain('Trading days');
-        expect(shape.message).toContain('Highest end-of-day balance');
+        expect(shape.message).toContain('Highest balance at the end of a day');
         expect(shape.message).not.toContain(String.fromCodePoint(0x20_14));
         expect(propWrites(queries)).toHaveLength(0);
     });
@@ -354,7 +354,7 @@ describe('propAccounts.snapshot', () => {
             snapshotInput(IDS.account, '2026-09-21'),
         ]);
         expect(shape.data.code).toBe('BAD_REQUEST');
-        expect(shape.message).toContain('Payouts taken');
+        expect(shape.message).toContain('Number of payouts');
         expect(propWrites(funded.queries)).toHaveLength(0);
 
         const evaluation = callerFor(
@@ -389,7 +389,7 @@ describe('propAccounts.snapshot', () => {
             snapshotInput(IDS.account, '2026-09-10'),
         ]);
         expect(shape.data.code).toBe('BAD_REQUEST');
-        expect(shape.message).toContain('Payouts taken');
+        expect(shape.message).toContain('Number of payouts');
         expect(propWrites(fundedDay.queries)).toHaveLength(0);
     });
 
@@ -439,7 +439,7 @@ describe('propAccounts.snapshot', () => {
             snapshotInput(IDS.account, '2026-09-05'),
         ]);
         expect(shape.data.code).toBe('BAD_REQUEST');
-        expect(shape.message).toContain('Payouts taken');
+        expect(shape.message).toContain('Number of payouts');
         expect(propWrites(queries)).toHaveLength(0);
     });
 
@@ -464,7 +464,7 @@ describe('propAccounts.snapshot', () => {
             snapshotInput(IDS.account, '2026-09-12', withoutPeak),
         ]);
         expect(shape.data.code).toBe('BAD_REQUEST');
-        expect(shape.message).toContain('Highest end-of-day balance');
+        expect(shape.message).toContain('Highest balance at the end of a day');
         expect(propWrites(fundedEra.queries)).toHaveLength(0);
 
         const liveEra = callerFor(SIGNED_IN, responder);
@@ -497,7 +497,7 @@ describe('propAccounts.snapshot', () => {
         ]);
         expect(shape.data.code).toBe('BAD_REQUEST');
         expect(shape.message).toContain('in the Funded stage');
-        expect(shape.message).toContain('Payouts taken');
+        expect(shape.message).toContain('Number of payouts');
         expect(propWrites(queries)).toHaveLength(0);
     });
 
@@ -532,7 +532,7 @@ describe('propAccounts.snapshot', () => {
         ]);
         expect(shape.data.code).toBe('BAD_REQUEST');
         expect(shape.message).toContain('in the Live stage');
-        expect(shape.message).toContain('Payouts taken');
+        expect(shape.message).toContain('Number of payouts');
         expect(propWrites(liveMissing.queries)).toHaveLength(0);
     });
 
@@ -590,7 +590,7 @@ describe('propAccounts.snapshot', () => {
         ]);
         expect(shape.data.code).toBe('BAD_REQUEST');
         expect(shape.message).toContain('in the Funded stage');
-        expect(shape.message).toContain('Payouts taken');
+        expect(shape.message).toContain('Number of payouts');
         expect(propWrites(fundedEra.queries)).toHaveLength(0);
     });
 
@@ -658,7 +658,7 @@ describe('propAccounts.snapshot', () => {
         );
         expect(shape.message).toContain('"Eval one"');
         expect(shape.message).toContain('in the Funded stage');
-        expect(shape.message).toContain('Payouts taken');
+        expect(shape.message).toContain('Number of payouts');
         expect(propWrites(queries)).toHaveLength(0);
     });
 
@@ -695,8 +695,8 @@ describe('propAccounts.snapshot', () => {
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.MissingSnapshotField),
         );
-        expect(shape.message).toContain('Highest intraday balance');
-        expect(shape.message).toContain('Drawdown floor on the dashboard');
+        expect(shape.message).toContain('Highest balance during a day');
+        expect(shape.message).toContain('Drawdown limit shown by the firm');
         expect(propWrites(missing.queries)).toHaveLength(0);
 
         for (const alternative of [
@@ -818,7 +818,7 @@ describe('propAccounts.snapshot', () => {
             'set the dashboard convention to $0-based',
         );
         expect(shape.message).toContain(
-            'does not fit the account in the Evaluation stage',
+            'does not fit the account in the Eval stage',
         );
         expect(shape.message).not.toContain(String.fromCodePoint(0x20_14));
         expect(propWrites(queries)).toHaveLength(0);
@@ -938,7 +938,7 @@ describe('propAccounts.snapshot', () => {
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.ImplausibleSnapshot),
         );
-        expect(shape.message).toContain('live account');
+        expect(shape.message).toContain('A live account after');
         expect(shape.message).toContain('edit the account to fix it');
         expect(shape.message).not.toContain(String.fromCodePoint(0x20_14));
         expect(propWrites(queries)).toHaveLength(0);

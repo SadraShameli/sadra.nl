@@ -71,8 +71,8 @@ describe('the provenance line reads in words (PT-108 step 5, F-125, F-126)', () 
         render(PROVENANCE);
 
         const text = container.textContent;
-        expect(text).toContain('Fresh funded sweep');
-        expect(text).toContain('fresh start');
+        expect(text).toContain('Funded trading, new account');
+        expect(text).toContain('with a new account');
         expect(text).not.toContain('funded-sweep-fresh');
     });
 
@@ -94,8 +94,8 @@ describe('the provenance line reads in words (PT-108 step 5, F-125, F-126)', () 
         });
 
         const text = container.textContent;
-        expect(text).toContain('Ladder search (from state)');
-        expect(text).toContain('from your current state');
+        expect(text).toContain('Best ladder, from now on');
+        expect(text).toContain('from now on');
         expect(text).not.toContain('from-state');
     });
 
@@ -103,7 +103,7 @@ describe('the provenance line reads in words (PT-108 step 5, F-125, F-126)', () 
         render(PROVENANCE);
 
         expect(container.textContent).toContain(
-            'simulated, 20,000 trials, seed 42',
+            '20,000 simulations (number 42)',
         );
     });
 
@@ -111,7 +111,7 @@ describe('the provenance line reads in words (PT-108 step 5, F-125, F-126)', () 
         render({ ...PROVENANCE, seed: null, trials: null });
 
         const text = container.textContent;
-        expect(text).toContain('no simulation run');
+        expect(text).toContain('not simulated');
         expect(text).not.toContain('seed');
     });
 
@@ -119,35 +119,38 @@ describe('the provenance line reads in words (PT-108 step 5, F-125, F-126)', () 
         render(PROVENANCE);
 
         expect(container.textContent).toContain(
-            'plan rules fingerprint abc123def456',
+            'version of the plan rules abc123def456',
         );
     });
 
     it('says firm data is unverified when there is no verification date', () => {
         render({ ...PROVENANCE, firmDataDate: null });
 
-        expect(container.textContent).toContain('firm data unverified');
-        expect(container.textContent).not.toContain('firm data verified');
+        expect(container.textContent).toContain(
+            'rules of the firm not checked',
+        );
+        expect(container.textContent).not.toContain(
+            'rules of the firm checked on',
+        );
     });
 
     it('shows the verification date when there is one', () => {
         render(PROVENANCE);
 
         expect(container.textContent).toContain(
-            'firm data verified 2 Oct 2026',
+            'rules of the firm checked on 2 Oct 2026',
         );
     });
 
-    it("names TopStep's open items U32, U33 and N-53 behind a count", () => {
+    it('names the open questions about Topstep behind a count', () => {
         render(PROVENANCE);
 
         const items = openDisclosure(
             container,
-            `${String(firmDataProvenance(FirmId.TopStep).openItems.length)} open items`,
+            `${String(firmDataProvenance(FirmId.TopStep).openItems.length)} open questions`,
         ).textContent;
-        expect(items).toContain('U32');
-        expect(items).toContain('U33');
-        expect(items).toContain('N-53');
+        expect(items).toContain('3 open questions');
+        expect(items).toContain('discount is not published');
     });
 
     it('says how the FundedNext Flex cap after the first payout is read', () => {
@@ -177,7 +180,7 @@ describe('the provenance line reads in words (PT-108 step 5, F-125, F-126)', () 
         );
 
         expect(openItems.join(' ')).toMatch(
-            /passed evaluation can be kept.*18 September 2026.*not read again/,
+            /You can keep a passed eval for later, but it is not known for how long/,
         );
     });
 
@@ -193,7 +196,7 @@ describe('the provenance line reads in words (PT-108 step 5, F-125, F-126)', () 
                 firmDataProvenance(FirmId.Apex).openItems,
             ).openItemsSummary,
         ).textContent;
-        expect(items).toContain('403');
+        expect(items).toContain('could not be checked again');
         expect(items).not.toContain('U32');
     });
 });
@@ -207,7 +210,7 @@ describe('provenanceTextOf (PT-108 step 5)', () => {
             [],
         );
 
-        expect(text.openItemsSummary).toBe('no open items');
+        expect(text.openItemsSummary).toBe('no open questions');
         expect(text.openItems).toEqual([]);
     });
 
@@ -219,7 +222,7 @@ describe('provenanceTextOf (PT-108 step 5)', () => {
             ['alphaAdvancedMaxLoss'],
         );
 
-        expect(text.openItemsSummary).toBe('1 open item');
+        expect(text.openItemsSummary).toBe('1 open question');
     });
 
     it('carries the source and start labels among its parts', () => {
@@ -230,8 +233,8 @@ describe('provenanceTextOf (PT-108 step 5)', () => {
             [],
         );
 
-        expect(text.parts).toContain('Fresh funded sweep');
-        expect(text.parts).toContain('fresh start');
+        expect(text.parts).toContain('Funded trading, new account');
+        expect(text.parts).toContain('with a new account');
     });
 });
 
@@ -261,7 +264,7 @@ describe('the assumptions list badges firm data that is unverified (PT-108 step 
     function badges(): string[] {
         return [...container.querySelectorAll('span')]
             .map((span) => span.textContent)
-            .filter((text) => text === 'unverified');
+            .filter((text) => text === 'Not checked');
     }
 
     function render(isFirmDataUnverified: boolean, list = ASSUMPTIONS) {
@@ -278,15 +281,17 @@ describe('the assumptions list badges firm data that is unverified (PT-108 step 
     it('shows an "unverified" badge beside the assumptions when the firm data has no verification date', () => {
         render(true);
 
-        expect(badges()).toEqual(['unverified']);
+        expect(badges()).toEqual(['Not checked']);
         expect(container.textContent).toContain('Triggers are not checked.');
     });
 
     it('shows the badge even when no input was defaulted', () => {
         render(true, []);
 
-        expect(badges()).toEqual(['unverified']);
-        expect(container.textContent).toContain('No inputs were defaulted');
+        expect(badges()).toEqual(['Not checked']);
+        expect(container.textContent).toContain(
+            'Everything you filled in was used',
+        );
     });
 
     it('shows no badge when the firm data is verified', () => {

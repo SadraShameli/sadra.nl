@@ -60,7 +60,7 @@ function attemptEconomicsColumns(
         },
         {
             align: DataTableAlign.End,
-            header: t('columns.attempts'),
+            header: t('attempts.finished'),
             id: AttemptEconomicsCardColumn.Attempts,
             sortValueOf: (row) => row.sortValues.attempts,
             textOf: (row) => row.attempts,

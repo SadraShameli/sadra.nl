@@ -1,97 +1,83 @@
 'use client';
 
-import { Line, LineChart, XAxis, YAxis } from 'recharts';
+import { LineChart } from 'recharts';
 
+import { type ChartConfig, ChartContainer } from '~/components/ui/chart';
 import {
-    CHART_STROKE_WIDTH,
-    CHART_X_AXIS_PROPS,
-    CHART_Y_AXIS_PROPS,
-    type ChartConfig,
-    ChartContainer,
-    ChartLegend,
-    ChartLegendContent,
-} from '~/components/ui/chart';
+    CHART_MARGIN,
+    ChartNumberAxis,
+    ChartValueAxis,
+} from '~/components/ui/chart/chart-axes';
+import { ChartEndLabels, ChartLine } from '~/components/ui/chart/chart-series';
+import { ChartTooltip } from '~/components/ui/chart/chart-tooltip';
+import { SeriesLook } from '~/components/ui/chart/series-look';
+import { currencyTicks } from '~/components/ui/chart/tick-text';
+import { valueScaleOf } from '~/components/ui/chart/value-scale';
 import { useText } from '~/lib/i18n/useText';
-import { TRADING_DAYS_PER_MONTH } from '~/lib/prop-calculator';
 import { type PortfolioTimelineResult } from '~/lib/prop-calculator/portfolioTimeline';
 
 import { ChartEmptyState } from './ChartEmptyState';
+import { monthAxisOf, monthOfDay } from './months';
 
 interface ChartRow {
-    month: number;
-    payout: number;
-    spend: number;
+    readonly month: number;
+    readonly payout: number;
+    readonly spend: number;
 }
 
 interface Properties {
-    result: PortfolioTimelineResult;
+    readonly result: PortfolioTimelineResult;
 }
+
+const SERIES_KEYS = ['payout', 'spend'] as const satisfies (keyof ChartRow)[];
 
 export default function CashFlowPaybackChartView({ result }: Properties) {
     const { format, t } = useText('propToolPages.chart');
     const chartConfig: ChartConfig = {
         payout: {
-            color: 'var(--chart-1)',
             label: t('series.cumulativePayout'),
+            look: SeriesLook.Solid,
         },
-        spend: { color: 'var(--chart-2)', label: t('series.cumulativeSpend') },
+        spend: { label: t('series.cumulativeSpend'), look: SeriesLook.Dashed },
     };
     if (result.days.length === 0) {
         return <ChartEmptyState title={t('empty.noData')} />;
     }
-
-    const data: ChartRow[] = result.days.map((day, index) => ({
-        month: +(day / TRADING_DAYS_PER_MONTH).toFixed(1),
+    const data = result.days.map((day, index): ChartRow => ({
+        month: monthOfDay(day),
         payout: result.payoutP50[index] ?? 0,
         spend: result.spendP50[index] ?? 0,
     }));
-
+    const scale = valueScaleOf(
+        data.flatMap(({ payout, spend }) => [payout, spend]),
+        { hasZero: true },
+    );
     return (
         <ChartContainer
             className="app-prop-calculator__cash-flow-payback-chart"
             config={chartConfig}
+            xAxisLabel={t('axis.months')}
         >
-            <LineChart
-                data={data}
-                margin={{ bottom: 28, left: 0, right: 12, top: 10 }}
-            >
-                <XAxis
-                    {...CHART_X_AXIS_PROPS}
+            <LineChart data={data} margin={CHART_MARGIN}>
+                <ChartValueAxis
+                    scale={scale}
+                    text={currencyTicks(format, scale)}
+                />
+                <ChartNumberAxis
                     dataKey="month"
-                    label={{
-                        fontSize: 11,
-                        offset: 12,
-                        position: 'bottom',
-                        value: t('axis.months'),
-                    }}
-                    tickFormatter={(v: number) =>
-                        t('axis.monthTick', { months: format.exact(v) })
+                    scale={monthAxisOf(data.map(({ month }) => month))}
+                    text={format.count}
+                />
+                <ChartTooltip<ChartRow>
+                    labelOf={({ month }) =>
+                        t('axis.monthAt', { month: format.number(month, 1) })
                     }
+                    valueText={(value) => format.currency(value)}
                 />
-                <YAxis
-                    {...CHART_Y_AXIS_PROPS}
-                    tickFormatter={format.compactCurrency}
-                />
-                <ChartLegend
-                    content={<ChartLegendContent className="pt-0 pb-2" />}
-                    position="top"
-                />
-                <Line
-                    dataKey="spend"
-                    dot={false}
-                    isAnimationActive={false}
-                    stroke="var(--color-spend)"
-                    strokeWidth={CHART_STROKE_WIDTH}
-                    type="monotone"
-                />
-                <Line
-                    dataKey="payout"
-                    dot={false}
-                    isAnimationActive={false}
-                    stroke="var(--color-payout)"
-                    strokeWidth={CHART_STROKE_WIDTH}
-                    type="monotone"
-                />
+                {SERIES_KEYS.map((key) => (
+                    <ChartLine dataKey={key} key={key} />
+                ))}
+                <ChartEndLabels keys={SERIES_KEYS} rows={data} />
             </LineChart>
         </ChartContainer>
     );

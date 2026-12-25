@@ -73,8 +73,8 @@ describe('SnapshotFields in Dutch', () => {
             );
         });
         const { textContent } = container;
-        expect(textContent).toContain('Datum van de snapshot');
-        expect(textContent).toContain('Zoals het dashboard van de firm het');
+        expect(textContent).toContain('Datum');
+        expect(textContent).toContain('Zoals je firm het toont.');
         expect(textContent).toContain(
             'Vul een dollarbedrag met maximaal 2 decimalen in',
         );

@@ -98,7 +98,7 @@ import {
     dayLossShareOfContext,
     decisionAdherenceOf,
     DEFAULT_ALERT_RULES,
-    DEFAULT_PAYOUT_HISTOGRAM_BUCKET_CENTS,
+    DEFAULT_MIN_RATE_SAMPLES,
     describePlanOptIn,
     diversification,
     type Exposure,
@@ -166,6 +166,7 @@ import {
     type MonthlyStatementTargets,
     NO_ACCOUNT_STATES,
     NO_FIRM_PAYOUT_COUNTS,
+    paidAmountInterval,
     paidPayoutCash,
     PAYOUT_COUNT_CAP,
     payoutMultiple,
@@ -218,6 +219,7 @@ import {
     SetupStep,
     type SetupStepResult,
     SetupStepStatus,
+    signedUsdCentsText,
     type SingleDayTriggerFact,
     snapshotInputFrom,
     spendAndPayouts,
@@ -234,6 +236,7 @@ import {
     usdCents,
     usdCentsFromDollars,
     usdCentsText,
+    usdCentsToDollars,
     type ViolationSource,
 } from '~/lib/prop-accounts';
 import {
@@ -290,7 +293,6 @@ import {
     ReconstructedLiveKind,
     rulebookDeviation,
     type RulebookParameters,
-    RuleSource,
     type SampleThresholds,
     StartBasis,
 } from '~/lib/prop-calculator/advisor';
@@ -311,7 +313,6 @@ import {
 } from '~/lib/prop-calculator/portfolioTimeline';
 import {
     type Estimate,
-    type HistogramBin,
     isBeyondNoise,
     NoiseVerdict,
     noiseVerdict,
@@ -778,7 +779,6 @@ export type OverviewViolations =
       };
 
 export interface PayoutSizesCardModel {
-    readonly bucketWidth: string;
     readonly byAccountSize: readonly PayoutSizeGroupRow[];
     readonly byBalance: readonly PayoutSizeBalanceRow[];
     readonly byFirm: readonly PayoutSizeFirmRow[];
@@ -786,12 +786,13 @@ export interface PayoutSizesCardModel {
     readonly count: number;
     readonly disclosures: readonly string[];
     readonly grossOnlyPayouts: number;
-    readonly histogram: readonly HistogramBin[];
     readonly lowBalanceCount: number;
     readonly mean: string;
+    readonly meanCaption: string;
     readonly median: string;
     readonly p10: string;
     readonly p90: string;
+    readonly sizesDollars: readonly number[];
 }
 
 export interface PooledCapCardModel {
@@ -923,6 +924,7 @@ export type ScaleAtMultipleModel =
           readonly budget: string;
           readonly budgetLabel: string;
           readonly cappedNote: null | string;
+          readonly hasInterval: boolean;
           readonly intervalLower: string;
           readonly intervalUpper: string;
           readonly kind: ScaleAtMultipleKind.Available;
@@ -942,6 +944,7 @@ export interface SetupAccountRow {
     readonly href: ReturnType<typeof routes.propCalculator.accounts.detail>;
     readonly key: string;
     readonly label: string;
+    readonly missingFee: null | string;
     readonly note: null | string;
     readonly plan: null | string;
     readonly purchasedOn: string;
@@ -2430,6 +2433,7 @@ export function scaleAtMultipleModel(
                           usdCents(scale.budgetCents),
                       ),
                   }),
+        hasInterval: scale.n >= DEFAULT_MIN_RATE_SAMPLES,
         intervalLower: formatMultiple(text, scale.interval.lower),
         intervalUpper: formatMultiple(text, scale.interval.upper),
         kind: ScaleAtMultipleKind.Available,
@@ -2865,6 +2869,7 @@ function attemptEconomicsCard(
     );
     return {
         disclosures: [
+            text.t('attempts.finishedNote', { days: economics.horizonDays }),
             realizedHorizonDisclosureOf(text, engine),
             accountsText.t('metricNote.marginAboveBreakeven'),
         ],
@@ -2974,7 +2979,7 @@ function attemptEconomicsRow(
                 const perPaid = payoutsPerPaidFundedOf(figures);
                 return perPaid === null
                     ? text.format.notApplicable
-                    : text.format.fixed(perPaid, 2);
+                    : text.format.number(perPaid, 2);
             },
         ),
         passRate: formatSampledRate(
@@ -3064,7 +3069,7 @@ function attemptThroughputCard(
             text,
             throughput.meanPerActiveFirmPerMonth,
         ),
-        meanPerMonth: text.format.fixed(throughput.meanPerMonth, 2),
+        meanPerMonth: text.format.number(throughput.meanPerMonth, 2),
         months: attemptThroughputMonthRows(throughput.months),
         perFirm: throughput.perFirm.map((row) =>
             firmAttemptThroughputRow(text, row, firms),
@@ -3084,6 +3089,23 @@ function attemptThroughputMonthRows(
 
 function availableCentsOf(ledger: PortfolioLedger, today: string): UsdCents {
     return roundCents(bankrollOf(ledger, today).availableCents);
+}
+
+function averagePayoutNote(
+    text: OverviewText,
+    { count, mean }: Pick<PayoutSizeStats, 'count' | 'mean'>,
+): null | string {
+    if (mean === null) return null;
+    const interval = paidAmountInterval(mean);
+    return combinedNote(
+        mean.n < count ? text.t('payoutSizes.copiesMerged') : null,
+        interval === null
+            ? null
+            : text.t('payoutSizes.meanRange', {
+                  lower: wholeDollarsText(text, interval.lower),
+                  upper: wholeDollarsText(text, interval.upper),
+              }),
+    );
 }
 
 function averagePayoutOf(figures: DocumentedRunFigures): null | number {
@@ -3225,9 +3247,8 @@ function bankrollLossRiskModelOf(
                       independentBatches(risk.sampleCount, risk.attempts ?? 1),
                   ),
         sampleNote: text.t('bankroll.lossRisk.sample', {
-            basis: risk.toFirstPayoutMeasured ? 'measured' : 'assumed',
             count: risk.sampleCount,
-            days: text.format.fixed(risk.toFirstPayoutDays, 1),
+            days: text.format.number(risk.toFirstPayoutDays, 1),
         }),
     };
 }
@@ -3532,9 +3553,6 @@ function concentrationBasisDisclosure(
             retainedCushionDollars === null
                 ? 'none'
                 : text.format.currency(retainedCushionDollars),
-        rule: engineText.t(
-            `advisor.rulebook.ruleSource.${RuleSource.HardRule2}`,
-        ),
     });
 }
 
@@ -3806,6 +3824,9 @@ function costCard(
             })),
         disclosures: [
             ...costCardDisclosures(text, analytics, engine),
+            ...analytics.byFirmAttemptCost
+                .map((row) => firmImpliedAttemptsNote(text, row, firms))
+                .filter((note) => note !== null),
             ...(analytics.unresolvedAccounts === 0
                 ? []
                 : [
@@ -3855,7 +3876,7 @@ function costCard(
             impliedAttempts:
                 row.impliedAttempts === null
                     ? text.format.notApplicable
-                    : text.format.fixed(row.impliedAttempts, 2),
+                    : text.format.number(row.impliedAttempts, 1),
             key: row.planSerial,
             modeled: modeledCostText(
                 text,
@@ -3959,7 +3980,7 @@ function cushionBoardRow(
                 : text.t('boards.cushion.ratio', {
                       amount: text.format.currency(ratio.basisAmount),
                       basis: cushionRatioBasisOf(ratio),
-                      ratio: text.format.fixed(ratio.ratio, 1),
+                      ratio: text.format.number(ratio.ratio, 1),
                   }),
         sortValues: {
             cushion: row.cushionCents,
@@ -4522,9 +4543,7 @@ function expectedNetKpi(
     ) {
         return {
             ...base,
-            detail: text.t('kpis.expectedNet.pending', {
-                rule: engine.ruleLabel,
-            }),
+            detail: text.t('kpis.expectedNet.pending'),
             state: KpiState.Pending,
             value: PENDING_FIGURE,
         };
@@ -4556,9 +4575,7 @@ function expectedNetKpi(
     ) {
         return {
             ...base,
-            detail: text.t('kpis.expectedNet.pending', {
-                rule: engine.ruleLabel,
-            }),
+            detail: text.t('kpis.expectedNet.pending'),
             state: KpiState.Pending,
             value: PENDING_FIGURE,
         };
@@ -4588,7 +4605,6 @@ function expectedNetKpi(
     const creditInclusive = weighted(
         (figures) => figures.expectedMonthlyNet.value,
     );
-    const trials = answered[0]?.figures.trials ?? 0;
     const excludedSlots =
         held.reduce((sum, row) => sum + row.count, 0) - totalSlots;
     return {
@@ -4596,9 +4612,7 @@ function expectedNetKpi(
         detail: text.t('kpis.expectedNet.ready', {
             excluded: excludedSlots,
             inclusive: text.format.currency(creditInclusive),
-            rule: engine.ruleLabel,
             slots: totalSlots,
-            trials: formatTrials(text, trials),
         }),
         state: KpiState.Ready,
         value: text.format.currency(creditFree),
@@ -4887,7 +4901,7 @@ function firmAttemptThroughputRow(
     return {
         firm: firms.of(row.firmKey),
         key: firmKeyId(row.firmKey),
-        meanPerMonth: text.format.fixed(row.meanPerMonth, 2),
+        meanPerMonth: text.format.number(row.meanPerMonth, 2),
         months: attemptThroughputMonthRows(row.months),
         sortValues: { meanPerMonth: row.meanPerMonth },
     };
@@ -4942,26 +4956,29 @@ function firmDiscountRow(
     };
 }
 
-function firmImpliedAttemptsText(
+function firmImpliedAttemptsNote(
     text: OverviewText,
     row: CostAnalytics['byFirmAttemptCost'][number],
+    firms: FirmNames,
+): null | string {
+    const isPartial =
+        row.plansWithoutListPrice > 0 || row.accountsWithoutPlan > 0;
+    return !isPartial || row.impliedAttempts === null
+        ? null
+        : text.t('costs.impliedLeftOut', {
+              accounts: row.accountsWithoutPlan,
+              firm: firms.of(row.firmKey),
+              plans: row.plansWithoutListPrice,
+          });
+}
+
+function firmImpliedAttemptsText(
+    text: OverviewText,
+    { impliedAttempts }: CostAnalytics['byFirmAttemptCost'][number],
 ): string {
-    const values = {
-        accounts: row.accountsWithoutPlan,
-        attempts: text.format.fixed(row.impliedAttempts, 2),
-        plans: row.plansWithoutListPrice,
-    };
-    if (values.plans === 0) {
-        return values.accounts === 0
-            ? values.attempts
-            : text.t('costs.implied.noPlan', values);
-    }
-    return text.t(
-        values.accounts === 0
-            ? 'costs.implied.noListPrice'
-            : 'costs.implied.both',
-        values,
-    );
+    return impliedAttempts === null
+        ? text.format.notApplicable
+        : text.format.number(impliedAttempts, 1);
 }
 
 function firmNames(
@@ -5109,10 +5126,6 @@ function followedRecommendationsKpi(
                 ...base,
                 detail: text.t('kpis.followed.ready', {
                     n: String(adherence.measured),
-                    reason: accountsPartText(
-                        accountsText,
-                        accountsMessage('metricNote.adherenceStep'),
-                    ),
                     step: usdCentsText(text.format, usdCents(stepCents)),
                     unrecorded: adherence.notRecorded,
                 }),
@@ -5127,14 +5140,14 @@ function followedRecommendationsKpi(
 function formatMultiple(text: OverviewText, value: null | number): string {
     return value === null
         ? text.format.notApplicable
-        : `${text.format.fixed(value, 2)}x`;
+        : text.format.multiple(value);
 }
 
 function formatOptionalMeanAttempts(
     text: OverviewText,
     value: null | number,
 ): null | string {
-    return value === null ? null : text.format.fixed(value, 2);
+    return value === null ? null : text.format.number(value, 2);
 }
 
 function formatSampledCents(
@@ -5142,23 +5155,14 @@ function formatSampledCents(
     estimate: null | SampledEstimate,
 ): string {
     if (estimate === null) return text.format.notApplicable;
+    const interval = paidAmountInterval(estimate);
     return text.t('shared.sampledAmount', {
         lower:
-            estimate.interval === null
-                ? 'none'
-                : usdCentsText(
-                      text.format,
-                      roundCents(estimate.interval.lower),
-                  ),
+            interval === null ? 'none' : wholeDollarsText(text, interval.lower),
         n: String(estimate.n),
         upper:
-            estimate.interval === null
-                ? 'none'
-                : usdCentsText(
-                      text.format,
-                      roundCents(estimate.interval.upper),
-                  ),
-        value: usdCentsText(text.format, roundCents(estimate.value)),
+            interval === null ? 'none' : wholeDollarsText(text, interval.upper),
+        value: wholeDollarsText(text, estimate.value),
     });
 }
 
@@ -5168,7 +5172,7 @@ function formatSampledCount(
 ): string {
     return estimate === null
         ? text.format.notApplicable
-        : `${text.format.fixed(estimate.value, 2)}, n = ${String(estimate.n)}`;
+        : `${text.format.number(estimate.value, 2)}, n = ${String(estimate.n)}`;
 }
 
 function formatSampledRate(
@@ -5222,9 +5226,9 @@ function formatSessions(
         error:
             estimate.standardError === null
                 ? 'none'
-                : text.format.fixed(estimate.standardError, 1),
+                : text.format.number(estimate.standardError, 1),
         n: String(estimate.n),
-        value: text.format.fixed(estimate.value, 1),
+        value: text.format.number(estimate.value, 1),
     });
 }
 
@@ -5558,8 +5562,8 @@ function funnelStageGapText(
     stage: FunnelStageDiagnosis,
 ): string {
     return text.t(`funnel.${key}`, {
-        perAttempt: text.format.currency(stage.dollarChangePerAttempt, 2),
-        perMonth: text.format.currency(stage.dollarChangePerMonth, 2),
+        perAttempt: text.format.signedCurrency(stage.dollarChangePerAttempt),
+        perMonth: text.format.signedCurrency(stage.dollarChangePerMonth),
         stage: text.t(`funnel.weaknessStage.${stage.stage}`),
     });
 }
@@ -5917,7 +5921,7 @@ function kpiRow(
     );
     const funding = fundingTotals(ledger);
     const pooled = perSlot.pooled;
-    const averagePayout = payoutSizeStats(ledger).mean;
+    const payoutSizes = payoutSizeStats(ledger);
     const perSlotNote =
         perSlot.ledgerOnlyAccounts === 0
             ? null
@@ -5972,15 +5976,16 @@ function kpiRow(
                       error:
                           pooled.standardError === null
                               ? 'none'
-                              : usdCentsText(text.format, pooled.standardError),
+                              : text.format.currency(
+                                    usdCentsToDollars(pooled.standardError),
+                                ),
                       months: perSlot.n,
-                      slotMonths: text.format.fixed(perSlot.slotMonths, 1),
                   }),
                   kind: OverviewKpiKind.RealizedNetPerSlot,
                   label: text.t('kpis.realizedNet.label'),
                   note: perSlotNote,
                   state: KpiState.Ready,
-                  value: usdCentsText(text.format, pooled.value),
+                  value: text.format.currency(usdCentsToDollars(pooled.value)),
               },
         expectedNet,
         {
@@ -6020,14 +6025,14 @@ function kpiRow(
         },
         {
             detail:
-                averagePayout === null
+                payoutSizes.mean === null
                     ? text.t('kpis.averagePayout.empty')
-                    : null,
+                    : payoutsCountedText(text, payoutSizes),
             kind: OverviewKpiKind.AveragePayout,
             label: text.t('kpis.averagePayout.label'),
-            note: null,
+            note: averagePayoutNote(text, payoutSizes),
             state: KpiState.Ready,
-            value: formatSampledCents(text, averagePayout),
+            value: meanPayoutText(text, payoutSizes.mean),
         },
     ];
 }
@@ -6666,6 +6671,15 @@ function marginAboveBreakevenLabel(
     );
 }
 
+function meanPayoutText(
+    text: OverviewText,
+    mean: null | SampledEstimate,
+): string {
+    return mean === null
+        ? text.format.notApplicable
+        : wholeDollarsText(text, mean.value);
+}
+
 function measuredRateOf(
     estimate: null | SampledEstimate,
     kind: SampleKind,
@@ -6769,8 +6783,8 @@ function modeledSessionsText(
     return estimate === null
         ? text.format.notApplicable
         : text.t('shared.modeledSessions', {
-              error: text.format.fixed(estimate.standardError, 1),
-              value: text.format.fixed(estimate.value, 1),
+              error: text.format.number(estimate.standardError, 1),
+              value: text.format.number(estimate.value, 1),
           });
 }
 
@@ -7169,6 +7183,16 @@ function payoutPolicyLabel(
           });
 }
 
+function payoutsCountedText(
+    { t }: OverviewText,
+    { count, mean }: Pick<PayoutSizeStats, 'count' | 'mean'>,
+): string {
+    return t('payoutSizes.counted', {
+        copies: mean !== null && mean.n < count ? 'merged' : 'none',
+        count,
+    });
+}
+
 function payoutSizeBalanceRow(
     text: OverviewText,
     key: PayoutBalanceBandKey,
@@ -7178,7 +7202,7 @@ function payoutSizeBalanceRow(
         count: String(band.count),
         key,
         label: text.t(`payoutSizes.balance.${key}`),
-        mean: formatSampledCents(text, band.mean),
+        mean: meanPayoutText(text, band.mean),
         median: optionalCents(text, band.median),
     };
 }
@@ -7189,6 +7213,8 @@ function payoutSizeDisclosures(
     hasCushion: boolean,
 ): string[] {
     const disclosures: string[] = [];
+    const averageNote = averagePayoutNote(text, stats);
+    if (averageNote !== null) disclosures.push(averageNote);
     if (stats.count > 0) {
         disclosures.push(
             text.t('payoutSizes.quantiles', { count: stats.count }),
@@ -7223,7 +7249,7 @@ function payoutSizeFirmRow(
         count: String(row.count),
         firm: firms.of(row.firmKey),
         key: firmKeyId(row.firmKey),
-        mean: formatSampledCents(text, row.mean),
+        mean: meanPayoutText(text, row.mean),
         sortValues: { count: row.count, mean: row.mean?.value ?? null },
     };
 }
@@ -7236,7 +7262,7 @@ function payoutSizeGroupRow(
         accountSize: String(row.accountSize),
         count: String(row.count),
         key: String(row.accountSize),
-        mean: formatSampledCents(text, row.mean),
+        mean: meanPayoutText(text, row.mean),
         sortValues: {
             accountSize: row.accountSize,
             count: row.count,
@@ -7259,10 +7285,6 @@ function payoutSizesCard(
     );
     const hasCushion = retainedCushionCents !== null && snapshots.length > 0;
     return {
-        bucketWidth: usdCentsText(
-            text.format,
-            roundCents(stats.bucketWidthCents),
-        ),
         byAccountSize: stats.byAccountSize.map((row) =>
             payoutSizeGroupRow(text, row),
         ),
@@ -7290,12 +7312,13 @@ function payoutSizesCard(
         count: stats.count,
         disclosures: payoutSizeDisclosures(text, stats, hasCushion),
         grossOnlyPayouts: stats.grossOnlyPayouts,
-        histogram: stats.histogram,
         lowBalanceCount: stats.lowBalanceCount,
-        mean: formatSampledCents(text, stats.mean),
+        mean: meanPayoutText(text, stats.mean),
+        meanCaption: payoutsCountedText(text, stats),
         median: usdCentsText(text.format, stats.median),
         p10: usdCentsText(text.format, stats.p10),
         p90: usdCentsText(text.format, stats.p90),
+        sizesDollars: stats.sizesCents.map((cents) => usdCentsToDollars(cents)),
     };
 }
 
@@ -7304,11 +7327,10 @@ function payoutSizeSnapshotOptions(
     retainedCushionCents: null | UsdCents,
 ): PayoutSizeStatsOptions {
     if (retainedCushionCents === null) {
-        return { bucketWidthCents: DEFAULT_PAYOUT_HISTOGRAM_BUCKET_CENTS };
+        return {};
     }
     const byAccount = Map.groupBy(snapshots, (snapshot) => snapshot.accountId);
     return {
-        bucketWidthCents: DEFAULT_PAYOUT_HISTOGRAM_BUCKET_CENTS,
         latestBalanceOnOrBefore: (accountId, asOf) =>
             latestSnapshotBalanceOf(byAccount.get(accountId) ?? [], asOf),
         retainedCushionCents,
@@ -7323,7 +7345,7 @@ function payoutSizeStageRow(
     return {
         count: String(row.count),
         key: row.stage,
-        mean: formatSampledCents(text, row.mean),
+        mean: meanPayoutText(text, row.mean),
         stage: accountStageLabel(accountsText, row.stage),
     };
 }
@@ -7484,7 +7506,7 @@ function projectionBreakEvenText(
     return month === null
         ? text.t('projection.notReached')
         : text.t('projection.breakEven', {
-              months: text.format.fixed(month, 1),
+              months: text.format.number(month, 1),
           });
 }
 
@@ -7868,27 +7890,14 @@ function readinessRow(
                 requested: text.format.notApplicable,
                 sortValues: { netAfterSplit: null, requested: null },
                 status: text.t('boards.readiness.blocked'),
-                unlock:
-                    row.pendingAmountCents === null
-                        ? text.t('boards.readiness.blockedUntil', {
-                              reason: payoutBlockReasonText(
-                                  toolText,
-                                  engineText,
-                                  row.reason,
-                              ),
-                              wait: payoutWaitText(
-                                  toolText,
-                                  row.wait,
-                                  row.reason,
-                              ),
-                          })
-                        : text.t('boards.readiness.blockedBy', {
-                              reason: payoutBlockReasonText(
-                                  toolText,
-                                  engineText,
-                                  row.reason,
-                              ),
-                          }),
+                unlock: [
+                    payoutBlockReasonText(toolText, engineText, row.reason),
+                    ...(row.pendingAmountCents === null
+                        ? [payoutWaitText(toolText, row.wait, row.reason)]
+                        : []),
+                ]
+                    .map((part) => sentenceOf(part))
+                    .join(' '),
             };
         }
         case PayoutReadinessRowKind.Eligible: {
@@ -8248,6 +8257,10 @@ function setupAccountRows(
                   href: routes.propCalculator.accounts.detail(item.accountId),
                   key: item.accountId,
                   label: item.label,
+                  missingFee:
+                      item.missingFee === null
+                          ? null
+                          : feeKindLabel(accountsText, item.missingFee),
                   note: item.note,
                   plan: item.plan,
                   purchasedOn: item.purchasedOn,
@@ -8658,6 +8671,7 @@ function formatCohortMultiple(
               lower: formatMultiple(text, cohort.interval.lower),
               multiple: formatMultiple(text, cohort.value),
               n: String(cohort.n),
+              range: cohort.n >= DEFAULT_MIN_RATE_SAMPLES ? 'shown' : 'hidden',
               upper: formatMultiple(text, cohort.interval.upper),
           });
 }
@@ -8856,7 +8870,7 @@ function replacementCard(
                 attemptsPerFunded:
                     row.attemptsPerFundedAccount === null
                         ? text.format.notApplicable
-                        : text.format.fixed(row.attemptsPerFundedAccount, 2),
+                        : text.format.number(row.attemptsPerFundedAccount, 2),
                 attemptsSampleLevel: sampleAdequacy(
                     SampleKind.EvalAttempts,
                     row.attempts,
@@ -8868,7 +8882,7 @@ function replacementCard(
                 rebuyLag:
                     rebuyLag.basis === RebuyLagBasis.Measured
                         ? text.t('replacement.lagMeasured', {
-                              days: text.format.fixed(rebuyLag.days, 1),
+                              days: text.format.number(rebuyLag.days, 1),
                               n: String(rebuyLag.samples),
                           })
                         : text.t('replacement.lagAssumed'),
@@ -8917,9 +8931,7 @@ function shownFigureText({ t }: OverviewText, figure: string): string {
 }
 
 function signedCash(text: OverviewText, cents: UsdCents): string {
-    return cents > 0
-        ? `+${usdCentsText(text.format, cents)}`
-        : usdCentsText(text.format, cents);
+    return signedUsdCentsText(text.format, cents);
 }
 
 function singleDayFactText(
@@ -9193,4 +9205,8 @@ function violationsCardOf(
                 ? null
                 : text.format.percent(stats.netCostShareOfNetCash),
     };
+}
+
+function wholeDollarsText({ format }: OverviewText, cents: number): string {
+    return format.currency(cents / CENTS_PER_DOLLAR);
 }

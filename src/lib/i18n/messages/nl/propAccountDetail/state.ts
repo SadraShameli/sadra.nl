@@ -7,210 +7,200 @@ export const dutchAccountDetailStateMessages: Translated<
     alerts: {
         notChecked: {
             dayLoss:
-                'De melding voor een groot dagverlies wordt hier niet gecontroleerd omdat je kosten en de stortingen en opnames van je bankroll niet op deze pagina zijn geladen.',
+                'Een groot verlies op een dag wordt alleen op “Prop-accounts” gecontroleerd.',
             decisions:
-                'De melding voor risico boven de gedocumenteerde rung op een payoutklaar account wordt hier niet gecontroleerd omdat je sizingbeslissingen niet op deze pagina zijn geladen.',
+                'Te veel risico voor een payout wordt alleen op “Prop-accounts” gecontroleerd.',
             withdrawableDrop:
-                'De melding voor een daling van het opneembare bedrag van een payoutklaar account wordt hier niet gecontroleerd omdat je accountgeschiedenis niet op deze pagina is geladen.',
+                'Een payout verliezen die klaarstond wordt alleen op “Prop-accounts” gecontroleerd.',
         },
     },
     allAccounts: 'Alle accounts',
-    asOf: 'Per {date}',
+    asOf: 'Op {date}',
     bust: {
-        empty: 'Geen onderbouwing vastgelegd.',
+        empty: 'Hierover is niets vastgelegd.',
         kind: {
-            structural:
-                'Structureel: er is een regel overtreden, geen drawdown bereikt tijdens het traden binnen het plan',
-            unknown: 'Onbekend: er is te weinig vastgelegd om dit te bepalen',
-            'within-plan':
-                'Binnen het plan: de gedocumenteerde regels zijn gevolgd en de drawdown is toch bereikt',
+            structural: 'Er is een regel overtreden',
+            unknown: 'Niet bekend',
+            'within-plan': 'Je volgde het plan en verloor toch',
         },
         title: 'Waarom het account verloren ging',
     },
     consistency: {
         evaluated:
-            'Beste dag {bestDay} van {total} totale winst, tegenover {rule}{violated, select, yes {, overtreden} other {}}{note, select, none {} other { ({note})}}.',
-        noRule: 'Voor deze fase geldt geen consistency-regel.',
+            'Je beste dag is {bestDay} van {total} winst; de regel is {rule}{violated, select, yes {, en die is overtreden} other {}}{note, select, none {} other { ({note})}}.',
+        noRule: 'Deze fase heeft geen consistentieregel.',
         notEvaluated:
-            'niet beoordeeld: er is nog geen beste dag vastgelegd tegenover {rule}.',
+            'Vul je beste dag in om de regel van {rule} te controleren.',
     },
-    cushion: 'Cushion',
-    dashboardName: '{plan}, naam op het dashboard {alias}',
+    cushion: 'Buffer',
+    dashboardName: '{plan}, bij de firm {alias}',
     empty: {
-        description:
-            'De ondergrens, de lock en de cushion worden gereconstrueerd uit het laatste saldo.',
-        title: 'Voer een saldo in om de accountstand te zien',
+        description: 'Je ziet dan hoeveel je nog mag verliezen.',
+        title: 'Vul eerst een saldo in',
     },
     firmCountConsequence:
-        'De accountstand wordt niet getoond, omdat die de payouts meetelt die bij de hele firm zijn uitbetaald of aangevraagd richting een live-trigger voor de hele firm.',
-    floor: 'Ondergrens',
+        'Je buffer staat er niet, omdat de payouts bij deze firm niet bekend zijn.',
+    floor: 'Drawdownlimiet',
     history: {
-        asOf: 'Per',
+        asOf: 'Datum',
         balance: 'Saldo',
-        balanceHistory: 'Saldogeschiedenis',
-        deleted: 'Snapshot verwijderd',
-        deleteDescription:
-            'Dit verwijdert de snapshot van het saldo definitief.',
-        deleteTitle: 'Deze snapshot verwijderen?',
-        empty: 'Nog geen saldo’s vastgelegd',
+        balanceHistory: 'Saldo’s',
+        deleted: 'Saldo verwijderd.',
+        deleteDescription: 'Het saldo wordt definitief verwijderd.',
+        deleteTitle: 'Dit saldo verwijderen?',
+        empty: 'Nog geen saldo’s',
         event: 'Gebeurtenis',
         highestEod: 'Hoogste aan het einde van een dag',
-        latest: 'Laatste saldo <strong>{balance}</strong> per {date}{highest, select, none {} other {, hoogste saldo aan het einde van een dag {highest}}}{days, select, none {} other {, {days} handelsdagen}}',
-        lifecycleEvents: 'Accountgebeurtenissen',
-        row: 'de snapshot van {date}',
+        latest: 'Laatste saldo <strong>{balance}</strong> op {date}{highest, select, none {} other {, hoogste {highest}}}{days, select, none {} other {, {days} handelsdagen}}',
+        lifecycleEvents: 'Gebeurtenissen',
+        row: 'het saldo van {date}',
         tradingDays: 'Handelsdagen',
     },
     ledgerOnlyPlan: {
         accountSize: 'Accountgrootte',
-        note: 'Dit plan is niet gemodelleerd, dus de engine waardeert dit account nooit: hier staan geen planregels, projecties of sizingadvies. De kosten en payouts tellen wel mee in alle cijfers over cash, firms en de funnel. Zet het om naar een gemodelleerd plan zodra het plan is gemodelleerd.',
+        note: 'Je houdt hier alleen het geld bij, dus er is geen advies.',
         plan: 'Plan',
-        tracking: 'Bijhouden',
+        tracking: 'Wat je bijhoudt',
     },
     live: {
         approximation:
-            'Voor dit plan bestaat alleen een livemodel op firmniveau, dus deze regels zijn een benadering.',
+            'Dit zijn de algemene liveregels van de firm, niet die van precies dit plan.',
         contractLimit: 'Contractlimiet',
-        cushionPercent: 'Percentage van de cushion',
-        dailyLossLimit: 'Daily loss limit',
+        cushionPercent: 'Deel van de buffer per trade',
+        dailyLossLimit: 'Limiet voor dagverlies',
         drawdown: 'Drawdown',
         drawdownValue: '{amount} {kind}',
         micros: '{count} micro’s',
-        minimumPayout: 'Minimale payout-aanvraag',
+        minimumPayout: 'Kleinste payout',
         minis: '{count} mini’s',
-        no: 'nee',
-        noRule: 'Voor de livefase van dit plan is zo’n regel niet gedocumenteerd.',
-        notModeled: 'Voor dit plan is geen livefase gemodelleerd',
-        pending: 'Voer een livesaldo in om de liveregels te zien',
-        requiresLock: 'Lock vereist voor opname',
-        yes: 'ja',
+        no: 'Nee',
+        noRule: 'De firm heeft zo’n regel niet voor dit plan.',
+        notModeled: 'De liveregels van dit plan zijn niet bekend',
+        payoutShare: 'Jouw deel van een payout',
+        pending: 'Vul een livesaldo in om de liveregels te zien',
+        requiresLock: 'Pas een payout als de drawdown vaststaat',
+        yes: 'Ja',
     },
-    liveNotModeled:
-        'Voor dit plan is geen livefase gemodelleerd, dus de ondergrens en de lock worden niet gereconstrueerd.',
-    lock: 'Lock',
-    locked: 'vastgezet',
+    liveNotModeled: 'De liveregels van dit plan zijn niet bekend.',
+    lock: 'Drawdownlimiet blijft staan',
+    locked: 'Ja',
     noFirmAccount:
-        'De accountlijst bevat geen account van deze firm, dus het aantal payouts kon niet worden berekend.',
-    notLocked: 'niet vastgezet',
+        'Er is geen account van deze firm gevonden, dus het aantal payouts is onbekend.',
+    notLocked: 'Nog niet',
     performance: {
         incomparable: {
             'funded-reset':
-                'Sinds de vorige snapshot was er een funded reset, dus de verandering is niet te vergelijken.',
-            'live-not-modeled':
-                'Voor dit plan is geen livefase gemodelleerd, dus de verandering sinds de vorige snapshot kan niet worden getoond.',
+                'Het account is na het vorige saldo gereset, dus ze zijn niet te vergelijken.',
+            'live-not-modeled': 'De liveregels van dit plan zijn niet bekend.',
             'no-previous-snapshot':
-                'Er is nog geen vorige snapshot om mee te vergelijken.',
+                'Er is nog geen eerder saldo om mee te vergelijken.',
             'stage-change':
-                'Het account is sinds de vorige snapshot van fase veranderd, dus de verandering is niet te vergelijken.',
+                'De fase is na het vorige saldo veranderd, dus ze zijn niet te vergelijken.',
         },
-        since: '{profit} sinds de vorige snapshot{pace, select, none {} other { ({pace} per handelsdag over {days})}}{payouts, select, none {} other {, inclusief {payouts} aan payouts die van het saldo zijn afgehaald}}.',
+        since: '{profit} sinds het vorige saldo{pace, select, none {} other { ({pace} per handelsdag over {days})}}{payouts, select, none {} other {, met {payouts} aan payouts}}.',
     },
     planPayout: {
-        button: 'Een payout plannen voor dit account',
+        button: 'Payout plannen',
         refusal: {
             'early-withdrawal':
-                'De payoutplanner kan dit account niet overnemen, omdat hij de eenmalige vroege opname die je hebt gekozen niet kent.',
+                'De payoutplanner kent de vroege opname van dit account niet.',
             'funded-reset':
-                'De payoutplanner kan dit account niet overnemen, omdat hij de funded reset die je hebt gekozen niet kent.',
-            'not-funded':
-                'De payoutplanner neemt alleen een funded account over dat niet live is.',
+                'De payoutplanner kent de funded reset van dit account niet.',
+            'not-funded': 'De payoutplanner werkt alleen voor funded accounts.',
             'payout-after-snapshot':
-                'De payoutplanner kan dit account overnemen na een nieuwe snapshot, omdat er na de laatste een payout van het account is gegaan.',
+                'Vul eerst een nieuw saldo in, want je had een payout.',
             'unreadable-rules':
-                'De payoutplanner kan dit account niet overnemen, omdat de persoonlijke regels niet konden worden gelezen en je eigen cushion en limieten zouden ontbreken.',
+                'Je eigen limieten voor dit account zijn niet te lezen.',
         },
     },
     planRules: {
-        all: '{count, plural, one {Alle {count, number} planregels} other {Alle {count, number} planregels}}',
+        all: '{count, plural, one {Alle {count, number} regels} other {Alle {count, number} regels}}',
+        beforeLive:
+            'Deze regels golden voordat het account live ging. De regels die nu gelden, staan bij “Liveregels”.',
         name: '{firm} {plan}',
         none: 'Geen',
-        optionsTaken: 'Gekozen regelopties',
+        optionsTaken: 'Extra opties',
         unavailable:
-            'De planregels kunnen niet worden getoond omdat het opgeslagen plan niet kan worden herleid.',
+            'De regels zijn niet te tonen, omdat het plan niet is gevonden.',
     },
     refreshFailed: 'Het account kon niet worden vernieuwd',
     replacement: {
-        empty: 'Geen onderdeel van een vervangingsketen',
+        empty: 'Dit account vervangt geen ander account',
         measuredLag:
-            'Gemeten wachttijd bij opnieuw kopen voor dit plan: {days} sessies (n = {n})',
+            'Dagen tot een nieuw account op dit plan: {days} (uit {n})',
         missing: 'Dit account vervangt een account dat niet meer bestaat.',
         rebuyLagFailed:
-            'De wachttijd bij opnieuw kopen kon niet worden gemeten: {reason} Herstel de opgeslagen datum die in de meldingen op het accountoverzicht staat.',
+            '{reason} Verbeter de datum die bij de meldingen op “Prop-accounts” staat.',
         replacedBy: 'Vervangen door <accounts></accounts>',
         replaces: 'Vervangt <account>{name}</account>',
     },
-    rulebookConsequence:
-        'De accountstand wordt niet getoond, omdat de sizing van een live account uitgaat van het percentage van de livecushion in je regelboek.',
+    rulebookConsequence: 'Je buffer staat er pas als je regelboek geladen is.',
     section: {
-        accountState: 'Accountstand',
+        accountState: 'Buffer en drawdown',
         alerts: 'Meldingen',
         events: 'Gebeurtenissen',
         fees: 'Kosten',
-        livePreview: 'Voorbeeld van de overgang naar live',
+        livePreview: 'Als je live gaat',
         liveRules: 'Liveregels',
         payouts: 'Payouts',
-        performance: 'Prestaties',
+        performance: 'Sinds het vorige saldo',
         planRules: 'Planregels',
-        replacement: 'Vervangingsketen',
-        simulate: 'Dit account simuleren',
-        snapshots: 'Snapshotgeschiedenis',
-        valueAndPayout: 'Waarde en volgende payout vanaf deze stand',
+        replacement: 'Vervangen accounts',
+        simulate: 'Dit plan simuleren',
+        snapshots: 'Saldo’s',
+        valueAndPayout: 'Waarde en volgende payout',
         violations: 'Overtredingen',
     },
     simulate: {
-        button: 'Dit account simuleren',
+        button: 'Openen in simulator',
         flag: {
             'eval-sizing-approximated-by-ladder':
-                'Je regelboek geeft de eval het maximale risico, wat de link naar de simulator niet kan meenemen. De link benadert het met de gedocumenteerde ladder vanaf een verse start.',
+                'De simulator gebruikt de ladder in plaats van het grootste risico uit je regelboek.',
             'funded-risk-unsized':
-                'Er zijn geen instrument en stop ingesteld, dus de simulator rekent het funded risico als een vast dollarbedrag zonder hele contracten.',
+                'Zonder instrument en stop worden risico’s niet op hele contracten afgerond.',
         },
         freshStart:
-            'Verse start: de simulator draait dit plan vanaf dag één met je regelboek, niet vanaf het huidige saldo van dit account',
-        lag: 'Wachttijd bij opnieuw kopen van {days} handelsdagen, gemeten over {samples} van je vervangingen met dit plan.',
-        live: 'De simulator kan niet starten vanaf een live account.',
-        rulebookFailed:
-            'Je regelboek kon niet worden geladen, dus de link naar de simulator kan niet worden gemaakt: {reason}',
-        rulebookPending:
-            'Je regelboek is nog niet geladen, dus de link naar de simulator is nog niet klaar.',
+            'De simulator begint met een nieuw account, niet met je huidige saldo',
+        lag: '{days} handelsdagen tot een nieuw account, uit {samples} van jezelf.',
+        live: 'De simulator werkt niet voor live accounts.',
+        rulebookFailed: 'Je regelboek kon niet worden geladen: {reason}',
+        rulebookPending: 'Je regelboek wordt nog geladen.',
         withMeasuredLag:
-            'Openen in de simulator met de gemeten wachttijd van dit plan',
+            'Openen in simulator met je eigen dagen tot een nieuw account',
     },
     snapshotForm: {
-        add: 'Snapshot toevoegen',
-        added: 'Snapshot van {date} toegevoegd',
-        title: 'Een snapshot toevoegen',
+        add: 'Saldo toevoegen',
+        added: 'Saldo van {date} toegevoegd.',
+        title: 'Saldo toevoegen',
     },
     storedRecord: {
         fee: {
-            description:
-                'Dit verwijdert de opgeslagen kosten definitief, zodat je ze opnieuw kunt invoeren.',
+            description: 'Verwijder de kosten en voeg ze opnieuw toe.',
             title: 'Deze kosten verwijderen?',
-            trigger: 'De kosten verwijderen',
+            trigger: 'Kosten verwijderen',
         },
         payout: {
-            description:
-                'Dit verwijdert de opgeslagen payout definitief, zodat je hem opnieuw kunt invoeren.',
+            description: 'Verwijder de payout en voeg die opnieuw toe.',
             title: 'Deze payout verwijderen?',
-            trigger: 'De payout verwijderen',
+            trigger: 'Payout verwijderen',
         },
         remove: 'Verwijderen',
         snapshot: {
-            description:
-                'Dit verwijdert de opgeslagen snapshot definitief, zodat je hem opnieuw kunt invoeren.',
-            title: 'Deze snapshot verwijderen?',
-            trigger: 'De snapshot verwijderen',
+            description: 'Verwijder het saldo en voeg het opnieuw toe.',
+            title: 'Dit saldo verwijderen?',
+            trigger: 'Saldo verwijderen',
         },
-        title: 'Een opgeslagen item heeft je aandacht nodig',
+        title: 'Er klopt iets niet in dit account',
     },
     unlistedFirm:
-        'Dit account toont de firm als niet in de lijst tot je firms zijn geladen.',
+        'Tot je eigen firms geladen zijn, staat deze als “Andere firm”.',
     upgrade: {
         change: 'Dit wijzigt {change}.',
-        confirm: 'Ik bevestig deze wijziging',
-        done: '{account} volgt nu een gemodelleerd plan',
-        intro: 'Kies het plan zodra de firm en de grootte zijn gemodelleerd. Het account houdt zijn kosten, payouts en gebeurtenissen, de naam van het plan wordt vervangen door het plan, en de fase moet een fase zijn die het plan biedt.',
-        submit: 'Omzetten',
-        title: 'Omzetten naar een gemodelleerd plan',
+        confirm: 'Ja, wijzig dit',
+        done: '{account} heeft nu een plan.',
+        intro: 'Kies een plan om advies te krijgen. Kosten, payouts en gebeurtenissen blijven staan.',
+        submit: 'Plan kiezen',
+        title: 'Kies een plan',
     },
-    valueStrip: 'Waarde en volgende actie',
+    valueStrip: 'Waarde en wat je nu doet',
 };

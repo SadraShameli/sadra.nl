@@ -259,7 +259,7 @@ describe('nextSlotModelOf with an unverified policy', () => {
         for (const group of model.unverified) {
             expect(
                 group.reasons.some((reason) =>
-                    reason.startsWith('Live trigger unverified: '),
+                    reason.startsWith('It is not known when '),
                 ),
             ).toBe(true);
             expect(group.reasons.every((reason) => reason.endsWith('.'))).toBe(
@@ -298,7 +298,7 @@ describe('nextSlotModelOf with an unverified policy', () => {
         const refused = model.allocation.notRanked.filter((row) =>
             row.reasons.some((reason) =>
                 englishPart(reason.detail).includes(
-                    'not rankable: the stop is below one tick',
+                    'not in the list: the stop is below one tick',
                 ),
             ),
         );
@@ -396,7 +396,7 @@ describe('nextSlotModelOf when one request group of the overview worker failed',
         );
         expect(model.engineFailure).toBe('the policy worker crashed');
         expect(listedReasonsOf(model)).toContain(
-            'The engine run failed: the policy worker crashed.',
+            'The calculation failed: the policy worker crashed.',
         );
     });
 });
@@ -410,13 +410,13 @@ describe('nextSlotModelOf ranked rows', () => {
         if (first === undefined) throw new Error('expected a ranked row');
         expect(first.rank).toBe('1');
         expect(first.documentedNet).toBe(
-            `${formatCurrency(300)} (SE ${formatCurrency(1)})`,
+            `${formatCurrency(300)} ± ${formatCurrency(1)}`,
         );
         expect(first.creditFree).toBe(
-            `${formatCurrency(280)} (SE ${formatCurrency(1)})`,
+            `${formatCurrency(280)} ± ${formatCurrency(1)}`,
         );
         expect(first.optimumNet).toBe(
-            `${formatCurrency(320)} (SE ${formatCurrency(1)})`,
+            `${formatCurrency(320)} ± ${formatCurrency(1)}`,
         );
         expect(first.optimumRequest).toBe(formatCurrency(750));
         expect(first.optimumBust).toBe(formatPercent(0.4));
@@ -426,14 +426,14 @@ describe('nextSlotModelOf ranked rows', () => {
             300,
         );
         expect(first.ranking.figures.optimum?.requestSize).toBe(750);
-        expect(first.sizing).toBe('Unsized, optimistic');
+        expect(first.sizing).toBe('Without whole contracts');
         expect(first.labels).toEqual(
             expect.arrayContaining([
-                'Fresh start',
-                '2,000 trials',
-                `Retained cushion ${formatCurrency(2000)} (engine-resolved)`,
-                'No live count trigger (verified)',
-                'Rebuy lag 0 days (assumed, optimistic)',
+                'New account',
+                '2,000 simulations',
+                `Keeps ${formatCurrency(2000)} in the account`,
+                'No limit on the number of payouts',
+                'New account on the same day',
             ]),
         );
         expect(first.noPayout).toBe(formatPercent(1 - 0.3 * 0.5));
@@ -444,18 +444,22 @@ describe('nextSlotModelOf ranked rows', () => {
     it('says why the optimum differs from the documented request and sets its funded bust against the documented run funded bust', () => {
         const [first] = modelFor().ranked;
         expect(first?.optimumNote).toContain(
-            `asks ${formatCurrency(750)} instead of the documented`,
+            `The best payout amount is ${formatCurrency(750)} instead of your $500. You then lose the account in 40% of the attempts, instead of 20% (5 amounts compared).`,
         );
         expect(first?.optimumNote).toContain(
-            `${formatPercent(0.4)} of all simulated attempts`,
+            `The best payout amount is $750 instead of your $500. You then lose the account in ${formatPercent(0.4)} of the attempts, instead of 20% (5 amounts compared).`,
         );
         expect(first?.optimumNote).toContain(
-            `against ${formatPercent(0.2)} of all simulated attempts at the documented request`,
+            `The best payout amount is $750 instead of your $500. You then lose the account in 40% of the attempts, instead of ${formatPercent(0.2)} (5 amounts compared).`,
         );
-        expect(first?.optimumNote).toContain('funded bust');
+        expect(first?.optimumNote).toContain(
+            'The best payout amount is $750 instead of your $500. You then lose the account in 40% of the attempts, instead of 20% (5 amounts compared).',
+        );
         expect(first?.optimumNote).not.toContain('funded bust probability');
         expect(first?.optimumNote).not.toContain('survival');
-        expect(first?.optimumNote).toContain('5 sizes tried');
+        expect(first?.optimumNote).toContain(
+            'The best payout amount is $750 instead of your $500. You then lose the account in 40% of the attempts, instead of 20% (5 amounts compared).',
+        );
     });
 
     it('labels a cushion the engine raised to the plan floor with the request it came from, and warns below Hard Rule 2', () => {
@@ -463,20 +467,20 @@ describe('nextSlotModelOf ranked rows', () => {
             answer: answerAll({ minRetainedCushion: 1000 }),
         });
         const raised = model.ranked.find((row) =>
-            row.labels.some((label) => label.includes('engine-resolved from')),
+            row.labels.some((label) =>
+                label.includes('in the account instead of'),
+            ),
         );
         expect(raised).toBeDefined();
         expect(
             raised?.labels.some((label) =>
-                label.includes(`${formatCurrency(1000)} requested`),
+                label.includes(`instead of ${formatCurrency(1000)}`),
             ),
         ).toBe(true);
         const warned = model.ranked.filter((row) =>
             row.notes.some((note) =>
                 note.includes(
-                    ENGINE_TEXT.t(
-                        `advisor.rulebook.ruleSource.${RuleSource.HardRule2}`,
-                    ),
+                    formatCurrency(HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS),
                 ),
             ),
         );
@@ -496,7 +500,7 @@ describe('nextSlotModelOf ranked rows', () => {
             expect(
                 row.labels.some((label) =>
                     label.startsWith(
-                        `Retained cushion ${formatCurrency(cushion)} `,
+                        `Keeps ${formatCurrency(cushion)} in the account`,
                     ),
                 ),
             ).toBe(true);
@@ -547,7 +551,7 @@ describe('nextSlotModelOf ranked rows', () => {
                     ...group.plans.flatMap((row) => row.reasons),
                 ])
                 .join(' '),
-        ).toContain('above your available bankroll');
+        ).toContain(', more than your bankroll of');
     });
 
     it('notes the daily capacity and limits the slots to fill by it', () => {
@@ -564,13 +568,13 @@ describe('nextSlotModelOf ranked rows', () => {
             },
         });
         expect(model.capacityNote).toBe(
-            'Capacity: 1 of 3 daily accounts in use (a copy group counts once), 2 left.',
+            'You trade 1 of 3 accounts a day; room for 2 more. A copy group counts once.',
         );
         const [first] = model.ranked;
         const free = Number(first?.freeSlots);
         expect(first?.allocatable).toBe(String(Math.min(2, free)));
         expect(first?.capacityNote).toBe(
-            free > 2 ? 'Limited by your daily account capacity.' : null,
+            free > 2 ? 'You trade as many accounts a day as you can.' : null,
         );
     });
 
@@ -594,7 +598,7 @@ describe('nextSlotModelOf ranked rows', () => {
         for (const row of noEv.ranked) {
             expect(row.allocatable).toBe('0');
             expect(row.nonPositiveNote).toBe(
-                'Expected value per attempt is not positive.',
+                'An attempt loses money on average.',
             );
             expect(row.capacityNote).toBeNull();
         }
@@ -607,7 +611,7 @@ describe('nextSlotModelOf ranked rows', () => {
         for (const row of negativeMonthly.ranked) {
             expect(row.allocatable).toBe('0');
             expect(row.nonPositiveNote).toContain(
-                'credit-inclusive monthly net is not positive',
+                'You earn nothing per month with this plan.',
             );
             expect(row.nonPositiveNote).not.toContain('per attempt');
             expect(row.capacityNote).toBeNull();
@@ -617,7 +621,7 @@ describe('nextSlotModelOf ranked rows', () => {
         for (const row of capped.ranked) {
             expect(row.allocatable).toBe('0');
             expect(row.capacityNote).toBe(
-                'Limited by your daily account capacity.',
+                'You trade as many accounts a day as you can.',
             );
             expect(row.nonPositiveNote).toBeNull();
         }
@@ -671,13 +675,15 @@ describe('nextSlotModelOf ranked rows', () => {
         const marked = model.ranked.filter((row) => row.scaleNote !== null);
         expect(marked.length).toBeGreaterThan(0);
         for (const row of marked) {
-            expect(row.scaleNote).toContain('sample thresholds not set');
+            expect(row.scaleNote).toContain(
+                'Larger than you have at this firm.',
+            );
             expect(row.allocatable).toBe('0');
         }
         expect(
             model.ranked.some((row) =>
                 row.notes.some((note) =>
-                    note.includes('evaluation in progress'),
+                    note.includes('may still become funded'),
                 ),
             ),
         ).toBe(true);
@@ -707,7 +713,7 @@ describe('nextSlotModelOf ranked rows', () => {
             ),
         ).toEqual([serial]);
         expect(refusing.refused[0]?.reasons).toEqual([
-            'Not rankable: the stop is below one tick.',
+            'Not in the list: the stop is below one tick.',
         ]);
         expect(refusing.ranked.map((row) => row.key)).not.toContain(serial);
         const paused = modelFor({
@@ -731,7 +737,7 @@ describe('nextSlotModelOf ranked rows', () => {
             (group) => group.firm === EVAL_PLAN.firm.displayName,
         );
         expect(pausedFirm).toHaveLength(1);
-        expect(pausedFirm[0]?.reasons[0]).toMatch(/^You marked .* Paused on /u);
+        expect(pausedFirm[0]?.reasons[0]).toMatch(/^You paused .* on /u);
         expect(
             pausedFirm[0]?.plans.every((row) => row.reasons.length === 0),
         ).toBe(true);
@@ -793,7 +799,7 @@ describe('nextSlotModelOf objective override (PT-84, F-V15)', () => {
         expect(cycle.objective).toBe(SizingObjective.CycleCash);
         expect(cycle.allocation.objective).toBe(SizingObjective.CycleCash);
         expect(cycle.objectiveChoiceNote).toBe(
-            'Chosen by you. Your bankroll would choose monthly net automatically.',
+            'Chosen by you. Your rulebook would choose Net per month.',
         );
         expect(automatic.objectiveChoiceNote).toBeNull();
         expect(keysOf(cycle)).toEqual(keysOf(automatic).toReversed());
@@ -822,7 +828,7 @@ describe('nextSlotModelOf objective override (PT-84, F-V15)', () => {
         expect(overridden.objective).toBe(SizingObjective.MonthlyNet);
         expect(overridden.automaticObjective).toBe(SizingObjective.RuinFirst);
         expect(overridden.objectiveChoiceNote).toBe(
-            'Chosen by you. Your bankroll would choose ruin first automatically.',
+            'Chosen by you. Your rulebook would choose Survive first.',
         );
     });
 
@@ -836,7 +842,7 @@ describe('nextSlotModelOf objective override (PT-84, F-V15)', () => {
         expect(ruin.allocation.objective).toBe(SizingObjective.MonthlyNet);
         expect(keysOf(ruin)).toEqual(keysOf(automatic));
         expect(ruin.objectiveFallbackNote).toContain('bankroll');
-        expect(ruin.objectiveFallbackNote).toContain('monthly net');
+        expect(ruin.objectiveFallbackNote).toContain('net per');
         expect(automatic.objectiveFallbackNote).toBeNull();
     });
 
@@ -885,7 +891,9 @@ describe('nextSlotModelOf sort key (PT-84, F-V25)', () => {
         });
         expect(model.isHourKeyAvailable).toBe(true);
         expect(model.sortKey).toBe(NextSlotSortKey.Hour);
-        expect(model.sortNote).toContain('net per screen hour');
+        expect(model.sortNote).toContain(
+            'Net per month divided by the hours you trade.',
+        );
         const perHour = perHourOf(model);
         expect(perHour.length).toBeGreaterThan(1);
         expect(perHour).toEqual(perHour.toSorted((a, b) => b - a));
@@ -916,12 +924,14 @@ describe('nextSlotModelOf sort key (PT-84, F-V25)', () => {
         expect(requested.isHourKeyAvailable).toBe(false);
         expect(requested.sortKey).toBe(NextSlotSortKey.Objective);
         expect(keysOf(requested)).toEqual(keysOf(plain));
-        expect(requested.sortNote).not.toContain('net per screen hour');
+        expect(requested.sortNote).not.toContain(
+            'Sorted by net per screen hour.',
+        );
     });
 });
 
 describe('nextSlotModelOf ranking basis disclosure (PT-84, F-V15, F-V25)', () => {
-    const CREDIT_BASIS = 'Ranked by the credit-inclusive monthly net';
+    const CREDIT_BASIS = 'Sorted by net per month.';
     const FUNDED_LEDGER = ledger({
         transfers: [
             transfer(BankrollTransferKind.Deposit, 1_000_000, '2026-08-01'),
@@ -943,7 +953,7 @@ describe('nextSlotModelOf ranking basis disclosure (PT-84, F-V15, F-V25)', () =>
 
     function basisOf(model: ReturnType<typeof modelFor>): string {
         const basis = model.disclosures.find((text) =>
-            text.startsWith('Ranked by'),
+            text.startsWith('Sorted by'),
         );
         if (basis === undefined) throw new Error('expected a ranking basis');
         return basis;
@@ -954,7 +964,7 @@ describe('nextSlotModelOf ranking basis disclosure (PT-84, F-V15, F-V25)', () =>
         expect(model.objective).toBe(SizingObjective.MonthlyNet);
         expect(model.sortKey).toBe(NextSlotSortKey.Objective);
         expect(basisOf(model)).toContain(CREDIT_BASIS);
-        expect(basisOf(model)).toContain('command line');
+        expect(basisOf(model)).toContain('Sorted by net per month.');
     });
 
     it('describes the cycle net order under CycleCash instead of the monthly net order', () => {
@@ -963,9 +973,11 @@ describe('nextSlotModelOf ranking basis disclosure (PT-84, F-V15, F-V25)', () =>
             objective: SizingObjective.CycleCash,
             requests,
         });
-        expect(basisOf(model)).toContain('cycle net');
+        expect(basisOf(model)).toContain(
+            'Sorted by net per cycle, then by net per month.',
+        );
         expect(basisOf(model)).not.toContain(CREDIT_BASIS);
-        expect(basisOf(model)).not.toContain('command line');
+        expect(basisOf(model)).not.toContain('Sorted by net per month.');
     });
 
     it('describes the batch loss risk order under RuinFirst instead of the monthly net order', () => {
@@ -975,7 +987,9 @@ describe('nextSlotModelOf ranking basis disclosure (PT-84, F-V15, F-V25)', () =>
             requests,
         });
         expect(model.objective).toBe(SizingObjective.RuinFirst);
-        expect(basisOf(model)).toContain('batch loss risk');
+        expect(basisOf(model)).toContain(
+            'Sorted by the chance to lose your bankroll, lowest first, then by net per month.',
+        );
         expect(basisOf(model)).not.toContain(CREDIT_BASIS);
     });
 
@@ -997,9 +1011,11 @@ describe('nextSlotModelOf ranking basis disclosure (PT-84, F-V15, F-V25)', () =>
             sortKey: NextSlotSortKey.Hour,
         });
         expect(model.sortKey).toBe(NextSlotSortKey.Hour);
-        expect(basisOf(model)).toContain('net per screen hour');
+        expect(basisOf(model)).toContain('Sorted by net per screen hour.');
         expect(basisOf(model)).not.toContain(CREDIT_BASIS);
-        expect(basisOf(model)).not.toContain('cycle net');
+        expect(basisOf(model)).not.toContain(
+            'Sorted by net per cycle, then by net per month.',
+        );
     });
 
     it('describes the objective order when the Hour key is requested but unavailable', () => {
@@ -1010,7 +1026,9 @@ describe('nextSlotModelOf ranking basis disclosure (PT-84, F-V15, F-V25)', () =>
             sortKey: NextSlotSortKey.Hour,
         });
         expect(model.sortKey).toBe(NextSlotSortKey.Objective);
-        expect(basisOf(model)).toContain('cycle net');
+        expect(basisOf(model)).toContain(
+            'Sorted by net per cycle, then by net per month.',
+        );
     });
 
     it('marks the objective as not applied while the Hour key orders the table, only when the objective differs from monthly net', () => {
@@ -1021,8 +1039,8 @@ describe('nextSlotModelOf ranking basis disclosure (PT-84, F-V15, F-V25)', () =>
             rulebook: HOURS_RULEBOOK,
             sortKey: NextSlotSortKey.Hour,
         });
-        expect(cycle.objectiveNotAppliedNote).toContain('cycle cash');
-        expect(cycle.objectiveNotAppliedNote).toContain('monthly net');
+        expect(cycle.objectiveNotAppliedNote).toContain('Net per cycle');
+        expect(cycle.objectiveNotAppliedNote).toContain('net per');
         const monthly = modelFor({
             answer: gradedAnswer(),
             requests,
@@ -1063,7 +1081,7 @@ describe('nextSlotModelOf capacity (PT-84, F-V27)', () => {
             },
         });
         expect(model.capacityNote).toBe(
-            'Capacity: 3 of 5 daily accounts in use (a copy group counts once), 2 left.',
+            'You trade 3 of 5 accounts a day; room for 2 more. A copy group counts once.',
         );
         expect(model.disclosures.join(' ')).not.toContain(
             'not counted in the slots in use or in your capacity',
@@ -1076,13 +1094,21 @@ describe('nextSlotModelOf assumptions', () => {
         const { assumptions } = modelFor();
         const text = assumptions.join('\n');
         expect(text).toContain(`${formatPercent(0.4)} win rate`);
-        expect(text).toContain('2 to 1 reward to risk');
-        expect(text).toContain(`${formatCurrency(250)} risked`);
-        expect(text).toContain('Every run simulates 2,000 trials');
-        expect(text).toContain('Commission is zero, which is optimistic');
-        expect(text).toContain('assumed rebuy lag of 0 days');
+        expect(text).toContain('2:1 reward to risk');
         expect(text).toContain(
-            `from your payout sizing and ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule2}`)}`,
+            `Funded: ${formatCurrency(250)} risk and $500 take profit per trade, up to 4 trades a day, stop never.`,
+        );
+        expect(text).toContain(
+            '2,000 simulations (number 42), up to 150 eval days and 252 funded days.',
+        );
+        expect(text).toContain(
+            'Commission is not counted, so the figures are a bit too high.',
+        );
+        expect(text).toContain(
+            'A lost account is replaced the same day, because you have not replaced one yet.',
+        );
+        expect(text).toContain(
+            `Payouts (the amount per payout and ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule2}`)}):`,
         );
     });
 
@@ -1102,7 +1128,7 @@ describe('nextSlotModelOf assumptions', () => {
             }),
         });
         expect(assumptions.join('\n')).toContain(
-            'sample-weighted average measured across your plans',
+            ', the average of your own accounts.',
         );
     });
 });
@@ -1145,8 +1171,8 @@ describe('nextSlotModelOf names the cumulative trigger it priced (PT-36r, F-145)
     it('lists the trigger behind the documented and the optimum figure of a ranked row', () => {
         const [first] = modelFor({ answer: answerWithTrigger }).ranked;
         expect(first?.liveTransferNotes).toStrictEqual([
-            `Documented policy. ${assumptionText(ENGINE_TEXT, TRIGGER)}`,
-            `Payout-size optimum. ${assumptionText(ENGINE_TEXT, TRIGGER)}`,
+            `Your rules. ${assumptionText(ENGINE_TEXT, TRIGGER)}`,
+            `Best payout amount. ${assumptionText(ENGINE_TEXT, TRIGGER)}`,
         ]);
     });
 

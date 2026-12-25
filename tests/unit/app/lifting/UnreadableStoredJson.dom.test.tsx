@@ -99,7 +99,9 @@ describe('lifting pages with one unreadable stored row', () => {
         );
         expect(
             [...container.querySelectorAll('button')]
-                .filter((button) => button.textContent.trim() === 'Start')
+                .filter(
+                    (button) => button.textContent.trim() === 'Start workout',
+                )
                 .map((button) => button.disabled),
         ).toEqual([false, true]);
     });
@@ -108,7 +110,7 @@ describe('lifting pages with one unreadable stored row', () => {
         render(<ProgramsLibrary officialPrograms={[]} />);
         expect(container.textContent).toContain('Damaged plan');
         expect(container.textContent).toContain(
-            'The schedule of this program could not be read',
+            'The schedule of this program could not be read.',
         );
         expect(container.textContent).not.toContain('0 / 0 days');
     });

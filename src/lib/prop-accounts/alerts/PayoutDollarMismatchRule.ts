@@ -1,6 +1,5 @@
 import {
     accountsMessage,
-    CentsDisplay,
     centsPart,
     datePart,
     isWithinPayoutTolerance,
@@ -38,11 +37,8 @@ export class PayoutDollarMismatchRule extends AccountAlertRule {
                   accountsMessage('alerts.payoutDollarMismatch', {
                       asOf: datePart(snapshot.asOf),
                       grossCounted: ledger.grossCounted,
-                      ledger: centsPart(ledger.cents, CentsDisplay.Always),
-                      received: centsPart(
-                          snapshot.cumulativePayoutCents,
-                          CentsDisplay.Always,
-                      ),
+                      ledger: centsPart(ledger.cents),
+                      received: centsPart(snapshot.cumulativePayoutCents),
                   }),
                   grossDisclosureOf(ledger.grossCounted),
               );

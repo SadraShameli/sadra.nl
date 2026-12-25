@@ -5,63 +5,63 @@ export const dutchLiftingPagesMessages: Translated<
     typeof liftingPagesMessages
 > = {
     analytics: {
-        lead: 'Volume, frequentie en krachtcurves.',
-        metaDescription: 'Grafieken, PR’s, volume en frequentie.',
-        metaTitle: 'Analyse van je krachttraining',
+        lead: 'Hoe vaak je traint, hoeveel je tilt en je records.',
+        metaDescription: 'Hoe vaak je traint, hoeveel je tilt en je records.',
+        metaTitle: 'Analyse',
         title: 'Analyse',
     },
     body: {
-        lead: 'Houd je lichaamsgewicht en omtrekmaten bij.',
+        lead: 'Je gewicht en lichaamsmaten in de tijd.',
         title: 'Lichaam',
     },
     exercise: {
-        metaDescription: 'Details van de oefening met geschiedenis en PR’s.',
+        metaDescription: 'Je sets en records van deze oefening.',
         metaTitle: 'Krachttraining · {slug}',
     },
     exercises: {
-        lead: 'Blader door de bibliotheek of maak je eigen oefeningen.',
-        metaDescription: 'Blader door oefeningen en voeg je eigen toe.',
+        lead: 'Alle oefeningen, met je records per oefening.',
+        metaDescription: 'Alle oefeningen, met je records per oefening.',
         title: 'Oefeningen',
     },
     goals: {
-        lead: 'Stel doelen, volg je voortgang en vier wat je haalt.',
-        metaDescription: 'Stel doelen voor je krachttraining en volg ze.',
+        lead: 'Stel een doel in en volg je voortgang.',
+        metaDescription: 'Stel een doel in en volg je voortgang.',
         title: 'Doelen',
     },
     history: {
-        lead: 'Het bewijs. Tik op een training om die terug te zien.',
-        metaDescription: 'Je trainingsgeschiedenis.',
-        metaTitle: 'Geschiedenis van je krachttraining',
+        lead: 'Al je trainingen, de nieuwste eerst.',
+        metaDescription: 'Al je trainingen, de nieuwste eerst.',
+        metaTitle: 'Geschiedenis',
         title: 'Geschiedenis',
     },
     log: {
-        lead: 'Eén tik per set. Snel vastgelegd, zonder gedoe.',
-        metaDescription: 'Log een training, één tik per set.',
+        lead: 'Leg de sets vast van de training die je nu doet.',
+        metaDescription: 'Leg de sets vast van de training die je nu doet.',
         title: 'Loggen',
     },
     program: {
-        metaDescription: 'Details van het programma en inschrijving.',
+        metaDescription: 'De weken, dagen en sets van dit programma.',
         metaTitle: 'Programma · {slug}',
     },
     programs: {
-        lead: 'Volg een bewezen programma of maak je eigen programma.',
-        metaDescription: 'Kies een programma of maak er zelf een.',
+        lead: 'Volg een programma of maak je eigen programma.',
+        metaDescription: 'Volg een programma of maak je eigen programma.',
         title: 'Programma’s',
     },
     routines: {
-        lead: 'Bewaar je favoriete trainingen en doe ze opnieuw.',
-        metaDescription: 'Trainingssjablonen om snel te starten.',
+        lead: 'Trainingen die je hebt bewaard om opnieuw te doen.',
+        metaDescription: 'Trainingen die je hebt bewaard om opnieuw te doen.',
         title: 'Routines',
     },
-    section: 'De krachttraining',
+    section: 'Krachttraining',
     today: {
-        lead: 'Trainingen bijhouden zonder gedoe.',
+        lead: 'Je volgende training, records en voortgang.',
         metaDescription:
-            'Houd je trainingen bij, log sets, volg programma’s en zie je krachtcurve stijgen.',
-        title: 'Krachttraining',
+            'Houd je trainingen bij, volg programma’s en zie je voortgang.',
+        title: 'Vandaag',
     },
     workout: {
-        metaDescription: 'Details en geschiedenis van de training.',
+        metaDescription: 'De oefeningen en sets van deze training.',
         metaTitle: 'Training · {id}',
     },
 };

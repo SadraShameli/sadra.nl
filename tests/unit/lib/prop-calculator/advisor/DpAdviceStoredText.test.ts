@@ -6,12 +6,12 @@ import {
     DpGateMetric,
     type DpGateResult,
     DpGateResultKind,
-    dpGateResultText,
     dpIneligibilityText,
     DpIneligibleKind,
-    fundedDpModelGapClause,
     storedDpGaps,
     storedDpIneligibilityText,
+    writtenDpGateResult,
+    writtenDpIneligibility,
 } from '~/lib/prop-calculator/advisor';
 import { dpAdviceGapsSchema } from '~/lib/prop-calculator/advisor/DpAdviceRow';
 import { readDpGateResult } from '~/lib/prop-calculator/advisor/DpAdviceStoredText';
@@ -58,7 +58,7 @@ describe('DP advice texts in the database', () => {
     it.each(Object.values(GATE_RESULTS))(
         'are the English sentence, read back without loss: $kind',
         (result) => {
-            const stored = dpGateResultText(ENGINE_TEXT, result);
+            const stored = writtenDpGateResult(result);
             expect(readDpGateResult(stored)).toEqual(result);
         },
     );
@@ -71,7 +71,9 @@ describe('DP advice texts in the database', () => {
                 DpGateFailureCode.BelowBestFlat,
                 stored,
             ),
-        ).toBe(`the gate run is below the best flat policy: ${stored}`);
+        ).toBe(
+            'a fixed risk does better: 0.99× the best fixed risk (paid out)',
+        );
         expect(
             dpGateFailureText(
                 DUTCH_ENGINE_TEXT,
@@ -79,7 +81,7 @@ describe('DP advice texts in the database', () => {
                 stored,
             ),
         ).toBe(
-            'de gate-run ligt onder het beste vaste beleid: 0,99x het beste vaste beleid (zonder credit)',
+            'een vast risico doet het beter: 0,99× het beste vaste risico (uitbetaald)',
         );
     });
 
@@ -87,8 +89,10 @@ describe('DP advice texts in the database', () => {
         'translate a stored refusal: %s',
         (kind) => {
             const refusal = { kind, planLabel: 'Apex 50K: EOD' };
-            const stored = dpIneligibilityText(ENGINE_TEXT, refusal);
-            expect(storedDpIneligibilityText(ENGINE_TEXT, stored)).toBe(stored);
+            const stored = writtenDpIneligibility(refusal);
+            expect(storedDpIneligibilityText(ENGINE_TEXT, stored)).toBe(
+                dpIneligibilityText(ENGINE_TEXT, refusal),
+            );
             expect(storedDpIneligibilityText(DUTCH_ENGINE_TEXT, stored)).toBe(
                 dpIneligibilityText(DUTCH_ENGINE_TEXT, refusal),
             );
@@ -100,11 +104,12 @@ describe('DP advice texts in the database', () => {
             kind: FundedDpModelGapKind.CalendarWeekInactivityIgnored,
             sessionsPerWeek: 5,
         } as const;
-        const stored = storedDpGaps(ENGINE_TEXT, [gap]);
+        const stored = storedDpGaps([gap]);
         expect(stored).toEqual([
             {
                 kind: gap.kind,
-                message: fundedDpModelGapClause(ENGINE_TEXT, gap),
+                message:
+                    'closes its funded phase for an empty 5-session calendar week',
             },
         ]);
         const [read] = dpAdviceGapsSchema.parse(stored);

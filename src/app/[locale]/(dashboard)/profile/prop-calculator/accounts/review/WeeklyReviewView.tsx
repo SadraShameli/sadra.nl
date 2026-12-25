@@ -835,13 +835,7 @@ export function WeeklyReviewView() {
                     void submit();
                 }}
             >
-                {t('ready', {
-                    count: result.rows.length,
-                    ready: String(
-                        result.rows.filter((row) => row.isRecorded).length,
-                    ),
-                    total: String(result.rows.length),
-                })}
+                {t('progress', reviewProgressOf(result.rows))}
             </ReviewSubmitBar>
         </div>
     );
@@ -906,7 +900,7 @@ function AdherenceSummary({
                         : t('adherence.rate', {
                               followed: String(adherence.followed),
                               measured: String(adherence.measured),
-                              rate: `${format.fixed(adherence.rate * 100, 0)}%`,
+                              rate: format.percent(adherence.rate),
                           })
                 }
                 tone={StatusTone.Neutral}
@@ -1175,94 +1169,92 @@ function PendingReviewAccount() {
 function PendingWeeklyReview() {
     const { t } = useText('propAccountPages.review');
     return (
-            <div className="flex flex-col gap-6">
-                <ToolPanel
-                    description={
-                        <PendingSentence
-                            className="w-20"
-                            write={(date) =>
-                                t('adherence.description', { date })
-                            }
-                        />
-                    }
-                    info={<SkeletonText />}
-                    title={t('adherence.title')}
-                >
-                    <StatusRow
-                        detail={
-                            <PendingSentence
-                                className="w-3"
-                                write={(decisions) =>
-                                    t('adherence.notRecorded', {
-                                        count: 2,
-                                        decisions,
-                                    })
-                                }
-                            />
-                        }
-                        title={
-                            <PendingSentence
-                                className="w-4"
-                                write={(gap) =>
-                                    t('adherence.rate', {
-                                        followed: gap,
-                                        measured: gap,
-                                        rate: gap,
-                                    })
-                                }
-                            />
-                        }
-                        tone={StatusTone.Neutral}
+        <div className="flex flex-col gap-6">
+            <ToolPanel
+                description={
+                    <PendingSentence
+                        className="w-20"
+                        write={(date) => t('adherence.description', { date })}
                     />
-                </ToolPanel>
+                }
+                info={<SkeletonText />}
+                title={t('adherence.title')}
+            >
                 <StatusRow
-                    title={
+                    detail={
                         <PendingSentence
-                            className="w-4"
-                            write={(accounts) =>
-                                t('notUpdatedUnchanged', {
-                                    accounts,
+                            className="w-3"
+                            write={(decisions) =>
+                                t('adherence.notRecorded', {
                                     count: 2,
-                                    option: t('recordUnchanged'),
+                                    decisions,
                                 })
                             }
                         />
                     }
-                    tone={StatusTone.Warn}
-                />
-                <div className="grid gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
-                    <div className="md:hidden">
-                        <Button
-                            className="w-full justify-start"
-                            disabled
-                            type="button"
-                            variant="outline"
-                        >
-                            <SkeletonText className="w-40" />
-                        </Button>
-                    </div>
-                    <div className="flex items-start gap-2 self-start rounded-md bg-muted px-3 py-2 text-sm max-md:hidden">
-                        <Circle
-                            aria-hidden
-                            className="mt-0.5 size-4 text-muted-foreground"
+                    title={
+                        <PendingSentence
+                            className="w-4"
+                            write={(gap) =>
+                                t('adherence.rate', {
+                                    followed: gap,
+                                    measured: gap,
+                                    rate: gap,
+                                })
+                            }
                         />
-                        <span className="flex min-w-0 flex-col gap-0.5">
-                            <span>
-                                <SkeletonText className="w-32" />
-                            </span>
-                            <span className="text-xs">
-                                <SkeletonText className="w-20" />
-                            </span>
-                        </span>
-                    </div>
-                    <div className="min-w-0">
-                        <PendingReviewAccount />
-                    </div>
+                    }
+                    tone={StatusTone.Neutral}
+                />
+            </ToolPanel>
+            <StatusRow
+                title={
+                    <PendingSentence
+                        className="w-4"
+                        write={(accounts) =>
+                            t('notUpdatedUnchanged', {
+                                accounts,
+                                count: 2,
+                                option: t('recordUnchanged'),
+                            })
+                        }
+                    />
+                }
+                tone={StatusTone.Warn}
+            />
+            <div className="grid gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+                <div className="md:hidden">
+                    <Button
+                        className="w-full justify-start"
+                        disabled
+                        type="button"
+                        variant="outline"
+                    >
+                        <SkeletonText className="w-40" />
+                    </Button>
                 </div>
-                <ReviewSubmitBar isDisabled>
-                    <SkeletonText className="w-48" />
-                </ReviewSubmitBar>
+                <div className="flex items-start gap-2 self-start rounded-md bg-muted px-3 py-2 text-sm max-md:hidden">
+                    <Circle
+                        aria-hidden
+                        className="mt-0.5 size-4 text-muted-foreground"
+                    />
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                        <span>
+                            <SkeletonText className="w-32" />
+                        </span>
+                        <span className="text-xs">
+                            <SkeletonText className="w-20" />
+                        </span>
+                    </span>
+                </div>
+                <div className="min-w-0">
+                    <PendingReviewAccount />
+                </div>
             </div>
+            <ReviewSubmitBar isDisabled>
+                <SkeletonText className="w-48" />
+            </ReviewSubmitBar>
+        </div>
     );
 }
 
@@ -1316,7 +1308,7 @@ function SizingSummary({
                 {diffCents !== null && (
                     <span className="text-muted-foreground">
                         {t('sizing.change', {
-                            amount: `${diffCents >= 0 ? '+' : ''}${usdCentsText(format, usdCents(diffCents))}`,
+                            amount: `${diffCents > 0 ? '+' : ''}${usdCentsText(format, usdCents(diffCents))}`,
                         })}
                     </span>
                 )}
@@ -1519,6 +1511,19 @@ function ReviewAccountNav({
             </nav>
         </>
     );
+}
+
+function reviewProgressOf(rows: readonly WeeklyReviewAccountRow[]) {
+    const recorded = rows.filter(
+        (row) => row.entryKind === WeeklyReviewEntryKind.AlreadyRecorded,
+    ).length;
+    const ready = rows.filter((row) => row.isRecorded).length;
+    return {
+        ready,
+        recorded,
+        toDo: rows.length - recorded - ready,
+        total: rows.length,
+    };
 }
 
 function reviewRowStatusOf(

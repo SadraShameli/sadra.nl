@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import {
     binomialStandardError,
     clamp,
-    histogram,
     isBeyondNoise,
     mean,
     meanStandardError,
@@ -101,31 +100,6 @@ describe('standardDeviation', () => {
 
     it('computes population std-dev', () => {
         expect(standardDeviation([1, 2, 3, 4, 5])).toBeCloseTo(Math.sqrt(2), 6);
-    });
-});
-
-describe('histogram', () => {
-    it('returns [] for empty input', () => {
-        expect(histogram([], 5)).toEqual([]);
-    });
-
-    it('returns [] for binCount <= 0', () => {
-        expect(histogram([1, 2, 3], 0)).toEqual([]);
-    });
-
-    it('collapses to a single bin when all values are equal', () => {
-        const bins = histogram([5, 5, 5], 5);
-        expect(bins).toHaveLength(1);
-        expect(bins[0]?.count).toBe(3);
-    });
-
-    it('produces binCount bins that cover the value range', () => {
-        const bins = histogram([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 5);
-        expect(bins).toHaveLength(5);
-        const total = bins.reduce((s, b) => s + b.count, 0);
-        expect(total).toBe(10);
-        expect(bins[0]?.binStart).toBe(0);
-        expect(bins.at(-1)?.binEnd).toBe(9);
     });
 });
 

@@ -75,8 +75,8 @@ describe('AttemptThroughputCard', () => {
         act(() => {
             root.render(<AttemptThroughputCard model={MODEL} />);
         });
-        expect(tableUnder('Mean attempts per month by firm')).toEqual([
-            ['Firm', 'Mean per month'],
+        expect(tableUnder('Average attempts per month by firm')).toEqual([
+            ['Firm', 'Average per month'],
             ['Alpha Prop', '0.40'],
             ['Beta Prop', '0.20'],
         ]);
@@ -91,7 +91,7 @@ describe('AttemptThroughputCard', () => {
         act(() => {
             root.render(<AttemptThroughputCard model={MODEL} />);
         });
-        expect(infoText(container, 'Attempt throughput')).toContain(
+        expect(infoText(container, 'Attempts per month')).toContain(
             MODEL.countingNote,
         );
     });

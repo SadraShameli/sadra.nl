@@ -6,12 +6,12 @@ import { lazy, useMemo } from 'react';
 import { packInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/simulationInputs';
 import { MissingValue } from '~/components/MissingValue';
 import { NearViewport } from '~/components/NearViewport';
+import { ChartEmpty } from '~/components/ui/chart/chart-empty';
 import {
     DataTable,
     type DataTableColumn,
     DataTableKind,
 } from '~/components/ui/data-table';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
 import { type SimInputs, type SimOutputs } from '~/lib/prop-calculator';
@@ -27,7 +27,6 @@ import {
     type StressScenarioKind,
 } from './ruleStressScenarios';
 import { runSimulation } from './runSimulation';
-import { formatSignedPercent } from './signedPercent';
 import { simInputsCacheKey } from './simInputsCacheKey';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
 import { useSectionComputing } from './ToolSection';
@@ -42,8 +41,6 @@ export interface ScenarioRow {
 interface RuleStressTestPanelProperties {
     baseInputs: SimInputs;
 }
-
-const MAX_TRIALS = 500;
 
 const DEBOUNCE_MS = 500;
 
@@ -67,14 +64,7 @@ export default function RuleStressTestPanel({
         ComputationId.RuleStress,
         key,
         DEBOUNCE_MS,
-        (signal) => {
-            const trials = Math.min(MAX_TRIALS, baseInputs.trials);
-            return runSimulation(
-                signal,
-                'stress',
-                packInputs({ ...baseInputs, trials }),
-            );
-        },
+        (signal) => runSimulation(signal, 'stress', packInputs(baseInputs)),
         [],
         simInputsSizingIssue(baseInputs),
     );
@@ -134,7 +124,7 @@ export default function RuleStressTestPanel({
                     const delta =
                         row.original.out.expectedMonthlyNet -
                         baseline.out.expectedMonthlyNet;
-                    return `${delta > 0 ? '+' : ''}${format.currency(delta)}`;
+                    return format.signedCurrency(delta);
                 },
                 header: t('ruleStress.deltaDollars'),
                 id: 'deltaDollars',
@@ -149,7 +139,7 @@ export default function RuleStressTestPanel({
                     return pct === undefined ? (
                         <MissingValue reason={t('ruleStress.zeroBaseline')} />
                     ) : (
-                        formatSignedPercent(format, pct)
+                        format.signedPercent(pct)
                     );
                 },
                 header: t('ruleStress.deltaPercent'),
@@ -197,17 +187,16 @@ export default function RuleStressTestPanel({
         [baseInputs.plan],
     );
     const placeholder = (
-        <PlotPlaceholder yAxisLabel={chartText.t('axis.monthlyNet')} />
+        <PlotPlaceholder xAxisLabel={chartText.t('axis.monthlyNet')} />
     );
 
     return (
         <div className="app-prop-calculator__rule-stress-test flex flex-col gap-4">
             {error === null ? (
                 !pending && rows.length === 0 ? (
-                    <EmptyState
+                    <ChartEmpty
                         description={t('ruleStress.emptyDescription')}
                         icon={ShieldAlert}
-                        size={EmptyStateSize.Compact}
                         title={t('noDataTitle')}
                     />
                 ) : (

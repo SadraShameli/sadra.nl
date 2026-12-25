@@ -92,7 +92,7 @@ describe('the simulator Save as account link', () => {
 
     function link(): HTMLAnchorElement | undefined {
         return [...container.querySelectorAll('a')].find((anchor) =>
-            anchor.textContent.includes('Save as account'),
+            anchor.textContent.includes('Add as account'),
         );
     }
 
@@ -123,7 +123,7 @@ describe('the simulator Save as account link', () => {
         const state = defaultCalculatorState();
         const anchor = link();
         expect(anchor).toBeDefined();
-        expect(anchor?.textContent.trim()).toBe('Save as account');
+        expect(anchor?.textContent.trim()).toBe('Add as account');
         expect(anchor?.getAttribute('href')).toBe(
             accountPrefillHref(state.firm.id, state.plan, NO_PLAN_OPT_INS),
         );

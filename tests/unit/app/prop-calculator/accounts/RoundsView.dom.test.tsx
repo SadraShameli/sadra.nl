@@ -326,7 +326,7 @@ function roundListRow(
     };
 }
 
-async function submitForm(scope: ParentNode, label = 'Add a round') {
+async function submitForm(scope: ParentNode, label = 'Add round') {
     const form = element(scope, `form[aria-label="${label}"]`);
     await act(async () => {
         form.dispatchEvent(
@@ -443,7 +443,7 @@ describe('RoundsView', () => {
             ]),
         );
         render();
-        expect(container.textContent).toContain('Round suggestions');
+        expect(container.textContent).toContain('Suggestions');
         expect(container.textContent).toContain('2 accounts');
         act(() => {
             element(container, 'button[type="button"]').click();
@@ -460,7 +460,7 @@ describe('RoundsView', () => {
         );
         expect(select?.value).toBe(firmValue);
         expect(input(container, 'input[name="openedOn"]').value).toBe(
-            '2026-06-01',
+            '1 Jun 2026',
         );
     });
 
@@ -507,7 +507,7 @@ describe('RoundsView', () => {
         act(() => {
             element(container, 'button[type="button"]').click();
         });
-        const form = element(container, 'form[aria-label="Add a round"]');
+        const form = element(container, 'form[aria-label="Add round"]');
         await act(async () => {
             form.dispatchEvent(
                 new Event('submit', { bubbles: true, cancelable: true }),
@@ -627,7 +627,7 @@ describe('RoundsView', () => {
         harness.queries.set('externalFirm.list', failed('firms down'));
         render();
         expect(container.textContent).toContain(
-            'firms down. External firms show as an unlisted firm until they load.',
+            'firms down. Until then your own firms show as “Other firm”.',
         );
         expect(container.textContent).toContain('Your rounds');
         expect(container.textContent).toContain('No rounds yet');
@@ -637,7 +637,7 @@ describe('RoundsView', () => {
         harness.queries.set('rulebook.get', failed('rulebook down'));
         render();
         expect(container.textContent).toContain(
-            'rulebook down. This page uses the default thresholds instead of yours until it loads.',
+            'rulebook down. The standard rules are used until then.',
         );
         expect(container.textContent).toContain('Your rounds');
         expect(container.textContent).toContain('No rounds yet');
@@ -668,7 +668,7 @@ describe('RoundsView', () => {
         harness.queries.set('bankroll.summary', failed('bankroll down'));
         render();
         expect(container.textContent).toContain(
-            'bankroll down. Option B on the "Next round" card is capped at option A\'s budget until it loads.',
+            'bankroll down. Option B uses the budget of option A until your bankroll is loaded.',
         );
         expect(container.textContent).toContain('Your rounds');
     });
@@ -773,10 +773,10 @@ describe('RoundsView', () => {
             });
         });
 
-        expect(container.textContent).toContain('thresholds not set');
+        expect(container.textContent).toContain('Not filled in');
         expect(container.textContent).toContain('Recommended');
         expect(container.textContent).toContain(
-            'open evaluations and funded accounts together stay within 3',
+            'You hold at most 3 at once, the most this plan allows, and buy a new one when you can also pay for its activation.',
         );
         expect(container.textContent).toContain(TEST_ASSUMPTIONS_TEXT);
     });
@@ -845,7 +845,7 @@ describe('RoundsView', () => {
         ];
         expect(request.variant.policy.rebuyLagDays).toBe(3);
         expect(container.textContent).toContain(
-            'Rebuy lag: 3.0 sessions on this plan',
+            'Days until a new account: 3, from 1 of your own.',
         );
     });
 
@@ -864,7 +864,9 @@ describe('RoundsView', () => {
             answer([account(ALPHA_ID, 'Alpha', { roundId: ROUND_ID })]),
         );
         render();
-        expect(container.textContent).toContain('Rebuy lag: assumed zero');
+        expect(container.textContent).toContain(
+            'A lost account is replaced the same day, because you have not replaced one on this plan yet.',
+        );
     });
 
     it(
@@ -956,7 +958,7 @@ describe('RoundsView', () => {
             'account.list',
             answer([
                 account(ALPHA_ID, 'Alpha', { roundId: ROUND_ID }),
-                account(BRAVO_ID, 'My own tracked account', {
+                account(BRAVO_ID, 'My own tracked-account', {
                     planLabel: 'My own tracked plan',
                     planSerial: null,
                     roundId: ROUND_ID,
@@ -976,7 +978,7 @@ describe('RoundsView', () => {
         render();
 
         expect(container.textContent).toContain('Next round');
-        expect(container.textContent).toContain('My own tracked account');
+        expect(container.textContent).toContain('My own tracked-account');
     });
 
     it('draws the per-firm spread with its sample badge, share positive and interval for two rounds at one firm', () => {
@@ -1025,10 +1027,10 @@ describe('RoundsView', () => {
         render();
         const table = element(container, 'table[aria-label="Rounds by firm"]');
         expect(table.textContent).toContain(FIRST_FIRM.displayName);
-        expect(table.textContent).toContain('0.50x');
-        expect(table.textContent).toContain('2.00x');
-        expect(table.textContent).toContain('n = 2, too few for a rate');
-        expect(table.textContent).toContain('Low sample');
+        expect(table.textContent).toContain('0.5×');
+        expect(table.textContent).toContain('2×');
+        expect(table.textContent).toContain('only 2 results');
+        expect(table.textContent).toContain('Few results');
     });
 
     it('draws the per-firm spread from closed rounds only and says so beside the open round it leaves out', () => {
@@ -1076,11 +1078,11 @@ describe('RoundsView', () => {
             (cell) => cell.textContent,
         );
         expect(cells.slice(0, 3)).toEqual([FIRST_FIRM.displayName, '2', '1']);
-        expect(cells).toContain('2.00x');
-        expect(cells).not.toContain('0.00x');
-        expect(table.textContent).toContain('n = 1, too few for a rate');
+        expect(cells).toContain('2×');
+        expect(cells).not.toContain('0×');
+        expect(table.textContent).toContain('only 1 result');
         expect(infoText(container, 'Rounds by firm')).toContain(
-            'Multiples and share positive use closed rounds only',
+            'Only closed rounds count, each with its return so far. Accounts in a closed round can still be active and pay out later.',
         );
     });
 
@@ -1095,7 +1097,9 @@ describe('RoundsView', () => {
             ]),
         );
         render();
-        expect(container.textContent).toContain('Rounds without a firm: 1');
+        expect(container.textContent).toContain(
+            '1 round without a firm, not in this table',
+        );
     });
 
     it('shows no per-firm spread card when there are no rounds', () => {
@@ -1134,14 +1138,14 @@ describe('RoundsView', () => {
             (cell) => cell.textContent,
         );
         expect(headers).toEqual(
-            expect.arrayContaining(['Payouts', 'Cycle', 'In progress']),
+            expect.arrayContaining(['Payouts', 'Cycle', 'Active accounts']),
         );
         const cells = [...table.querySelectorAll(':scope tbody td')].map(
             (cell) => cell.textContent,
         );
         expect(cells).toContain('$300');
         expect(cells).toContain('41 days');
-        expect(cells).toContain('1 in progress');
+        expect(cells).toContain('1 active');
     });
 });
 

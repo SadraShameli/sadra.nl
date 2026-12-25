@@ -41,7 +41,7 @@ export function takeProfitWhatIfNonAnchorLabel(
     { format, t }: ToolsText,
     anchorRrRatio: number,
 ): string {
-    return t('takeProfit.whatIf', { ratio: format.fixed(anchorRrRatio, 2) });
+    return t('takeProfit.whatIf', { ratio: format.number(anchorRrRatio, 2) });
 }
 
 export function takeProfitWhatIfRequest(

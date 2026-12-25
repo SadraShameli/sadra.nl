@@ -478,10 +478,10 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
         render();
 
         expect(container.textContent).toContain(
-            'The firm payout count could not be loaded',
+            'The number of payouts at the firm could not be loaded',
         );
         expect(container.textContent).toContain(
-            'The firm payouts could not be loaded: ledger exploded. The account state is not shown,',
+            'firm payouts could not be loaded: ledger exploded. Your cushion is not',
         );
         expect(vi.mocked(stateCardOf)).not.toHaveBeenCalled();
         expect(vi.mocked(previousReconstructionOf)).not.toHaveBeenCalled();
@@ -504,7 +504,7 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
             render();
 
             expect(container.textContent).toContain(
-                'The firm payout count could not be loaded',
+                'The number of payouts at the firm could not be loaded',
             );
             expect(container.textContent).toContain(message);
             expect(
@@ -559,18 +559,20 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
 
             render();
 
-            expect(container.textContent).toContain('Live transition preview');
+            expect(container.textContent).toContain('When you go live');
             expect(
-                container.textContent.includes('This account is read-only'),
+                container.textContent.includes(
+                    'You can only look at this account',
+                ),
             ).toBe(!isShown);
             if (!isShown) {
                 expect(container.textContent).not.toContain(
-                    'These figures simulate your personal payout request',
+                    'With your own limits.',
                 );
             }
-            expect(
-                container.textContent.includes('Simulate this account'),
-            ).toBe(isShown);
+            expect(container.textContent.includes('Simulate this plan')).toBe(
+                isShown,
+            );
         },
     );
 
@@ -580,7 +582,7 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
         render();
 
         expect(container.textContent).toContain(
-            'The firm payout count could not be loaded',
+            'The number of payouts at the firm could not be loaded',
         );
         expect(vi.mocked(stateCardOf)).not.toHaveBeenCalled();
     });

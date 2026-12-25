@@ -51,6 +51,11 @@ import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { Link } from '~/lib/i18n/navigation';
 import { type Translator } from '~/lib/i18n/Translator';
 import {
+    programDayName,
+    programDescription,
+    programName,
+} from '~/lib/lifting/programs/BuiltInProgramText';
+import {
     PROGRAM_CATEGORY_VALUES,
     type ProgramBlock,
     type ProgramCategory,
@@ -83,6 +88,7 @@ export function ProgramsLibrary({
     type SortKey = (typeof SORT_VALUES)[number];
     type DaysFilter = (typeof DAYS_FILTER_VALUES)[number];
     const t = useTranslations('lifting');
+    const common = useTranslations('common');
     const isPagePending = useIsPagePending();
     const api = useTRPC();
     const official = useQuery(
@@ -136,8 +142,8 @@ export function ProgramsLibrary({
                 return false;
             if (q) {
                 const hay =
-                    `${p.name} ${t(`labels.programCategories.${p.category}`)} ${
-                        p.description ?? ''
+                    `${programName(common, p.name)} ${t(`labels.programCategories.${p.category}`)} ${
+                        programDescription(t, p) ?? ''
                     }`.toLowerCase();
                 if (!hay.includes(q)) return false;
             }
@@ -147,10 +153,12 @@ export function ProgramsLibrary({
             if (sort === 'days') return a.daysPerWeek - b.daysPerWeek;
             return sort === 'length'
                 ? a.lengthWeeks - b.lengthWeeks
-                : a.name.localeCompare(b.name);
+                : programName(common, a.name).localeCompare(
+                      programName(common, b.name),
+                  );
         });
         return out;
-    }, [officialRows, debouncedSearch, category, days, sort, t]);
+    }, [officialRows, debouncedSearch, category, common, days, sort, t]);
 
     const activeEnrollments = (mine.data?.enrollments ?? []).filter(
         (enrollment) => enrollment.status === 'active',
@@ -263,11 +271,7 @@ export function ProgramsLibrary({
                             )
                         }
                         options={PROGRAM_CATEGORY_VALUES.map((c) => ({
-                            label: (
-                                <span className="capitalize">
-                                    {t(`labels.programCategories.${c}`)}
-                                </span>
-                            ),
+                            label: t(`labels.programCategories.${c}`),
                             value: c,
                         }))}
                         placeholder={t('programs.allCategories')}
@@ -365,6 +369,7 @@ function ActiveEnrollmentCard({
     program: ProgramReference | undefined;
 }) {
     const t = useTranslations('lifting');
+    const common = useTranslations('common');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const [previewOpen, setPreviewOpen] = useState(false);
@@ -443,7 +448,7 @@ function ActiveEnrollmentCard({
                                 <SkeletonText className="w-40" />
                             ) : (
                                 <ProgramTitle
-                                    fallback={programName(t, program)}
+                                    fallback={programLabel(t, common, program)}
                                     program={program}
                                 />
                             )}
@@ -475,12 +480,12 @@ function ActiveEnrollmentCard({
                                             status: USER_PROGRAM_STATUS.PAUSED,
                                         }),
                                 },
-                                unenrollAction(t, program, () =>
+                                unenrollAction(t, common, program, () =>
                                     unenroll.mutate({ id: enrollment.id }),
                                 ),
                             ]}
                             isPending={unenroll.isPending}
-                            label={programName(t, program)}
+                            label={programLabel(t, common, program)}
                         />
                     </div>
                 </div>
@@ -552,7 +557,7 @@ function ActiveEnrollmentCard({
                         ) : (
                             <div className="flex flex-col gap-1.5">
                                 <p className="text-xs font-medium">
-                                    {upcomingDay.name ||
+                                    {programDayName(t, upcomingDay.name) ||
                                         t('programs.day', {
                                             day: enrollment.currentDay,
                                         })}
@@ -641,6 +646,7 @@ function EnrollmentCard({
     program: ProgramReference | undefined;
 }) {
     const t = useTranslations('lifting');
+    const common = useTranslations('common');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const invalidate = () =>
@@ -674,9 +680,7 @@ function EnrollmentCard({
         <Card className="py-4">
             <CardContent className="flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">
-                    <Badge className="capitalize">
-                        {t(`labels.programStatuses.${status}`)}
-                    </Badge>
+                    <Badge>{t(`labels.programStatuses.${status}`)}</Badge>
                     <div className="flex items-center gap-1">
                         <span className="text-xs text-muted-foreground tabular-nums">
                             {t('programs.positionShort', {
@@ -702,12 +706,12 @@ function EnrollmentCard({
                                           } satisfies RowAction,
                                       ]
                                     : []),
-                                unenrollAction(t, program, () =>
+                                unenrollAction(t, common, program, () =>
                                     unenroll.mutate({ id: enrollment.id }),
                                 ),
                             ]}
                             isPending={unenroll.isPending}
-                            label={programName(t, program)}
+                            label={programLabel(t, common, program)}
                         />
                     </div>
                 </div>
@@ -730,6 +734,8 @@ function OfficialProgramCard({
     program: OfficialProgram;
 }) {
     const t = useTranslations('lifting');
+    const common = useTranslations('common');
+    const description = programDescription(t, program);
     return (
         <Link
             className="group block"
@@ -741,7 +747,7 @@ function OfficialProgramCard({
                         <div className="flex items-center gap-2">
                             <LineChart className="size-4 text-muted-foreground" />
                             <PanelSubheading className="text-base font-semibold">
-                                {program.name}
+                                {programName(common, program.name)}
                             </PanelSubheading>
                         </div>
                         <ArrowRight className="size-4 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" />
@@ -771,9 +777,9 @@ function OfficialProgramCard({
                             <Badge>{t('programs.inLibrary')}</Badge>
                         )}
                     </div>
-                    {program.description && (
+                    {description && (
                         <p className="line-clamp-2 text-xs text-muted-foreground">
-                            {program.description}
+                            {description}
                         </p>
                     )}
                 </CardContent>
@@ -854,11 +860,14 @@ function OwnedProgramCard({ program }: { program: OwnedProgram }) {
     );
 }
 
-function programName(
+function programLabel(
     t: Translator<'lifting'>,
+    common: Translator<'common'>,
     program: ProgramReference | undefined,
 ): string {
-    return program?.name ?? t('programs.unnamed');
+    return program === undefined
+        ? t('programs.unnamed')
+        : programName(common, program.name);
 }
 
 function ProgramTitle({
@@ -868,6 +877,7 @@ function ProgramTitle({
     fallback: string;
     program: ProgramReference | undefined;
 }) {
+    const common = useTranslations('common');
     return program === undefined ? (
         fallback
     ) : (
@@ -875,7 +885,7 @@ function ProgramTitle({
             className="hover:underline"
             href={routes.lifting.program(program.slug)}
         >
-            {program.name}
+            {programName(common, program.name)}
         </Link>
     );
 }
@@ -886,6 +896,7 @@ function sumOf(counts: readonly number[]): number {
 
 function unenrollAction(
     t: Translator<'lifting'>,
+    common: Translator<'common'>,
     program: ProgramReference | undefined,
     onSelect: () => void,
 ): RowSelectAction {
@@ -896,7 +907,9 @@ function unenrollAction(
             title:
                 program === undefined
                     ? t('programs.unenrollUnnamedTitle')
-                    : t('programs.unenrollTitle', { name: program.name }),
+                    : t('programs.unenrollTitle', {
+                          name: programName(common, program.name),
+                      }),
         },
         icon: LogOut,
         isDestructive: true,

@@ -4,11 +4,17 @@ import { EMAIL_CODE_LENGTH } from '~/lib/auth/EmailLink';
 import { PASSWORD_LENGTH } from '~/lib/auth/passwordLength';
 import { ROLE_VALUES } from '~/lib/auth/roles';
 import { errorText } from '~/lib/i18n/ErrorText';
+import { formNameSchema, tooLongText } from '~/lib/schemas/formText';
 import { callbackUrlSchema } from '~/lib/site/privateRoutes';
+
+const MAX_TEXT_LENGTH = 256;
 
 export const roleSchema = z.enum(ROLE_VALUES);
 
-export const emailSchema = z.email().max(256).toLowerCase();
+export const emailSchema = z
+    .email(errorText('validation.enterEmail'))
+    .max(MAX_TEXT_LENGTH, tooLongText(MAX_TEXT_LENGTH))
+    .toLowerCase();
 
 export enum PasswordRuleName {
     Digit = 'digit',
@@ -48,7 +54,7 @@ export const PASSWORD_RULES: readonly PasswordRule[] = [
 
 export const passwordSchema = z
     .string()
-    .max(PASSWORD_LENGTH.max)
+    .max(PASSWORD_LENGTH.max, tooLongText(PASSWORD_LENGTH.max))
     .superRefine((password, context) => {
         for (const rule of PASSWORD_RULES) {
             if (!rule.isMet(password)) {
@@ -64,11 +70,7 @@ export const passwordSchema = z
         { error: errorText('auth.passwordWeak') },
     );
 
-export const displayNameSchema = z
-    .string()
-    .trim()
-    .min(1, errorText('auth.nameEmpty'))
-    .max(256);
+export const displayNameSchema = formNameSchema(256);
 
 export { callbackUrlSchema } from '~/lib/site/privateRoutes';
 export const optionalCallbackUrlSchema = callbackUrlSchema.optional();

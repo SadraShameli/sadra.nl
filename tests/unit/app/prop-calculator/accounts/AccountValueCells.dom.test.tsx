@@ -58,7 +58,7 @@ describe('ValueDetailLines', () => {
         act(() => {
             root.render(<ValueDetailLines columns={pendingColumns()} />);
         });
-        expect(container.textContent).toContain('EV per attempt:');
+        expect(container.textContent).toContain('Expected per attempt:');
         expect(
             container.querySelector('[data-slot="skeleton"]'),
         ).not.toBeNull();

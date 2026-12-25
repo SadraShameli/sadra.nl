@@ -4,62 +4,57 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchPropOverviewFromStateMessages: Translated<
     typeof propOverviewFromStateMessages
 > = {
-    accountLost: 'Kans dat het account voor de volgende payout verloren gaat',
-    accountLostFirst: 'Kans dat het account eerst verloren gaat',
-    assumptionsLabel:
-        'Aannames over de overgang naar live en payouttriggers achter de cijfers vanaf deze stand',
-    breach: 'Kans dat de volgende payout zelf de overtreding veroorzaakt',
-    calendarDays:
-        '{value} kalenderdagen{error, select, none {} other { (SE {error})}}',
+    accountLost: 'Kans om het account voor de volgende payout te verliezen',
+    accountLostFirst: 'Kans om het eerst te verliezen',
+    assumptionsLabel: 'Hoe dit is berekend',
+    breach: 'Kans dat de payout zelf je het account kost',
+    calendarDays: '{value} dagen{error, select, none {} other { ± {error}}}',
     creditBasis:
-        'Het hoofdcijfer is zonder credit (geen credit aan het einde van de horizon); het cijfer inclusief credit, dat één begrensde payout-aanvraag voor elk overlevend account meetelt, staat ernaast.',
+        'Telt alleen wat je ontvangt. Het andere cijfer telt ook de payout mee die aan het einde nog openstaat.',
     disclosure: {
         snapshot:
-            'Elk cijfer begint bij de laatste snapshot van het account en rekent vanaf die stand verder met je gedocumenteerde beleid. Het is geen verse start en wordt nooit samengevoegd met de projectie vanaf een verse start.',
-        values: 'Waarden zijn verwachte cash vanaf de stand van het account, in dollars, elk met de standaardfout (SE) van de simulatie. Het cijfer zonder credit is het hoofdcijfer.',
+            'Berekend vanaf het laatste saldo van elk account, met je regelboek.',
+        values: 'De waarde is wat je van dit account kunt verwachten te ontvangen.',
     },
-    emptyDescription:
-        'Elk cijfer wordt berekend vanaf de laatste snapshot van het account zelf.',
-    emptyTitle: 'Vul saldo’s in om de volgende payout te zien',
-    expectedTime: 'Verwachte tijd tot de volgende payout',
+    emptyDescription: 'Berekend vanaf het laatste saldo van elk account.',
+    emptyTitle: 'Vul eerst saldo’s in',
+    expectedTime: 'Volgende payout verwacht over',
     gate: {
         'consistency-not-met':
-            'Aan de consistency-regel is niet voldaan als de hele winst op één slotdag binnenkomt, dus deze mijlpaal kan minder waard zijn dan het doel over meerdere dagen halen.',
+            'Als alle winst op één dag komt, is de consistentieregel overtreden.',
         'min-trading-days-not-met':
-            'Het minimale aantal handelsdagen is bij deze mijlpaal nog niet gehaald, dus slagen wacht nog op dagen.',
+            'Je hebt nog meer handelsdagen nodig om te slagen.',
     },
-    gatesLabel: 'Eisen die bij de mijlpaal niet zijn gehaald',
+    gatesLabel: 'Nog nodig',
     milestone: {
-        debited: 'Aangevraagde payout bij de mijlpaal',
-        gain: 'Winst door de mijlpaal, zonder credit',
+        debited: 'Payout die je aanvraagt',
+        gain: 'Wat het oplevert',
         label: {
-            eval: 'Op het doel van de evaluatie, gemodelleerd als gehaald op één slotdag',
-            funded: 'Nadat de volgende payout is opgenomen, inclusief de cash die je daarvan ontvangt',
+            eval: 'Zodra je het winstdoel haalt',
+            funded: 'Na de volgende payout, met het geld dat je ontvangt',
         },
-        received: 'Cash die je van die payout ontvangt',
+        received: 'Je ontvangt',
         requestNowTransfer:
-            'Het cijfer voor nu aanvragen rekent de overgangskans van de aangevraagde payout zelf mee tegen deze kans.',
+            'Nu aanvragen telt ook de kans mee dat deze payout je live zet.',
         unavailable: {
-            eval: 'Het account kan niet worden gewaardeerd op het doel van de evaluatie: {reason}',
-            funded: 'Het account kan niet worden gewaardeerd na de volgende payout-aanvraag: {reason}',
+            breach: 'Nu niet mogelijk: als je {amount} opneemt, komt het saldo onder de drawdownlimiet en ben je het account kwijt.',
+            eval: 'Niet berekend voor het winstdoel: {reason}',
+            funded: 'Niet berekend na de volgende payout: {reason}',
         },
-        value: '{creditFree} zonder credit; {inclusive} met credit',
-        valueLabel: 'Waarde bij de mijlpaal',
+        value: '{creditFree}, of {inclusive} met de laatste open payout',
+        valueLabel: 'Waarde dan',
     },
-    noAccountState:
-        'Een aanvraag voor een account heeft geen stand van het account.',
-    noRulebook:
-        'Je regelboek is niet geladen, dus er kan geen cijfer vanaf de stand van je accounts worden berekend.',
+    noAccountState: 'Dit account heeft geen saldo.',
+    noRulebook: 'Je regelboek is niet geladen, dus er is niets te berekenen.',
     notFunded: 'Nog niet funded',
-    ownState: '{account}: cijfers vanaf de eigen stand',
-    payingTrials: 'Simulaties die een payout bereikten',
-    resetFees: 'Verwachte resetkosten voor de volgende payout',
+    ownState: '{account}: vanaf het eigen saldo',
+    payingTrials: 'Simulaties met een payout',
+    resetFees: 'Resetkosten voor de volgende payout',
     sessionDays:
-        '{value} sessies{error, select, none {} other { (SE {error})}}',
-    startBasis: 'Vanaf de stand van het account op {date}, geen verse start',
-    valueCreditFree: 'Waarde vanaf deze stand, zonder credit',
-    valueInclusive:
-        'Waarde vanaf deze stand, met credit aan het einde van de horizon',
-    valueLabel: 'Waarde vanaf deze stand',
-    valueWithCredit: 'Waarde met credit aan het einde van de horizon',
+        '{value} handelsdagen{error, select, none {} other { ± {error}}}',
+    startBasis: 'Vanaf het saldo van {date}',
+    valueCreditFree: 'Waarde nu',
+    valueInclusive: 'Waarde nu, met de laatste open payout',
+    valueLabel: 'Waarde nu',
+    valueWithCredit: 'Met de laatste open payout',
 };

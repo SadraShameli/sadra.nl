@@ -75,9 +75,11 @@ it('translates the whole privacy policy', async () => {
     await renderDutch(await PrivacyPage());
     expect(title()).toBe('Ons privacybeleid.');
     expect(document.querySelectorAll('.legal-list > li')).toHaveLength(11);
-    expect(pageText()).toContain('Laatst bijgewerkt: 24 dec. 2026');
+    expect(pageText()).toContain('Laatst bijgewerkt: 24 dec 2026');
     expect(pageText()).toContain('Een inloglink werkt 5 minuten;');
-    expect(pageText()).toContain('Neon en wordt gehost in de EU (Frankfurt)');
+    expect(pageText()).toContain(
+        'De site draait op Vercel. De database staat bij Neon in de EU (Frankfurt).',
+    );
     expect(pageText()).not.toMatch(/\b(?:the|your|and|with)\b/iu);
 });
 
@@ -93,8 +95,8 @@ it('draws the points of the compass in Dutch', async () => {
 });
 
 it.each([
-    [SectionErrorScope.Dashboard, 'Je profiel kon niet laden.', 'deze pagina'],
-    [SectionErrorScope.Panel, 'Je profiel: laden mislukt.', 'dit onderdeel'],
+    [SectionErrorScope.Dashboard, 'Je profiel: laden mislukt', 'deze pagina'],
+    [SectionErrorScope.Panel, 'Je profiel: laden mislukt', 'dit onderdeel'],
 ])('explains a failure in the %s scope', async (scope, heading, part) => {
     const retry = vi.fn();
     await renderDutch(

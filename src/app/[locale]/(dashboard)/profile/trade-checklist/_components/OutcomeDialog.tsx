@@ -205,7 +205,7 @@ function OutcomeForm({
                         <Input
                             aria-invalid={fieldState.invalid}
                             id={`${formId}-outcomeR`}
-                            placeholder={`+${format.decimal(2, 1, 1)}`}
+                            placeholder={`+${format.number(2, 1)}`}
                             step="0.1"
                             type="number"
                             {...field}

@@ -36,18 +36,18 @@ export const dutchPropEngineErrorMessages: Translated<
             'het winstpercentage voor de fit moet groter dan 0 en kleiner dan 1 zijn, kreeg {winrate}',
     },
     ladderGrid: {
-        atLeastBound: '{field} moet >= {bound} zijn, kreeg "{value}"',
-        atLeastOne: '{field} moet >= 1 zijn, kreeg "{value}"',
-        atMost: '{field} moet <= {limit} zijn, kreeg "{value}"',
-        finiteNumber: '{field} moet een eindig getal zijn, kreeg "{value}"',
-        positive: '{field} moet > 0 zijn, kreeg "{value}"',
+        atLeastBound: '{field} moet {bound} of meer zijn, niet "{value}"',
+        atLeastOne: '{field} moet 1 of meer zijn, niet "{value}"',
+        atMost: '{field} moet {limit} of minder zijn, niet "{value}"',
+        finiteNumber: '{field} moet een getal zijn, niet "{value}"',
+        positive: '{field} moet boven 0 zijn, niet "{value}"',
         tooLarge:
             'ladderraster heeft {size, number} ladders, boven de limiet van {limit, number}',
         tooLargeRemedies:
             'ladderraster heeft {size, number} ladders, boven de limiet van {limit, number}: verhoog {step}, verlaag {slots} of verklein {lo}/{max}',
         tooLargeRemediesWithLimit:
             'ladderraster heeft {size, number} ladders, boven de limiet van {limit, number}: verhoog {step}, verlaag {slots}, verklein {lo}/{max} of verhoog {limitField}',
-        wholeNumber: '{field} moet een heel getal zijn, kreeg "{value}"',
+        wholeNumber: '{field} moet een heel getal zijn, niet "{value}"',
     },
     policy: {
         capNeedsCountTrigger:
@@ -80,9 +80,9 @@ export const dutchPropEngineErrorMessages: Translated<
         ladderFractions:
             'ladderfracties moeten samen 1 zijn, kreeg {total, number, exact}',
         retainedCushion:
-            'behouden cushion onder de standaard minimale cushion van {minimum, number, usd} die na een payout blijft staan; zet allowBelowHardRule2 aan om hem te houden',
+            'Houd na een payout minstens {minimum, number, usd} over, of sta in het regelboek een lagere buffer toe',
         retainedCushionRequest:
-            'een gevraagde behouden cushion onder de standaard minimale cushion van {minimum, number, usd} die na een payout blijft staan; zet allowBelowHardRule2 aan in het regelboek om hem te houden',
+            'Houd na een payout minstens {minimum, number, usd} over, of sta in het regelboek een lagere buffer toe',
     },
     simInputs: {
         belowOneContract:
@@ -128,9 +128,10 @@ export const dutchPropEngineErrorMessages: Translated<
     },
     start: {
         closedForInactivity:
-            'consecutiveIdleDays ({days}) is op of voorbij de inactiviteitslimiet van {limit} van {plan} voor de fase {phase}: het account is al gesloten wegens inactiviteit',
+            'het account is al gesloten wegens inactiviteit: {days} dagen zonder trade, en {plan} staat er {limit} toe in de fase {phase}',
         evalBusted: 'het account is al verloren',
-        evalPassed: 'het account heeft de eval al gehaald',
+        evalPassed:
+            'het saldo heeft het winstdoel bereikt; leg eerst vast dat het account de evaluatie heeft gehaald',
         fundedBusted: 'het funded account is al verloren',
         fundedConcluded: 'het funded account is al beëindigd',
         noSessionInHorizon:
@@ -138,7 +139,7 @@ export const dutchPropEngineErrorMessages: Translated<
         noSessionUnderDayCap:
             'elapsedDays ({elapsed}) laat geen sessie over onder de limiet op evaldagen ({cap})',
         payoutRequestBelowMinimum:
-            'payoutRequestPolicy is FullRequestOnly met payoutRequestSize {request}, onder de minimale payout-aanvraag van {plan} van {minimum}',
+            'de payoutaanvraag van {request} ligt onder het minimum van {minimum} van {plan}',
     },
     valueChain: {
         eligibleStepFailed:

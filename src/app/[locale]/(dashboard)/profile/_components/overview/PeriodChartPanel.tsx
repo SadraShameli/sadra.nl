@@ -4,9 +4,10 @@ import { ChartLine } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 
+import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { SegmentedSwitch } from '~/components/dashboard';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
+import { ChartEmpty } from '~/components/ui/chart/chart-empty';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { type PeriodSummary } from '~/lib/dashboard';
 import { type AppRoute } from '~/lib/i18n/AppRoute';
 import { type TextContext } from '~/lib/i18n/Translator';
@@ -16,14 +17,12 @@ import { routes } from '~/lib/site/routes';
 import { OverviewMeasure } from './OverviewMeasure';
 import { OverviewPanel } from './OverviewPanel';
 
-const PLOT_CLASS = 'h-56 w-full';
-
 const OverviewChart = dynamic(
     async () => {
         const charts = await import('./OverviewCharts');
         return charts.OverviewChart;
     },
-    { loading: () => <Skeleton className={PLOT_CLASS} />, ssr: false },
+    { loading: () => <ChartSkeleton size={ChartSize.Compact} />, ssr: false },
 );
 
 const MEASURES = [
@@ -78,15 +77,14 @@ export function PeriodChartPanel({
             title={t(`measures.${measure}`)}
         >
             {isLoading ? (
-                <Skeleton className={PLOT_CLASS} />
+                <ChartSkeleton size={ChartSize.Compact} />
             ) : hasData ? (
                 <OverviewChart measure={measure} summary={summary} />
             ) : (
-                <EmptyState
-                    className="h-56"
+                <ChartEmpty
                     description={t(`empty.${measure}`)}
                     icon={ChartLine}
-                    size={EmptyStateSize.Compact}
+                    size={ChartSize.Compact}
                     title={t('emptyTitle')}
                 />
             )}

@@ -159,9 +159,7 @@ describe('the shared ladder wording (PT-24d review)', () => {
                 limit: 2000,
                 size: 4680,
             }),
-        ).toBe(
-            'ladder search not run: grid too large (4,680 ladders, above the 2,000 limit)',
-        );
+        ).toBe('Not calculated: too many ladders (4,680, at most 2,000)');
     });
 
     it('states the coarser step with the grid step, and the kind text alone states it without the step', () => {
@@ -170,11 +168,11 @@ describe('the shared ladder wording (PT-24d review)', () => {
             AssumptionKind.LadderStepWidened,
         );
 
-        expect(base).toContain('coarser');
+        expect(base).toContain('Fewer ladders are compared to keep it fast.');
         expect(base).not.toContain('searched');
-        expect(base).not.toContain('grid step is');
+        expect(base).not.toContain('The risks differ by');
         expect(ladderStepWidenedText(ENGINE_TEXT, 140)).toBe(
-            `${base} The grid step is $140.`,
+            `${base} The risks differ by $140.`,
         );
     });
 });

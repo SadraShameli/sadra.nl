@@ -923,7 +923,7 @@ describe('propAccounts.account', () => {
         expect(shape.message).toMatch(/stored account "Eval one"/);
         expect(shape.message).not.toMatch(/\b(remove|delete)/i);
         expect(shape.message).toContain(
-            ACCOUNTS_TEXT.t('storedAccount.ownerRepair'),
+            'Ask the site owner to repair the stored data',
         );
         expect(shape.message).not.toMatch(/add it again|new account/i);
         expect(shape.data.propRejection).toEqual({
@@ -1033,7 +1033,9 @@ describe('propAccounts.account', () => {
                     .join('; '),
             ),
         );
-        expect(rows[0]?.planIssue).toMatch(/stored opt-ins .* are not valid/);
+        expect(rows[0]?.planIssue).toMatch(
+            /The extra options of the plan .* are not valid/,
+        );
     });
 
     it.each(UNREADABLE_CASES.filter((entry) => !isPersonalRulesCase(entry)))(

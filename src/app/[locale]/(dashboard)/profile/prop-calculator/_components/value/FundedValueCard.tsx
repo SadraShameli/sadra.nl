@@ -5,7 +5,10 @@ import { useMemo, useState } from 'react';
 
 import { isAwaitingToolsResult } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/BankrollRunStatus';
 import { useToolsRequest } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useToolsRequest';
-import { SAMPLE_AMOUNT } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/pendingSamples';
+import {
+    SAMPLE_AMOUNT,
+    SAMPLE_COUNT,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/pendingSamples';
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPagesText';
 import { type ToolsText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolsText';
 import { SIM_DEBOUNCE_MS } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
@@ -51,10 +54,12 @@ const SAMPLE_SIZE_ERROR_ID = 'funded-value-sample-size-error';
 
 export function FundedValueCard({
     cards,
+    fundedHorizonDays,
     isRulebookLoading = false,
     rulebookSampleThreshold,
 }: {
     cards: ValueCardsInput;
+    fundedHorizonDays: number;
     isRulebookLoading?: boolean;
     rulebookSampleThreshold: null | number;
 }) {
@@ -115,6 +120,9 @@ export function FundedValueCard({
     return (
         <section aria-labelledby="funded-value-heading">
             <ToolPanel
+                description={toolText.t('fundedValue.window', {
+                    days: toolText.format.exact(fundedHorizonDays),
+                })}
                 info={
                     result === null ||
                     (result.liveTransfer === undefined &&
@@ -253,11 +261,15 @@ function fundedValueItems(
         caption:
             result === null
                 ? null
-                : t('fundedValue.trials', { count: String(result.trials) }),
+                : t('fundedValue.trials', {
+                      count: format.count(result.trials),
+                  }),
         pendingCaption: (
             <SampledSentence
                 write={(sampled) =>
-                    t('fundedValue.trials', { count: sampled('2000') })
+                    t('fundedValue.trials', {
+                        count: sampled(format.count(2000)),
+                    })
                 }
             />
         ),
@@ -267,7 +279,7 @@ function fundedValueItems(
             write={(sampled) =>
                 t('fundedValue.rangeCaption', {
                     caption: engineText.t('advisor.value.sampleRange'),
-                    count: sampled(String(sampleSize)),
+                    count: sampled(format.count(sampleSize ?? 0)),
                 })
             }
         />
@@ -301,8 +313,8 @@ function fundedValueItems(
                       label: t('fundedValue.dollarRange'),
                       pendingCaption: pendingRangeCaption,
                       pendingValue: sampleRange(
-                          format.wholeOrCentsCurrency(SAMPLE_AMOUNT),
-                          format.wholeOrCentsCurrency(SAMPLE_AMOUNT),
+                          format.currency(SAMPLE_COUNT),
+                          format.currency(SAMPLE_AMOUNT),
                       ),
                       value:
                           result === null ? null : (
@@ -354,8 +366,8 @@ function fundedValueItems(
                       label: t('fundedValue.payoutRange'),
                       pendingCaption: pendingRangeCaption,
                       pendingValue: sampleRange(
-                          format.fixed(1, 2),
-                          format.fixed(1, 2),
+                          format.number(1, 2),
+                          format.number(1, 2),
                       ),
                       value:
                           result === null ? null : (

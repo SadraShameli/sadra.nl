@@ -180,7 +180,7 @@ describe('the whole sizing page says which rulebook it used exactly once (PT-63e
                         '.app-prop-calculator__optimal-risk',
                     ),
                 ).not.toBeNull();
-                expect(container.textContent).toContain('Take-profit what-if');
+                expect(container.textContent).toContain('Another take profit');
             },
             { interval: 20, timeout: 8000 },
         );
@@ -219,7 +219,7 @@ describe('the whole sizing page says which rulebook it used exactly once (PT-63e
         expect(
             container.querySelector('.app-prop-calculator__optimal-risk'),
         ).not.toBeNull();
-        expect(container.textContent).toContain('Take-profit what-if');
+        expect(container.textContent).toContain('Another take profit');
     });
 
     it('prints one alert when the signed-in rulebook query failed', async () => {

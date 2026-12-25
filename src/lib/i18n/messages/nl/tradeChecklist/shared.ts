@@ -10,7 +10,7 @@ export const dutchTradeChecklistSharedMessages: Translated<
     notes: 'Notities',
     outcome: 'Resultaat',
     plan: 'Plan',
-    runChecklist: 'De checklist doorlopen',
+    runChecklist: 'Checklist starten',
     setupType: 'Soort setup',
     winRate: 'Winstpercentage',
 };

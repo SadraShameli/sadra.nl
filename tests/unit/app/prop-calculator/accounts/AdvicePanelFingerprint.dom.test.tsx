@@ -262,8 +262,10 @@ describe('the advice panel passes the plan rules fingerprint check to the adviso
         render();
 
         const text = container.textContent;
-        expect(text).toContain('Plan rules changed since purchase');
-        expect(text).toContain("Enter today's balance to see sized amounts");
+        expect(text).toContain(
+            'The rules of the plan changed since you bought this account.',
+        );
+        expect(text).toContain('Enter today’s balance to get advice again.');
     });
 
     it('shows the fingerprint in the provenance line when the stamp matches the current fingerprint', () => {
@@ -277,8 +279,10 @@ describe('the advice panel passes the plan rules fingerprint check to the adviso
         render();
 
         const text = container.textContent;
-        expect(text).not.toContain('Plan rules changed since purchase');
-        expect(text).toContain('plan rules fingerprint aaaa1111');
+        expect(text).not.toContain(
+            'The rules of your plan changed since purchase',
+        );
+        expect(text).toContain('version of the plan rules aaaa1111');
     });
 
     it('never marks advice stale for a null stamp and still shows the current fingerprint', () => {
@@ -292,8 +296,10 @@ describe('the advice panel passes the plan rules fingerprint check to the adviso
         render();
 
         const text = container.textContent;
-        expect(text).not.toContain('Plan rules changed since purchase');
-        expect(text).toContain('plan rules fingerprint bbbb2222');
+        expect(text).not.toContain(
+            'The rules of your plan changed since purchase',
+        );
+        expect(text).toContain('version of the plan rules bbbb2222');
     });
 
     it('shows no fingerprint and no stale view when the plan cannot be fingerprinted', () => {
@@ -307,7 +313,9 @@ describe('the advice panel passes the plan rules fingerprint check to the adviso
         render();
 
         const text = container.textContent;
-        expect(text).not.toContain('Plan rules changed since purchase');
-        expect(text).not.toContain('plan rules fingerprint');
+        expect(text).not.toContain(
+            'The rules of your plan changed since purchase',
+        );
+        expect(text).not.toContain('version of the plan rules');
     });
 });

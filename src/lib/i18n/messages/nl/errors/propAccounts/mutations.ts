@@ -107,7 +107,7 @@ export const dutchRateLimitErrorMessages: Translated<
 export const dutchRoundErrorMessages: Translated<typeof roundErrorMessages> = {
     alreadyClosed: 'Ronde "{round}" is al gesloten op {closedOn}',
     budgetSpent:
-        'Ronde "{round}" heeft al {spent, number, ::currency/USD unit-width-narrow .00} van het budget van {budget, number, ::currency/USD unit-width-narrow .00} uitgegeven; zet overrideRoundBudget aan om toch nog een account toe te voegen',
+        'Ronde "{round}" heeft al {spent, number, ::currency/USD unit-width-narrow .00} van het budget van {budget, number, ::currency/USD unit-width-narrow .00} uitgegeven; zet "Toch toevoegen" aan om nog een account toe te voegen',
     closed: 'Ronde "{round}" is gesloten; open een nieuwe ronde of kies een andere',
     closesBeforeOpening:
         'Ronde "{round}" zou op {closedOn} sluiten, voordat die op {openedOn} opent; kies datums op volgorde',

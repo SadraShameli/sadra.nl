@@ -30,6 +30,8 @@ export const dutchAccountingErrorMessages: Translated<
         'Er vallen {count} mutaties tussen {start} en {end}. Dat zijn er te veel om op dubbele boekingen te controleren. Boek een kortere periode.',
     duplicateMutationPages:
         'eBoekhouden gaf dubbele mutaties terug op de opgevraagde pagina’s.',
+    eboekhoudenKeyRefused:
+        'e-Boekhouden weigert de sleutel. Voeg een nieuwe toe bij Koppelingen',
     ecbCurrencyMissing: 'Geen ECB-koersen geladen voor valuta {currency}',
     ecbRateMissing: 'Geen ECB-koers beschikbaar op of voor {date}',
     ecbTimedOut: 'De ECB reageerde niet op tijd',
@@ -152,7 +154,7 @@ export const dutchAccountingErrorMessages: Translated<
         notRecorded:
             'Geboekt in {label} als {externalId}, maar hier niet vastgelegd. De run blijft vergrendeld en je kunt er na 15 minuten mee verder; de boeking wordt eerst op id opgezocht.',
         notSentYet:
-            '{count} boeking(en) nog niet verstuurd, want {reason}. Verstuur de run opnieuw om verder te gaan.',
+            '{count, plural, one {# boeking is} other {# boekingen zijn}} nog niet verstuurd, want {reason}. Verstuur de run opnieuw om verder te gaan.',
         otherConnection:
             'Deze run is gepland voor een andere boekhoudkoppeling. Plan een nieuwe run voor de actieve koppeling.',
         possibleDuplicate:
@@ -176,10 +178,11 @@ export const dutchAccountingErrorMessages: Translated<
         'De geheime sleutel moet minstens {min, number} tekens lang zijn',
     sourceMissing: 'Koppeling "{label}" heeft geen transactiebron',
     streamOpenFailed:
-        'De verbinding kon niet worden geopend: {status} {statusText}',
+        'De verbinding kon niet worden geopend ({status}). Probeer het opnieuw',
     testProviderNotRegistered: 'Pakket {provider} is niet geregistreerd',
     wiseProfileMissing:
-        'De Wise-koppeling mist een profileId. Open Koppelingen en kies een profiel.',
+        'Kies bij Koppelingen een profiel voor je Wise-koppeling.',
     wiseTimedOut: 'Wise reageerde niet op tijd',
-    wiseUnavailable: 'Wise GET {path} is mislukt: {status} {statusText}',
+    wiseUnavailable:
+        '{status, select, 401 {Wise weigert de sleutel. Voeg een nieuwe toe bij Koppelingen} 403 {Wise weigert de sleutel. Voeg een nieuwe toe bij Koppelingen} other {Wise is nu niet bereikbaar ({status}). Probeer het later opnieuw}}',
 };

@@ -72,8 +72,7 @@ const HAZARD_RULEBOOK: RulebookParameters = {
     },
 };
 
-const HAZARD_LINE =
-    'Live transfer: 30.0% per paid payout (your assumption, not a firm rule).';
+const HAZARD_LINE = 'Chance to go live after a payout: 30% (your own guess).';
 
 class FakeWorker {
     private listener: ((event: { data: unknown }) => void) | null = null;
@@ -169,27 +168,23 @@ describe('the account detail names the live-transfer hazard behind its from-stat
         await renderSection(HAZARD_RULEBOOK);
 
         const list = container.querySelector(
-            'ul[aria-label="Live-transfer and payout-trigger assumptions behind the figures from this state"]',
+            'ul[aria-label="How this is calculated"]',
         );
         expect(list).not.toBeNull();
         expect(list?.textContent).toContain(HAZARD_LINE);
-        expect(list?.textContent).toContain('Value from this state.');
-        expect(infoText(container, 'Keep or start a fresh account')).toContain(
-            `Keeping this account. ${HAZARD_LINE}`,
+        expect(list?.textContent).toContain('Value now.');
+        expect(infoText(container, 'Keep it or start again')).toContain(
+            `Keep this account. ${HAZARD_LINE}`,
         );
     });
 
     it('shows no live-transfer line for an account whose firm has no hazard', async () => {
         await renderSection(DEFAULT_RULEBOOK);
 
-        expect(container.textContent).toContain(
-            'Keep or start a fresh account',
-        );
+        expect(container.textContent).toContain('Keep it or start again');
         expect(container.textContent).not.toContain('Live transfer');
         expect(
-            container.querySelector(
-                'ul[aria-label="Live-transfer and payout-trigger assumptions behind the figures from this state"]',
-            ),
+            container.querySelector('ul[aria-label="How this is calculated"]'),
         ).toBeNull();
     });
 });

@@ -318,6 +318,18 @@ function milestoneLiveTransferNotesOf(
     ];
 }
 
+function milestoneUnavailableText(
+    { format, t }: OverviewText,
+    milestone: AccountFromStateFigures['milestone'],
+    reason: string,
+): string {
+    return milestone.breachesFloor === true && milestone.debited !== null
+        ? t('fromState.milestone.unavailable.breach', {
+              amount: format.currency(milestone.debited),
+          })
+        : t(`fromState.milestone.unavailable.${milestone.kind}`, { reason });
+}
+
 function modelOf(
     text: OverviewText,
     engineText: EngineText,
@@ -353,16 +365,17 @@ function modelOf(
             kind: milestone.kind,
             label: t(`fromState.milestone.label.${milestone.kind}`),
             received:
-                milestone.received === null
+                milestone.received === null || milestone.breachesFloor === true
                     ? null
                     : format.currency(milestone.received),
             value:
                 milestone.value.kind === ValueChainStepOutcomeKind.Unavailable
                     ? {
                           kind: MilestoneValueViewKind.Unavailable,
-                          text: t(
-                              `fromState.milestone.unavailable.${milestone.kind}`,
-                              { reason: milestone.value.reason },
+                          text: milestoneUnavailableText(
+                              text,
+                              milestone,
+                              milestone.value.reason,
                           ),
                       }
                     : {
@@ -428,8 +441,8 @@ function nextPayoutModelOf(
                     error:
                         estimate.standardError === null
                             ? 'none'
-                            : format.fixed(estimate.standardError, 1),
-                    value: format.fixed(estimate.value, 1),
+                            : format.number(estimate.standardError, 1),
+                    value: format.number(estimate.value, 1),
                 });
             }
             case NextPayoutTimingKind.NeedsNewSnapshot: {
@@ -494,6 +507,5 @@ function signedEstimate(
     format: LocaleFormat,
     estimate: UncertainValue,
 ): string {
-    const sign = estimate.value >= 0 ? '+' : '';
-    return `${sign}${estimateCurrency(format, estimate)}`;
+    return estimateCurrency(format, estimate, format.signedCurrency);
 }

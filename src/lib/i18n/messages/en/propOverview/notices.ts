@@ -1,24 +1,23 @@
 export const propOverviewNoticesMessages = {
     corruptTags:
-        '{count, plural, one {{count, number} account has} other {{count, number} accounts have}} saved tags that cannot be read ({accounts}), so they show as none; {count, plural, one {saving the account} other {saving each account}} with at least one tag replaces them.',
-    eventWindow:
-        'Account events are loaded for the last {years} years only; older events are not in the funnel, outcomes, slot months or timeline.',
+        'The tags of {count, plural, one {{count, number} account} other {{count, number} accounts}} cannot be read: {accounts}. Save the account with new tags to repair it.',
+    eventWindow: 'Events older than {years} years are not counted.',
     ledgerOnly:
-        '{count, plural, one {{count, number} account is} other {{count, number} accounts are}} ledger only ({accounts}); the engine does not model {count, plural, one {its plan, so its} other {their plans, so their}} fees and payouts count in the cash totals, the firm tables and the funnel, but not in realized net per slot or the per-plan cards (cost per plan, outcomes, replacement and plan caps).',
+        '{count, plural, one {{count, number} account has} other {{count, number} accounts have}} no plan: {accounts}. {count, plural, one {It counts} other {They count}} in the money, not in the figures per plan.',
     readIssues:
-        '{count, plural, one {{count, number} account has} other {{count, number} accounts have}} saved caps and limits that cannot be read ({accounts}), so {count, plural, one {it is read-only and gets} other {they are read-only and get}} no sizing advice until the stored data is repaired.',
+        'Your own limits of {count, plural, one {{count, number} account} other {{count, number} accounts}} cannot be read: {accounts}. There is no advice until this is repaired.',
     rejectedEvents:
-        '{count, plural, one {{count, number} recorded event was rejected by the account lifecycle and is} other {{count, number} recorded events were rejected by the account lifecycle and are}} left out of the funnel, outcomes and slot months.',
+        '{count, plural, one {{count, number} event does} other {{count, number} events do}} not fit the history of the account and {count, plural, one {is} other {are}} not counted.',
     timelineMismatch:
-        '{count, plural, one {{count, number} account has recorded events that do not replay to its} other {{count, number} accounts have recorded events that do not replay to their}} stored stage and status ({accounts}); {count, plural, one {its} other {their}} funnel, outcomes and slot months follow the recorded events.',
+        'The events of {count, plural, one {{count, number} account do not fit its} other {{count, number} accounts do not fit their}} current stage: {accounts}. The figures follow the events.',
     unallocatedNet:
-        '{amount} net in {count, plural, one {{count, number} month} other {{count, number} months}} with no active funded slot is left out of realized net per slot.',
+        '{amount} from {count, plural, one {{count, number} month} other {{count, number} months}} without a funded account is not in the result per account.',
     undatedPayouts:
-        '{count, plural, one {{count, number} paid payout has no paid date; it is} other {{count, number} paid payouts have no paid date; they are}} left out of the as-of cash totals and of every month, while the firm and plan tables still count {count, plural, one {it} other {them}}.',
+        '{count, plural, one {{count, number} payout has} other {{count, number} payouts have}} no date and {count, plural, one {is} other {are}} not counted per month. Fill in the date.',
     unmatchedRows:
-        '{count, plural, one {{count, number} row belongs to no listed account and is} other {{count, number} rows belong to no listed account and are}} left out.',
+        '{count, plural, one {{count, number} row has} other {{count, number} rows have}} no account and {count, plural, one {is} other {are}} not counted.',
     unmeasuredSlots:
-        '{count, plural, one {{count, number} funded account has no known funded date, so its} other {{count, number} funded accounts have no known funded date, so their}} net of {amount} is left out of realized net per slot.',
+        '{count, plural, one {{count, number} funded account has} other {{count, number} funded accounts have}} no funded date, so {amount} is not in the result per account.',
     unresolved:
-        '{count, plural, one {{count, number} account has} other {{count, number} accounts have}} a plan that is no longer modeled ({accounts}); {count, plural, one {its} other {their}} fees and payouts count in the cash totals but not in realized net per slot or the per-plan cards.',
+        '{count, plural, one {{count, number} account has} other {{count, number} accounts have}} an old plan: {accounts}. {count, plural, one {It counts} other {They count}} in the money, not in the figures per plan.',
 } as const;

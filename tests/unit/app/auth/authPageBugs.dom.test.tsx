@@ -103,8 +103,8 @@ describe('account page bugs', () => {
     it.each([
         {
             Page: AuthErrorPage,
-            text: 'The sign-in did not work.',
-            title: 'Sign-in problem.',
+            text: 'The login did not work. Go back and try again.',
+            title: 'Login problem.',
         },
         {
             Page: ForgotPasswordPage,
@@ -157,24 +157,33 @@ describe('account page bugs', () => {
 describe('sign-in problem page', () => {
     it.each([
         ['AccessDenied', 'Access denied.'],
-        ['access_denied', 'You cancelled the sign-in'],
-        ['account_not_linked', 'already used with a different sign-in'],
+        ['access_denied', 'You canceled the login with that provider.'],
+        [
+            'account_not_linked',
+            'This email is already used with a different login method.',
+        ],
         ['constructor', 'Something went wrong. Try again.'],
         ['email_not_found', 'did not share an email address'],
-        ['FAILED_TO_GET_USER_INFO', 'Sign in first, then open the link'],
+        ['FAILED_TO_GET_USER_INFO', 'Log in first, then open the link'],
         ['please_restart_the_process', 'took too long or was interrupted'],
         ['state_mismatch', 'took too long or was interrupted'],
-        ['unable_to_create_user', 'We could not sign you in.'],
-        ['Configuration', 'Authentication is misconfigured.'],
+        ['unable_to_create_user', 'We could not log you in. Please try again.'],
+        ['Configuration', 'Login is not set up correctly. Please contact us.'],
         ['CredentialsSignin', 'Invalid email or password.'],
-        ['email_send', 'Could not send the sign-in email. Please try again.'],
-        ['EmailSignInError', 'Could not send the sign-in email.'],
-        ['OAuthAccountNotLinked', 'already used with a different sign-in'],
-        ['OAuthCallbackError', 'Sign-in failed during the provider callback.'],
-        ['OAuthSignInError', 'Could not start the sign-in flow'],
+        ['email_send', 'Could not send the login email. Please try again.'],
+        ['EmailSignInError', 'Could not send the login email.'],
+        [
+            'OAuthAccountNotLinked',
+            'This email is already used with a different login method.',
+        ],
+        [
+            'OAuthCallbackError',
+            'Login with that provider failed. Please try again.',
+        ],
+        ['OAuthSignInError', 'Could not start the login with that provider.'],
         ['rate_limited', 'Too many requests.'],
-        ['SessionRequired', 'Please sign in to continue.'],
-        ['sign_in', 'We could not sign you in.'],
+        ['SessionRequired', 'Please log in to continue.'],
+        ['sign_in', 'We could not log you in. Please try again.'],
         ['something_else', 'Something went wrong. Try again.'],
     ])('explains %s and leads back to sign in', async (error, message) => {
         const html = await problemHtml({ error });
@@ -187,10 +196,10 @@ describe('sign-in problem page', () => {
     it.each([
         {
             error: 'INVALID_TOKEN',
-            name: 'sign-in link',
+            name: 'login link',
             target: '/login/email',
         },
-        { error: 'Verification', name: 'sign-in link', target: '/login/email' },
+        { error: 'Verification', name: 'login link', target: '/login/email' },
         {
             error: 'TOKEN_EXPIRED',
             link: EmailLink.Verification,
@@ -230,10 +239,10 @@ describe('sign-in problem page', () => {
 
 describe('browser tab titles', () => {
     it.each([
-        ['/auth-error/page', 'Sign-in problem'],
+        ['/auth-error/page', 'Login problem'],
         ['/login/code/page', 'Enter the code'],
-        ['/login/email/page', 'Sign in by email'],
-        ['/login/page', 'Sign in'],
+        ['/login/email/page', 'Log in by email'],
+        ['/login/page', 'Log in'],
         ['/signup/page', 'Create account'],
         ['/verify-request/page', 'Check your email'],
     ])('names %s', async (path, title) => {

@@ -1,35 +1,32 @@
 export const propEngineAdvisorValueAssumptionMessages = {
     documentedRequest:
-        "Documented request {request} from {source, select, rulebook {the rulebook's payout size} other {your payout request entry}}",
+        'Payouts of {request} ({source, select, rulebook {from your rulebook} other {as you filled in}})',
     documentedRequestRaised:
-        "Documented request {request} from {source, select, rulebook {the rulebook's payout size} other {your payout request entry}}, raised from {requested} to the firm minimum",
+        'Payouts of {request}, the minimum of the firm, instead of {requested} ({source, select, rulebook {from your rulebook} other {as you filled in}})',
     equalSessions:
-        '{sessions, plural, one {# equal winning session} other {# equal winning sessions}}: {reasons}',
+        '{sessions, plural, one {# day with the same profit} other {# days with the same profit}}: {reasons}',
     firstPayoutTaken:
-        'Assumes the first payout taken from the first-payout-eligible state: {debited} leaves the account and you receive {received}, balance after {balance}',
+        'After the first payout: {debited} leaves the account, you receive {received} and {balance} is left',
     horizon:
-        'Expected cash from each state over {days} funded days, {trials} trials with seed {seed}, shown with its standard error; the eval stage is capped at {evalDays} days',
-    oneTradePerSession:
-        'One closed trade per session, each closed through the same day close as a simulated session; this is a stylised state, not a path at your rulebook sizing',
-    rebuyLagMeasured: 'Rebuy lag between accounts measured at {days} days',
-    rebuyLagZero: 'Rebuy lag between accounts assumed zero days',
-    retainedCushion:
-        'Retained cushion {cushion} kept after each payout, from {basis}',
+        '{trials} simulations (number {seed}) of {days} funded days and up to {evalDays} eval days',
+    oneTradePerSession: 'One trade per day until the first payout',
+    rebuyLagMeasured:
+        'A new account after {days, select, 1 {1 day} other {{days} days}}',
+    rebuyLagZero: 'A new account on the same day',
+    retainedCushion: '{cushion} stays in the account after a payout ({basis})',
     retainedCushionRaised:
-        "Retained cushion {cushion} kept after each payout, from {basis}, raised to the plan's own floor from {requested}",
+        '{cushion} stays in the account after a payout ({basis}), because the plan asks for more than {requested}',
     sessionReason: {
-        consistency:
-            'the funded consistency rule needs at least {sessions} sessions so no day is above its best-day share',
+        consistency: 'the consistency rule asks for at least {sessions} days',
         dayGate:
-            "{sessions, plural, one {the plan's payout day gate needs # session} other {the plan's payout day gate needs # sessions}}",
-        extra: '{sessions, plural, one {# more session was} other {# more sessions were}} needed because fewer could not pass every payout gate within {multiple}x the account size in profit',
+            '{sessions, plural, one {the plan asks for # day before a payout} other {the plan asks for # days before a payout}}',
+        extra: '{sessions, plural, one {# more day} other {# more days}} to stay below {multiple}× the account size',
     },
-    settlement:
-        'For the documented request the engine settles {debited} from the account and you receive {received}',
+    settlement: '{debited} leaves the account and you receive {received}',
     sizingComparison:
-        "At your funded sizing each session's {session} would need {wins, plural, one {# take-profit win} other {# take-profit wins}} of {takeProfit}, {isAboveCap, select, yes {above} other {within}} your cap of {tradesPerDay} trades per day, and the whole profit needs at least {days, plural, one {# trading day} other {# trading days}} at that cap",
+        '{session} per day is {wins, plural, one {# win} other {# wins}} of {takeProfit}, {isAboveCap, select, yes {more than} other {within}} your {tradesPerDay, select, 1 {1 trade} other {{tradesPerDay} trades}} a day; the whole profit takes at least {days, plural, one {# day} other {# days}}',
     strategy:
-        'Strategy from your rulebook: win rate {winrate}%, R:R {rr}, funded risk {risk} and take-profit {takeProfit} per trade, at most {tradesPerDay} trades per day',
+        'Your rulebook: win rate {winrate}%, {rr}, risk {risk} and take profit {takeProfit} per trade, up to {tradesPerDay, select, 1 {1 trade} other {{tradesPerDay} trades}} a day',
     totalProfit:
-        'Total profit {total}, {perSession} per session: the smallest total the search found that passes every payout gate and keeps the retained cushion after the request',
+        '{total} profit, {perSession} per day: the least you need for a payout',
 } as const;

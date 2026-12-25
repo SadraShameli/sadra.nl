@@ -16,7 +16,7 @@ export function FilterToolbar({
             aria-label={label}
             className={cn(
                 'app-filter-toolbar',
-                'flex flex-wrap items-center gap-2',
+                'flex flex-wrap items-center gap-2 max-md:[&>button]:w-[calc(50%-0.25rem)] max-md:[&>button]:max-w-none max-md:[&>button]:justify-between max-md:[&>button:only-child]:w-full max-md:[&>div:has(input[type=search])]:w-full max-md:[&>div:has(input[type=search])]:max-w-none',
                 className,
             )}
             role="group"

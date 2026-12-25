@@ -11,8 +11,16 @@ export const commonMessages = {
         tryAgain: 'Try again',
     },
     breadcrumb: {
-        label: 'breadcrumb',
+        label: 'Breadcrumb',
         more: 'More',
+    },
+    builtInProgram: {
+        fiveThreeOne: '5/3/1 BBB',
+        gzclp: 'GZCLP',
+        pushPullLegs: 'Push Pull Legs (6 days)',
+        startingStrength: 'Starting Strength',
+        strongLifts: 'StrongLifts 5×5',
+        upperLower: 'Upper / Lower (4 days)',
     },
     carousel: {
         next: 'Next slide',
@@ -25,16 +33,22 @@ export const commonMessages = {
     },
     command: {
         description: 'Search through commands and pick one.',
-        title: 'Command Menu',
+        title: 'Command menu',
     },
     datePicker: {
-        isoPlaceholder: 'YYYY-MM-DD',
+        isoPlaceholder: '24 Dec 2026',
+        last7Days: 'Last 7 days',
+        last30Days: 'Last 30 days',
+        lastMonth: 'Last month',
         openCalendar: 'Open calendar',
         pickDate: 'Pick a date',
         pickRange: 'Pick a date range',
+        quickChoices: 'Quick choices',
+        thisMonth: 'This month',
+        thisYear: 'This year',
     },
     defaultedPlan: {
-        detail: 'The default {sections} are used instead. Check the plan and save it to repair it.',
+        detail: 'The standard {sections} are used instead. Check the plan and save it to repair it.',
         sections: {
             knockouts: 'knockout rules',
             risk: 'risk settings',
@@ -42,7 +56,7 @@ export const commonMessages = {
             weights: 'scoring weights',
             windows: 'time windows',
         },
-        title: 'Part of the plan "{name}" could not be read',
+        title: 'Part of the plan “{name}” could not be read',
     },
     discardChanges: {
         confirm: 'Discard',
@@ -82,7 +96,7 @@ export const commonMessages = {
     emailLink: {
         sent: {
             'account-deletion':
-                "We've sent you an account deletion link. Click it to continue. The link expires in {lifetime}.",
+                'We’ve sent you an account deletion link. Click it to continue. The link expires in {lifetime}.',
         },
     },
     emptyState: {
@@ -95,17 +109,20 @@ export const commonMessages = {
         globalLead:
             'The site hit an unexpected error. Your data is safe. Try again, and if it keeps happening, come back in a few minutes.',
         globalTitle: 'Something went wrong',
-        panelTitle: '{section} could not load.',
+        panelTitle: '{section} could not load',
         propAccounts: 'Prop accounts',
-        propCalculator: 'The prop calculator',
+        propCalculator: 'Prop calculator',
         sectionHeading: { before: '{section} could', emphasis: 'not load.' },
         sectionLead:
             'Something went wrong while loading {scope, select, panel {this section} other {this page}}. Your data is safe. Try again, and if it keeps happening, reload the page or come back in a few minutes.',
     },
+    field: {
+        optional: '(optional)',
+    },
     filePicker: {
         choose: 'Choose file',
         drop: 'or drop it here',
-        rejected: 'That file type is not accepted here',
+        rejected: 'That file type is not accepted here.',
         replace: 'Choose or drop another file to replace it',
     },
     info: {
@@ -129,9 +146,9 @@ export const commonMessages = {
         refreshFailed: 'Could not refresh {noun}.',
     },
     navigationBlocker: {
-        confirm: 'Leave',
-        description: 'You have unsaved changes. Leaving now discards them.',
-        title: 'Leave without saving?',
+        confirm: 'Discard',
+        description: 'What you changed on this page is not saved.',
+        title: 'Discard your changes?',
     },
     notifications: {
         label: 'Notifications',
@@ -167,7 +184,7 @@ export const commonMessages = {
         'firm list': 'The firm list could not be refreshed',
         'firms data': 'The firms data could not be refreshed',
         'firm statements': 'The firm statements could not be refreshed',
-        'journal edge': 'The journal edge could not be refreshed',
+        'journal edge': 'The results from your journal could not be refreshed',
         ledger: 'The ledger could not be refreshed',
         'ledger accounts': 'The ledger accounts could not be refreshed',
         mutations: 'The mutations could not be refreshed',
@@ -177,23 +194,24 @@ export const commonMessages = {
         'rounds data': 'The rounds data could not be refreshed',
         rulebook: 'The rulebook could not be refreshed',
         'rule violations': 'The rule violations could not be refreshed',
-        runs: 'The runs could not be refreshed',
-        'stored DP solves': 'The stored DP solves could not be refreshed',
-        'stored snapshots': 'The stored snapshots could not be refreshed',
+        runs: 'The imports could not be refreshed',
+        'stored DP solves': 'The saved calculations could not be refreshed',
+        'stored snapshots': 'The saved balances could not be refreshed',
         transactions: 'The transactions could not be refreshed',
     },
     rowActions: {
         column: 'Actions',
         menu: 'Actions for {label}',
+        single: '{action}: {label}',
     },
     sidebar: {
         description: 'Displays the mobile sidebar.',
         title: 'Sidebar',
-        toggle: 'Toggle Sidebar',
+        toggle: 'Toggle sidebar',
     },
     sortable: {
         cancelled:
-            'Cancelled. {label} is back at position {position, number} of {total, number}.',
+            'Canceled. {label} is back at position {position, number} of {total, number}.',
         dropped:
             'Dropped {label} at position {position, number} of {total, number}.',
         droppedInPlace:
@@ -218,15 +236,18 @@ export const commonMessages = {
         clearFilters: 'Clear filters',
         columns: 'Columns',
         descending: 'Sort descending',
-        empty: 'No rows.',
+        empty: 'Nothing to show',
         expand: 'Expand',
+        filters: 'Filters',
+        filtersActive: 'Filters are on',
         hideDetails: 'Hide details',
+        newestFirst: '{name}, newest first',
         noResults: 'No results',
+        oldestFirst: '{name}, oldest first',
         pageSize: 'Rows per page',
-        range: '{first} to {last}',
-        rangeOfTotal: '{first} to {last} of {total}',
-        reset: 'Reset',
-        search: 'Search…',
+        range: '{first}-{last}',
+        rangeOfTotal: '{first}-{last} of {total}',
+        search: 'Search',
         showDetails: 'Show details',
         sortBy: 'Sort by',
     },

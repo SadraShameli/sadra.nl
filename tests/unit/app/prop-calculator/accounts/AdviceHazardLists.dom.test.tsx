@@ -14,10 +14,8 @@ import { PayoutReadyBanner } from '~/app/[locale]/(dashboard)/profile/prop-calcu
 import { RiskCandidatesTable } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/RiskCandidatesTable';
 import { RiskCandidates } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/ValueSections';
 
-const PAYOUT_LIST =
-    'ul[aria-label="Live-transfer and payout-trigger assumptions behind the payout request"]';
-const CANDIDATES_LIST =
-    'ul[aria-label="Live-transfer and payout-trigger assumptions behind the risk candidates"]';
+const PAYOUT_LIST = 'ul[aria-label="How this is calculated"]';
+const CANDIDATES_LIST = 'ul[aria-label="How this is calculated"]';
 const HAZARD_NOTE = 'Live transfer: priced at a 30% hazard, a synthetic note.';
 
 const UNCERTAIN = { standardError: 5, value: 1000 };

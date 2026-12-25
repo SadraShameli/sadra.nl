@@ -72,7 +72,9 @@ describe('legal pages', () => {
         await render(await PrivacyPage());
         const text = document.body.textContent;
         expect(text).toContain('Last updated: 24 Dec 2026');
-        expect(text).toContain('Neon, hosted in the EU (Frankfurt)');
+        expect(text).toContain(
+            'The site runs on Vercel. The database is hosted by Neon in the EU (Frankfurt).',
+        );
         expect(text).not.toContain('Aiven');
     });
 

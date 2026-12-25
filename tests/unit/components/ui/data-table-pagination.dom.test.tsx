@@ -47,12 +47,12 @@ describe('the server pagination footer', () => {
 
     it('names the rows on the page and the total when the server knows it', () => {
         render(25, 1312);
-        expect(label()).toBe('26 to 50 of 1,312');
+        expect(label()).toBe('26-50 of 1,312');
     });
 
     it('names only the rows on the page when the total is unknown', () => {
         render(25);
-        expect(label()).toBe('26 to 50');
+        expect(label()).toBe('26-50');
     });
 
     it('says there are no results on an empty page', () => {
@@ -86,8 +86,8 @@ describe('the server pagination footer', () => {
     });
 
     it.each([
-        { footers: 0, rows: 10 },
-        { footers: 1, rows: 11 },
+        { footers: 0, rows: 9 },
+        { footers: 1, rows: 10 },
     ])(
         'keeps $footers footers on a comparison of $rows rows, loading or not',
         ({ footers, rows }) => {

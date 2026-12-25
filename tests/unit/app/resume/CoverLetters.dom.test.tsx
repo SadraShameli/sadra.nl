@@ -72,7 +72,7 @@ describe('CoverLetters', () => {
 
         expect(container.querySelector('[role="combobox"]')).toBeNull();
         expect(container.textContent).toContain('Nog geen motivatiebrieven');
-        await act(async () => button('Nieuwe brief').click());
+        await act(async () => button('Brief toevoegen').click());
 
         expect(
             selectedText(

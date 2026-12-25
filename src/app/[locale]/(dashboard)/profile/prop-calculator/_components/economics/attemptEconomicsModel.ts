@@ -7,7 +7,7 @@ import {
     economicsReasonText,
     filledEvFormulaText,
     paidFundedPayoutStatsOf,
-    ratioToOneText,
+    perDollarText,
     type RunAttemptEconomics,
     type RunAttemptOutputs,
 } from '~/lib/prop-calculator/economics';
@@ -123,7 +123,7 @@ export function attemptEconomicsCardModel(
         [AttemptEconomicsRowId.FundedValueToCost]:
             fundedValueToAttemptCost.value === null
                 ? null
-                : `${t('economics.ratio', { net: ratioToOneText(engineText, fundedValueToAttemptCost.value.netToOne), ratio: ratioToOneText(engineText, fundedValueToAttemptCost.value.ratio) })} ${allTrials}`,
+                : `${t('economics.ratio', { net: perDollarText(engineText, fundedValueToAttemptCost.value.netToOne), ratio: perDollarText(engineText, fundedValueToAttemptCost.value.ratio) })} ${allTrials}`,
         [AttemptEconomicsRowId.PayoutGivenFunded]: withUncertainty(
             format.simulatedShare(
                 outputs.anyPayoutGivenFundedProbability,
@@ -139,7 +139,7 @@ export function attemptEconomicsCardModel(
         [AttemptEconomicsRowId.PayoutsPerPaidFunded]:
             payoutsPerPaidFunded === null
                 ? null
-                : `${format.fixed(payoutsPerPaidFunded, 2)} ${fundedTrials}`,
+                : `${format.number(payoutsPerPaidFunded, 2)} ${fundedTrials}`,
         [AttemptEconomicsRowId.PerAttemptPass]: withStandardError(
             format.simulatedShare(economics.passProbability, trialCount),
             simulatedShareError(
@@ -230,7 +230,7 @@ function standardErrorSuffix(
     standardError: null | number,
     format: (value: number) => string,
 ): string {
-    return standardError === null ? '' : ` (± ${format(standardError)})`;
+    return standardError === null ? '' : ` ± ${format(standardError)}`;
 }
 
 function withStandardError(

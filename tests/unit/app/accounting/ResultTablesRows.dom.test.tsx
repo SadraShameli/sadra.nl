@@ -175,7 +175,7 @@ describe('the run result rows', () => {
             'EUR, no conversion',
         );
         for (const expander of container.querySelectorAll<HTMLButtonElement>(
-            ':scope tbody tr > td:first-child button',
+            ':scope tbody tr > td:first-child button:not([data-slot="card-toggle"])',
         )) {
             act(() => {
                 expander.click();
@@ -203,11 +203,11 @@ describe('the run result rows', () => {
         act(() => {
             container
                 .querySelector<HTMLButtonElement>(
-                    ':scope button[aria-label="Create a rule for UNKNOWN SHOP"]',
+                    ':scope button[aria-label="Add a rule for UNKNOWN SHOP"]',
                 )
                 ?.click();
         });
-        const dialog = dialogTitled('New rule');
+        const dialog = dialogTitled('Add rule');
         expect(
             dialog.querySelector<HTMLInputElement>(
                 ':scope input[placeholder="e.g. amazon"]',
@@ -308,7 +308,7 @@ describe('the run result rows', () => {
         act(() => {
             container
                 .querySelector<HTMLButtonElement>(
-                    ':scope tbody tr > td:first-child button',
+                    ':scope tbody tr > td:first-child button:not([data-slot="card-toggle"])',
                 )
                 ?.click();
         });

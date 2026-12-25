@@ -188,7 +188,9 @@ describe('the copy-group sizing model with an unreadable firm count (PT-36n, F-1
         });
         expect(section.unsizedMembers).toHaveLength(2);
         for (const member of section.unsizedMembers) {
-            expect(member.reason).toContain('payout count');
+            expect(member.reason).toContain(
+                'a date at this firm is wrong, so the number of payouts is unknown',
+            );
         }
     });
 });

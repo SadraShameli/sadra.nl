@@ -6,14 +6,18 @@ export const dutchProfileShellMessages: Translated<
 > = {
     account: 'Account',
     accountMenu: 'Accountmenu van {name}',
+    loadingName: 'De naam wordt geladen',
     menu: 'Menu',
     menuDescription: 'Alle pagina’s van je profiel en de tools ernaast.',
+    notFound: {
+        description: 'Dit adres bestaat niet, of de pagina is verwijderd.',
+        title: 'Pagina niet gevonden',
+        toOverview: 'Naar het overzicht',
+    },
     openNavigation: 'Navigatie openen',
     pagesOf: 'Pagina’s van {tool}',
     profile: 'Profiel',
     section: 'Je profiel',
-    switchToDay: 'Naar de dagmodus',
-    switchToNight: 'Naar de nachtmodus',
     toggleSidebar: 'Zijbalk tonen of verbergen',
     viewSite: 'Naar site',
 };

@@ -123,7 +123,7 @@ export default function DrawdownDurationPanel({
                             />
                         ),
                         value: show((m) =>
-                            format.fixed(m.avgEpisodesPerPath, 1),
+                            format.number(m.avgEpisodesPerPath, 1),
                         ),
                     },
                     {
@@ -352,7 +352,7 @@ function RecoveryTaxTable({ avgDepth }: { avgDepth: null | number }) {
                                 ? t('drawdownDuration.nearAverage')
                                 : null
                         }
-                        figure={`−${row.original.ddPct}%`}
+                        figure={`-${row.original.ddPct}%`}
                     />
                 ),
                 header: t('drawdownDuration.drawdown'),

@@ -237,16 +237,33 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
         return value.textContent;
     }
 
+    function realizedPart(): HTMLElement {
+        const heading = [...container.querySelectorAll('h3, h4, p')].find(
+            (candidate) => candidate.textContent === 'From your own accounts',
+        );
+        const part = heading?.parentElement;
+        if (!part) throw new Error('no realized part');
+        return part;
+    }
+
+    function realizedValueOf(label: string): string {
+        const value = statStripValue(realizedPart(), label);
+        if (value === undefined) throw new Error(`no realized stat ${label}`);
+        return value.textContent;
+    }
+
     it('shows the realized figures beside the modeled ones, with the sample count', () => {
         render(stateOf({ budget: dollars(400), lossThreshold: fraction(0.1) }));
         expect(container.textContent).toContain('6 ended attempts');
-        expect(valueOf('Realized P(attempt pays)')).toBe('66.7%');
-        expect(valueOf('Realized P(no payout from 4 attempts)')).toBe('1.235%');
-        expect(valueOf('Realized P(batch net < 0)')).toMatch(/^1\d\.\d%$/);
-        expect(valueOf('Realized minimum budget')).toMatch(
+        expect(realizedValueOf('Attempts that paid out')).toBe('67%');
+        expect(realizedValueOf('Chance of no payout in 4 attempts')).toBe(
+            '1.235%',
+        );
+        expect(realizedValueOf('Chance of a loss')).toMatch(/^1\d%$/);
+        expect(realizedValueOf('Budget you need')).toMatch(
             /^\$[\d,]+ \(\d+ attempts\)$/,
         );
-        expect(valueOf('P(attempt pays)')).toBe('20.0%');
+        expect(valueOf('Chance that an attempt pays out')).toBe('20%');
     });
 
     it('reads only the signed-in user rows', () => {
@@ -266,15 +283,15 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
 
     it('says the threshold is not set for the realized minimum budget without one', () => {
         render(stateOf({ budget: dollars(400) }));
-        expect(valueOf('Realized minimum budget')).toBe('Threshold not set');
+        expect(realizedValueOf('Budget you need')).toBe('Not filled in');
     });
 
     it('shows no figure for a batch of 0 attempts while the budget is empty', () => {
         render(stateOf({}));
-        expect(container.textContent).toContain('Realized P(attempt pays)');
-        expect(container.textContent).not.toContain('from 0 attempts');
-        expect(container.textContent).not.toContain('Realized P(no payout');
-        expect(container.textContent).not.toContain('Realized P(batch net');
+        expect(container.textContent).toContain('Attempts that paid out');
+        expect(container.textContent).not.toContain('in 0 attempts');
+        expect(realizedPart().textContent).not.toContain('Chance of no payout');
+        expect(realizedPart().textContent).not.toContain('Chance of a loss');
         expect(container.textContent).not.toContain('100.000%');
     });
 
@@ -288,27 +305,30 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
         render(stateOf({ budget: dollars(400) }));
         expect(container.textContent).toContain('No ended attempts yet');
         expect(container.querySelector('[data-slot="empty"]')).not.toBeNull();
-        expect(container.textContent).not.toContain('Realized P(batch');
+        expect(container.textContent).not.toContain('Attempts that paid out');
     });
 
     it.each(
         [1, 2, 4, 5, 20].flatMap((count) => [
             {
                 count,
-                shown: count < 5 ? 'too few to tell' : 'attempts lost money',
+                shown:
+                    count < 5
+                        ? 'too few to say something'
+                        : 'attempts lost money',
                 winners: 0,
             },
             {
                 count,
                 shown:
                     count < 5
-                        ? 'too few to tell'
-                        : 'the risk of a loss cannot be estimated',
+                        ? 'too few to say something'
+                        : 'the chance of a loss is not known',
                 winners: count,
             },
             {
                 count,
-                shown: count < 5 ? 'too few to tell' : null,
+                shown: count < 5 ? 'too few to say something' : null,
                 winners: Math.ceil(count / 2),
             },
         ]),
@@ -341,12 +361,12 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
             };
             render(stateOf({ budget: dollars(400) }));
             const text = container.textContent;
-            expect(text.includes('Realized P(batch net < 0)')).toBe(
-                shown === null,
-            );
-            expect(text.includes('Realized minimum budget')).toBe(
-                shown === null,
-            );
+            expect(
+                /Attempts that paid out[\s\S]*Chance of a loss/.test(text),
+            ).toBe(shown === null);
+            expect(
+                /Attempts that paid out[\s\S]*Budget you need/.test(text),
+            ).toBe(shown === null);
             expect(text).not.toContain('no budget makes this safe');
             if (shown !== null) expect(text).toContain(shown);
         },
@@ -355,7 +375,7 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
     it('shows nothing realized when signed out and reads no list', () => {
         harness.userId = null;
         render(stateOf({ budget: dollars(400) }));
-        expect(container.textContent).not.toContain('Realized');
+        expect(container.textContent).not.toContain('Your own');
         expect(container.textContent).not.toContain('ended attempts');
         expect(harness.spies.account).not.toHaveBeenCalled();
         expect(harness.spies.payout).not.toHaveBeenCalled();
@@ -390,9 +410,9 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
         render(stateOf({ budget: dollars(400) }));
         const alert = container.querySelector('[role="alert"]');
         expect(alert?.textContent).toBe(
-            'Your realized figures could not be loaded.Try again',
+            'Your own figures could not be loaded.Try again',
         );
-        expect(container.textContent).not.toContain('Realized P(attempt pays)');
+        expect(container.textContent).not.toContain('Attempts that paid out');
     });
 
     it('shows no loading line while a list is pending, only the skeletons', () => {
@@ -406,26 +426,16 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
         );
     });
 
-    it('shows the realized figures as skeletons while a list is pending, never n/a', () => {
+    it('keeps the room of the realized part with a skeleton while a list is pending, never a figure', () => {
         harness.queries = {
             ...harness.queries,
             fee: { data: undefined, error: null, isError: false },
         };
         render(stateOf({ budget: dollars(400) }));
-        for (const label of [
-            'Realized P(attempt pays)',
-            'Realized P(batch net < 0)',
-            'Realized P(no payout from N attempts)',
-            'Realized minimum budget',
-        ]) {
-            expect(
-                statStripValue(container, label)?.querySelector(
-                    '[data-slot="skeleton"]',
-                ),
-            ).not.toBeNull();
-        }
-        expect(container.textContent).not.toContain(
-            'Realized P(no payout from 0',
-        );
+        expect(
+            realizedPart().querySelector('[data-slot="skeleton"]'),
+        ).not.toBeNull();
+        expect(realizedPart().querySelector('dt')).toBeNull();
+        expect(container.textContent).not.toContain('in 0 attempts');
     });
 });

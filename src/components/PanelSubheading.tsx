@@ -23,7 +23,7 @@ export function PanelSubheading({
         <Tag
             className={cn(
                 'm-0 text-sm font-medium text-ink',
-                info === undefined && className,
+                info === undefined ? className : 'inline',
             )}
             id={id}
         >
@@ -32,9 +32,10 @@ export function PanelSubheading({
     );
     if (info === undefined) return heading;
     return (
-        <div className={cn('flex items-center gap-2', className)}>
+        <div className={cn('min-w-0', className)}>
             {heading}
             <InfoPopover
+                className="ml-2 align-[-0.15em]"
                 title={typeof children === 'string' ? children : t('aboutPart')}
             >
                 {info}

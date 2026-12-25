@@ -46,14 +46,13 @@ export function edgePlausibilityNoteText(
     }
     const { format, t } = text;
     const { expectancyR, kellyGrowthPerTrade, level } = result.value;
-    const sign = expectancyR >= 0 ? '+' : '-';
     const plausibility = t('economics.edgePlausibility.expectancy', {
-        expectancy: `${sign}${format.fixed(Math.abs(expectancyR), 2)}`,
+        expectancy: format.signed(expectancyR),
         level: t(`economics.edgePlausibility.level.${level}`),
-        rr: format.fixed(inputs.rrRatio, 2),
-        strong: format.fixed(thresholds.strongMaxExpectancyR, 2),
-        typical: format.fixed(thresholds.typicalMaxExpectancyR, 2),
-        winrate: format.fixed(inputs.winrate * 100, 0),
+        rr: format.number(inputs.rrRatio, 2),
+        strong: format.number(thresholds.strongMaxExpectancyR, 2),
+        typical: format.number(thresholds.typicalMaxExpectancyR, 2),
+        winrate: format.number(inputs.winrate * 100, 0),
     });
     const secondSource = secondSourceText(text, inputs);
     const note =

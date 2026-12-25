@@ -253,7 +253,7 @@ describe('AccountDetailsForm', () => {
         await click('Save');
         await eventually(() => {
             expect(toast.error).toHaveBeenCalledWith(
-                'Could not update email.',
+                'Could not change your email address.',
                 { description: 'Your password and name were saved.' },
             );
         });
@@ -280,7 +280,7 @@ describe('AccountDetailsForm', () => {
         });
         expect(container.textContent).toContain('Weergavenaam');
         expect(container.textContent).toContain(
-            'Als je het wijzigt, worden je andere sessies uitgelogd.',
+            'Als je het wijzigt, word je op je andere apparaten uitgelogd.',
         );
         auth.changePassword.mockResolvedValueOnce({ data: null, error: {} });
         typeInto(input('current'), PASSWORDS.current);
@@ -309,7 +309,7 @@ describe('AccountDetailsForm', () => {
     it('mails a set-password link to a user without a password', async () => {
         await render(false);
         expect(container.querySelector('input[type="password"]')).toBeNull();
-        await click('Email me a set-password link');
+        await click('Email me a link to set a password');
         await eventually(() => {
             expect(auth.requestPasswordReset).toHaveBeenCalledWith({
                 email: CURRENT.email,

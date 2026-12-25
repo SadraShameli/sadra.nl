@@ -59,8 +59,8 @@ describe('trade replay flags', () => {
         expect(failures).toEqual([]);
         const text = lines.join('\n');
         expect(text).toContain('replay of 1200 trades by 1 strategy');
-        expect(text).toContain('40.0% winners');
-        expect(text).toMatch(/monthly net +.*on 9\d\.\d% of signals/);
+        expect(text).toContain('40% winners');
+        expect(text).toMatch(/monthly net +.*on \d+% of signals/);
         expect(text).not.toContain('% WR');
         expect(text).not.toContain('random-walk');
     });
@@ -72,10 +72,10 @@ describe('trade replay flags', () => {
             /^\$50K · Growth +(fixed|room) /.test(line),
         );
         expect(rows).toHaveLength(2);
-        expect(rows[0]).toMatch(/fixed +allowed .*\d% \(SE .*of signals$/);
-        expect(rows[1]).toMatch(/room +forbidden .*\d% \(SE .*of signals$/);
+        expect(rows[0]).toMatch(/fixed +allowed .*\d% ± .*of signals$/);
+        expect(rows[1]).toMatch(/room +forbidden .*\d% ± .*of signals$/);
         const [passFixed, passRoom] = rows.map(
-            (row) => /(\d+\.\d)% \(SE/.exec(row)?.[1],
+            (row) => /(\d+(?:\.\d)?)% ± /.exec(row)?.[1],
         );
         expect(passRoom).not.toBe(passFixed);
         lines.length = 0;
@@ -94,7 +94,7 @@ describe('trade replay flags', () => {
             ],
         });
         expect(failures).toEqual([]);
-        expect(lines.join('\n')).toContain('10.0% when funded');
+        expect(lines.join('\n')).toContain('10% when funded');
         expect(
             lines.filter((line) => / room +unclear /.test(line)).length,
         ).toBeGreaterThan(1);
@@ -178,12 +178,12 @@ describe('trade replay flags', () => {
         expect(failures).toEqual([]);
         expect(
             lines.some((line) =>
-                /^orb +1 +100\.0% +2\.00 +0\.00 +2\.000/.test(line),
+                /^orb +1 +100% +2\.00 +0\.00 +2\.000/.test(line),
             ),
         ).toBe(true);
         expect(
             lines.some((line) =>
-                /^gap +1 +0\.0% +0\.00 +-1\.10 +-1\.100/.test(line),
+                /^gap +1 +0% +0\.00 +-1\.10 +-1\.100/.test(line),
             ),
         ).toBe(true);
     });

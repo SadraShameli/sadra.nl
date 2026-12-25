@@ -99,7 +99,7 @@ describe('the profile screens before their data', () => {
         {
             name: 'sensor hub',
             screen: <PendingSensorHub />,
-            texts: ['Locations', 'Devices', 'Subscriptions', 'Slug'],
+            texts: ['Locations', 'Devices', 'Subscriptions', 'Short name'],
         },
     ])('shows the real frame of the $name screen', ({ screen, texts }) => {
         show(screen);

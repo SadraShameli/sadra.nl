@@ -1,6 +1,5 @@
 import {
     accountsMessage,
-    CentsDisplay,
     centsPart,
     datePart,
     firmKeyId,
@@ -34,10 +33,7 @@ export class FirmPayoutTotalMismatchRule extends AlertRule {
                 .map((monitored) => monitored.account.id);
             const reportedValues = {
                 asOf: datePart(entry.asOf),
-                reported: centsPart(
-                    entry.reportedPayoutCents,
-                    CentsDisplay.Always,
-                ),
+                reported: centsPart(entry.reportedPayoutCents),
             };
             const statement = isOutOfTolerance
                 ? accountsMessage('alerts.firmPayoutTotal.mismatch', {
@@ -46,10 +42,7 @@ export class FirmPayoutTotalMismatchRule extends AlertRule {
                           entry.grossOnlyCount > 0
                               ? entry.grossOnlyCount
                               : 'none',
-                      ledger: centsPart(
-                          entry.ledgerPaidCents,
-                          CentsDisplay.Always,
-                      ),
+                      ledger: centsPart(entry.ledgerPaidCents),
                   })
                 : accountsMessage(
                       'alerts.firmPayoutTotal.reported',

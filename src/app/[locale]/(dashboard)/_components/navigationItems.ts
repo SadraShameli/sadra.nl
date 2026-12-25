@@ -49,6 +49,7 @@ export interface DashboardItem {
 }
 
 export interface DashboardLocation {
+    readonly isDetail: boolean;
     readonly item: DashboardItem;
     readonly page: DashboardPageLink | null;
 }
@@ -61,11 +62,6 @@ type DashboardItemOptions = Partial<
     Pick<DashboardItem, 'isInAccountMenu' | 'pages' | 'role'>
 >;
 
-const PROP_CALCULATOR_HUB: DashboardPageLink = {
-    href: routes.propCalculator.index,
-    labelKey: 'calculatorTools.allTools',
-};
-
 const TRADING_PLANS: DashboardPageLink = {
     href: routes.profile.tradingPlans,
     labelKey: 'tradeChecklist.tradingPlans',
@@ -75,8 +71,14 @@ const LIFTING_MANAGERS: readonly DashboardPageLink[] = [
     { href: routes.profile.workouts, labelKey: 'lifting.manageWorkouts' },
     { href: routes.profile.programs, labelKey: 'lifting.managePrograms' },
     { href: routes.profile.exercises, labelKey: 'lifting.manageExercises' },
-    { href: routes.lifting.settings, labelKey: 'lifting.settings' },
 ];
+
+const LIFTING_SETTINGS: DashboardPageLink = {
+    href: routes.lifting.settings,
+    labelKey: 'lifting.settings',
+};
+
+const WORKOUTS_BASE = routes.lifting.workout('');
 
 function item(
     href: AppRoute,
@@ -97,6 +99,13 @@ function item(
 
 function noPages(): readonly DashboardPageLink[] {
     return [];
+}
+
+function pagesBelow(
+    index: AppRoute,
+    items: readonly RouteSubnavItem[],
+): readonly DashboardPageLink[] {
+    return pagesIn(items).filter((page) => page.href !== index);
 }
 
 function pagesIn(
@@ -121,16 +130,23 @@ const DASHBOARD_GROUPS: readonly DashboardGroup[] = [
         id: DashboardGroupId.Trading,
         items: [
             item(routes.tradeChecklist.index, 'tradeChecklist', ListChecks, {
-                pages: () => [...pagesIn(TRADE_CHECKLIST_NAV), TRADING_PLANS],
+                pages: () => [
+                    ...pagesBelow(
+                        routes.tradeChecklist.index,
+                        TRADE_CHECKLIST_NAV,
+                    ),
+                    TRADING_PLANS,
+                ],
             }),
             item(routes.propCalculator.accounts.index, 'propAccounts', Wallet, {
-                pages: () => pagesIn(ACCOUNTS_NAV_ITEMS),
+                pages: () =>
+                    pagesBelow(
+                        routes.propCalculator.accounts.index,
+                        ACCOUNTS_NAV_ITEMS,
+                    ),
             }),
             item(routes.propCalculator.index, 'propCalculator', Calculator, {
-                pages: (query) => [
-                    PROP_CALCULATOR_HUB,
-                    ...pagesIn(toolNavItems(query)),
-                ],
+                pages: (query) => pagesIn(toolNavItems(query)),
             }),
         ],
     },
@@ -138,7 +154,11 @@ const DASHBOARD_GROUPS: readonly DashboardGroup[] = [
         id: DashboardGroupId.Lifting,
         items: [
             item(routes.lifting.index, 'liftingTracker', Dumbbell, {
-                pages: () => [...pagesIn(LIFTING_NAV), ...LIFTING_MANAGERS],
+                pages: () => [
+                    ...pagesIn(LIFTING_NAV),
+                    ...LIFTING_MANAGERS,
+                    LIFTING_SETTINGS,
+                ],
             }),
         ],
     },
@@ -174,15 +194,19 @@ export function dashboardGroupsFor(role: Role): readonly DashboardGroup[] {
 }
 
 export function dashboardLocation(pathname: string): DashboardLocation | null {
+    const listed = listedPath(pathname);
     return (
         DASHBOARD_GROUPS.flatMap((group) => group.items)
-            .flatMap((entry) => locationsAt(pathname, entry))
+            .flatMap((entry) => locationsAt(listed, entry))
             .toSorted((one, other) => hrefOf(other).length - hrefOf(one).length)
             .at(0) ?? null
     );
 }
 
-function hrefOf({ item: entry, page }: DashboardLocation): string {
+function hrefOf({
+    item: entry,
+    page,
+}: Pick<DashboardLocation, 'item' | 'page'>): string {
     return page?.href ?? entry.href;
 }
 
@@ -192,6 +216,12 @@ function isBelow(pathname: string, href: string): boolean {
 
 function isPrefixMatch(page: DashboardPageLink): boolean {
     return 'match' in page && page.match === SubnavMatch.Prefix;
+}
+
+function listedPath(pathname: string): string {
+    return pathname.startsWith(WORKOUTS_BASE)
+        ? `${routes.lifting.history}/${pathname.slice(WORKOUTS_BASE.length)}`
+        : pathname;
 }
 
 function locationsAt(
@@ -210,7 +240,13 @@ function locationsAt(
                     ((page.href !== entry.href || isPrefixMatch(page)) &&
                         isBelow(pathname, page.href)),
             )
-            .map((page) => ({ item: entry, page })),
-        ...(isHere ? [{ item: entry, page: null }] : []),
+            .map((page) => ({
+                isDetail: pathname !== page.href,
+                item: entry,
+                page,
+            })),
+        ...(isHere
+            ? [{ isDetail: pathname !== entry.href, item: entry, page: null }]
+            : []),
     ];
 }

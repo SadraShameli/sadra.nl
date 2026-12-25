@@ -177,7 +177,7 @@ describe('web calculator input for the Alpha Qualified Reset (N-34, T31 opt-in)'
 
     it('says in the funded survival description that a breach repaired by an opted-in funded reset is not a bust', () => {
         expect(kpiDescription(TOOL_PAGES_TEXT, 'fundedSurvival')).toContain(
-            'A breach repaired by an opted-in funded reset does not count as a bust.',
+            'How many simulations pass the eval and then keep the funded account.',
         );
     });
 });

@@ -61,10 +61,10 @@ describe('errorText', () => {
             ),
         });
         expect(errorTextIn(Locale.English)(text)).toBe(
-            'row 2: The account is not active; Topstep',
+            'row 2: This account is not active; Topstep',
         );
         expect(errorTextIn(Locale.Dutch)(text)).toBe(
-            'row 2: Het account is niet actief; Topstep',
+            'row 2: Dit account is niet actief; Topstep',
         );
     });
 
@@ -78,10 +78,10 @@ describe('errorText', () => {
             ]),
         });
         expect(errorTextIn(Locale.English)(text)).toBe(
-            'row 2: Evaluation, Funded and Live',
+            'row 2: Eval, Funded and Live',
         );
         expect(errorTextIn(Locale.Dutch)(text)).toBe(
-            'row 2: Evaluatie, Funded en Live',
+            'row 2: Eval, Funded en Live',
         );
     });
 
@@ -111,10 +111,10 @@ describe('errorText', () => {
             problem: errorTextList([refusal]),
         });
         expect(errorTextIn(Locale.English)(text)).toBe(
-            'row 2: Unknown prop firm "nope": one-time early withdrawal',
+            'row 2: The firm “nope” is not known: one early withdrawal',
         );
         expect(errorTextIn(Locale.Dutch)(text)).toBe(
-            'row 2: Onbekende prop firm "nope": eenmalige vroege opname',
+            'row 2: De firm “nope” is niet bekend: één vroege opname',
         );
     });
 

@@ -1,10 +1,10 @@
-import { HeatScale } from '~/components/ui/heat-scale';
+import { EMPTY_HEAT_CLASS, HeatScale } from '~/components/ui/heat-scale';
 
-const HEAT_LEVEL_COUNT = 5;
+const HEAT_LEVELS = [1, 2, 3, 4] as const;
 
-const HEAT_LEVEL_SCALE = HeatScale.between(0, HEAT_LEVEL_COUNT - 1);
+const HEAT_LEVEL_SCALE = HeatScale.spanning(HEAT_LEVELS);
 
-export const HEAT_LEVEL_CLASS: readonly string[] = Array.from(
-    { length: HEAT_LEVEL_COUNT },
-    (_, level) => HEAT_LEVEL_SCALE.tileClassName(level),
-);
+export const HEAT_LEVEL_CLASS: readonly string[] = [
+    EMPTY_HEAT_CLASS,
+    ...HEAT_LEVELS.map((level) => HEAT_LEVEL_SCALE.tileClassName(level)),
+];

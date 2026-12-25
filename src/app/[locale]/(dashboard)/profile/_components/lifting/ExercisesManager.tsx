@@ -148,7 +148,7 @@ export function ExercisesManager() {
                 accessorFn: (exercise) =>
                     labels(`muscles.${exercise.primaryMuscle}`),
                 cell: ({ row }) => (
-                    <MutedCell className="capitalize">
+                    <MutedCell>
                         {labels(`muscles.${row.original.primaryMuscle}`)}
                     </MutedCell>
                 ),
@@ -161,7 +161,7 @@ export function ExercisesManager() {
                 accessorFn: (exercise) =>
                     labels(`equipment.${exercise.equipment}`),
                 cell: ({ row }) => (
-                    <MutedCell className="capitalize">
+                    <MutedCell>
                         {labels(`equipment.${row.original.equipment}`)}
                     </MutedCell>
                 ),
@@ -342,9 +342,7 @@ function EnumSelect({
                         <SelectContent>
                             {options.map(({ label: optionLabel, value }) => (
                                 <SelectItem key={value} value={value}>
-                                    <span className="capitalize">
-                                        {optionLabel}
-                                    </span>
+                                    {optionLabel}
                                 </SelectItem>
                             ))}
                         </SelectContent>

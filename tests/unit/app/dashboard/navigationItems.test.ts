@@ -65,7 +65,7 @@ describe('dashboardGroupsFor', () => {
     it('links every profile page that exists', () => {
         const pages = readdirSync(PROFILE_FOLDER, { withFileTypes: true })
             .filter(
-                (entry) => entry.isDirectory() && !entry.name.startsWith('_'),
+                (entry) => entry.isDirectory() && !/^[_[]/u.test(entry.name),
             )
             .map((entry) => `${routes.profile.index}/${entry.name}`);
         expect(pagesFor(ROLE.ROOT)).toEqual(expect.arrayContaining(pages));
@@ -102,7 +102,7 @@ describe('dashboardLocation', () => {
         ]);
         expect(whereIs(routes.propCalculator.index)).toEqual([
             'propCalculator',
-            routes.propCalculator.index,
+            null,
         ]);
         expect(whereIs(routes.propCalculator.simulator)).toEqual([
             'propCalculator',
@@ -117,7 +117,7 @@ describe('dashboardLocation', () => {
         ]);
         expect(
             whereIs(`${routes.propCalculator.accounts.index}/one-account`),
-        ).toEqual(['propAccounts', routes.propCalculator.accounts.index]);
+        ).toEqual(['propAccounts', null]);
     });
 
     it('keeps the list current on a page below it', () => {
@@ -131,7 +131,7 @@ describe('dashboardLocation', () => {
         ]);
         expect(whereIs(`${routes.lifting.index}/workouts/1`)).toEqual([
             'liftingTracker',
-            null,
+            routes.lifting.history,
         ]);
     });
 });

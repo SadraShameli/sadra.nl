@@ -11,6 +11,7 @@ import type {
 import { InfoNote } from '~/components/InfoNote';
 import { useIsPagePending } from '~/components/PendingPage';
 import { ToolPanel } from '~/components/ToolPanel';
+import { SeriesLook } from '~/components/ui/chart/series-look';
 import { EmptyState } from '~/components/ui/empty-state';
 import { MutationHistoryCoverage } from '~/lib/accounting/providers/provider';
 import { useText } from '~/lib/i18n/useText';
@@ -38,9 +39,9 @@ export function AccountingBookingCharts({
     const kindText = useTranslations('accounting.labels.mutationKinds');
     const countMetrics: readonly AccountingMetric<MutationPeriod>[] = [
         {
-            color: 'var(--chart-1)',
             key: MetricKey.Count,
             label: t('mutations'),
+            look: SeriesLook.Solid,
             style: MetricStyle.Bar,
             unit: MetricUnit.Count,
             value: (point) => point.count,
@@ -48,17 +49,17 @@ export function AccountingBookingCharts({
     ];
     const invoiceMetrics: readonly AccountingMetric<MutationPeriod>[] = [
         {
-            color: 'var(--chart-1)',
             key: MetricKey.Sales,
             label: t('salesInvoices'),
+            look: SeriesLook.Solid,
             style: MetricStyle.Bar,
             unit: MetricUnit.Euros,
             value: (point) => point.sales,
         },
         {
-            color: 'var(--chart-3)',
             key: MetricKey.Purchases,
             label: t('purchaseInvoices'),
+            look: SeriesLook.Striped,
             style: MetricStyle.Bar,
             unit: MetricUnit.Euros,
             value: (point) => point.purchases,
@@ -137,25 +138,25 @@ export function AccountingOverview({ view }: { readonly view: MutationView }) {
     const { t } = useText('accounting.visualizations.overview');
     const recordedMetrics: readonly AccountingMetric<MutationPeriod>[] = [
         {
-            color: 'var(--chart-1)',
             key: MetricKey.Received,
             label: t('receipts'),
+            look: SeriesLook.Solid,
             style: MetricStyle.Bar,
             unit: MetricUnit.Euros,
             value: (point) => point.received,
         },
         {
-            color: 'var(--chart-3)',
             key: MetricKey.Sent,
             label: t('payments'),
+            look: SeriesLook.Striped,
             style: MetricStyle.Bar,
             unit: MetricUnit.Euros,
             value: (point) => point.sent,
         },
         {
-            color: 'var(--chart-2)',
             key: MetricKey.Net,
             label: t('netMovement'),
+            look: SeriesLook.Dashed,
             style: MetricStyle.Line,
             unit: MetricUnit.Euros,
             value: (point) => point.net,
@@ -163,9 +164,9 @@ export function AccountingOverview({ view }: { readonly view: MutationView }) {
     ];
     const cumulativeMetrics: readonly AccountingMetric<MutationPeriod>[] = [
         {
-            color: 'var(--chart-1)',
             key: MetricKey.CumulativeNet,
             label: t('runningNet'),
+            look: SeriesLook.Solid,
             style: MetricStyle.Line,
             unit: MetricUnit.Euros,
             value: (point) => point.cumulativeNet,

@@ -1,11 +1,11 @@
 export const csvFailureMessages = {
-    'duplicate-columns': 'The header repeats the columns: {columns}',
-    empty: 'The CSV has no data rows',
-    'missing-columns': 'The header is missing the columns: {columns}',
+    'duplicate-columns': 'These columns appear twice: {columns}',
+    empty: 'The file has no rows',
+    'missing-columns': 'These columns are missing: {columns}',
     'too-large':
-        'The CSV is {actual, number} bytes; the limit is {limit, number} bytes ({kilobytes, number} KB)',
+        'The file has {actual, number} bytes; at most {limit, number} are allowed ({kilobytes, number} KB)',
     'too-many-rows':
-        'The CSV has {actual, number} data rows; at most {limit, number} can be imported at once',
-    'unknown-columns': 'The header has unknown columns: {columns}',
+        'The file has {actual, number} rows; at most {limit, number} are allowed',
+    'unknown-columns': 'These columns are not known: {columns}',
     unnamedColumn: '(empty)',
 } as const;

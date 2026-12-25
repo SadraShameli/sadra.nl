@@ -15,7 +15,7 @@ import { infoText } from '../infoPopover';
 const POOLED: PooledCapCardModel = {
     countingNote: 'Active and suspended funded accounts count toward a cap.',
     disclosure:
-        'Pools are modeled only for firms whose policy a source confirms.',
+        'Not every firm says how it counts accounts, so it can allow fewer than shown.',
     householdNote: null,
     rows: [
         {
@@ -60,7 +60,7 @@ const PROXIMITY: LiveProximityCardModel = {
                 trigger: 3,
             },
             sourceText:
-                '"per account quote" https://example.test/a, checked 2026-09-01',
+                '“per account quote” https://example.test/a, 2026-09-01',
             trigger: '3',
         },
     ],
@@ -81,8 +81,7 @@ const PROXIMITY: LiveProximityCardModel = {
                 requestedSinceLastLive: 2,
                 trigger: 10,
             },
-            sourceText:
-                '"firm total quote" https://example.test/b, checked 2026-09-02',
+            sourceText: '“firm total quote” https://example.test/b, 2026-09-02',
             trigger: '10',
         },
         {
@@ -92,7 +91,7 @@ const PROXIMITY: LiveProximityCardModel = {
             paidSinceLastLive: '1',
             remaining: 'Unverified',
             requestedSinceLastLive: '0',
-            since: 'all time',
+            since: 'Always',
             sinceOn: null,
             sortValues: {
                 paidSinceLastLive: 1,
@@ -100,7 +99,7 @@ const PROXIMITY: LiveProximityCardModel = {
                 requestedSinceLastLive: 0,
                 trigger: null,
             },
-            sourceText: 'No confirmed source',
+            sourceText: 'Not known',
             trigger: 'Unverified',
         },
     ],
@@ -113,13 +112,12 @@ const PROXIMITY: LiveProximityCardModel = {
             plan: 'Firm A 50K',
             quote: 'a synthetic firm quote',
             source: 'https://example.test/policy',
-            text: '$10,000.00 of profit in one day moves the account live automatically',
+            text: '$10,000.00 profit in one day moves the account to live',
         },
     ],
-    unlistedNote:
-        '1 funded account is at a firm whose live triggers are unverified, so its distance to going live is not shown.',
+    unlistedNote: '1 account is at a firm that does not say when you go live.',
     unmeasuredNote:
-        'Firm C 50K has a verified cumulative payout trigger of $100,000.00 that this card does not measure.',
+        'Firm C 50K also moves to live after $100,000.00 of payouts. That is not counted here.',
 };
 
 describe('PooledCapCard and LiveProximityCard', () => {
@@ -154,17 +152,21 @@ describe('PooledCapCard and LiveProximityCard', () => {
             root.render(<PooledCapCard model={POOLED} />);
         });
         expect(rowTexts()).toEqual([
-            'Firm A 50K|Shared pool|4|5|0|0',
-            'Firm B 100K|Cap scope unverified|1|5|Unverified|4',
+            'Firm A 50K|All plans together|4|5|0|0',
+            'Firm B 100K|Not known|1|5|Unverified|4',
         ]);
-        expect(infoText(container, 'Pooled caps')).toContain(
+        expect(infoText(container, 'Accounts allowed per firm')).toContain(
             POOLED.countingNote,
         );
         const list = container.querySelector(
-            '[aria-label="Firms with an unverified cap scope"]',
+            '[aria-label="Firms that do not say how they count"]',
         );
-        expect(list?.textContent).toBe('Firm B: cap scope unverified');
-        expect(infoText(container, 'Pooled caps')).toContain(POOLED.disclosure);
+        expect(list?.textContent).toBe(
+            'Firm B: not known how accounts are counted',
+        );
+        expect(infoText(container, 'Accounts allowed per firm')).toContain(
+            POOLED.disclosure,
+        );
     });
 
     it('says no plan is in use and lists no unverified firm when there are no rows', () => {
@@ -179,11 +181,11 @@ describe('PooledCapCard and LiveProximityCard', () => {
                 />,
             );
         });
-        expect(container.textContent).toContain('No plan in use yet');
+        expect(container.textContent).toContain('No funded accounts yet');
         expect(container.querySelector('table')).toBeNull();
         expect(
             container.querySelector(
-                '[aria-label="Firms with an unverified cap scope"]',
+                '[aria-label="Firms that do not say how they count"]',
             ),
         ).toBeNull();
     });
@@ -199,7 +201,7 @@ describe('PooledCapCard and LiveProximityCard', () => {
                 />,
             );
         });
-        expect(infoText(container, 'Pooled caps')).toContain(
+        expect(infoText(container, 'Accounts allowed per firm')).toContain(
             'Firm A counts a household.',
         );
     });
@@ -209,23 +211,23 @@ describe('PooledCapCard and LiveProximityCard', () => {
             root.render(<LiveProximityCard model={PROXIMITY} />);
         });
         expect(rowTexts()).toEqual([
-            'Firm A|8|2|2026-09-08|10|0|"firm total quote" https://example.test/b, checked 2026-09-02',
-            'Firm B|1|0|all time|Unverified|Unverified|No confirmed source',
-            'Alpha|Firm A 50K|2|1|3|1|"per account quote" https://example.test/a, checked 2026-09-01',
+            'Firm A|8|2|2026-09-08|10|0|“firm total quote” https://example.test/b, 2026-09-02',
+            'Firm B|1|0|Always|Unverified|Unverified|Not known',
+            'Alpha|Firm A 50K|2|1|3|1|“per account quote” https://example.test/a, 2026-09-01',
         ]);
         const facts = container.querySelector(
-            '[aria-label="Single-day live triggers"]',
+            '[aria-label="Live after one good day"]',
         );
         expect(facts?.textContent).toContain(
-            '$10,000.00 of profit in one day moves the account live automatically',
+            '$10,000.00 profit in one day moves the account to live',
         );
         expect(facts?.textContent).toContain('a synthetic firm quote');
         expect(facts?.textContent).toContain('https://example.test/policy');
-        expect(facts?.textContent).toContain('checked 3 Sep 2026');
-        expect(infoText(container, 'Live proximity')).toContain(
+        expect(facts?.textContent).toContain('3 Sep 2026');
+        expect(infoText(container, 'Payouts until live')).toContain(
             PROXIMITY.unmeasuredNote ?? 'missing',
         );
-        expect(infoText(container, 'Live proximity')).toContain(
+        expect(infoText(container, 'Payouts until live')).toContain(
             PROXIMITY.disclosure,
         );
         expect(container.textContent).toContain(
@@ -314,9 +316,7 @@ describe('PooledCapCard and LiveProximityCard', () => {
                 />,
             );
         });
-        expect(container.textContent).toContain(
-            'No open funded account to measure',
-        );
+        expect(container.textContent).toContain('No funded accounts');
         expect(container.querySelector('table')).toBeNull();
     });
 
@@ -340,11 +340,9 @@ describe('PooledCapCard and LiveProximityCard', () => {
             PROXIMITY.unlistedNote ?? 'missing',
         );
         expect(container.textContent).not.toContain(
-            'No live trigger to count down',
+            'Your firms have no fixed number of payouts',
         );
-        expect(container.textContent).not.toContain(
-            'No open funded account to measure',
-        );
+        expect(container.textContent).not.toContain('No funded accounts');
     });
 
     it('says no firm of the open funded accounts has a count to show, not that there is no account, when every trigger is of another kind', () => {
@@ -363,11 +361,9 @@ describe('PooledCapCard and LiveProximityCard', () => {
                 />,
             );
         });
-        expect(container.textContent).not.toContain(
-            'No open funded account to measure',
-        );
+        expect(container.textContent).not.toContain('No funded accounts');
         expect(container.textContent).toContain(
-            'No live trigger to count down',
+            'Your firms have no fixed number of payouts',
         );
     });
 });

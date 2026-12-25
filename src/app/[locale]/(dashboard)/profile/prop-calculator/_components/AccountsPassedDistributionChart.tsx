@@ -1,83 +1,100 @@
 'use client';
 
-import { Bar, BarChart, ReferenceLine, XAxis, YAxis } from 'recharts';
+import { BarChart, ReferenceLine } from 'recharts';
 
 import { ChartSize } from '~/components/ChartSkeleton';
+import { type ChartConfig, ChartContainer } from '~/components/ui/chart';
 import {
-    CHART_BAR_PROPS,
+    CHART_MARGIN,
     CHART_REFERENCE_LABEL_PROPS,
     CHART_REFERENCE_LINE_PROPS,
-    CHART_X_AXIS_PROPS,
-    CHART_Y_AXIS_PROPS,
-    type ChartConfig,
-    ChartContainer,
-} from '~/components/ui/chart';
+    ChartPeriodAxis,
+    ChartValueAxis,
+} from '~/components/ui/chart/chart-axes';
+import { ChartBar } from '~/components/ui/chart/chart-series';
+import { ChartTooltip } from '~/components/ui/chart/chart-tooltip';
+import { SeriesLook, SeriesShape } from '~/components/ui/chart/series-look';
+import { percentTicks } from '~/components/ui/chart/tick-text';
+import {
+    type ValueScale,
+    valueScaleOf,
+} from '~/components/ui/chart/value-scale';
 import { useText } from '~/lib/i18n/useText';
 
+import { type CountShare, countShares } from './countShares';
+
 interface Properties {
-    caption?: string;
-    distribution: number[];
-    halfThreshold?: boolean;
+    readonly caption?: string;
+    readonly distribution: readonly number[];
+    readonly halfThreshold?: boolean;
+    readonly hasOpenEnd?: boolean;
+    readonly scale?: ValueScale;
 }
+
+const MARKED_MARGIN = { ...CHART_MARGIN, top: 24 } as const;
 
 export default function AccountsPassedDistributionChart({
     caption,
     distribution,
     halfThreshold = true,
+    hasOpenEnd = false,
+    scale,
 }: Properties) {
     const { format, t } = useText('propTools');
+    const name = caption ?? t('accountsPassedChart.caption');
     const chartConfig: ChartConfig = {
-        p: {
-            color: 'var(--chart-1)',
+        share: {
             label: t('accountsPassedChart.probability'),
+            look: SeriesLook.Solid,
+            shape: SeriesShape.Bar,
         },
     };
-    const N = Math.max(0, distribution.length - 1);
-    const halfK = Math.ceil(N / 2);
-    const data = distribution.map((p, k) => ({ k, p }));
-    const maxP = data.reduce((m, d) => Math.max(d.p, m), 0);
+    const largest = Math.max(0, distribution.length - 1);
+    const half = Math.ceil(largest / 2);
+    const isMarked = halfThreshold && half > 0;
+    const data = countShares(distribution, {
+        hasOpenEnd,
+        isTrimmed: !halfThreshold,
+    });
+    const shown =
+        scale ??
+        valueScaleOf(
+            data.map(({ share }) => share),
+            { hasZero: true },
+        );
     return (
         <ChartContainer
             className="app-prop-calculator__accounts-passed-chart"
             config={chartConfig}
             size={ChartSize.Compact}
+            xAxisLabel={name}
         >
             <BarChart
                 data={data}
-                margin={{ bottom: 18, left: 0, right: 6, top: 6 }}
+                margin={isMarked ? MARKED_MARGIN : CHART_MARGIN}
             >
-                <XAxis
-                    {...CHART_X_AXIS_PROPS}
-                    dataKey="k"
-                    label={{
-                        fontSize: 10,
-                        offset: 6,
-                        position: 'bottom',
-                        value: caption ?? t('accountsPassedChart.caption'),
-                    }}
+                <ChartValueAxis
+                    scale={shown}
+                    text={percentTicks(format, shown)}
                 />
-                <YAxis
-                    {...CHART_Y_AXIS_PROPS}
-                    domain={[0, maxP > 0 ? maxP * 1.1 : 1]}
-                    tickFormatter={(v: number) => format.percent(v, 0)}
+                <ChartPeriodAxis dataKey="count" />
+                <ChartTooltip<CountShare>
+                    labelOf={({ count }) => `${name}: ${count}`}
+                    valueText={(value) => format.percent(value)}
                 />
-                {halfThreshold && halfK > 0 && halfK <= N && (
+                <ChartBar dataKey="share" />
+                {isMarked && (
                     <ReferenceLine
                         {...CHART_REFERENCE_LINE_PROPS}
                         label={{
                             ...CHART_REFERENCE_LABEL_PROPS,
-                            fontSize: 9,
-                            value: `≥${halfK}`,
+                            position: 'top',
+                            value: t('accountsPassedChart.half'),
                         }}
-                        x={halfK}
+                        position="start"
+                        x={String(half)}
                     />
                 )}
-                <Bar
-                    {...CHART_BAR_PROPS}
-                    dataKey="p"
-                    fill="var(--color-p)"
-                    fillOpacity={0.85}
-                />
             </BarChart>
         </ChartContainer>
     );

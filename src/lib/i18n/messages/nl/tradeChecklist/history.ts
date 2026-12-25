@@ -5,21 +5,22 @@ export const dutchTradeChecklistHistoryMessages: Translated<
     typeof tradeChecklistHistoryMessages
 > = {
     activePlan: 'Actief plan',
-    clearAll: 'Alles wissen',
+    clearAll: 'Alles verwijderen',
     count: '{count, plural, one {# beoordeling} other {# beoordelingen}}',
     deleteAll: 'Alles verwijderen',
     deleteAllDescription:
-        'Elk cijfer en resultaat in je geschiedenis wordt definitief verwijderd.',
+        'Alle cijfers en resultaten worden definitief verwijderd.',
     deleteAllFailed: 'De beoordelingen konden niet worden verwijderd.',
     deleteAllTitle: 'Alle beoordelingen verwijderen?',
-    deleteDescription: 'Dit cijfer en resultaat worden definitief verwijderd.',
+    deleteDescription:
+        'Het cijfer en het resultaat worden definitief verwijderd.',
     deleteFailed: 'De beoordeling kon niet worden verwijderd.',
     deleteTitle: 'Beoordeling verwijderen?',
     editPlan: 'Plan bewerken',
     emptyDescription: 'Beoordeel een setup om je geschiedenis te beginnen.',
     journalHasAll: 'In het journal staan ze allemaal.',
     recent: 'Recent',
-    settingUp: 'Je standaardtradingplan wordt aangemaakt.',
+    settingUp: 'Je eerste tradingplan wordt toegevoegd.',
     sort: 'Beoordelingen sorteren',
     sorts: { grade: 'Cijfer', newest: 'Nieuwste', oldest: 'Oudste' },
     switchPlan: 'Ander plan kiezen',

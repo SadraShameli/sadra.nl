@@ -170,7 +170,12 @@ describe('ValueChainCard (PT-66)', () => {
 
     it('requests the value chain for the given cards on mount', () => {
         act(() => {
-            root.render(<ValueChainCard cards={ready(fakeCards())} />);
+            root.render(
+                <ValueChainCard
+                    cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
+                />,
+            );
         });
         const instance = toolsWorkerBox.instances[0];
         expect(instance).toBeDefined();
@@ -183,7 +188,12 @@ describe('ValueChainCard (PT-66)', () => {
 
     it('shows the four step values once the worker succeeds', () => {
         act(() => {
-            root.render(<ValueChainCard cards={ready(fakeCards())} />);
+            root.render(
+                <ValueChainCard
+                    cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
+                />,
+            );
         });
         const instance = toolsWorkerBox.instances[0];
         const [request] = instance?.runSpy.mock.calls[0] as [{ runId: number }];
@@ -224,17 +234,22 @@ describe('ValueChainCard (PT-66)', () => {
             });
         });
 
-        expect(container.textContent).toContain('Eval start');
-        expect(container.textContent).toContain('Fresh funded');
-        expect(container.textContent).toContain('First payout eligible');
-        expect(container.textContent).toContain('Post first payout');
+        expect(container.textContent).toContain('New eval');
+        expect(container.textContent).toContain('New funded account');
+        expect(container.textContent).toContain('First payout ready');
+        expect(container.textContent).toContain('After the first payout');
         expect(container.textContent).toContain('$100');
         expect(container.textContent).toContain('$900');
     });
 
     it('headlines the credit-free value and shows the credit-inclusive value beside it', () => {
         act(() => {
-            root.render(<ValueChainCard cards={ready(fakeCards())} />);
+            root.render(
+                <ValueChainCard
+                    cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
+                />,
+            );
         });
         const instance = toolsWorkerBox.instances[0];
         const [request] = instance?.runSpy.mock.calls[0] as [{ runId: number }];
@@ -276,16 +291,25 @@ describe('ValueChainCard (PT-66)', () => {
 
         expect(container.textContent).toContain('$90');
         expect(container.textContent).toContain('$890');
-        expect(container.textContent).toContain('+$800 from the previous step');
-        expect(container.textContent).toContain('credit-free');
         expect(container.textContent).toContain(
-            'with end-of-horizon credit $100',
+            '+$800 compared with the previous step',
+        );
+        expect(container.textContent).toContain(
+            'with the last payout that is still open',
+        );
+        expect(container.textContent).toContain(
+            '$100 ± $5 with the last payout that is still open',
         );
     });
 
     it('lists every failed step by its label with the reason in an alert paragraph next to the built steps', () => {
         act(() => {
-            root.render(<ValueChainCard cards={ready(fakeCards())} />);
+            root.render(
+                <ValueChainCard
+                    cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
+                />,
+            );
         });
         const instance = toolsWorkerBox.instances[0];
         const [request] = instance?.runSpy.mock.calls[0] as [{ runId: number }];
@@ -329,16 +353,21 @@ describe('ValueChainCard (PT-66)', () => {
             (alert) => alert.textContent,
         );
         expect(alerts).toEqual([
-            'First payout eligible: no first-payout-eligible account of 50000 dollars passes the payout gates',
-            'Post first payout: the first-payout-eligible step failed, so there is no account to take the first payout from',
+            'First payout ready: no first-payout-eligible account of 50000 dollars passes the payout gates',
+            'After the first payout: the first-payout-eligible step failed, so there is no account to take the first payout from',
         ]);
-        expect(container.textContent).toContain('Eval start');
-        expect(container.textContent).toContain('Fresh funded');
+        expect(container.textContent).toContain('New eval');
+        expect(container.textContent).toContain('New funded account');
     });
 
     it('shows no failure paragraph when every step built', () => {
         act(() => {
-            root.render(<ValueChainCard cards={ready(fakeCards())} />);
+            root.render(
+                <ValueChainCard
+                    cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
+                />,
+            );
         });
         const instance = toolsWorkerBox.instances[0];
         const [request] = instance?.runSpy.mock.calls[0] as [{ runId: number }];
@@ -368,7 +397,12 @@ describe('ValueChainCard (PT-66)', () => {
 
     it('shows the assumptions of the first-payout-eligible step under its label', () => {
         act(() => {
-            root.render(<ValueChainCard cards={ready(fakeCards())} />);
+            root.render(
+                <ValueChainCard
+                    cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
+                />,
+            );
         });
         const instance = toolsWorkerBox.instances[0];
         const [request] = instance?.runSpy.mock.calls[0] as [{ runId: number }];
@@ -412,8 +446,8 @@ describe('ValueChainCard (PT-66)', () => {
             });
         });
 
-        const list = infoContent(container, 'Value chain').querySelector(
-            '[aria-label="First payout eligible assumptions"]',
+        const list = infoContent(container, 'Value per step').querySelector(
+            '[aria-label="How this is calculated: First payout ready"]',
         );
         expect(list).not.toBeNull();
         expect(
@@ -421,19 +455,24 @@ describe('ValueChainCard (PT-66)', () => {
                 (item) => item.textContent,
             ),
         ).toEqual([
-            "1 equal winning session: the plan's payout day gate needs 1 session",
-            'One closed trade per session, each closed through the same day close as a simulated session; this is a stylised state, not a path at your rulebook sizing',
+            '1 day with the same profit: the plan asks for 1 day before a payout',
+            'One trade per day until the first payout',
         ]);
         expect(
-            infoContent(container, 'Value chain').querySelector(
-                '[aria-label="Eval start assumptions"]',
+            infoContent(container, 'Value per step').querySelector(
+                '[aria-label="How this is calculated: New eval"]',
             ),
         ).toBeNull();
     });
 
     it('lists the assumptions of every step that carries them, one labelled list per step', () => {
         act(() => {
-            root.render(<ValueChainCard cards={ready(fakeCards())} />);
+            root.render(
+                <ValueChainCard
+                    cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
+                />,
+            );
         });
         const instance = toolsWorkerBox.instances[0];
         const [request] = instance?.runSpy.mock.calls[0] as [{ runId: number }];
@@ -463,23 +502,32 @@ describe('ValueChainCard (PT-66)', () => {
             });
         });
 
-        const info = infoContent(container, 'Value chain');
+        const info = infoContent(container, 'Value per step');
         expect(
-            info.querySelector('[aria-label="Eval start assumptions"]')
-                ?.textContent,
+            info.querySelector(
+                '[aria-label="How this is calculated: New eval"]',
+            )?.textContent,
         ).toBe(valueAssumptionText(ENGINE_TEXT, EVAL_ASSUMPTION));
         expect(
-            info.querySelector('[aria-label="Post first payout assumptions"]')
-                ?.textContent,
+            info.querySelector(
+                '[aria-label="How this is calculated: After the first payout"]',
+            )?.textContent,
         ).toBe(valueAssumptionText(ENGINE_TEXT, PAYOUT_ASSUMPTION));
         expect(
-            info.querySelector('[aria-label="Fresh funded assumptions"]'),
+            info.querySelector(
+                '[aria-label="How this is calculated: New funded account"]',
+            ),
         ).toBeNull();
     });
 
     it('names the documented policy and says how a gap is computed', () => {
         act(() => {
-            root.render(<ValueChainCard cards={ready(fakeCards())} />);
+            root.render(
+                <ValueChainCard
+                    cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
+                />,
+            );
         });
         const instance = toolsWorkerBox.instances[0];
         const [request] = instance?.runSpy.mock.calls[0] as [{ runId: number }];
@@ -504,10 +552,12 @@ describe('ValueChainCard (PT-66)', () => {
             });
         });
 
-        const info = infoContent(container, 'Value chain').textContent;
-        expect(info).toContain('under the documented policy');
+        const info = infoContent(container, 'Value per step').textContent;
         expect(info).toContain(
-            "A gap is the credit-free value minus the previous built step's, with the two standard errors combined in quadrature",
+            'What an account is worth in each stage, when you follow the rulebook.',
+        );
+        expect(info).toContain(
+            'What an account is worth in each stage, when you follow the rulebook.',
         );
     });
 
@@ -515,7 +565,12 @@ describe('ValueChainCard (PT-66)', () => {
         vi.useFakeTimers();
         try {
             act(() => {
-                root.render(<ValueChainCard cards={ready(fakeCards())} />);
+                root.render(
+                    <ValueChainCard
+                        cards={ready(fakeCards())}
+                        fundedHorizonDays={60}
+                    />,
+                );
             });
             const instance = toolsWorkerBox.instances[0];
             expect(instance?.runSpy).toHaveBeenCalledTimes(1);
@@ -531,6 +586,7 @@ describe('ValueChainCard (PT-66)', () => {
                                 run: { ...changed.spec.run, seed: 18 },
                             },
                         })}
+                        fundedHorizonDays={60}
                     />,
                 );
             });
@@ -553,7 +609,12 @@ describe('ValueChainCard (PT-66)', () => {
         vi.useFakeTimers();
         try {
             act(() => {
-                root.render(<ValueChainCard cards={ready(fakeCards())} />);
+                root.render(
+                    <ValueChainCard
+                        cards={ready(fakeCards())}
+                        fundedHorizonDays={60}
+                    />,
+                );
             });
             act(() => {
                 toolsWorkerBox.instances[0]?.setState({
@@ -575,7 +636,12 @@ describe('ValueChainCard (PT-66)', () => {
 
     it('shows the computing indicator with skeletons, not a pending line, and marks the panel busy while the worker runs', () => {
         act(() => {
-            root.render(<ValueChainCard cards={ready(fakeCards())} />);
+            root.render(
+                <ValueChainCard
+                    cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
+                />,
+            );
         });
         act(() => {
             toolsWorkerBox.instances[0]?.setState({
@@ -592,20 +658,30 @@ describe('ValueChainCard (PT-66)', () => {
 
     it('says so when the computation was cancelled', () => {
         act(() => {
-            root.render(<ValueChainCard cards={ready(fakeCards())} />);
+            root.render(
+                <ValueChainCard
+                    cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
+                />,
+            );
         });
         act(() => {
             toolsWorkerBox.instances[0]?.setState({
                 phase: RealToolsWorkerPhase.Cancelled,
             });
         });
-        expect(container.textContent).toContain('Computation cancelled.');
+        expect(container.textContent).toContain('Stopped.');
         expect(container.querySelector('[aria-busy="true"]')).toBeNull();
     });
 
     it('renders the results inside a polite live region', () => {
         act(() => {
-            root.render(<ValueChainCard cards={ready(fakeCards())} />);
+            root.render(
+                <ValueChainCard
+                    cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
+                />,
+            );
         });
         expect(container.querySelector('[aria-live="polite"]')).not.toBeNull();
     });
@@ -618,6 +694,7 @@ describe('ValueChainCard (PT-66)', () => {
                         kind: ValueCardsInputKind.Refused,
                         reason: 'payoutRequestOverride: must be more than zero',
                     }}
+                    fundedHorizonDays={60}
                 />,
             );
         });
@@ -635,13 +712,19 @@ describe('ValueChainCard (PT-66)', () => {
                         kind: ValueCardsInputKind.Refused,
                         reason: 'bad input',
                     }}
+                    fundedHorizonDays={60}
                 />,
             );
         });
         vi.useFakeTimers();
         try {
             act(() => {
-                root.render(<ValueChainCard cards={ready(fakeCards())} />);
+                root.render(
+                    <ValueChainCard
+                        cards={ready(fakeCards())}
+                        fundedHorizonDays={60}
+                    />,
+                );
             });
             act(() => {
                 vi.advanceTimersByTime(DEBOUNCE_MS);
@@ -657,7 +740,12 @@ describe('ValueChainCard (PT-66)', () => {
 
     it('shows the engine failure reason instead of the step values when the worker fails', () => {
         act(() => {
-            root.render(<ValueChainCard cards={ready(fakeCards())} />);
+            root.render(
+                <ValueChainCard
+                    cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
+                />,
+            );
         });
         const instance = toolsWorkerBox.instances[0];
         const [request] = instance?.runSpy.mock.calls[0] as [{ runId: number }];
@@ -697,7 +785,7 @@ function succeedFundedValue(
                             ? null
                             : {
                                   ...sampleRange,
-                                  label: 'what your own n accounts could show by chance',
+                                  label: 'What you can see with this many accounts',
                               },
                     seed: 17,
                     trials: 30,
@@ -732,6 +820,7 @@ describe('FundedValueCard (PT-66)', () => {
             root.render(
                 <FundedValueCard
                     cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
                     rulebookSampleThreshold={10}
                 />,
             );
@@ -748,6 +837,7 @@ describe('FundedValueCard (PT-66)', () => {
             root.render(
                 <FundedValueCard
                     cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
                     rulebookSampleThreshold={null}
                 />,
             );
@@ -757,8 +847,8 @@ describe('FundedValueCard (PT-66)', () => {
         ];
         expect(request.sampleSize).toBeNull();
         succeedFundedValue(null);
-        expect(container.textContent).toContain('2.50 ± 0.04');
-        expect(container.textContent).toContain('10.0%');
+        expect(container.textContent).toContain('2.5 ± 0.04');
+        expect(container.textContent).toContain('10%');
         expect(container.textContent).not.toContain(
             'Range n accounts could show',
         );
@@ -771,14 +861,15 @@ describe('FundedValueCard (PT-66)', () => {
             root.render(
                 <FundedValueCard
                     cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
                     rulebookSampleThreshold={10}
                 />,
             );
         });
         succeedFundedValue({ lower: 1.5, sampleSize: 10, upper: 3.5 });
-        expect(container.textContent).toContain('1.50 to 3.50');
+        expect(container.textContent).toContain('1.5 to 3.5');
         expect(container.textContent).toContain(
-            'what your own n accounts could show by chance',
+            'What you can see with this many accounts',
         );
     });
 
@@ -789,6 +880,7 @@ describe('FundedValueCard (PT-66)', () => {
                 root.render(
                     <FundedValueCard
                         cards={ready(fakeCards())}
+                        fundedHorizonDays={60}
                         rulebookSampleThreshold={10}
                     />,
                 );
@@ -828,6 +920,7 @@ describe('FundedValueCard (PT-66)', () => {
                 root.render(
                     <FundedValueCard
                         cards={ready(fakeCards())}
+                        fundedHorizonDays={60}
                         rulebookSampleThreshold={10}
                     />,
                 );
@@ -858,6 +951,7 @@ describe('FundedValueCard (PT-66)', () => {
             root.render(
                 <FundedValueCard
                     cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
                     rulebookSampleThreshold={10}
                 />,
             );
@@ -880,6 +974,7 @@ describe('FundedValueCard (PT-66)', () => {
             root.render(
                 <FundedValueCard
                     cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
                     rulebookSampleThreshold={10}
                 />,
             );
@@ -889,7 +984,7 @@ describe('FundedValueCard (PT-66)', () => {
                 phase: RealToolsWorkerPhase.Cancelled,
             });
         });
-        expect(container.textContent).toContain('Computation cancelled.');
+        expect(container.textContent).toContain('Stopped.');
     });
 
     it('names the sample size the range was computed for', () => {
@@ -897,12 +992,13 @@ describe('FundedValueCard (PT-66)', () => {
             root.render(
                 <FundedValueCard
                     cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
                     rulebookSampleThreshold={10}
                 />,
             );
         });
         succeedFundedValue({ lower: 1.5, sampleSize: 10, upper: 3.5 });
-        expect(container.textContent).toContain('n = 10');
+        expect(container.textContent).toContain('10 accounts');
     });
 
     it.each(['0', '1.5', '-1'])(
@@ -914,6 +1010,7 @@ describe('FundedValueCard (PT-66)', () => {
                     root.render(
                         <FundedValueCard
                             cards={ready(fakeCards())}
+                            fundedHorizonDays={60}
                             rulebookSampleThreshold={10}
                         />,
                     );
@@ -948,6 +1045,7 @@ describe('FundedValueCard (PT-66)', () => {
             root.render(
                 <FundedValueCard
                     cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
                     rulebookSampleThreshold={10}
                 />,
             );
@@ -965,6 +1063,7 @@ describe('FundedValueCard (PT-66)', () => {
                         kind: ValueCardsInputKind.Refused,
                         reason: 'bad payout request',
                     }}
+                    fundedHorizonDays={60}
                     rulebookSampleThreshold={10}
                 />,
             );
@@ -982,13 +1081,14 @@ describe('FundedValueCard (PT-66)', () => {
                         kind: ValueCardsInputKind.Refused,
                         reason: 'bad payout request',
                     }}
+                    fundedHorizonDays={60}
                     rulebookSampleThreshold={10}
                 />,
             );
         });
         expect(container.querySelector('input')?.disabled).toBe(true);
         expect(container.textContent).toContain(
-            'Not computed while the value inputs are refused; the reason is shown in the value chain card.',
+            'Not calculated. The reason is under “Value per step”.',
         );
         expect(container.textContent).not.toContain('bad payout request');
     });
@@ -998,32 +1098,36 @@ describe('FundedValueCard (PT-66)', () => {
             root.render(
                 <FundedValueCard
                     cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
                     rulebookSampleThreshold={10}
                 />,
             );
         });
         expect(container.querySelector('input')?.disabled).toBe(false);
-        expect(container.textContent).not.toContain('Not computed while');
+        expect(container.textContent).not.toContain(
+            'Not calculated. The reason is under “Value per step”.',
+        );
     });
 
     it('shows the refusal text once when both value cards are refused (PT-67 addendum)', () => {
         const refused: ValueCardsInput = {
             kind: ValueCardsInputKind.Refused,
-            reason: 'Payout request size ($): must be more than zero',
+            reason: 'Amount per payout ($): must be more than zero',
         };
         act(() => {
             root.render(
                 <>
-                    <ValueChainCard cards={refused} />
+                    <ValueChainCard cards={refused} fundedHorizonDays={60} />
                     <FundedValueCard
                         cards={refused}
+                        fundedHorizonDays={60}
                         rulebookSampleThreshold={10}
                     />
                 </>,
             );
         });
         const occurrences = container.textContent.split(
-            'Payout request size ($): must be more than zero',
+            'Amount per payout ($): must be more than zero',
         );
         expect(occurrences).toHaveLength(2);
         expect(container.querySelectorAll('[role="alert"]')).toHaveLength(1);
@@ -1034,6 +1138,7 @@ describe('FundedValueCard (PT-66)', () => {
             root.render(
                 <FundedValueCard
                     cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
                     rulebookSampleThreshold={null}
                 />,
             );

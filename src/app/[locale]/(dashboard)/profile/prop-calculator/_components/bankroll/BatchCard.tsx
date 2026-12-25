@@ -128,7 +128,7 @@ function batchItems(
                         reason={toolsText.t('missingReason.batchInputs')}
                     />
                 ) : (
-                    format.wholeOrCentsCurrency(ready.meanNet)
+                    format.currency(ready.meanNet)
                 ),
             ),
         },
@@ -141,7 +141,7 @@ function batchItems(
                         reason={toolsText.t('missingReason.batchInputs')}
                     />
                 ) : (
-                    format.fixed(ready.fundedValueToAttemptCostRatio, 2)
+                    format.currency(ready.fundedValueToAttemptCostRatio, 2)
                 ),
             ),
         },

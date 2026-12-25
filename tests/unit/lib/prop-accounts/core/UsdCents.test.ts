@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    CentsDisplay,
     formatUsdCents,
     INT4_MAX,
     INT4_MIN,
@@ -241,19 +240,6 @@ describe('formatUsdCents', () => {
         expect(formatUsdCents(usdCents(-125_050))).toBe('-$1,250.50');
         expect(formatUsdCents(usdCents(-100))).toBe('-$1');
         expect(formatUsdCents(usdCents(0))).toBe('$0');
-    });
-
-    it('always shows two decimals when asked, for amounts compared side by side', () => {
-        expect(formatUsdCents(usdCents(90_000), CentsDisplay.Always)).toBe(
-            '$900.00',
-        );
-        expect(formatUsdCents(usdCents(90_101), CentsDisplay.Always)).toBe(
-            '$901.01',
-        );
-        expect(formatUsdCents(usdCents(0), CentsDisplay.Always)).toBe('$0.00');
-        expect(formatUsdCents(usdCents(-5), CentsDisplay.WhenFractional)).toBe(
-            '-$0.05',
-        );
     });
 
     it('formats the int4 extremes exactly', () => {

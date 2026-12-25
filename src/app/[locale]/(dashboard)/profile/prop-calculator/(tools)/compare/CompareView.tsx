@@ -19,6 +19,7 @@ import {
     ObjectiveSelect,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ObjectiveChip';
 import PlanComparisonTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/PlanComparisonTable';
+import { RulebookHold } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/RulebookHold';
 import {
     ScreenHourInputs,
     useScreenHourFilters,
@@ -102,7 +103,9 @@ export function CompareView() {
                     </DeferredPanel>
                 </ToolSection>
                 <DeferredPanel>
-                    <CopySplitSection />
+                    <RulebookHold>
+                        <CopySplitSection />
+                    </RulebookHold>
                 </DeferredPanel>
                 <ObjectiveNotes
                     choiceNotes={objectiveChoiceNotes(

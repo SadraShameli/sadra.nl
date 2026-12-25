@@ -130,7 +130,7 @@ describe('empty lifting collections on the profile', () => {
             );
         });
         expect(linkTexts()).toEqual([]);
-        expect(container.textContent).toContain('No custom programs yet');
+        expect(container.textContent).toContain('No your own programs yet');
         expect(container.textContent).toContain('No enrollments yet');
         expect(container.querySelector('input')).toBeNull();
         expect(container.querySelector('table')).toBeNull();

@@ -7,6 +7,7 @@ import {
     FirmId,
     type FundedCycleTracker,
     MffuVariant,
+    minimumPayoutRequest,
     newFundedCycleTracker,
     PayoutGate,
     type Plan,
@@ -251,6 +252,26 @@ describe('payoutPath: every gate checked independently, not short-circuited', ()
         );
         expect(permissiveWithdrawable?.satisfied).toBe(true);
         expect(strictWithdrawable?.satisfied).toBe(false);
+    });
+
+    it('counts a balance below the retained cushion in what each amount gate still needs', () => {
+        const state = fundedState(53_000);
+        const tracker = metCalendarTracker(state);
+        const neededAt = (minRetainedCushion: number, gate: PayoutGate) =>
+            payoutPath(state, plan, tracker, minRetainedCushion).find(
+                (step) => step.gate === gate,
+            )?.remaining;
+        const shortfall = neededAt(10_000, PayoutGate.NothingWithdrawable);
+        if (shortfall === undefined || shortfall === null) {
+            throw new Error('no shortfall below the retained cushion');
+        }
+        expect(shortfall).toBeGreaterThan(0);
+        expect(
+            neededAt(10_000 - shortfall, PayoutGate.NothingWithdrawable),
+        ).toBe(0);
+        expect(neededAt(10_000, PayoutGate.BelowMinRequest)).toBe(
+            shortfall + minimumPayoutRequest(plan),
+        );
     });
 });
 

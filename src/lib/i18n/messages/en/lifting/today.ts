@@ -1,9 +1,9 @@
 export const liftingTodayMessages = {
-    fromRoutine: 'From routine',
+    fromRoutine: 'Start from a routine',
     getStarted: 'Get started',
-    pickProgram: 'Pick a program',
-    prsEmptyDescription: 'Log a heavier set to set your first PR.',
+    pickProgram: 'Choose a program',
+    prsEmptyDescription: 'Log a workout to set your first record.',
     resumeNamed: 'Resume {name}',
     resumeUnnamed: 'Resume workout',
-    sessionsThisWeek: 'Sessions this week',
+    sessionsThisWeek: 'Workouts this week',
 } as const;

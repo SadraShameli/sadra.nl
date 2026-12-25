@@ -60,6 +60,7 @@ import {
     type SensorUnitUpdateInput,
     sensorUnitUpdateSchema,
 } from '~/lib/schemas/sensor-hub';
+import { useSensorText } from '~/lib/sensors/useSensorText';
 import { useTRPC } from '~/trpc/react';
 
 import { NewItemAction } from './NewItemAction';
@@ -77,6 +78,7 @@ type UnitRow = { id: number; value: string };
 export function SensorsPanel() {
     const t = useTranslations('sensorHub.sensors');
     const hub = useTranslations('sensorHub');
+    const sensorText = useSensorText();
     const api = useTRPC();
     const queryClient = useQueryClient();
     const sensors = useQuery(api.sensor.listAdmin.queryOptions());
@@ -176,14 +178,20 @@ export function SensorsPanel() {
             {
                 accessorKey: 'name',
                 cell: ({ row }) => (
-                    <PrimaryCell>{row.original.name}</PrimaryCell>
+                    <PrimaryCell>
+                        {sensorText.nameOf(row.original.name)}
+                    </PrimaryCell>
                 ),
                 header: t('sensor'),
                 meta: { isRowHeader: true },
             },
             {
                 accessorKey: 'unit',
-                cell: ({ row }) => <MutedCell>{row.original.unit}</MutedCell>,
+                cell: ({ row }) => (
+                    <MutedCell>
+                        {sensorText.unitOf(row.original.unit)}
+                    </MutedCell>
+                ),
                 header: t('unit'),
             },
             {
@@ -202,15 +210,17 @@ export function SensorsPanel() {
                     deleteRowAction({
                         description: t('deleteDescription'),
                         onDelete: () => del.mutate({ id: sensor.id }),
-                        title: t('deleteTitle', { name: sensor.name }),
+                        title: t('deleteTitle', {
+                            name: sensorText.nameOf(sensor.name),
+                        }),
                     }),
                 ],
                 isPendingOf: (sensor) =>
                     del.isPending && del.variables.id === sensor.id,
-                labelOf: (sensor) => sensor.name,
+                labelOf: (sensor) => sensorText.nameOf(sensor.name),
             }),
         ],
-        [del, t],
+        [del, sensorText, t],
     );
 
     const manageUnits = (
@@ -555,7 +565,7 @@ function UnitsManagerDialog({
                         className="flex items-center justify-between gap-2 rounded-md border border-border/60 bg-background px-3 py-2"
                         key={u.id}
                     >
-                        <span className="font-mono text-sm text-foreground">
+                        <span className="text-sm text-foreground tabular-nums">
                             {u.value}
                         </span>
                         <RowActionsMenu

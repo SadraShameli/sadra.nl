@@ -26,7 +26,6 @@ import {
 import {
     copySplitBasisLines,
     CopySplitRowKind,
-    copySplitTrials,
     DEFAULT_COPY_SPLIT_FUNDED,
 } from '~/lib/prop-calculator/advisor/policy';
 import { ValueChainStepKind } from '~/lib/prop-calculator/advisor/value';
@@ -658,7 +657,7 @@ describe('computeToolsResult: CopySplit (thin call into runCopySplit, PT-63, F-V
                 .map((row) => row.splitCount)
                 .toSorted((a, b) => a - b),
         ).toStrictEqual([1, 2]);
-        expect(result.result.trialsPerSplit).toBe(copySplitTrials(130, [1, 2]));
+        expect(result.result.trialsPerSplit).toBe(130);
         expect(result.result.objective).toBe(SizingObjective.MonthlyNet);
     });
 
@@ -683,7 +682,6 @@ describe('computeToolsResult: CopySplit (thin call into runCopySplit, PT-63, F-V
                 fundedRiskPerTrade: 250,
                 plan,
                 riskPerTrade: 1000,
-                trials: copySplitTrials(130, [1, 2]),
             }),
         );
         expect(two.totalMonthlyNet.value).toBe(out.expectedMonthlyNet);
@@ -698,8 +696,10 @@ describe('computeToolsResult: CopySplit (thin call into runCopySplit, PT-63, F-V
         const text = copySplitBasisLines(ENGINE_TEXT, result.result.basis).join(
             '\n',
         );
-        expect(text).toContain('funded risk $250 per account');
-        expect(text).toContain('identical trades');
+        expect(text).toContain('when funded you risk $250 on every account');
+        expect(text).toContain(
+            'all accounts take the same trades, so they win and lose together',
+        );
         expect(result.result.indistinguishableSplits).toBeInstanceOf(Array);
     });
 

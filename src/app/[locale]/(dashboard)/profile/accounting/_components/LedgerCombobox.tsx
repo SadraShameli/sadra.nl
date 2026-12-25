@@ -51,8 +51,9 @@ export function LedgerCombobox({
                     }
                     className={cn(
                         FIELD_SURFACE_CLASS,
-                        'h-auto min-h-9 w-full min-w-0 shrink justify-between gap-2 px-3 py-1.5 text-left font-normal whitespace-normal',
-                        !value && 'text-muted-foreground',
+                        'h-auto min-h-10 w-full min-w-0 shrink justify-between gap-2 px-3 py-1.5 text-left font-normal whitespace-normal md:min-h-9',
+                        !value &&
+                            'text-muted-foreground/90 dark:text-muted-foreground/60',
                         className,
                     )}
                     disabled={options.length === 0}

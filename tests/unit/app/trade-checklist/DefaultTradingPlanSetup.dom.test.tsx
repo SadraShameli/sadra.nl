@@ -68,7 +68,7 @@ describe('DefaultTradingPlanSetup', () => {
             'sr-only',
         );
         expect(container.querySelector('[role="status"]')?.textContent).toBe(
-            'Setting up your default trading plan.',
+            'Adding your first trading plan.',
         );
     });
 });

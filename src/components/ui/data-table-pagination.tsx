@@ -27,14 +27,17 @@ import {
 } from '~/components/ui/select';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
+import { cn } from '~/lib/utilities';
 
 const SHOWN_PAGES = 5;
 const PAGES_BEFORE_CURRENT = 2;
 const PAGER_CLASS =
-    'flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground';
+    'flex min-h-10 items-center gap-4 text-sm text-muted-foreground md:min-h-8';
+const PAGE_BUTTON_CLASS = 'max-md:size-10';
 
 interface PagerProperties {
     readonly hasNextPage: boolean;
+    readonly isEmpty: boolean;
     readonly isPending?: boolean;
     readonly label: string;
     readonly onPageIndexChange: (pageIndex: number) => void;
@@ -62,6 +65,7 @@ export function DataTableClientPagination<TData extends RowData>({
     return (
         <DataTablePager
             hasNextPage={table.getCanNextPage()}
+            isEmpty={total === 0}
             label={label}
             onPageIndexChange={(next) => table.setPageIndex(next)}
             onPageSizeChange={
@@ -86,9 +90,11 @@ export function DataTablePendingPager() {
 }
 
 export function DataTableServerPaginationControls({
+    isShown = true,
     pagination,
     rowCount,
 }: {
+    readonly isShown?: boolean;
     readonly pagination: DataTableServerPagination;
     readonly rowCount: number;
 }) {
@@ -96,10 +102,12 @@ export function DataTableServerPaginationControls({
         pagination;
     const offset = pageIndex * pageSize;
     const label = usePageRangeLabel(offset + 1, offset + rowCount, totalCount);
+    if (!isShown) return null;
     return (
         <DataTablePager
             {...rest}
             hasNextPage={hasNextPage}
+            isEmpty={rowCount === 0}
             label={label}
             pageCount={
                 totalCount === undefined
@@ -114,6 +122,7 @@ export function DataTableServerPaginationControls({
 
 function DataTablePager({
     hasNextPage,
+    isEmpty,
     isPending = false,
     label,
     onPageIndexChange,
@@ -123,13 +132,23 @@ function DataTablePager({
     pageSize,
 }: PagerProperties) {
     const t = useTranslations('common');
+    if (isEmpty && pageIndex === 0) {
+        return (
+            <span className="sr-only" role="status">
+                {label}
+            </span>
+        );
+    }
     return (
         <div className={PAGER_CLASS} data-slot="data-table-pager">
-            <span aria-live="polite" className="mr-auto tabular-nums">
+            <span
+                aria-live="polite"
+                className="mr-auto whitespace-nowrap tabular-nums"
+            >
                 {label}
             </span>
             {onPageSizeChange !== undefined && (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 whitespace-nowrap max-md:hidden">
                     <span>{t('table.pageSize')}</span>
                     <Select
                         onValueChange={(size) => onPageSizeChange(Number(size))}
@@ -137,7 +156,7 @@ function DataTablePager({
                     >
                         <SelectTrigger
                             aria-label={t('table.pageSize')}
-                            className="w-auto gap-2 px-2.5"
+                            className="w-auto gap-2 px-2.5 text-ink"
                             size="sm"
                         >
                             <SelectValue>{pageSize}</SelectValue>
@@ -153,11 +172,12 @@ function DataTablePager({
                 </div>
             )}
             {pageCount > 1 && (
-                <Pagination className="mx-0 w-auto">
+                <Pagination className="mx-0 w-auto shrink-0">
                     <PaginationContent>
                         <PaginationItem>
                             <Button
                                 aria-label={t('pagination.previous')}
+                                className={PAGE_BUTTON_CLASS}
                                 disabled={pageIndex === 0 || isPending}
                                 onClick={() => onPageIndexChange(pageIndex - 1)}
                                 size="icon-sm"
@@ -168,7 +188,12 @@ function DataTablePager({
                             </Button>
                         </PaginationItem>
                         {shownPagesOf(pageIndex, pageCount).map((page) => (
-                            <PaginationItem key={page}>
+                            <PaginationItem
+                                className={cn(
+                                    page !== pageIndex && 'max-md:hidden',
+                                )}
+                                key={page}
+                            >
                                 <Button
                                     aria-current={
                                         page === pageIndex ? 'page' : undefined
@@ -176,7 +201,7 @@ function DataTablePager({
                                     aria-label={t('pagination.page', {
                                         page: String(page + 1),
                                     })}
-                                    className="font-normal text-muted-foreground tabular-nums aria-[current=page]:bg-surface-high aria-[current=page]:font-medium aria-[current=page]:text-ink"
+                                    className="font-normal text-muted-foreground tabular-nums aria-[current=page]:bg-surface-high aria-[current=page]:font-medium aria-[current=page]:text-ink max-md:size-10"
                                     disabled={isPending && page !== pageIndex}
                                     onClick={() => {
                                         if (page !== pageIndex)
@@ -193,6 +218,7 @@ function DataTablePager({
                         <PaginationItem>
                             <Button
                                 aria-label={t('pagination.next')}
+                                className={PAGE_BUTTON_CLASS}
                                 disabled={!hasNextPage || isPending}
                                 onClick={() => onPageIndexChange(pageIndex + 1)}
                                 size="icon-sm"

@@ -18,14 +18,14 @@ describe('cashFlowRoiOnSpend (R1-29)', () => {
     });
 
     it('divides median net by median spend when spend is positive', () => {
-        expect(cashFlowRoiOnSpend(TOOLS_TEXT.format, 1500, 600)).toBe('250.0%');
+        expect(cashFlowRoiOnSpend(TOOLS_TEXT.format, 1500, 600)).toBe('250%');
     });
 
     it('keeps the minus sign on a negative return', () => {
-        expect(cashFlowRoiOnSpend(TOOLS_TEXT.format, -300, 600)).toBe('-50.0%');
+        expect(cashFlowRoiOnSpend(TOOLS_TEXT.format, -300, 600)).toBe('-50%');
     });
 
     it('shows an exact break-even as 0.0%', () => {
-        expect(cashFlowRoiOnSpend(TOOLS_TEXT.format, 0, 600)).toBe('0.0%');
+        expect(cashFlowRoiOnSpend(TOOLS_TEXT.format, 0, 600)).toBe('0%');
     });
 });

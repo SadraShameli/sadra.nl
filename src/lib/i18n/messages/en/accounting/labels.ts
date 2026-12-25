@@ -5,7 +5,7 @@ import {
 } from '~/lib/accounting/providers/eboekhouden/enums';
 
 export const labelMessages = {
-    accountingBackend: 'accounting backend',
+    accountingBackend: 'accounting software',
     conversion: {
         ecb: '{currency} → EUR at {rate} (ECB)',
         eur: 'EUR, no conversion',
@@ -13,32 +13,27 @@ export const labelMessages = {
         unsupported: 'Unsupported currency {currency}',
     },
     dialogs: {
-        create: { pending: 'Creating…', submit: 'Create' },
+        create: { pending: 'Adding…', submit: 'Add' },
         edit: { pending: 'Saving…', submit: 'Save changes' },
     },
     directions: { IN: 'In', OUT: 'Out' },
     leads: {
-        connections:
-            'The bank, card and accounting accounts the importer reads from and posts to. Their secrets are stored encrypted.',
-        dashboard:
-            'Pick a start date and the sources, preview the bookings, then post them to the accounting backend.',
-        ledgers:
-            'The ledger accounts held by the connected accounting backend.',
-        mutations: 'The bookings the accounting backend already holds.',
-        rules: 'How each counterpart is booked: its ledger, its direction and its tax code.',
-        'run-detail':
-            'One import run: its stages, its bookings and what was posted.',
-        runs: 'Every import run, with what it previewed and what it posted.',
+        connections: 'Your banks, cards and accounting software.',
+        dashboard: 'Read your transactions, check the bookings and post them.',
+        ledgers: 'The ledger accounts in your accounting software.',
+        mutations: 'Everything already booked in your accounting software.',
+        rules: 'How each counterpart is booked.',
+        'run-detail': 'The bookings of this import.',
+        runs: 'Every import, newest first.',
         transactions:
-            'What each source returned, before any booking rule is applied.',
-        visualizations:
-            'Explore recorded money movement, ledger returns and booking activity across your accounting history.',
+            'All transactions of your banks and cards, not booked yet.',
+        visualizations: 'Your income, spending and bookings in charts.',
     },
     ledgerCategories: LEDGER_CATEGORY_LABEL,
     ledgerPicker: {
         empty: 'No ledger found.',
         placeholder: 'Select ledger…',
-        search: 'Search ledgers…',
+        search: 'Search ledgers',
     },
     loads: {
         bankAccounts: 'the bank accounts',
@@ -51,13 +46,13 @@ export const labelMessages = {
         postedBookings: 'what was already posted',
         rulePreview: 'the rule preview',
         rules: 'the booking rules',
-        run: 'this run',
+        run: 'this import',
         vatCodes: 'the VAT codes',
     },
     metadata: {
-        index: 'Accounting Importer',
-        page: '{page} · Accounting Importer',
-        run: 'Run · {id} · Accounting Importer',
+        index: 'Accounting',
+        page: '{page} · Accounting',
+        run: 'Import {id} · Accounting',
     },
     mutationKinds: {
         [MutationKind.GeneralJournal]: 'General journal entry',

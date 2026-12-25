@@ -37,7 +37,7 @@ describe('describeLadderIgnoredInputs (WP15 handoff: Ladder Lab says what it ign
             expect(
                 describeLadderIgnoredInputs(TOOLS_TEXT, ENGINE_TEXT, inputs),
             ).toContain(
-                `: it ${ENGINE_TEXT.t(`core.ladderIgnoredInput.${input}`)}.`,
+                `it ${ENGINE_TEXT.t(`core.ladderIgnoredInput.${input}`)}.`,
             );
         },
     );
@@ -48,7 +48,7 @@ describe('describeLadderIgnoredInputs (WP15 handoff: Ladder Lab says what it ign
                 idleDayProbability: 0.2,
             }),
         ).toBe(
-            'Ladder Lab ignores the idle-day probability of 20%: it trades every day and does not model idle days. The main simulation still applies it.',
+            'Not used here: the 20% chance of a day without a trade. it this trades every day. The other pages do use this.',
         );
     });
 
@@ -58,7 +58,7 @@ describe('describeLadderIgnoredInputs (WP15 handoff: Ladder Lab says what it ign
                 maxAttempts: 3,
             }),
         ).toBe(
-            'Ladder Lab ignores the max reset attempts of 3: it prices unlimited retries into the cost per funded account. The main simulation still applies it.',
+            'Not used here: the maximum of 3 attempts. it this counts attempts without a limit. The other pages do use this.',
         );
     });
 
@@ -68,7 +68,7 @@ describe('describeLadderIgnoredInputs (WP15 handoff: Ladder Lab says what it ign
                 rebuyLagDays: 1,
             }),
         ).toBe(
-            'Ladder Lab ignores the rebuy lag of 1 day: it does not model the days an account slot sits empty between attempts. The main simulation still applies it.',
+            'Not used here: the 1 day until a rebuy. it this does not count the days between attempts. The other pages do use this.',
         );
     });
 
@@ -80,7 +80,7 @@ describe('describeLadderIgnoredInputs (WP15 handoff: Ladder Lab says what it ign
                 rebuyLagDays: 2.5,
             }),
         ).toBe(
-            'Ladder Lab ignores the idle-day probability of 5%, the max reset attempts of 2 and the rebuy lag of 2.5 days: it trades every day and does not model idle days, it prices unlimited retries into the cost per funded account and it does not model the days an account slot sits empty between attempts. The main simulation still applies them.',
+            'Not used here: the 5% chance of a day without a trade, the maximum of 2 attempts and the 2.5 days until a rebuy. it this trades every day, it this counts attempts without a limit and it this does not count the days between attempts. The other pages do use this.',
         );
     });
 

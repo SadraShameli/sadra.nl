@@ -410,7 +410,7 @@ describe('the funded advisor prices the verified cumulative live trigger in its 
                 ),
             ).toEqual([
                 expect.stringContaining(
-                    'The documented payout request is not checked against this trigger.',
+                    'An account goes live once it has paid out',
                 ),
             ]);
             expect(advice.payoutAdvice?.assumptions).toContainEqual(

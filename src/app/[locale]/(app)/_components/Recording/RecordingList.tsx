@@ -10,6 +10,7 @@ import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { DurationFormat } from '~/lib/lifting/format';
 import { RECORDINGS_PAGE_MAX_LIMIT } from '~/lib/schemas/sensor';
+import { recordingTitle } from '~/lib/sensors/recordingTitle';
 import { cn } from '~/lib/utilities';
 
 import type { RecordingSummary } from './types';
@@ -37,9 +38,11 @@ export function RecordingList({
     const filtered = useMemo(
         () =>
             recordings?.filter((r) =>
-                r.file_name.toLowerCase().includes(searchQuery.toLowerCase()),
+                recordingTitle(format, r)
+                    .toLowerCase()
+                    .includes(searchQuery.toLowerCase()),
             ) ?? [],
-        [recordings, searchQuery],
+        [format, recordings, searchQuery],
     );
 
     return (
@@ -130,7 +133,10 @@ export function RecordingList({
                                                         : 'font-normal',
                                                 )}
                                             >
-                                                {recording.file_name}
+                                                {recordingTitle(
+                                                    format,
+                                                    recording,
+                                                )}
                                             </span>
                                             {isCurrent && isPlaying && (
                                                 <PlayingIndicator />

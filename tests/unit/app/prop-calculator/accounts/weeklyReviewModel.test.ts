@@ -1776,7 +1776,9 @@ describe('buildWeeklyReview stage on the review date', () => {
         expect(row?.stage).toBe(AccountStage.Live);
         expect(row?.stageOnAsOf).toBe(AccountStage.Funded);
         expect(row?.isBlocked).toBe(true);
-        expect(row?.missingFieldLabels).toContain('Highest end-of-day balance');
+        expect(row?.missingFieldLabels).toContain(
+            'Highest balance at the end of a day',
+        );
     });
 
     it('accepts the same entry for a live account when it was live on the review date too', () => {
@@ -1793,7 +1795,7 @@ describe('buildWeeklyReview stage on the review date', () => {
 describe('buildWeeklyReview headline label', () => {
     it('calls the headline the documented one while the rulebook is the default', () => {
         expect(readyHeadlineLabel(DEFAULT_RULEBOOK)).toBe(
-            'Risk per trade under your documented rule',
+            'Risk per trade according to Your rule',
         );
     });
 
@@ -1809,7 +1811,7 @@ describe('buildWeeklyReview headline label', () => {
             },
         });
         expect(label).toBe(
-            'Risk per trade under your custom rule (differs from your live account sizing)',
+            'Risk per trade according to Your own rule (differs in the risk on a live account)',
         );
     });
 });
@@ -1902,7 +1904,7 @@ describe('buildWeeklyReview takes payouts off the last balance', () => {
             const { result, row } = reviewOf([payoutOn('2026-09-18', status)]);
             expect(rungsOf(row)).toEqual([25_000, 25_000, 25_000, 15_000]);
             expect(row.unchangedBlockReason).toContain(
-                'A payout is newer than the last balance',
+                'You had a payout after the last balance. Enter the balance after that payout.',
             );
             expect(row.isRecorded).toBe(false);
             expect(reviewSubmitPayload(result, new Set()).snapshots).toEqual(
@@ -1935,7 +1937,7 @@ describe('buildWeeklyReview takes payouts off the last balance', () => {
         const { row } = reviewOf([payoutOn('2026-09-17')]);
         expect(row.sizing.kind).toBe(WeeklyReviewSizingKind.NewBalanceNeeded);
         expect(row.unchangedBlockReason).toContain(
-            'A payout is dated on the day of the last balance',
+            'You had a payout on the day of the last balance. Enter the balance after that payout.',
         );
         expect(row.isRecorded).toBe(false);
         expect(row.prefill.balanceCents).toBeNull();
@@ -1968,7 +1970,9 @@ describe('buildWeeklyReview takes payouts off the last balance', () => {
         expect(rungsOf(earlier)).toEqual([25_000, 25_000, 25_000, 15_000]);
         expect(earlier.formWarnings).toEqual([]);
         expect(sameDay.formWarnings).toContainEqual(
-            expect.stringContaining('enter the balance after that payout'),
+            expect.stringContaining(
+                'You had a payout on this date. Enter the balance after that payout.',
+            ),
         );
     });
 

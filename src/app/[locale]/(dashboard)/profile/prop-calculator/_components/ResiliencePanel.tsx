@@ -85,7 +85,7 @@ export default function ResiliencePanel({
                             percent: format.percent(SAMPLE_SHARE / 10, 2),
                             risk: format.wholeOrCentsCurrency(SAMPLE_AMOUNT),
                             strong: (chunks) => (
-                                <span className="font-mono font-semibold">
+                                <span className="font-semibold tabular-nums">
                                     {chunks}
                                 </span>
                             ),
@@ -100,7 +100,7 @@ export default function ResiliencePanel({
                             percent: format.percent(data.safeRiskPct / 100, 2),
                             risk: format.wholeOrCentsCurrency(data.safeRisk),
                             strong: (chunks) => (
-                                <span className="font-mono font-semibold text-foreground">
+                                <span className="font-semibold text-foreground tabular-nums">
                                     {chunks}
                                 </span>
                             ),

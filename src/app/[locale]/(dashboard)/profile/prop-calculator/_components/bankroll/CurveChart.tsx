@@ -1,27 +1,39 @@
 'use client';
 
-import {
-    Area,
-    ComposedChart,
-    Line,
-    ReferenceLine,
-    XAxis,
-    YAxis,
-} from 'recharts';
+import { ComposedChart } from 'recharts';
 
 import type { SpendPayoutCurveRow } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 
+import { type ChartConfig, ChartContainer } from '~/components/ui/chart';
 import {
-    CHART_REFERENCE_LINE_PROPS,
-    CHART_STROKE_WIDTH,
-    CHART_X_AXIS_PROPS,
-    CHART_Y_AXIS_PROPS,
-    type ChartConfig,
-    ChartContainer,
-    ChartLegend,
-    ChartLegendContent,
-} from '~/components/ui/chart';
+    CHART_MARGIN,
+    ChartNumberAxis,
+    ChartValueAxis,
+} from '~/components/ui/chart/chart-axes';
+import {
+    ChartBand,
+    ChartEndLabels,
+    ChartLine,
+} from '~/components/ui/chart/chart-series';
+import { ChartTooltip } from '~/components/ui/chart/chart-tooltip';
+import { SeriesLook, SeriesShape } from '~/components/ui/chart/series-look';
+import { currencyTicks } from '~/components/ui/chart/tick-text';
+import { numberAxisOf, valueScaleOf } from '~/components/ui/chart/value-scale';
 import { useText } from '~/lib/i18n/useText';
+
+interface CurvePoint {
+    readonly band: readonly [number, number];
+    readonly budget: number;
+    readonly expectedNet: number;
+    readonly expectedPayouts: number;
+    readonly expectedSpend: number;
+}
+
+const LINE_KEYS = [
+    'expectedNet',
+    'expectedPayouts',
+    'expectedSpend',
+] as const satisfies (keyof CurvePoint)[];
 
 export default function CurveChart({
     rows,
@@ -31,109 +43,74 @@ export default function CurveChart({
     const { format, t } = useText('propToolPages.chart');
     const chartConfig: ChartConfig = {
         band: {
-            color: 'color-mix(in oklab, var(--chart-1) 18%, transparent)',
             label: t('series.netRange'),
+            look: SeriesLook.Solid,
+            shape: SeriesShape.Band,
         },
         expectedNet: {
-            color: 'var(--chart-1)',
             label: t('series.expectedNet'),
+            look: SeriesLook.Solid,
         },
         expectedPayouts: {
-            color: 'var(--chart-2)',
             label: t('series.expectedPayouts'),
+            look: SeriesLook.Dashed,
         },
         expectedSpend: {
-            color: 'var(--chart-3)',
             label: t('series.expectedSpend'),
+            look: SeriesLook.Dotted,
         },
     };
-    const data = rows.flatMap((row) =>
-        row.figures === null
-            ? []
-            : {
-                  budget: row.budget,
-                  expectedNet: row.figures.expectedNet,
-                  expectedPayouts: row.figures.expectedPayouts,
-                  expectedSpend: row.figures.expectedSpend,
-                  low: row.figures.netP10,
-                  range: row.figures.netP90 - row.figures.netP10,
-              },
-    );
+    const data = rows
+        .flatMap(({ budget, figures }): CurvePoint[] =>
+            figures === null
+                ? []
+                : [
+                      {
+                          band: [figures.netP10, figures.netP90],
+                          budget,
+                          expectedNet: figures.expectedNet,
+                          expectedPayouts: figures.expectedPayouts,
+                          expectedSpend: figures.expectedSpend,
+                      },
+                  ],
+        )
+        .toSorted((left, right) => left.budget - right.budget);
     if (data.length === 0) return null;
+    const scale = valueScaleOf(
+        data.flatMap((point) => [
+            ...point.band,
+            ...LINE_KEYS.map((key) => point[key]),
+        ]),
+        { hasZero: true },
+    );
+    const budgets = numberAxisOf(data.map(({ budget }) => budget));
     return (
         <ChartContainer
             className="app-prop-calculator__bankroll-spend-payout-chart"
             config={chartConfig}
+            xAxisLabel={t('axis.budget')}
         >
-            <ComposedChart
-                data={data}
-                margin={{ bottom: 28, left: 0, right: 12, top: 10 }}
-            >
-                <XAxis
-                    {...CHART_X_AXIS_PROPS}
+            <ComposedChart data={data} margin={CHART_MARGIN}>
+                <ChartValueAxis
+                    scale={scale}
+                    text={currencyTicks(format, scale)}
+                />
+                <ChartNumberAxis
                     dataKey="budget"
-                    label={{
-                        fontSize: 11,
-                        offset: 12,
-                        position: 'bottom',
-                        value: t('axis.budget'),
-                    }}
-                    tickFormatter={format.compactCurrency}
+                    scale={budgets}
+                    text={currencyTicks(format, budgets)}
                 />
-                <YAxis
-                    {...CHART_Y_AXIS_PROPS}
-                    tickFormatter={format.compactCurrency}
+                <ChartTooltip<CurvePoint>
+                    labelOf={({ budget }) =>
+                        `${t('axis.budget')}: ${format.currency(budget)}`
+                    }
+                    valueText={(value) => format.currency(value)}
                 />
-                <ChartLegend
-                    content={<ChartLegendContent className="pt-0 pb-2" />}
-                    position="top"
-                />
-                <ReferenceLine
-                    {...CHART_REFERENCE_LINE_PROPS}
-                    stroke="var(--muted-foreground)"
-                    y={0}
-                />
-                <Area
-                    dataKey="low"
-                    fill="transparent"
-                    isAnimationActive={false}
-                    legendType="none"
-                    stackId="band"
-                    stroke="none"
-                />
-                <Area
-                    dataKey="range"
-                    fill="var(--color-expectedNet)"
-                    fillOpacity={0.18}
-                    isAnimationActive={false}
-                    legendType="none"
-                    stackId="band"
-                    stroke="none"
-                />
-                <Line
-                    dataKey="expectedSpend"
-                    dot
-                    isAnimationActive={false}
-                    stroke="var(--color-expectedSpend)"
-                    strokeWidth={CHART_STROKE_WIDTH}
-                    type="monotone"
-                />
-                <Line
-                    dataKey="expectedPayouts"
-                    dot
-                    isAnimationActive={false}
-                    stroke="var(--color-expectedPayouts)"
-                    strokeWidth={CHART_STROKE_WIDTH}
-                    type="monotone"
-                />
-                <Line
-                    dataKey="expectedNet"
-                    dot
-                    isAnimationActive={false}
-                    stroke="var(--color-expectedNet)"
-                    strokeWidth={CHART_STROKE_WIDTH}
-                    type="monotone"
-                />
+                <ChartBand dataKey="band" />
+                {LINE_KEYS.map((key) => (
+                    <ChartLine dataKey={key} hasDots key={key} />
+                ))}
+                <ChartEndLabels keys={LINE_KEYS} rows={data} />
             </ComposedChart>
         </ChartContainer>
     );

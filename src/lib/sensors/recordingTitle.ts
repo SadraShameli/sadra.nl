@@ -1,0 +1,18 @@
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
+
+interface NamedRecording {
+    readonly created_at: Date;
+    readonly file_name: string;
+}
+
+const AUTOMATIC_NAME = /^[A-Z][a-z]{2} \d{1,2}, \d+ - \d{2}\.\d{2}\.wav$/u;
+
+export function recordingTitle(
+    format: LocaleFormat,
+    { created_at, file_name }: NamedRecording,
+    device?: string,
+): string {
+    if (!AUTOMATIC_NAME.test(file_name)) return file_name;
+    const recordedAt = format.dateTime(created_at);
+    return device === undefined ? recordedAt : `${device} · ${recordedAt}`;
+}

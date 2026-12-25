@@ -144,7 +144,7 @@ export const liftingExerciseRouter = createTRPCRouter({
                     const isLabelHit = [
                         t(`labels.muscles.${row.primaryMuscle}`),
                         t(`labels.equipment.${row.equipment}`),
-                    ].some((label) => label.includes(term));
+                    ].some((label) => label.toLowerCase().includes(term));
                     if (!isNameHit && !isAliasHit && !isLabelHit) return false;
                 }
                 return true;

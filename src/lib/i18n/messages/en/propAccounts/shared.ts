@@ -1,93 +1,90 @@
 export const accountStageMessages = {
-    eval: 'Evaluation',
+    eval: 'Eval',
     funded: 'Funded',
     live: 'Live',
 } as const;
 
 export const ledgerOnlyFieldMessages = {
-    asOf: 'the snapshot date',
+    asOf: 'the date of the balance',
     balanceCents: 'the balance',
-    cumulativePayoutCents: 'the cumulative payouts',
-    dashboardFloorCents: 'the dashboard floor',
-    payoutsTaken: 'the payouts taken',
+    cumulativePayoutCents: 'the total payouts',
+    dashboardFloorCents: 'the drawdown limit',
+    payoutsTaken: 'the number of payouts',
 } as const;
 
 export const lifecycleRejectionMessages = {
     'account-already-open':
-        'The account is already open; a re-buy is a new account',
-    'account-not-open': 'The account has no purchase recorded yet',
-    'already-ended': 'The account has already ended',
-    'eval-cannot-conclude':
-        'An evaluation cannot conclude; only funded or live accounts do',
-    'eval-on-instant-funded-plan':
-        'This plan is instant-funded and has no evaluation stage',
-    'funded-reset-not-offered': 'This plan offers no funded reset',
+        'This account is already open. Add a new account if you bought another one',
+    'account-not-open': 'This account has not been bought yet',
+    'already-ended': 'This account has already ended',
+    'eval-cannot-conclude': 'Only funded and live accounts can be finished',
+    'eval-on-instant-funded-plan': 'This plan has no eval',
+    'funded-reset-not-offered': 'This plan has no funded reset',
     ledgerOnlyFundedReset:
-        'A ledger-only account has no plan rules that offer a funded reset; record the firm reinstating it as a bust reversal with a note, or upgrade the account to a modeled plan first',
+        'This account has no plan with a funded reset. Record that the firm restored it, or choose a plan first',
     'live-bust-is-final':
-        'A busted live account comes back only through a bust reversal',
-    'not-active': 'The account is not active',
-    'not-busted':
-        'Only a busted account can take a funded reset or a bust reversal',
-    'not-eval': 'The account is not in its evaluation',
-    'not-funded': 'The account is not funded',
-    'not-reopenable': 'Only a closed or busted account can be reopened',
-    'not-suspended': 'The account is not suspended',
+        'A lost live account cannot be reset. Only the firm can restore it',
+    'not-active': 'This account is not active',
+    'not-busted': 'Only a lost account can be reset or restored',
+    'not-eval': 'This account is not an eval',
+    'not-funded': 'This account is not funded',
+    'not-reopenable': 'Only a closed or lost account can be opened again',
+    'not-suspended': 'This account is not suspended',
     staysBusted:
-        'A busted account stays busted; record a bust reversal instead',
+        'A lost account stays lost. Record that the firm restored it instead',
     staysBustedFunded:
-        'A busted funded account stays busted; only a bust reversal by the firm brings it back',
+        'A lost funded account only comes back when the firm restores it',
     staysBustedFundedWithReset:
-        'A busted funded account stays busted; record a funded reset or a bust reversal instead',
+        'A lost funded account stays lost. Record a funded reset, or that the firm restored it',
     staysBustedLive:
-        'A busted live account stays busted; only a bust reversal by the firm brings it back',
+        'A lost live account only comes back when the firm restores it',
     'use-funded-reset':
-        'A busted funded account comes back only through a funded reset or a bust reversal',
+        'A lost funded account only comes back with a funded reset or when the firm restores it',
 } as const;
 
 export const planOptInMessages = {
     'funded-reset': 'funded reset',
-    'one-time-early-withdrawal': 'one-time early withdrawal',
+    'one-time-early-withdrawal': 'one early withdrawal',
 } as const;
 
 export const ruleViolationKindMessages = {
-    'broke-daily-stop': 'Traded after the documented day stop fired',
-    'chased-loss': 'Took an unplanned trade to win back a loss',
-    'forced-recovery': 'Risk above the documented rung to recover a loss',
-    'ignored-stop': 'Moved or ignored the stop loss',
-    other: 'Other rule breach',
-    oversize: 'Position above the documented size',
-    'tilt-after-mis-size': 'Tilted after a mis-sized trade',
-    'traded-when-payout-ready':
-        'Risk above the documented rung while payout-eligible',
-    'wrong-instrument': 'Traded an instrument outside the plan',
+    'broke-daily-stop': 'Kept trading after the stop for the day',
+    'chased-loss': 'Took an extra trade to win back a loss',
+    'forced-recovery': 'Took more risk to win back a loss',
+    'ignored-stop': 'Moved or ignored the stop',
+    other: 'Another rule',
+    oversize: 'Position too large',
+    'tilt-after-mis-size': 'Lost control after a trade with the wrong size',
+    'traded-when-payout-ready': 'Too much risk while a payout was ready',
+    'wrong-instrument': 'Traded another instrument than planned',
 } as const;
 
 export const snapshotFieldMessages = {
-    asOf: 'Snapshot date',
-    balanceAtLastPayoutCents: 'Balance at the last payout',
+    asOf: 'Date',
+    balanceAtLastPayoutCents: 'Balance after the last payout',
     balanceCents: 'Balance',
-    cumulativePayoutCents: 'Cumulative payouts received after split',
-    cycleBestDayProfitCents: 'Best day profit this payout cycle',
-    dashboardFloorCents: 'Drawdown floor on the dashboard',
-    evalBestDayProfitCents: 'Best day profit in the evaluation',
-    floorAtLastPayoutCents: 'Floor at the last payout',
-    highestEodBalanceCents: 'Highest end-of-day balance',
-    highestIntradayBalanceCents: 'Highest intraday balance',
-    lastPayoutOn: 'Last payout date',
-    lastTradedOn: 'Last traded date',
-    payoutsTaken: 'Payouts taken',
-    qualifyingDaysSinceLastPayout: 'Qualifying days since the last payout',
+    cumulativePayoutCents: 'Payouts received in total',
+    cycleBestDayProfitCents: 'Best day since the last payout',
+    dashboardFloorCents: 'Drawdown limit shown by the firm',
+    evalBestDayProfitCents: 'Best day in the eval',
+    floorAtLastPayoutCents: 'Drawdown limit after the last payout',
+    highestEodBalanceCents: 'Highest balance at the end of a day',
+    highestIntradayBalanceCents: 'Highest balance during a day',
+    lastPayoutOn: 'Date of the last payout',
+    lastTradedOn: 'Date of the last trade',
+    payoutsTaken: 'Number of payouts',
+    qualifyingDaysSinceLastPayout: 'Payout days since the last payout',
     tradingDays: 'Trading days',
 } as const;
 
 export const unresolvedPlanMessages = {
     'account-size-mismatch':
-        'Account size {accountSize} does not match plan "{plan}"',
-    'corrupt-opt-ins': 'The stored opt-ins of plan "{plan}" are not valid',
-    'opt-in-not-offered': 'Plan "{plan}" does not offer every selected opt-in',
-    'unknown-firm': 'Unknown prop firm "{firm}"',
-    'unknown-plan-serial': 'Plan "{plan}" is not a plan of firm "{firm}"',
+        'The size {accountSize} does not fit the plan “{plan}”',
+    'corrupt-opt-ins': 'The extra options of the plan “{plan}” are not valid',
+    'opt-in-not-offered':
+        'The plan “{plan}” does not have all options you chose',
+    'unknown-firm': 'The firm “{firm}” is not known',
+    'unknown-plan-serial': '“{plan}” is not a plan of “{firm}”',
 } as const;
 
 export const upgradeChangeMessages = {

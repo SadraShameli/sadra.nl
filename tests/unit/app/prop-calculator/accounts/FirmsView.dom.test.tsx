@@ -47,7 +47,7 @@ function firstModeledPlan(): {
 
 function isScaleGateBusy(scope: HTMLElement): boolean {
     const heading = [...scope.querySelectorAll('h2')].find(
-        (candidate) => candidate.textContent === 'Scale gate',
+        (candidate) => candidate.textContent === 'Ready for larger accounts?',
     );
     return (
         (heading
@@ -361,10 +361,10 @@ describe('FirmsView', () => {
             ]),
         );
         render();
-        clickColumnHeader(container, 'Lifetime');
-        expect(columnTexts(container, 'Lifetime')).toEqual(['2', '10']);
-        clickColumnHeader(container, 'Lifetime');
-        expect(columnTexts(container, 'Lifetime')).toEqual(['10', '2']);
+        clickColumnHeader(container, 'In total');
+        expect(columnTexts(container, 'In total')).toEqual(['2', '10']);
+        clickColumnHeader(container, 'In total');
+        expect(columnTexts(container, 'In total')).toEqual(['10', '2']);
     });
 
     it('moves to the next day in a page left open past midnight (PT-34e)', () => {
@@ -381,8 +381,8 @@ describe('FirmsView', () => {
 
     it('names the unmet scale-gate condition, or that thresholds are not set', () => {
         render();
-        expect(container.textContent).toContain('Scale gate');
-        expect(container.textContent).toContain('Sample thresholds not set');
+        expect(container.textContent).toContain('Ready for larger accounts?');
+        expect(container.textContent).toContain('Not filled in');
     });
 
     it('sets a firm to paused with a reason through firmEngagement.set', async () => {
@@ -471,10 +471,10 @@ describe('FirmsView', () => {
         harness.queries.set('firmEngagement.list', failed('status down'));
         render();
         expect(container.textContent).toContain(
-            'Your firm statuses could not be loaded',
+            'Your firms could not be loaded',
         );
         expect(container.textContent).toContain(
-            'status down. Every firm counts as active until they load.',
+            'status down. Every firm counts as active until then.',
         );
         expect(container.textContent).toContain(FIRST_FIRM.displayName);
     });
@@ -500,7 +500,7 @@ describe('FirmsView', () => {
         );
         harness.queries.set('firmEngagement.list', loading());
         render();
-        expect(container.textContent).toContain('Firm roster');
+        expect(container.textContent).toContain('Your firms');
         expect(container.textContent).not.toContain(FIRST_FIRM.displayName);
         expect(
             container.querySelectorAll(':scope tbody [data-slot="skeleton"]')
@@ -575,9 +575,9 @@ describe('FirmsView', () => {
         harness.queries.set('edge.summary', failed('journal down'));
         render();
         expect(container.textContent).toContain(
-            'journal down. The scale gate treats your trade count as zero until it loads.',
+            'journal down. Until then your trades do not count for larger accounts.',
         );
-        expect(container.textContent).toContain('Scale gate');
+        expect(container.textContent).toContain('Ready for larger accounts?');
     });
 
     it('prints why the transfer rate is unavailable instead of crashing when more accounts moved live than paid payouts exist', () => {
@@ -613,7 +613,7 @@ describe('FirmsView', () => {
         );
         render();
         expect(withInfoTexts(container)).toContain(
-            '2 transfers against 1 paid payout.',
+            '2 accounts went live after 1 payout.',
         );
         expect(container.querySelector('.animate-pulse')).toBeNull();
     });
@@ -636,18 +636,16 @@ describe('FirmsView', () => {
         const row = element(container, 'tbody tr');
         expect(row.textContent).not.toContain('n/a');
         const reasons = withInfoTexts(row);
-        expect(reasons).toContain('No paid payouts yet.');
-        expect(reasons).toContain('No funded account-months yet.');
+        expect(reasons).toContain('No payouts yet.');
+        expect(reasons).toContain('funded months yet.');
     });
 
     it('holds the scale gate back instead of an unmet condition while the rulebook is still loading', () => {
         harness.queries.set('rulebook.get', loading());
         render();
-        expect(container.textContent).toContain('Scale gate');
+        expect(container.textContent).toContain('Ready for larger accounts?');
         expect(isScaleGateBusy(container)).toBe(true);
-        expect(container.textContent).not.toContain(
-            'Sample thresholds not set',
-        );
+        expect(container.textContent).not.toContain('Not filled in');
     });
 
     it('holds the scale gate back instead of an unmet journal-trades condition while the journal is still loading, then the gate once it settles', () => {
@@ -667,7 +665,7 @@ describe('FirmsView', () => {
         render();
         expect(isScaleGateBusy(container)).toBe(true);
         expect(container.textContent).not.toContain(
-            'Journal trades are below your threshold',
+            'Too few trades in your journal',
         );
 
         harness.queries.set(
@@ -677,14 +675,14 @@ describe('FirmsView', () => {
         render();
         expect(isScaleGateBusy(container)).toBe(false);
         expect(container.textContent).toContain(
-            'Journal trades are below your threshold',
+            'Too few trades in your journal',
         );
     });
 
     it('shows the scale gate once both the rulebook and the journal have answered', () => {
         render();
         expect(isScaleGateBusy(container)).toBe(false);
-        expect(container.textContent).toContain('Sample thresholds not set');
+        expect(container.textContent).toContain('Not filled in');
     });
 
     it('shows missing values through the shared MissingValue instead of its own not-applicable text', () => {

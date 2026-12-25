@@ -5,16 +5,12 @@ import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
     type AccountsText,
     EntryTextKind,
-    INT4_MAX,
-    INT4_MIN,
     isAccountDate,
     MAX_ACCOUNT_DATE_YEAR,
     MIN_ACCOUNT_DATE_YEAR,
     parseCountText,
     parseMoneyText,
-    usdCents,
     type UsdCents,
-    usdCentsToText,
 } from '~/lib/prop-accounts/core';
 
 export const BYTE_ORDER_MARK = '\u{FEFF}';
@@ -125,10 +121,7 @@ const DATE_MESSAGE = errorText('propAccounts.csv.date', {
     lastYear: String(MAX_ACCOUNT_DATE_YEAR),
 });
 const FLAG_MESSAGE = errorText('propAccounts.csv.flag');
-const MONEY_MESSAGE = errorText('propAccounts.csv.money', {
-    max: usdCentsToText(usdCents(INT4_MAX)),
-    min: usdCentsToText(usdCents(INT4_MIN)),
-});
+const MONEY_MESSAGE = errorText('propAccounts.csv.money');
 const REQUIRED_MESSAGE = errorText('propAccounts.csv.required');
 
 const UTF8 = new TextEncoder();

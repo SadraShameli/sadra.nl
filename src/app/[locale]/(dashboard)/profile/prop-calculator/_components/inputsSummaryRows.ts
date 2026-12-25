@@ -81,7 +81,7 @@ export function inputsSummaryRows(
         },
         {
             field: InputsSummaryField.Winrate,
-            value: format.percent(state.winrate),
+            value: format.exactPercent(state.winrate),
         },
         {
             field: InputsSummaryField.RewardToRisk,

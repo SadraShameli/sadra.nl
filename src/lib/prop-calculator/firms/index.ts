@@ -114,6 +114,7 @@ export {
     type LiveStartRange,
     LiveStateApproximation,
     type ModeledLiveBuilder,
+    modeledLivePlan,
     type ModeledLiveTransition,
 } from './LivePlanApplicability';
 export {

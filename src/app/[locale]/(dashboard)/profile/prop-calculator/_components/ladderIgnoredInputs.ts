@@ -26,7 +26,6 @@ export function describeLadderIgnoredInputs(
     const ignored = ignoredInputs(toolsText, inputs);
     if (ignored.length === 0) return null;
     return t('ladderLab.ignoredNote', {
-        count: ignored.length,
         reasons: format.conjunctionList(
             ignored.map(({ input }) =>
                 t('ladderLab.ignored.reason', {

@@ -103,10 +103,10 @@ describe('the pages of a tool in the sidebar', () => {
 
     it('links only to calculator pages that exist', () => {
         render(routes.propCalculator.index);
-        const [hub, ...tools] = links().map((anchor) =>
+        const tools = links().map((anchor) =>
             basePath(anchor.getAttribute('href') ?? ''),
         );
-        expect(hub).toBe(routes.propCalculator.index);
+        expect(tools).not.toContain(routes.propCalculator.index);
         expect(tools.length).toBeGreaterThan(0);
         expect(tools.filter((href) => !hasToolPage(href))).toEqual([]);
     });

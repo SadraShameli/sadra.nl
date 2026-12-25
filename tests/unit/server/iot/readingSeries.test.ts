@@ -134,11 +134,11 @@ function periodText(
 
 describe('the period named beside the high and the low', () => {
     it.each([
-        ['raw', '1h'],
-        ['hour', '24h'],
-        ['day', '30d'],
-        ['week', '84d'],
-        ['month', '12mo'],
+        ['raw', '1 hour'],
+        ['hour', '24 hours'],
+        ['day', '30 days'],
+        ['week', '84 days'],
+        ['month', '12 months'],
     ] as const)(
         'is the default window of %s points: %s',
         async (step, label) => {
@@ -147,10 +147,10 @@ describe('the period named beside the high and the low', () => {
     );
 
     it.each([
-        [1, '24h'],
-        [2, '2d'],
-        [7, '7d'],
-        [90, '90d'],
+        [1, '24 hours'],
+        [2, '2 days'],
+        [7, '7 days'],
+        [90, '90 days'],
     ])('is the chosen range of %i whole days: %s', async (days, label) => {
         const range = {
             date_from: new Date(TO.getTime() - days * DAY_MS),
@@ -160,9 +160,9 @@ describe('the period named beside the high and the low', () => {
     });
 
     it.each([
-        [365, '12mo'],
-        [1278, '3.5y'],
-        [3652, '10y'],
+        [365, '12 months'],
+        [1278, '3.5 years'],
+        [3652, '10 years'],
     ])('reads long ranges of %i days as %s', async (days, label) => {
         const range = {
             date_from: new Date(TO.getTime() - days * DAY_MS),
@@ -173,14 +173,14 @@ describe('the period named beside the high and the low', () => {
 
     it('reads in Dutch with a Dutch decimal', () => {
         expect(periodText({ count: 3.5, unit: 'year' }, Locale.Dutch)).toBe(
-            '3,5 jr',
+            '3,5 jaar',
         );
     });
 
     it('covers only the points that are left when the oldest are cut off', async () => {
         const { series } = await seriesOf({ 1: 10_801, 2: 1 }, 'raw');
         expect(series[0]?.is_truncated).toBe(true);
-        expect(periodText(series[0]?.period)).toBe('46h');
-        expect(periodText(series[1]?.period)).toBe('2d');
+        expect(periodText(series[0]?.period)).toBe('46 hours');
+        expect(periodText(series[1]?.period)).toBe('2 days');
     });
 });

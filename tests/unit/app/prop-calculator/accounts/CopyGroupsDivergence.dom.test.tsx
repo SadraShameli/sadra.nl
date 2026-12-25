@@ -179,7 +179,7 @@ describe('the copy group page names divergent members and every rung (PT-101, F-
     function sizingNotes(): string[] {
         const notes = infoContentOrNull(
             container,
-            'Documented size for every copy',
+            'Risk per trade for each account',
         );
         return notes === null
             ? []
@@ -217,12 +217,12 @@ describe('the copy group page names divergent members and every rung (PT-101, F-
         render(section, AccountStage.Funded);
 
         expect(container.textContent).toContain(
-            'Documented size for every copy',
+            'Risk per trade for each account',
         );
-        expect(container.textContent).toContain('Set by tight');
+        expect(container.textContent).toContain('Because of tight');
         const text = sizingNotes();
         expect(text).toContain(
-            `loose would size trade 1 at ${formatCurrency(divergence?.ownRisk ?? 0, 2)}, above the group's ${formatCurrency(divergence?.groupRisk ?? 0, 2)} (the group takes the smaller)`,
+            `loose could take ${formatCurrency(divergence?.ownRisk ?? 0, 2)} on trade 1, but the group takes the lowest amount: ${formatCurrency(divergence?.groupRisk ?? 0, 2)}`,
         );
         expect(text.some((line) => line.startsWith('tight would size'))).toBe(
             false,
@@ -251,10 +251,10 @@ describe('the copy group page names divergent members and every rung (PT-101, F-
         render(section, AccountStage.Eval);
 
         expect(sizingNotes()).toContain(
-            `free would size trade 3 at ${formatCurrency(free?.ownRisk ?? 0, 2)}, above the group's ${formatCurrency(free?.groupRisk ?? 0, 2)} (the group takes the smaller)`,
+            `free could take ${formatCurrency(free?.ownRisk ?? 0, 2)} on trade 3, but the group takes the lowest amount: ${formatCurrency(free?.groupRisk ?? 0, 2)}`,
         );
         expect(
-            sizingNotes().filter((line) => line.includes('would size')),
+            sizingNotes().filter((line) => line.includes('could take')),
         ).toHaveLength(1);
     });
 
@@ -267,7 +267,7 @@ describe('the copy group page names divergent members and every rung (PT-101, F-
 
         render(section, AccountStage.Funded);
 
-        expect(sizingNotes().some((line) => line.includes('would size'))).toBe(
+        expect(sizingNotes().some((line) => line.includes('could take'))).toBe(
             false,
         );
     });
@@ -305,9 +305,9 @@ describe('the copy group page names divergent members and every rung (PT-101, F-
         render(section, AccountStage.Funded);
 
         expect(rungRows().map((cells) => cells[1])).toEqual([
-            '$250.00',
-            '$250.00',
-            '$100.00',
+            '$250',
+            '$250',
+            '$100',
         ]);
     });
 });
@@ -376,9 +376,7 @@ describe('the group page shows the rule terms behind the ladder and never an emp
         expect(paragraphs()).toContain(
             `At most ${String(sizing.maxTrades)} trades a day.`,
         );
-        expect(paragraphs()).toContain(
-            'Stop rule: stop once the day is green.',
-        );
+        expect(paragraphs()).toContain('Stop once the day is in profit.');
     });
 
     it('prints the funded group max trades and stop rule', () => {
@@ -413,7 +411,9 @@ describe('the group page shows the rule terms behind the ladder and never an emp
 
         render(emptied, AccountStage.Funded);
 
-        expect(container.textContent).not.toContain('Documented size');
+        expect(container.textContent).not.toContain(
+            'Risk per trade for each account',
+        );
         expect(container.textContent).not.toContain('$0.00');
         expect(container.querySelector('table')).toBeNull();
     });

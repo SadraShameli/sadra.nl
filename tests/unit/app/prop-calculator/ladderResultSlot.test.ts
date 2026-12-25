@@ -318,7 +318,7 @@ describe('ladder result slot', () => {
         });
         if (!slot) throw new Error('expected a slot');
         expect(describeLadderSlot(TOOLS_TEXT, slot)).toBe(
-            'Search cancelled by navigation',
+            'Search stopped because you left the page',
         );
     });
 
@@ -335,7 +335,7 @@ describe('ladder result slot', () => {
         });
         expect(slot?.cancelledByNavigation).toBe(false);
         if (!slot) throw new Error('expected a slot');
-        expect(describeLadderSlot(TOOLS_TEXT, slot)).toBe('Search cancelled');
+        expect(describeLadderSlot(TOOLS_TEXT, slot)).toBe('Search stopped');
     });
 
     it('keeps a finished result on unmount', () => {

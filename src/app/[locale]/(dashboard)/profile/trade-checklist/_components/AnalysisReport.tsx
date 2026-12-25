@@ -128,8 +128,8 @@ export function AnalysisReport({
                         >
                             {result.grade}
                         </motion.div>
-                        <div className="mt-2 font-mono text-sm text-muted-foreground">
-                            {format.decimal(result.score, 1, 1)} / 100
+                        <div className="mt-2 text-sm text-muted-foreground tabular-nums">
+                            {format.score(result.score)}
                         </div>
                     </div>
 

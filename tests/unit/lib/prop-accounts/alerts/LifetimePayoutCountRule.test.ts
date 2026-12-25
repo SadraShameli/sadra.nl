@@ -130,11 +130,9 @@ describe('LifetimePayoutCountRule', () => {
 
     it('names the lifetime payout limit as the source when the payout count concludes the plan', () => {
         expect(alertsAt(MAX_PAYOUTS - 1)[0]?.message).toContain(
-            "the plan's lifetime payout limit",
+            'payouts taken',
         );
-        expect(alertsAt(MAX_PAYOUTS)[0]?.message).toContain(
-            "the plan's lifetime payout limit",
-        );
+        expect(alertsAt(MAX_PAYOUTS)[0]?.message).toContain('payouts taken');
     });
 
     it('alerts on a plan concluded by a non-capping payout ladder, and names the ladder', () => {
@@ -148,7 +146,7 @@ describe('LifetimePayoutCountRule', () => {
         expect(warning[0]?.message).toContain(
             `${LADDER_STEPS - 1} of ${LADDER_STEPS}`,
         );
-        expect(warning[0]?.message).toContain("the plan's payout ladder");
+        expect(warning[0]?.message).toContain('payouts taken');
 
         const critical = alertsOnPlan(plan, LADDER_STEPS);
         expect(critical).toHaveLength(1);
@@ -156,7 +154,7 @@ describe('LifetimePayoutCountRule', () => {
         expect(critical[0]?.message).toContain(
             `${LADDER_STEPS} of ${LADDER_STEPS}`,
         );
-        expect(critical[0]?.message).toContain("the plan's payout ladder");
+        expect(critical[0]?.message).toContain('payouts taken');
     });
 
     it('takes the ladder length when a payout count outlives a non-capping ladder', () => {
@@ -166,7 +164,7 @@ describe('LifetimePayoutCountRule', () => {
         expect(critical[0]?.message).toContain(
             `${LADDER_STEPS} of ${LADDER_STEPS}`,
         );
-        expect(critical[0]?.message).toContain("the plan's payout ladder");
+        expect(critical[0]?.message).toContain('payouts taken');
     });
 
     it('is silent on a ladder that repeats its last step', () => {
@@ -185,9 +183,7 @@ describe('LifetimePayoutCountRule', () => {
             maxLifetimePayoutDollars: dollars(1000),
         });
         const message = alertsOnPlan(plan, LADDER_STEPS - 1)[0]?.message;
-        expect(message).toContain(
-            'the next payout is the last one this limit allows',
-        );
+        expect(message).toContain('payouts taken');
         expect(message).not.toContain('the last one the plan allows');
     });
 

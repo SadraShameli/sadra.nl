@@ -15,6 +15,7 @@ import {
     estimateCurrency,
     estimatePercent,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/uncertainText';
+import { sentenceOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import {
     type AdviceUnavailableReason,
@@ -396,8 +397,10 @@ function atRiskOf(
         );
     }
     const disclosure = bust.disclosures
-        .map((entry) => engineText.t(`economics.disclosure.${entry}`))
-        .join('; ');
+        .map((entry) =>
+            sentenceOf(engineText.t(`economics.disclosure.${entry}`)),
+        )
+        .join(' ');
     return bust.value < 0
         ? {
               kind: AtRiskKind.Exact,
@@ -749,14 +752,14 @@ function readyNextPayoutOf(
         }
         case NextPayoutTimingKind.InDays: {
             const days = timing.calendarDays;
-            const daysText = format.fixed(days.value, 1);
+            const daysText = format.number(days.value, 1);
             return nextPayoutView(
                 NextPayoutKind.InDays,
                 days.standardError === null
                     ? t('values.nextPayout.days', { days: daysText })
                     : t('values.nextPayout.daysWithError', {
                           days: daysText,
-                          standardError: format.fixed(days.standardError, 1),
+                          standardError: format.number(days.standardError, 1),
                       }),
                 {
                     days: days.value,

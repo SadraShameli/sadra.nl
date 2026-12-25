@@ -10,7 +10,10 @@ import {
     type AdvisorValueSlot,
     type AdvisorValueSwing,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/advisorWorkerMessages';
-import { buildDocumentedSpec } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
+import {
+    ACCOUNT_VALUE_RUN,
+    buildDocumentedSpec,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
 import { type AccountDetailText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountDetailText';
 import { errorMessage } from '~/lib/errorMessage';
 import {
@@ -30,7 +33,6 @@ import {
     type CumulativePayoutTriggerAssumption,
     type DailyPlanCard,
     DEFAULT_FUNDED_HORIZON_DAYS,
-    DEFAULT_MAX_EVAL_DAYS,
     type DifferenceReasonDetail,
     type DocumentedPolicySpec,
     type DocumentedRung,
@@ -215,10 +217,6 @@ export type ValueSection<T> =
 const CANDIDATE_RISK_FRACTIONS: readonly number[] = [0.25, 0.5, 0.75, 1];
 
 const DOCUMENTED_RISK_MATCH_TOLERANCE = 0.005;
-
-const VALUE_RUN_SEED = 42;
-
-const VALUE_RUN_TRIALS = 1000;
 
 export function adviceValueRequestOf(
     input: AdviceValueRequestInput,
@@ -516,13 +514,11 @@ export function payoutStakeViewOf(
     const continueNow = stake.continueNow.creditFree;
     return {
         continueNow,
-        evAtStake: {
-            standardError: conservativeGapStandardError(
-                requestNow.standardError,
-                continueNow.standardError,
-            ),
-            value: requestNow.value - continueNow.value,
-        },
+        evAtStake: valueGap(
+            stake.continueNow,
+            stake.requestNow,
+            CreditBasis.CreditFree,
+        ),
         liveTransferNotes: payoutStakeLiveTransferNotesOf(
             text,
             engineText,
@@ -641,7 +637,7 @@ export function valueRunBasisNoteOf(
                 ? 'measured'
                 : 'assumed',
         seed: String(run.seed),
-        trials: String(run.trials),
+        trials: format.count(run.trials),
     });
     return joinedSentences([
         basis,
@@ -686,11 +682,7 @@ export function valueSpecOf(
         plan: input.plan,
         positionSizing: input.positionSizing ?? null,
         rulebook: input.rulebook,
-        run: {
-            maxEvalDays: DEFAULT_MAX_EVAL_DAYS,
-            seed: VALUE_RUN_SEED,
-            trials: VALUE_RUN_TRIALS,
-        },
+        run: ACCOUNT_VALUE_RUN,
     }).spec;
 }
 

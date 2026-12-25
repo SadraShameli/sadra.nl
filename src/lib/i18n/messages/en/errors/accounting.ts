@@ -23,6 +23,8 @@ export const accountingErrorMessages = {
         '{count} mutations fall in {start} to {end}, which is more than can be checked for duplicates. Post a shorter date range.',
     duplicateMutationPages:
         'eBoekhouden returned duplicate mutations across the requested pages.',
+    eboekhoudenKeyRefused:
+        'e-Boekhouden refused the key. Add a new one under Connections',
     ecbCurrencyMissing: 'No ECB rates loaded for currency {currency}',
     ecbRateMissing: 'No ECB rate available on or before {date}',
     ecbTimedOut: 'ECB request timed out',
@@ -142,7 +144,7 @@ export const accountingErrorMessages = {
         notRecorded:
             'Posted to {label} as {externalId}, but not recorded here. The run stays locked and can be continued after 15 minutes; the booking is looked up by its id first.',
         notSentYet:
-            '{count} booking(s) were not sent yet, because {reason}. Send the run again to continue.',
+            '{count, plural, one {# booking was} other {# bookings were}} not sent yet, because {reason}. Send the run again to continue.',
         otherConnection:
             'This run was planned for a different accounting connection. Plan a new run for the active connection.',
         possibleDuplicate:
@@ -164,10 +166,12 @@ export const accountingErrorMessages = {
     runNotFound: 'Run not found',
     secretTooShort: 'Secret must be at least {min, number} characters',
     sourceMissing: 'Credential "{label}" has no transaction source',
-    streamOpenFailed: 'Stream open failed: {status} {statusText}',
+    streamOpenFailed:
+        'The connection could not be opened ({status}). Try again',
     testProviderNotRegistered: 'Provider {provider} not registered',
     wiseProfileMissing:
-        'Wise credential is missing profileId. Open Connections and pick a profile.',
-    wiseTimedOut: 'Wise request timed out',
-    wiseUnavailable: 'Wise GET {path} failed: {status} {statusText}',
+        'Pick a profile for your Wise connection under Connections.',
+    wiseTimedOut: 'Wise took too long to answer',
+    wiseUnavailable:
+        '{status, select, 401 {Wise refused the token. Add a new one under Connections} 403 {Wise refused the token. Add a new one under Connections} other {Wise cannot be reached right now ({status}). Try again later}}',
 } as const;

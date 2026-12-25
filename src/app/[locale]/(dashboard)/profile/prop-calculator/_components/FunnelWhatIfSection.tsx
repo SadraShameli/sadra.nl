@@ -16,6 +16,7 @@ import {
 } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { Separator } from '~/components/ui/separator';
+import { sentenceOf } from '~/lib/i18n/sentenceOf';
 import { useText } from '~/lib/i18n/useText';
 import { dollars, floorToWholeCents, fraction } from '~/lib/prop-calculator';
 import {
@@ -198,33 +199,27 @@ export default function FunnelWhatIfSection() {
                             {
                                 id: 'passed',
                                 label: t('funnel.passed'),
-                                value: format.fixed(outcome.result.passed, 1),
+                                value: format.number(outcome.result.passed, 1),
                             },
                             {
                                 id: 'paid',
                                 label: t('funnel.paid'),
-                                value: format.fixed(outcome.result.paid, 1),
+                                value: format.number(outcome.result.paid, 1),
                             },
                             {
                                 id: 'fees',
                                 label: t('funnel.fees'),
-                                value: format.compactCurrency(
-                                    outcome.result.fees,
-                                ),
+                                value: format.currency(outcome.result.fees),
                             },
                             {
                                 id: 'payouts',
                                 label: t('funnel.payouts'),
-                                value: format.compactCurrency(
-                                    outcome.result.payouts,
-                                ),
+                                value: format.currency(outcome.result.payouts),
                             },
                             {
                                 id: 'net',
                                 label: t('funnel.net'),
-                                value: format.compactCurrency(
-                                    outcome.result.net,
-                                ),
+                                value: format.currency(outcome.result.net),
                             },
                             {
                                 id: 'payout-multiple',
@@ -236,7 +231,11 @@ export default function FunnelWhatIfSection() {
                                             outcome.result.payoutMultiple
                                                 .value === null
                                                 ? null
-                                                : `${format.fixed(outcome.result.payoutMultiple.value, 2)}:1`
+                                                : format.currency(
+                                                      outcome.result
+                                                          .payoutMultiple.value,
+                                                      2,
+                                                  )
                                         }
                                     />
                                 ),
@@ -244,16 +243,24 @@ export default function FunnelWhatIfSection() {
                         ]}
                     />
                     <p className="text-xs text-muted-foreground">
-                        {outcome.disclosures
-                            .map((disclosure) =>
+                        {[
+                            ...outcome.disclosures.map((disclosure) =>
                                 engineText.t(
                                     `economics.disclosure.${disclosure}`,
                                 ),
-                            )
-                            .join('; ')}
-                        {outcome.fundedValueToAttemptCost === null
-                            ? ''
-                            : ` · ${fundedValueToAttemptCostLabel(engineText, outcome.fundedValueToAttemptCost.netToOne)}`}
+                            ),
+                            ...(outcome.fundedValueToAttemptCost === null
+                                ? []
+                                : [
+                                      fundedValueToAttemptCostLabel(
+                                          engineText,
+                                          outcome.fundedValueToAttemptCost
+                                              .netToOne,
+                                      ),
+                                  ]),
+                        ]
+                            .map((note) => sentenceOf(note))
+                            .join(' ')}
                     </p>
                 </>
             )}

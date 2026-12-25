@@ -93,10 +93,10 @@ describe('nextPayoutTimingOf', () => {
 describe('next payout timing texts', () => {
     it('says eligible now and no trial paid in words with no day count', () => {
         expect(ENGINE_TEXT.t('advisor.nextPayout.eligibleNow')).toBe(
-            'Eligible now',
+            'Ready now',
         );
         expect(ENGINE_TEXT.t('advisor.nextPayout.noTrialPaid')).toBe(
-            'No simulated trial reached a payout within the horizon',
+            'No simulation got a payout in this period',
         );
         expect(ENGINE_TEXT.t('advisor.nextPayout.eligibleNow')).not.toMatch(
             /days/,
@@ -108,14 +108,14 @@ describe('next payout timing texts', () => {
 
     it('words the paying share with the trial counts', () => {
         expect(nextPayoutEvidenceText(ENGINE_TEXT, projection())).toBe(
-            '100 of 200 trials reached a payout (50.0%)',
+            '100 of 200 simulations got a payout (50%)',
         );
         expect(
             nextPayoutEvidenceText(
                 ENGINE_TEXT,
                 projection({ payingTrials: 1234, trials: 2000 }),
             ),
-        ).toBe('1,234 of 2,000 trials reached a payout (61.7%)');
+        ).toBe('1,234 of 2,000 simulations got a payout (62%)');
     });
 
     it('attributes an already-eligible projection to the eligibility check instead of a placeholder trial count', () => {
@@ -124,16 +124,18 @@ describe('next payout timing texts', () => {
             projection({ alreadyEligible: true, payingTrials: 200 }),
         );
         expect(text).toBe(ENGINE_TEXT.t('advisor.nextPayout.eligibilityCheck'));
-        expect(text).toContain("the engine's payout eligibility check");
+        expect(text).toContain(
+            'checked with the rules of the plan; going live is not checked',
+        );
         expect(text).not.toMatch(/\d/);
     });
 
     it('carries the live trigger and payout count caveat on an already-eligible projection, and only on that one (PT-68e, F-V18)', () => {
         expect(ENGINE_TEXT.t('advisor.nextPayout.eligibleNowCaveat')).toContain(
-            'live trigger',
+            'going live is not checked',
         );
         expect(ENGINE_TEXT.t('advisor.nextPayout.eligibleNowCaveat')).toContain(
-            'payout count',
+            'going live is not checked',
         );
         expect(
             ENGINE_TEXT.t('advisor.nextPayout.eligibleNowCaveat'),
@@ -157,7 +159,7 @@ describe('next payout timing texts', () => {
 
     it('words the conditional mean as among the trials that paid', () => {
         expect(ENGINE_TEXT.t('advisor.nextPayout.amongPaying')).toBe(
-            'among the trials that paid',
+            'in the simulations with a payout',
         );
     });
 });
@@ -267,7 +269,7 @@ describe('one next-payout wording on the account list and the from-state card (P
             expect(source, surface).not.toMatch(
                 /No simulated (?:trial reached a )?payout/,
             );
-            expect(source, surface).not.toContain('trials reached a payout');
+            expect(source, surface).not.toContain('simulations got a payout (');
         }
     });
 });

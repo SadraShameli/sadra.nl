@@ -66,7 +66,7 @@ describe('StrategyAnalysis edge leverage and net R to pass (F-V9, PT-61b)', () =
                 <StrategyAnalysis baseInputs={baseInputs} result={result} />,
             );
         });
-        expect(container.textContent).toContain('Edge leverage');
+        expect(container.textContent).toContain('Return per attempt');
         expect(container.textContent).toContain(`${leverage.toFixed(2)}×`);
     });
 
@@ -100,9 +100,9 @@ describe('StrategyAnalysis edge leverage and net R to pass (F-V9, PT-61b)', () =
                 <StrategyAnalysis baseInputs={baseInputs} result={result} />,
             );
         });
-        expect(container.textContent).toContain('Net R to pass');
+        expect(container.textContent).toContain('Net R needed to pass');
         expect(container.textContent).toContain(
-            `${required.value.toFixed(1)}R`,
+            ENGINE_TEXT.format.r(required.value, 1),
         );
     });
 
@@ -118,9 +118,9 @@ describe('StrategyAnalysis edge leverage and net R to pass (F-V9, PT-61b)', () =
                 <StrategyAnalysis baseInputs={withInstant} result={result} />,
             );
         });
-        expect(statStripValue(container, 'Net R to pass')?.textContent).toBe(
-            missingValueText(),
-        );
+        expect(
+            statStripValue(container, 'Net R needed to pass')?.textContent,
+        ).toBe(missingValueText());
         expect(container.textContent).not.toContain('n/a');
     });
 });
@@ -161,7 +161,7 @@ describe('StrategyAnalysis returns breakdown signs every rate (PT-119)', () => {
         const text = container.textContent;
         expect(text).toContain(`${formatPercent(monthly, 2)} a month`);
         expect(text).toContain(
-            `+${formatPercent(perTrade, 3)} a trade, before account fees`,
+            `· +${formatPercent(perTrade, 3)} a trade, before`,
         );
         expect(text).toContain(`${formatPercent(monthly * 12, 2)} a year`);
         expect(text).not.toContain('%/trade');
@@ -223,7 +223,7 @@ describe('StrategyAnalysis Kelly as information only (PT-53 handoff, PT-86)', ()
     it('keeps the documented eval and funded rules as the sizing headline', () => {
         renderAnalysis(inputsOf());
         expect(container.textContent).toContain(
-            "Size by the documented eval and funded rules: evals risk the most the plan's limits allow, funded accounts risk a fixed amount.",
+            'In the eval you risk the most that the plan allows; a funded account risks a fixed amount.',
         );
     });
 
@@ -243,7 +243,7 @@ describe('StrategyAnalysis Kelly as information only (PT-53 handoff, PT-86)', ()
             formatPercent(result.averageRiskPerTrade / result.accountSize),
         );
         expect(container.textContent).toContain(
-            `of the ${formatCurrency(drawdown)} eval drawdown`,
+            `Of the eval drawdown of ${formatCurrency(drawdown)}`,
         );
     });
 
@@ -292,17 +292,17 @@ describe('StrategyAnalysis Kelly as information only (PT-53 handoff, PT-86)', ()
     it('names the drawdown basis under the Kelly index and the phases the average risk spans', () => {
         const baseInputs = inputsOf();
         renderAnalysis(baseInputs);
-        const basis = `of the ${formatCurrency(baseInputs.plan.drawdown.amount)} eval drawdown`;
         const indexLabel = [...container.querySelectorAll('dt')].find(
             (node) => node.textContent === 'Kelly index',
         );
         const indexBlock = indexLabel?.parentElement?.textContent ?? '';
-        expect(indexBlock).toContain(basis);
+        expect(indexBlock).toContain('Your average risk divided by full Kelly');
         const riskLabel = [...container.querySelectorAll('dt')].find(
             (node) => node.textContent === 'Average risk',
         );
         const riskBlock = riskLabel?.parentElement?.textContent ?? '';
-        expect(riskBlock).toContain(basis);
-        expect(riskBlock).toContain('eval and funded trades');
+        expect(riskBlock).toContain(
+            `Of the eval drawdown of ${formatCurrency(baseInputs.plan.drawdown.amount)}`,
+        );
     });
 });

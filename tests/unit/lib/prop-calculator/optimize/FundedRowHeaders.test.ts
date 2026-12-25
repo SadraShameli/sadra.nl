@@ -22,8 +22,8 @@ const SCANNED_FOLDERS = [
 ];
 
 const HEADER_COPIES = [
-    /[a-z]+:\s*'(?:funded policy|horizon credit|monthly ex-credit|survivors)'/iu,
-    /'horizon credit',\s*'monthly net'/u,
+    /[a-z]+:\s*'(?:Still open at the end|Lost when funded)'/iu,
+    /'Still open at the end',\s*'Net per month'/u,
 ];
 
 async function filesMatching(patterns: readonly RegExp[]): Promise<string[]> {
@@ -92,7 +92,7 @@ async function printedCliHeader(): Promise<string> {
     const header = written
         .join('')
         .split('\n')
-        .find((line) => line.includes('funded policy'));
+        .find((line) => line.includes('Risk per trade'));
     if (header === undefined) throw new Error('no table header was printed');
     return header;
 }
@@ -104,13 +104,13 @@ afterEach(() => {
 describe('FUNDED_ROW_HEADERS is the one header list of the funded sweep table (F-27 (8))', () => {
     it('names the seven columns fundedRowCells fills, in the printed order', () => {
         expect(fundedRowHeaders(ENGINE_TEXT)).toStrictEqual([
-            'funded policy',
-            'per-cycle net',
-            'horizon credit',
-            'monthly net',
-            'monthly ex-credit',
-            'bust when funded',
-            'survivors',
+            'Risk per trade',
+            'Net per cycle',
+            'Still open at the end',
+            'Net per month',
+            'Paid out per month',
+            'Lost when funded',
+            'Stay funded',
         ]);
         const plan = findFirm(FirmId.Mffu)?.plans[0];
         if (plan === undefined) throw new Error('expected an MFFU plan');

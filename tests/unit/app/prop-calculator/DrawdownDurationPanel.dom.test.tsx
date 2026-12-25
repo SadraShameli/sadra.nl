@@ -9,13 +9,13 @@ import { type SimOutputs, simulate } from '~/lib/prop-calculator';
 
 import { statStripCaption } from './statStripValue';
 
-const UNDERWATER_LABEL = 'Time underwater';
-const RECOVERY_LABEL = 'Avg recovery time';
-const V_SHAPE_LABEL = 'V-shape episodes';
+const UNDERWATER_LABEL = 'Days below the top';
+const RECOVERY_LABEL = 'Average recovery';
+const V_SHAPE_LABEL = 'Fast recoveries';
 
-const UNDERWATER_DEFINITION = 'avg % of days below peak';
-const RECOVERY_DEFINITION = 'from trough to new peak';
-const V_SHAPE_DEFINITION = 'fast recovery (< 40% of dur.)';
+const UNDERWATER_DEFINITION = 'Average share of all days';
+const RECOVERY_DEFINITION = 'From the low to a new top';
+const V_SHAPE_DEFINITION = 'Recovered in under 40% of the time';
 
 function risingFrom(start: number, length: number): number[] {
     return Array.from({ length }, (_, index) => start + index);
@@ -86,40 +86,40 @@ describe('DrawdownDurationPanel grades time underwater, recovery time and V-shap
     it('calls a long, slow, deep drawdown prolonged, slow and mostly slow', () => {
         render(SLOW_DEEP_CURVE);
         expect(captionOf(UNDERWATER_LABEL)).toBe(
-            `${UNDERWATER_DEFINITION} · prolonged`,
+            `${UNDERWATER_DEFINITION} · Long`,
         );
-        expect(captionOf(RECOVERY_LABEL)).toBe(`${RECOVERY_DEFINITION} · slow`);
+        expect(captionOf(RECOVERY_LABEL)).toBe(`${RECOVERY_DEFINITION} · Slow`);
         expect(captionOf(V_SHAPE_LABEL)).toBe(
-            `${V_SHAPE_DEFINITION} · mostly slow`,
+            `${V_SHAPE_DEFINITION} · Mostly slow`,
         );
     });
 
     it('calls a short dip that snaps back brief, fast and mostly fast', () => {
         render(QUICK_V_CURVE);
         expect(captionOf(UNDERWATER_LABEL)).toBe(
-            `${UNDERWATER_DEFINITION} · brief`,
+            `${UNDERWATER_DEFINITION} · Short`,
         );
-        expect(captionOf(RECOVERY_LABEL)).toBe(`${RECOVERY_DEFINITION} · fast`);
+        expect(captionOf(RECOVERY_LABEL)).toBe(`${RECOVERY_DEFINITION} · Fast`);
         expect(captionOf(V_SHAPE_LABEL)).toBe(
-            `${V_SHAPE_DEFINITION} · mostly fast`,
+            `${V_SHAPE_DEFINITION} · Mostly fast`,
         );
     });
 
     it('calls one quick and one slow recovery moderate and mixed', () => {
         render(MIXED_CURVE);
         expect(captionOf(UNDERWATER_LABEL)).toBe(
-            `${UNDERWATER_DEFINITION} · moderate`,
+            `${UNDERWATER_DEFINITION} · Moderate`,
         );
         expect(captionOf(RECOVERY_LABEL)).toBe(
-            `${RECOVERY_DEFINITION} · moderate`,
+            `${RECOVERY_DEFINITION} · Moderate`,
         );
-        expect(captionOf(V_SHAPE_LABEL)).toBe(`${V_SHAPE_DEFINITION} · mixed`);
+        expect(captionOf(V_SHAPE_LABEL)).toBe(`${V_SHAPE_DEFINITION} · Mixed`);
     });
 
     it('grades no recovery when no drawdown ever recovered, leaving only the definitions', () => {
         render(NEVER_RECOVERED_CURVE);
         expect(captionOf(UNDERWATER_LABEL)).toBe(
-            `${UNDERWATER_DEFINITION} · prolonged`,
+            `${UNDERWATER_DEFINITION} · Long`,
         );
         expect(captionOf(RECOVERY_LABEL)).toBe(RECOVERY_DEFINITION);
         expect(captionOf(V_SHAPE_LABEL)).toBe(V_SHAPE_DEFINITION);

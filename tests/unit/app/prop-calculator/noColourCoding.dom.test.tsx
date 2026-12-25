@@ -183,7 +183,7 @@ describe('the prop calculator panels and charts never colour code a value (wave 
         const markup = markupOf(
             <RuleStressBarChartView
                 rows={[
-                    { label: 'Baseline', monthlyNet: 400 },
+                    { label: 'Rules as they are', monthlyNet: 400 },
                     { label: 'Tighter DLL', monthlyNet: -150 },
                     { label: 'Looser target', monthlyNet: 650 },
                 ]}

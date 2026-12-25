@@ -287,7 +287,7 @@ describe('the upgrade-to-modeled form offers the account’s own plan, even disc
             (option) => option.value,
         );
         expect(optionValues).toContain(serializePlanId(DISCONTINUED.plan.id));
-        expect(container.textContent).toContain('no longer sold');
+        expect(container.textContent).toContain('No longer sold');
     });
 
     it('can save the upgrade onto the account’s own discontinued plan', async () => {

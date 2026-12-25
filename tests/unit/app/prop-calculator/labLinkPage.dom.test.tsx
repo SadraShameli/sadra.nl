@@ -62,7 +62,7 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
-const REJECTED = 'lab scenarios in this link or saved scenario were rejected';
+const REJECTED = 'The scenarios in this link could not be used (';
 
 const sharedScenario: LabScenario = {
     accounts: 3,
@@ -258,7 +258,9 @@ describe('a shared strategy lab link reaches the rendered lab page (PT-53f)', ()
         expect(notice()).toBeDefined();
         click(buttonNamed('Add scenario'));
         expect(notice()).toBeDefined();
-        await submitDialog('Add', () => vi.advanceTimersByTimeAsync(0));
+        await submitDialog('Add scenario', () =>
+            vi.advanceTimersByTimeAsync(0),
+        );
         expect(notice()).toBeUndefined();
     });
 });

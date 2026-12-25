@@ -323,7 +323,7 @@ describe('placedFundedRisk and placedFundedRiskAt take a null plan as no plan', 
 describe('FUNDED_START_TIER_CONTRACT_LIMIT is the one cap phrase the CLI and the web print (WP39f)', () => {
     it('names the funded contract limit at the start tier, from the prop-calculator barrel', () => {
         expect(ENGINE_TEXT.t('core.fundedStartTierContractLimit')).toBe(
-            'the funded contract limit at the start tier',
+            'the contract limit at the start',
         );
     });
 });

@@ -146,7 +146,8 @@ const UNMODELED_SIZE = 150_000;
 const LEDGER_ID = '0b6f3c1e-1d2a-4c3b-9e8f-7a6b5c4d3e2f';
 const HOLA = { id: '5d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6', name: 'Hola Prime' };
 const COPY_GROUP_ID = '7c2d9e4f-3a1b-4c5d-8e6f-9a0b1c2d3e4f';
-const EVENTS_SECTION_NOTE = 'Events section on the account page';
+const EVENTS_SECTION_NOTE =
+    'Record what happens to the account under “Events” on the account page.';
 const DETAIL_QUERIES = [
     'propAccounts.account.list',
     'propAccounts.snapshot.listForAccount',
@@ -343,7 +344,7 @@ describe('the account form in ledger-only mode', () => {
             container.querySelector('#account-include-snapshot'),
         ).not.toBeNull();
         expect(container.textContent).toContain(
-            'The engine never values a ledger-only account',
+            'You only keep track of the money here',
         );
     });
 
@@ -517,7 +518,7 @@ describe('the account form in ledger-only mode', () => {
             'Your firms could not be loaded',
         );
         expect(container.textContent).toContain(
-            'Failed to fetch. You can still add an account at a listed firm; a firm you added will not show in the picker until this loads.',
+            'Failed to fetch. Your own firms appear once they are loaded.',
         );
         expect(container.querySelector('form')).not.toBeNull();
     });
@@ -597,10 +598,12 @@ describe('a stored ledger-only account', () => {
                 </NavigationBlockerProvider>,
             );
         });
-        expect(container.textContent).toContain('This account is read-only');
+        expect(container.textContent).toContain(
+            'You can only look at this account',
+        );
         expect(container.querySelector('form')).toBeNull();
         expect(detailListEntries(container)).toStrictEqual([
-            ['Label', 'Big one'],
+            ['Name', 'Big one'],
             ['Firm', FIFTY_K.firm.displayName],
             ['Plan', 'Rapid 150K'],
             ['Stage', accountStageLabel(ACCOUNTS_TEXT, AccountStage.Funded)],
@@ -608,8 +611,8 @@ describe('a stored ledger-only account', () => {
                 'Status',
                 accountStatusLabel(ACCOUNT_DETAIL_TEXT, AccountStatus.Active),
             ],
-            ['Purchased on', '3 Aug 2026'],
-            ['Live start balance', '$152,500'],
+            ['Bought on', '3 Aug 2026'],
+            ['Live balance at the start', '$152,500'],
         ]);
     });
 
@@ -666,7 +669,7 @@ describe('a stored ledger-only account', () => {
         const rows = [...container.querySelectorAll(':scope tbody tr')];
         expect(rows).toHaveLength(2);
         for (const row of rows) {
-            expect(row.textContent).toContain('Ledger only');
+            expect(row.textContent).toContain('Money only');
             openRowActions(row.querySelector('a')?.textContent ?? '');
             const edit = rowActionItem('Edit');
             expect(edit.tagName).toBe('A');
@@ -688,11 +691,13 @@ describe('a stored ledger-only account', () => {
             'section[aria-labelledby="prop-account-rules-heading"]',
         );
         expect(rules.textContent).toContain('Rapid 150K');
-        expect(rules.textContent).toContain('Ledger only');
-        expect(rules.textContent).toContain('not modeled');
+        expect(rules.textContent).toContain('Money only');
+        expect(rules.textContent).toContain(
+            'You only keep track of the money here, so there is no advice.',
+        );
         expect(rules.textContent).not.toContain('Profit target');
         expect(container.textContent).not.toContain(
-            'This account is read-only',
+            'You can only look at this account',
         );
         expect(element(container, 'h1').textContent).toBe('Big one');
     });

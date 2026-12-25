@@ -87,10 +87,8 @@ describe('CostCard', () => {
                 ],
             }),
         );
-        expect(
-            rowsOf(tableOf(container, 'Discounts captured by firm')),
-        ).toEqual([
-            ['Firm', 'Discount vs list price', 'Fees checked'],
+        expect(rowsOf(tableOf(container, 'Discounts per firm'))).toEqual([
+            ['Firm', 'Discount', 'Fees compared'],
             ['Alpha Prop', '$70.00', '4'],
             ['Beta Prop', '$0.00', '1'],
         ]);
@@ -100,13 +98,13 @@ describe('CostCard', () => {
         render(
             model({
                 discountsNote:
-                    '2 fee rows of ledger-only and unmodeled accounts have no plan to price against and are not in this table.',
+                    '2 fees of accounts without a plan are not in this table.',
             }),
         );
         expect(container.textContent).toContain(
-            '2 fee rows of ledger-only and unmodeled accounts have no plan to price against and are not in this table.',
+            '2 fees of accounts without a plan are not in this table.',
         );
-        expect(container.textContent).not.toContain('Fee kind');
+        expect(container.textContent).not.toContain('Type');
     });
 
     it('shows each plan cost per attempt, attempts and implied attempts', () => {
@@ -149,10 +147,10 @@ describe('CostCard', () => {
         );
         expect(head).toContain('Attempts');
         expect(head).toContain('Cost per attempt');
-        expect(head).toContain('Implied attempts');
+        expect(head).toContain('Estimated attempts');
         const attemptsCell = row?.[head?.indexOf('Attempts') ?? -1];
         expect(attemptsCell).toContain('4');
-        expect(attemptsCell).toContain('Low sample');
+        expect(attemptsCell).toContain('Few results');
         expect(row).toContain('$132.50');
         expect(row).toContain('3.53');
     });
@@ -186,7 +184,7 @@ describe('CostCard', () => {
             'Firm',
             'Attempts',
             'Cost per attempt',
-            'Implied attempts',
+            'Estimated attempts',
             'Resets and rebuys',
         ]);
         expect(row).toEqual(['Alpha Prop', '4', '$132.50', '3.53', '0']);

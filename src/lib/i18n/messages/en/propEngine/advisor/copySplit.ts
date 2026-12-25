@@ -1,36 +1,32 @@
 export const propEngineAdvisorCopySplitMessages = {
     afterTargetDayCap:
-        'after-target day cap {amount} is a group total, so each account gets its share of it together with the risk in the eval; {fundedStop}, not the divided cap',
-    cushionAtMinimum: 'retained cushion at the documented minimum',
-    cushionRequest: 'retained cushion request {amount}',
+        'you stop for the day at {amount} for all accounts together in the eval; {fundedStop}',
+    cushionAtMinimum: 'the standard cushion stays in the account',
+    cushionRequest: '{amount} stays in the account',
     dayStop: {
-        afterLosses: 'after {count} losses',
-        afterTarget: 'after-target {amount}',
-        dayGreen: 'day green',
-        firstWin: 'first win',
-        none: 'none',
+        afterLosses: 'after {count, select, 1 {1 loss} other {{count} losses}}',
+        afterTarget: 'at a profit of {amount}',
+        dayGreen: 'once the day is in profit',
+        firstWin: 'after the first win',
+        none: 'never',
     },
-    evalStop: 'the eval phase uses the day stop entered ({stop})',
-    fundedRiskFixed:
-        'funded risk {amount} per account, the fixed funded amount, not divided by the split',
-    fundedRiskGiven:
-        'funded risk {amount} per account as given, not divided by the split',
+    evalStop: 'in the eval you stop for the day: {stop}',
+    fundedRiskFixed: 'when funded you risk {amount} on every account',
+    fundedRiskGiven: 'when funded you risk {amount} on every account',
     fundedStopDefault:
-        'the funded phase uses the default rulebook funded stop ({stop}) per account',
-    fundedStopOwn:
-        'the funded phase uses your rulebook funded stop ({stop}) per account',
+        'when funded you stop for the day: {stop} (standard rules)',
+    fundedStopOwn: 'when funded you stop for the day: {stop} (your rulebook)',
     fundedStrategy:
-        'funded trades per day {trades} and reward multiple 1:{rr} follow the strategy entered, not the rulebook funded trades per day',
-    lifetimeCapNotChecked:
-        'lifetime payout cap triggers are not checked against the live help center',
-    noPositionSizing:
-        'no instrument and stop, so risk is not rounded to whole contracts',
+        'when funded {trades, select, 1 {1 trade} other {{trades} trades}} a day at {rr}:1',
+    lifetimeCapNotChecked: 'the limit on payouts in total is not checked',
+    noPositionSizing: 'risks are not rounded to whole contracts',
     payout: '{request}, {cushion}',
-    payoutRequest: 'payout request {amount}',
-    payoutRequestNotSet: 'payout request not set',
-    rebuyLagMeasured: 'rebuy lag {days} days, measured',
-    rebuyLagZero: 'rebuy lag is assumed zero, which is optimistic',
+    payoutRequest: 'payouts of {amount}',
+    payoutRequestNotSet: 'no payout amount chosen',
+    rebuyLagMeasured:
+        'a new account after {days, select, 1 {1 day} other {{days} days}}',
+    rebuyLagZero: 'a new account on the same day',
     sameTrades:
-        'the copies are engine copies that take identical trades, so they win and bust together: splitting does not diversify the group, it only changes the size of each account',
-    strategy: 'win rate {winrate}% at 1:{rr}, {days} funded days',
+        'all accounts take the same trades, so they win and lose together',
+    strategy: 'win rate {winrate}% at {rr}:1, {days} funded days',
 } as const;

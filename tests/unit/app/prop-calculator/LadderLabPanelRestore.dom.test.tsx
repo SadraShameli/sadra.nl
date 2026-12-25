@@ -206,10 +206,10 @@ describe('LadderLabPanel restored from the result slot', () => {
         };
         render(BASE_INPUTS);
         expect(container.textContent).toContain(
-            'Search cancelled by navigation after 17 of 40 ladders.',
+            'Search stopped because you left the page after 17 of 40 ladders.',
         );
         expect(container.querySelector('tbody')).toBeNull();
-        expect(fieldValue('Sims per ladder')).toBe('1234');
+        expect(fieldValue('Simulations per ladder')).toBe('1234');
     });
 
     it('shows the plain cancelled notice when the user cancelled', () => {
@@ -220,20 +220,22 @@ describe('LadderLabPanel restored from the result slot', () => {
             result: { phase: LadderRunPhase.Cancelled, progress: PROGRESS },
         };
         render(BASE_INPUTS);
-        expect(container.textContent).toContain('Search cancelled after 17');
-        expect(container.textContent).not.toContain('by navigation');
+        expect(container.textContent).toContain('Search stopped after 17');
+        expect(container.textContent).not.toContain(
+            'Search stopped because you left the page',
+        );
     });
 
     it('restores the form, the display instrument and the ranked rows with Apply on', () => {
         harness.ladderSlot = succeededSlot();
         render(BASE_INPUTS);
-        expect(fieldValue('Min rung')).toBe('150');
-        expect(fieldValue('Max rung')).toBe('450');
-        expect(fieldValue('Step')).toBe('50');
-        expect(fieldValue('Rungs')).toBe('3');
-        expect(fieldValue('Sims per ladder')).toBe('1234');
+        expect(fieldValue('Lowest risk ($)')).toBe('150');
+        expect(fieldValue('Highest risk ($)')).toBe('450');
+        expect(fieldValue('Difference between risks ($)')).toBe('50');
+        expect(fieldValue('Trades in the ladder')).toBe('3');
+        expect(fieldValue('Simulations per ladder')).toBe('1234');
         expect(selectedText(labelledSelect(container, 'Instrument'))).toBe(
-            `${InstrumentSymbol.ES} (${formatWholeOrCentsCurrency(INSTRUMENTS[InstrumentSymbol.ES].pointValue)}/pt)`,
+            `${InstrumentSymbol.ES} (${formatWholeOrCentsCurrency(INSTRUMENTS[InstrumentSymbol.ES].pointValue)} per point)`,
         );
         const rungSelect = labelledSelect(
             container,
@@ -245,25 +247,29 @@ describe('LadderLabPanel restored from the result slot', () => {
         const dayStopLabel = container.querySelector(
             'label[for="ladder-day-stop-rule"]',
         );
-        expect(dayStopLabel?.textContent).toBe('Day stop rule');
+        expect(dayStopLabel?.textContent).toBe('Stop for the day');
         expect(
             container.querySelector('#ladder-day-stop-rule')?.textContent,
-        ).toContain('K losses');
-        expect(container.textContent).toContain('Ranked ladders (1)');
-        expect(container.textContent).toContain('Scored 40 distinct ladders');
-        expect(container.textContent).not.toContain('Inputs changed');
-        expect(rowActions()).toEqual(['Apply']);
-        expect(isRowActionDisabled('Apply')).toBe(false);
+        ).toContain('number of losses');
+        expect(container.textContent).toContain('Ladders (1)');
+        expect(container.textContent).toContain(
+            'Compared 40 ladders out of 40 in 0.4 s; 0 were the same as another one.',
+        );
+        expect(container.textContent).not.toContain(
+            'Your inputs changed. Run the search again before you use a ladder.',
+        );
+        expect(rowActions()).toEqual(['Use']);
+        expect(isRowActionDisabled('Use')).toBe(false);
     });
 
     it('says the inputs changed and turns Apply off when the calculator inputs moved on', () => {
         harness.ladderSlot = succeededSlot();
         render({ ...BASE_INPUTS, winrate: 0.55 });
         expect(container.textContent).toContain(
-            'Inputs changed since this run, so Apply is off.',
+            'Your inputs changed. Run the search again before you use a ladder.',
         );
-        expect(container.textContent).toContain('Ranked ladders (1)');
-        expect(rowActions()).toEqual(['Apply']);
-        expect(isRowActionDisabled('Apply')).toBe(true);
+        expect(container.textContent).toContain('Ladders (1)');
+        expect(rowActions()).toEqual(['Use']);
+        expect(isRowActionDisabled('Use')).toBe(true);
     });
 });

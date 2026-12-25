@@ -167,19 +167,12 @@ describe('the mutations table', () => {
     it('blames the failed ledger list instead of calling the ledger unknown', () => {
         harness.ledgersError = { message: 'Rate limit reached' };
         render();
-        const about = container.querySelector<HTMLButtonElement>(
-            ':scope tbody button[aria-label="About Not available"]',
+        const missing = container.querySelector(
+            ':scope tbody [data-slot="missing-value"]',
         );
-        if (about === null) throw new Error('no ledger reason');
-        act(() => {
-            about.click();
-        });
-        const popover = document.body.querySelector(
-            ':scope [data-slot="popover-content"]',
-        );
-        expect(popover?.textContent).toContain(BANK_LEDGER_ID);
-        expect(popover?.textContent).toContain('Rate limit reached');
-        expect(popover?.textContent).not.toContain('is not in the ledger list');
+        expect(missing?.textContent).toContain(BANK_LEDGER_ID);
+        expect(missing?.textContent).toContain('Rate limit reached');
+        expect(missing?.textContent).not.toContain('is not in the ledger list');
     });
 
     it('shows each amount in euros and hides the columns no row fills', () => {
@@ -194,13 +187,13 @@ describe('the mutations table', () => {
 
     it('filters by type over every loaded mutation, not over one page', async () => {
         render();
-        expect(container.textContent).toContain('1 to 25 of 137');
+        expect(container.textContent).toContain('1-25 of 137');
         const typeFilter = [
             ...container.querySelectorAll<HTMLElement>('[role="combobox"]'),
         ].find((trigger) => trigger.textContent === 'All types');
         if (typeFilter === undefined) throw new Error('no type filter');
         await pickOption(typeFilter, 'Money received');
-        expect(container.textContent).toContain('1 to 1 of 1');
+        expect(container.textContent).toContain('1-1 of 1');
         expect(container.textContent).not.toContain('The newest');
     });
 

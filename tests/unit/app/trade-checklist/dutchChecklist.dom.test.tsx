@@ -50,10 +50,14 @@ describe('the trade checklist in Dutch', () => {
             ),
         );
         expect(text).toContain('Aanbevolen risico');
-        expect(text).toContain('Entry op een Fair Value Gap.');
-        expect(text).toContain('Geen duidelijke draw on liquidity.');
+        expect(text).toContain(
+            'De instap ligt in een prijsgat (fair value gap).',
+        );
+        expect(text).toContain('Geen koersdoel gekozen.');
         expect(text).toContain('3,0R netto');
-        expect(text).not.toContain('Entering on a Fair Value Gap.');
+        expect(text).not.toContain(
+            'The entry is in a price gap (fair value gap).',
+        );
         expect(text).not.toContain('assessment-text:');
     });
 
@@ -81,8 +85,8 @@ describe('the trade checklist in Dutch', () => {
             ),
         );
         expect(text).toContain('Stap 1 van 9');
-        expect(text).toContain('Voor de start: mentale staat');
-        expect(text).toContain('Ergens door afgeleid?');
+        expect(text).toContain('Gemoedstoestand');
+        expect(text).toContain('Leidt iets me af?');
         expect(text).toContain('Volgende');
     });
 });

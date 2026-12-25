@@ -263,7 +263,7 @@ describe('calculatorReducer lab scenario actions', () => {
         const last = next.labScenarios.at(-1);
         const previousLast = state.labScenarios.at(-1);
         expect(next.labScenarios).toHaveLength(state.labScenarios.length + 1);
-        expect(last?.label).toBe(`${previousLast?.label} copy`);
+        expect(last?.label).toBe('In groups (copy)');
         expect(last?.id).not.toBe(previousLast?.id);
     });
 

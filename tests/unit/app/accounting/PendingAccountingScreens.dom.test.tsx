@@ -22,20 +22,20 @@ const SCREENS: readonly {
     readonly view: ReactNode;
 }[] = [
     {
-        headings: ['New import'],
+        headings: ['Start import'],
         known: ['Start date', 'Sources', 'Read transactions'],
         name: 'import',
         view: <AccountingDashboard />,
     },
     {
-        headings: ['Runs'],
-        known: ['All statuses', 'All targets', 'Created', 'Unknowns'],
+        headings: ['Imports'],
+        known: ['All statuses', 'All targets', 'Created', 'Unknown'],
         name: 'runs',
         view: <RunsBrowser />,
     },
     {
         headings: ['Bookings'],
-        known: ['transactions since', 'Unknown txns', 'All currencies'],
+        known: ['transactions since', 'Unknown transactions', 'All currencies'],
         name: 'run detail',
         view: <RunDetail initial={undefined} />,
     },
@@ -59,7 +59,7 @@ const SCREENS: readonly {
     },
     {
         headings: ['Bank accounts', 'Rules'],
-        known: ['Add rule', 'All currencies', 'All VAT codes'],
+        known: ['Add rule', 'All VAT codes'],
         name: 'rules',
         view: <RulesManager />,
     },
@@ -70,8 +70,8 @@ const SCREENS: readonly {
         view: <ConnectionsManager />,
     },
     {
-        headings: ['Recorded money movement', 'Net recorded movement'],
-        known: ['Date range', 'Chart type', 'Returns', 'Recorded receipts'],
+        headings: ['Money in and out', 'Net'],
+        known: ['Date range', 'Chart type', 'Returns', 'Received'],
         name: 'visualizations',
         view: <PendingVisualizations />,
     },

@@ -171,6 +171,25 @@ export interface FinishTrialArguments {
     totals: TradeTotals;
 }
 
+export interface FreshRun extends Pick<
+    SimOutputs,
+    | 'creditInclusiveNetValues'
+    | 'expectedMonthlyNet'
+    | 'expectedMonthlyRealizedNet'
+    | 'slotDayValues'
+> {
+    estimates: Pick<
+        SimEstimates,
+        'expectedMonthlyNet' | 'expectedMonthlyRealizedNet'
+    >;
+}
+
+export interface FromStateSharedError {
+    creditFree: SharedErrorParts;
+    creditInclusive: SharedErrorParts;
+    meanRemainingDays: number;
+}
+
 export interface FromStateSimEstimates extends Omit<
     SimEstimates,
     'expectedMonthlyNet' | 'expectedMonthlyRealizedNet'
@@ -180,6 +199,7 @@ export interface FromStateSimEstimates extends Omit<
 }
 
 export interface FromStateSimInputs extends SimInputs {
+    freshRun?: FreshRun;
     isPairedByTrial?: boolean;
     start: SimStart;
 }
@@ -200,6 +220,7 @@ export interface FromStateSimOutputs extends Omit<
     fromStateExpectedCash: number;
     fromStateExpectedRealizedCash: number;
     fromStateMeanRemainingDays: number;
+    fromStateSharedError: FromStateSharedError;
     fromStateWindowDays: number;
 }
 
@@ -380,6 +401,11 @@ export interface ReplaySimInputs extends SimInputs {
     replay?: TradeReplay;
     replayStream?: number;
     replayTally?: ReplayTally;
+}
+
+export interface SharedErrorParts {
+    freshPerDay: number;
+    own: null | number;
 }
 
 export interface SimEstimates {

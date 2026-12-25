@@ -1,10 +1,10 @@
 export const liftingExercisesMessages = {
-    allGear: 'All gear',
+    allGear: 'All equipment',
     allMuscles: 'All muscles',
     builtIn: 'Built-in',
-    customOnly: 'Custom only',
+    customOnly: 'Only my own',
     equipment: 'Equipment',
-    estimatedOneRepMax: 'Est. 1RM',
+    estimatedOneRepMax: 'Estimated 1RM',
     library: 'Library',
     muscle: 'Muscle',
     name: 'Name',
@@ -12,14 +12,14 @@ export const liftingExercisesMessages = {
     openNamed: 'Open {name}',
     personalRecords: 'Personal records',
     prsEmptyDescription:
-        'Log some sets of this exercise and your PRs will show up here.',
+        'Log a few sets of this exercise and your records appear here.',
     search: 'Search exercises',
     searchForOthers: 'Search to find the others.',
     source: 'Source',
     total: 'Total',
     trendEmptyDescription:
-        'Log some sets for this exercise to see the estimated 1RM chart.',
+        'Log a few sets of this exercise to see your estimated 1RM.',
     trendPeriod: 'Trend period',
-    trendTitle: 'Estimated 1RM trend',
+    trendTitle: 'Estimated 1RM',
     watchDemo: 'Watch demo',
 } as const;

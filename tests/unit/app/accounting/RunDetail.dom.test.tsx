@@ -180,8 +180,12 @@ describe('the run page', () => {
             button('Continue')?.click();
         });
         const dialog = document.querySelector('[role="alertdialog"]');
-        expect(dialog?.textContent).toContain('looked up at eBoekhouden first');
-        expect(dialog?.textContent).toContain('only the missing ones are sent');
+        expect(dialog?.textContent).toContain(
+            'Bookings that are already in eBoekhouden are not sent again.',
+        );
+        expect(dialog?.textContent).toContain(
+            'are not sent again. If you changed the reference or description there, that booking is sent twice.',
+        );
         expect(harness.start).not.toHaveBeenCalled();
 
         confirmRowAction('Continue');
@@ -189,7 +193,16 @@ describe('the run page', () => {
     });
 
     it('keeps the currency filter for a run in one currency', () => {
-        render(runOf({}));
+        const run = runOf({});
+        const [booking] = run.bookings;
+        if (booking === undefined) throw new Error('no booking');
+        render({
+            ...run,
+            bookings: Array.from({ length: 10 }, (_, index) => ({
+                ...booking,
+                txnId: `card-${String(index)}`,
+            })),
+        });
         expect(container.textContent).toContain('All currencies');
     });
 

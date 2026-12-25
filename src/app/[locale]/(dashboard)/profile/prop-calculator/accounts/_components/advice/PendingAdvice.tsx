@@ -166,10 +166,7 @@ function PendingDailyPlan() {
     const { t } = useText('propAccountDetail');
     return (
         <div className="flex flex-col gap-2">
-            <RungTable
-                label={t('advicePanel.dailyPlan.rungs')}
-                rungs={[]}
-            />
+            <RungTable label={t('advicePanel.dailyPlan.rungs')} rungs={[]} />
             <ul className="flex flex-col gap-1 text-sm">
                 {PENDING_LIMIT_LENGTHS.map((characters) => (
                     <li key={characters}>

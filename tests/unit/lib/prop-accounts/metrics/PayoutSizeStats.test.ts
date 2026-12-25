@@ -68,7 +68,7 @@ describe('payoutSizeStats', () => {
         expect(result.median).toBe(usdCents(0));
         expect(result.p10).toBe(usdCents(0));
         expect(result.p90).toBe(usdCents(0));
-        expect(result.histogram).toEqual([]);
+        expect(result.sizesCents).toEqual([]);
         expect(result.byFirm).toEqual([]);
         expect(result.byAccountSize).toEqual([]);
         expect(result.byStage).toEqual([]);
@@ -144,7 +144,7 @@ describe('payoutSizeStats', () => {
         );
     });
 
-    it('buckets a histogram from the bucket width in cents, default 50,000', () => {
+    it('lists the size of every payout for the histogram', () => {
         const owner = account(EVAL_PLAN);
         const result = payoutSizeStats(
             ledger({
@@ -164,10 +164,7 @@ describe('payoutSizeStats', () => {
                 ],
             }),
         );
-        expect(result.histogram.length).toBeGreaterThan(0);
-        expect(result.histogram.reduce((sum, bin) => sum + bin.count, 0)).toBe(
-            2,
-        );
+        expect(result.sizesCents).toEqual([10_000, 60_000]);
     });
 
     it('flags a payout low-balance when balance minus the dashboard floor is below the retained cushion, read not recomputed', () => {
@@ -347,53 +344,5 @@ describe('payoutSizeStats', () => {
             expect(band.mean).toBeNull();
             expect(band.median).toBeNull();
         }
-    });
-
-    it('reports the real bucket width of the bins it returns, not the requested one', () => {
-        const owner = account(EVAL_PLAN);
-        const result = payoutSizeStats(
-            ledger({
-                accounts: [owner],
-                events: [purchased(owner)],
-                payouts: [
-                    payout(owner, 10_000, {
-                        netCents: 10_000,
-                        paidOn: '2026-01-01',
-                        status: PayoutStatus.Paid,
-                    }),
-                    payout(owner, 80_000, {
-                        netCents: 80_000,
-                        paidOn: '2026-01-02',
-                        status: PayoutStatus.Paid,
-                    }),
-                ],
-            }),
-            { bucketWidthCents: usdCents(50_000) },
-        );
-        expect(result.histogram).toHaveLength(2);
-        expect(result.bucketWidthCents).toBe(35_000);
-        for (const bin of result.histogram) {
-            expect(bin.binEnd - bin.binStart).toBeCloseTo(35_000, 6);
-        }
-    });
-
-    it('reports a zero bucket width for identical payouts and for none', () => {
-        const owner = account(EVAL_PLAN);
-        const same = payoutSizeStats(
-            ledger({
-                accounts: [owner],
-                events: [purchased(owner)],
-                payouts: [
-                    payout(owner, 10_000, {
-                        netCents: 10_000,
-                        paidOn: '2026-01-01',
-                        status: PayoutStatus.Paid,
-                    }),
-                ],
-            }),
-        );
-        expect(same.histogram).toHaveLength(1);
-        expect(same.bucketWidthCents).toBe(0);
-        expect(payoutSizeStats(ledger({})).bucketWidthCents).toBe(0);
     });
 });

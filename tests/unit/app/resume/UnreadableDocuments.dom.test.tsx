@@ -80,7 +80,7 @@ describe('a stored resume document that cannot be read', () => {
     });
 
     it.each(LISTS)(
-        'is listed as a %s that can only be deleted',
+        'is listed as a %s that can only be deleted.',
         (_noun, list) => {
             expect(Locale.English).toBe('en');
             act(() => {
@@ -88,7 +88,7 @@ describe('a stored resume document that cannot be read', () => {
             });
             expect(container.textContent).toContain('Damaged');
             expect(container.textContent).toContain(
-                'The stored text could not be read',
+                'The saved text could not be read',
             );
             openRowActions('Damaged');
             expect(rowActionLabels()).toEqual(['Delete']);

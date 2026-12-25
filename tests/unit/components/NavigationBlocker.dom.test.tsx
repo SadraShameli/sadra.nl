@@ -163,7 +163,7 @@ describe('NavigationBlocker', () => {
         it('stay on the page until leaving is confirmed, then go where they pointed', () => {
             renderInProvider(mount(), <Editor isUnsaved />);
             expect(traverse().defaultPrevented).toBe(true);
-            answerDialog('Cancel');
+            answerDialog('Keep editing');
             expect(leaveDialog()).toBeNull();
             expect(traverseTo).not.toHaveBeenCalled();
 
@@ -175,7 +175,7 @@ describe('NavigationBlocker', () => {
                     finished: Promise.resolve(),
                 };
             });
-            answerDialog('Leave');
+            answerDialog('Discard');
             expect(traverseTo).toHaveBeenCalledExactlyOnceWith('earlier-entry');
         });
 
@@ -220,7 +220,7 @@ describe('NavigationBlocker', () => {
         renderInProvider(mount(), <Editor isUnsaved />);
         expect(clickLeave()?.defaultPrevented).toBe(true);
         expect(leaveDialog()).not.toBeNull();
-        answerDialog('Cancel');
+        answerDialog('Keep editing');
         expect(leaveDialog()).toBeNull();
         expect(router.push).not.toHaveBeenCalled();
     });
@@ -228,7 +228,7 @@ describe('NavigationBlocker', () => {
     it('navigates when the user confirms leaving unsaved changes', () => {
         renderInProvider(mount(), <Editor isUnsaved />);
         expect(clickLeave()?.defaultPrevented).toBe(true);
-        answerDialog('Leave');
+        answerDialog('Discard');
         expect(router.push).toHaveBeenCalledExactlyOnceWith(
             routes.tradeChecklist.index,
         );
@@ -240,7 +240,7 @@ describe('NavigationBlocker', () => {
             <SectionEditor href={{ hash: 'about', pathname: routes.home }} />,
         );
         clickLeave();
-        answerDialog('Leave');
+        answerDialog('Discard');
         expect(router.push).toHaveBeenCalledExactlyOnceWith('/#about');
     });
 
@@ -248,7 +248,7 @@ describe('NavigationBlocker', () => {
         window.history.replaceState(null, '', '/nl/contact?from=footer');
         renderInProvider(mount(), <SectionEditor href={{ hash: 'form' }} />);
         clickLeave();
-        answerDialog('Leave');
+        answerDialog('Discard');
         expect(router.push).toHaveBeenCalledExactlyOnceWith('/contact#form');
         window.history.replaceState(null, '', '/');
     });
@@ -259,7 +259,7 @@ describe('NavigationBlocker', () => {
         clickLeave();
         renderInProvider(root, null);
         expect(leaveDialog()).not.toBeNull();
-        answerDialog('Leave');
+        answerDialog('Discard');
         expect(router.push).toHaveBeenCalledExactlyOnceWith(
             routes.tradeChecklist.index,
         );

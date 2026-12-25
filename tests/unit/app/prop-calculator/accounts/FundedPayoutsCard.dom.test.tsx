@@ -85,8 +85,8 @@ describe('FundedPayoutsCard', () => {
     it('draws the realized probabilities beside the modeled distribution for each plan', async () => {
         await renderDistributions(model([row()]));
         const text = container.textContent;
-        expect(text).toContain('# payouts per funded account, realized');
-        expect(text).toContain('# payouts per funded account, modeled');
+        expect(text).toContain('Payouts per funded account, your own');
+        expect(text).toContain('Payouts per funded account, expected');
         expect(
             container.querySelectorAll(
                 '.app-prop-calculator__accounts-passed-chart',
@@ -97,7 +97,7 @@ describe('FundedPayoutsCard', () => {
     it('draws only the modeled distribution while no funded account is fully observed, and says so', async () => {
         await renderDistributions(model([row({ realizedProbabilities: [] })]));
         expect(container.textContent).toContain(
-            'Realized distribution: no fully observed funded account yet.',
+            'Your own: no funded account is old enough yet.',
         );
         expect(
             container.querySelectorAll(
@@ -135,16 +135,16 @@ describe('FundedPayoutsCard', () => {
             modeledFundedValue: 'Pending',
             modeledProbabilities: null,
         });
-        expect(container.querySelectorAll(':scope tbody tr')[1]?.textContent).toBe(
-            'Alpha Prop $50K (modeled share)',
-        );
+        expect(
+            container.querySelectorAll(':scope tbody tr')[1]?.textContent,
+        ).toBe('Alpha Prop $50K (expected)');
         expect(linesWith({})).toBe(whileComputing);
     });
 
     it('draws only the realized distribution and says the engine has none when it answered without one', async () => {
         await renderDistributions(model([row({ modeledProbabilities: null })]));
         expect(container.textContent).toContain(
-            'Modeled distribution: the engine has none for this plan.',
+            'Expected: not available for this plan.',
         );
         expect(
             container.querySelectorAll(
@@ -166,9 +166,9 @@ describe('FundedPayoutsCard', () => {
             ]),
         );
         expect(container.textContent).not.toContain(
-            'the engine has none for this plan',
+            'Expected: not available for this plan.',
         );
-        expect(container.textContent).toContain('Modeled distribution:');
+        expect(container.textContent).toContain('Expected:');
         expect(infoText(container, 'Not available')).toContain(
             'Web workers are not available in this browser.',
         );
@@ -179,7 +179,7 @@ describe('FundedPayoutsCard', () => {
         const headers = [...container.querySelectorAll(':scope thead th')].map(
             (header) => header.textContent,
         );
-        expect(headers).toContain('Too young');
+        expect(headers).toContain('Not old enough');
         expect(headers).toContain('10+');
         expect(infoText(container, 'Payouts per funded account')).toContain(
             'listed open',
@@ -205,7 +205,7 @@ describe('FundedPayoutsCard', () => {
         render(model([row()]));
         const rows = [...container.querySelectorAll(':scope tbody tr')];
         const modeled = rows.find((line) =>
-            line.textContent.includes('(modeled share)'),
+            line.textContent.includes('(expected)'),
         );
         if (modeled === undefined) throw new Error('no modeled share row');
         const tinted = rows.flatMap((line) => [

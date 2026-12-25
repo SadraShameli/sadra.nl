@@ -262,7 +262,7 @@ describe('copyGroupRows', () => {
         );
         expect(main?.stage).toBe(AccountStage.Funded);
         expect(main?.isMixedStage).toBe(false);
-        expect(main?.stageSummary).toBe('2 Funded');
+        expect(main?.stageSummary).toBe('2 funded');
         expect(spare?.members.map((member) => member.id)).toEqual(['c-eval']);
         expect(spare?.stage).toBe(AccountStage.Eval);
     });
@@ -287,7 +287,7 @@ describe('copyGroupRows', () => {
             { count: 1, stage: AccountStage.Eval },
             { count: 2, stage: AccountStage.Funded },
         ]);
-        expect(row?.stageSummary).toBe('1 Evaluation, 2 Funded');
+        expect(row?.stageSummary).toBe('1 eval, 2 funded');
     });
 
     it('keeps inactive and archived members out of the stage check but lists them apart', () => {
@@ -339,7 +339,7 @@ describe('copyGroupRows', () => {
             'alpha',
             'zeta',
         ]);
-        expect(overview.unassigned[0]?.stageLabel).toBe('Evaluation');
+        expect(overview.unassigned[0]?.stageLabel).toBe('Eval');
     });
 
     it('shows an empty group with no stage and no members', () => {
@@ -356,7 +356,7 @@ describe('copyGroupRows', () => {
             otherMembers: [],
             stage: null,
             stageCounts: [],
-            stageSummary: 'No active members',
+            stageSummary: 'No active accounts',
         });
     });
 
@@ -402,7 +402,7 @@ describe('stageRosterOf', () => {
                 roster.members.map((member) => member.label),
             ]),
         ).toEqual([
-            [AccountStage.Eval, 'Evaluation', ['eval-a']],
+            [AccountStage.Eval, 'Eval', ['eval-a']],
             [AccountStage.Funded, 'Funded', ['funded-a', 'funded-b']],
         ]);
         expect(stageRosterOf(ACCOUNTS_TEXT, [])).toEqual([]);
@@ -485,12 +485,12 @@ describe('memberStateLabel', () => {
             archived === undefined
                 ? 'missing'
                 : memberStateLabel(ACCOUNT_DETAIL_TEXT, archived),
-        ).toBe('archived');
+        ).toBe('Archived');
         expect(
             busted === undefined
                 ? 'missing'
                 : memberStateLabel(ACCOUNT_DETAIL_TEXT, busted),
-        ).toBe('busted');
+        ).toBe('Lost');
     });
 });
 

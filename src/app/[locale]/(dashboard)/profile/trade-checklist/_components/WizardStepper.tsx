@@ -160,8 +160,8 @@ export function WizardStepper({
                                     steps: stepIds.length,
                                 })}
                             </Eyebrow>
-                            <Badge className="font-mono">
-                                {format.decimal(progress, 0)}%
+                            <Badge className="tabular-nums">
+                                {format.number(progress, 0)}%
                             </Badge>
                         </div>
                         <Progress value={progress} />
@@ -305,7 +305,7 @@ function BiasStep() {
             <Field className={cn(WIZARD_CARD_CLASS, 'gap-3')}>
                 <div className="flex items-center justify-between">
                     <FieldLabel>{t('wizard.biasConviction')}</FieldLabel>
-                    <span className="font-mono text-sm text-foreground tabular-nums">
+                    <span className="text-sm text-foreground tabular-nums">
                         {conviction}/10
                     </span>
                 </div>
@@ -393,7 +393,7 @@ function ContextStep({ plan }: { plan: TradingPlanRow }) {
                     options={plan.config.windows.map((w) => ({
                         hint: w.label,
                         label: (
-                            <span className="font-mono tabular-nums">
+                            <span className="tabular-nums">
                                 {w.start}–{w.end}
                             </span>
                         ),
@@ -714,7 +714,7 @@ function RrStep({ plan }: { plan: TradingPlanRow }) {
                     isMet ? 'wizard.planMinimumMet' : 'wizard.planMinimumBelow',
                 )}
                 tone={isMet ? StatusTone.Pass : StatusTone.Fail}
-                value={`${format.decimal(expected, 2, 2)}R`}
+                value={format.r(expected)}
             />
         </FieldGroup>
     );

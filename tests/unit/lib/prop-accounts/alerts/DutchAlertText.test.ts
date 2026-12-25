@@ -51,7 +51,7 @@ describe('alert text in Dutch', () => {
             requested: 'none',
         });
         expect(dutch(message)).toBe(
-            '$ 23.499,50 ontvangen van de $ 25.000 die het plan in totaal aan payouts toestaat, over je 3 accounts met dit plan, nog $ 1.500,50 over',
+            'Nog $ 1.500,50 van de $ 25.000 die dit plan in totaal uitbetaalt. Je ontving $ 23.499,50 op 3 accounts',
         );
     });
 
@@ -80,9 +80,11 @@ describe('alert text in Dutch', () => {
             }),
         );
         expect(one).toBe(
-            'Topstep: 1 funded account staat op winst met $ 5.000 opneembaar (62,5% van alles wat je bij je firms kunt opnemen); 1 uitbetaald in de laatste 30 dagen ($ 1.000), 1 uitbetaald in totaal (er is geen overgang naar live vastgelegd voor deze firm) ($ 1.000).',
+            'Topstep: 1 funded account heeft winst en je kunt $ 5.000 opnemen (63% van het totaal); 1 payout in 30 dagen ($ 1.000), 1 in totaal ($ 1.000).',
         );
-        expect(two).toContain('2 funded accounts staan op winst');
+        expect(two).toContain(
+            '2 funded accounts hebben winst en je kunt $ 5.000 opnemen (63% van het totaal); 1 payout in 30 dagen ($ 1.000), 1 in totaal ($ 1.000).',
+        );
     });
 
     it('names the stage and the date in Dutch', () => {
@@ -92,7 +94,7 @@ describe('alert text in Dutch', () => {
             stage: AccountStage.Eval,
         });
         expect(dutch(message)).toBe(
-            'De snapshot van 4 mei 2026 is van voor de laatste handelssessie op 5 mei 2026; voer het saldo van vandaag in voordat je de sizing voor dit evaluatieaccount bepaalt',
+            'Het laatste saldo is van 4 mei 2026, van voor de handelsdag van 5 mei 2026. Vul het saldo van vandaag in voor advies over dit evalaccount',
         );
     });
 

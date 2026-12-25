@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -42,6 +42,7 @@ import { describeResetFee, hasResetOption } from './retryDescription';
 import { type PortfolioEntry } from './types';
 
 const GLOBAL_SIZING_KEY = 'global';
+const DISCOUNT_BOUNDS = CALCULATOR_SCALAR_BOUNDS.eval;
 const STOP_POINTS_BOUNDS = CALCULATOR_SCALAR_BOUNDS.sp;
 const wireEntry = portfolioEntrySchema.shape;
 
@@ -96,6 +97,7 @@ export function PortfolioEntryDialog({
     const schema = useMemo(() => portfolioEntryFormSchema(firms), [firms]);
     const form = useForm({
         defaultValues: initial,
+        mode: 'onChange',
         resolver: zodResolver(schema),
     });
     const [
@@ -224,21 +226,23 @@ export function PortfolioEntryDialog({
                     label={t('discount.eval')}
                     name="evalDiscountPercent"
                 >
-                    {({ field, id }) => (
+                    {({ describedBy, field, id, isInvalid }) => (
                         <>
                             <PercentInput
+                                describedBy={describedBy}
                                 id={id}
                                 isDisabled={plan.fees.oneTimeEval === 0}
+                                isInvalid={isInvalid}
                                 onChange={field.onChange}
                                 value={field.value}
                             />
-                            <FieldDescription>
+                            <DiscountedPrice percent={evalDiscountPercent}>
                                 {describeEvalFee(
                                     toolsText,
                                     plan.fees,
                                     purchaseDiscounts,
                                 )}
-                            </FieldDescription>
+                            </DiscountedPrice>
                         </>
                     )}
                 </FormControlField>
@@ -250,15 +254,17 @@ export function PortfolioEntryDialog({
                     label={t('discount.activation')}
                     name="activationDiscountPercent"
                 >
-                    {({ field, id }) => (
+                    {({ describedBy, field, id, isInvalid }) => (
                         <>
                             <div className="flex items-stretch gap-2">
                                 <PercentInput
+                                    describedBy={describedBy}
                                     id={id}
                                     isDisabled={
                                         plan.fees.activation === 0 ||
                                         isActivationLinked
                                     }
+                                    isInvalid={isInvalid}
                                     onChange={field.onChange}
                                     value={
                                         isActivationLinked
@@ -282,13 +288,19 @@ export function PortfolioEntryDialog({
                                     {t('discount.matchEval')}
                                 </Toggle>
                             </div>
-                            <FieldDescription>
+                            <DiscountedPrice
+                                percent={
+                                    isActivationLinked
+                                        ? evalDiscountPercent
+                                        : activationDiscountPercent
+                                }
+                            >
                                 {describeActivationFee(
                                     toolsText,
                                     plan.fees,
                                     purchaseDiscounts,
                                 )}
-                            </FieldDescription>
+                            </DiscountedPrice>
                         </>
                     )}
                 </FormControlField>
@@ -298,21 +310,25 @@ export function PortfolioEntryDialog({
                     label={t('discount.monthlySubscription')}
                     name="monthlySubscriptionDiscountPercent"
                 >
-                    {({ field, id }) => (
+                    {({ describedBy, field, id, isInvalid }) => (
                         <>
                             <PercentInput
+                                describedBy={describedBy}
                                 id={id}
                                 isDisabled={plan.fees.monthlySubscription === 0}
+                                isInvalid={isInvalid}
                                 onChange={field.onChange}
                                 value={field.value}
                             />
-                            <FieldDescription>
+                            <DiscountedPrice
+                                percent={monthlySubscriptionDiscountPercent}
+                            >
                                 {describeMonthlySubscriptionFee(
                                     toolsText,
                                     plan.fees,
                                     purchaseDiscounts,
                                 )}
-                            </FieldDescription>
+                            </DiscountedPrice>
                         </>
                     )}
                 </FormControlField>
@@ -322,21 +338,29 @@ export function PortfolioEntryDialog({
                     label={t('discount.reset')}
                     name="resetDiscountPercent"
                 >
-                    {({ field, id }) => (
+                    {({ describedBy, field, id, isInvalid }) => (
                         <>
                             <PercentInput
+                                describedBy={describedBy}
                                 id={id}
                                 isDisabled={!hasResetOption(plan.fees)}
+                                isInvalid={isInvalid}
                                 onChange={field.onChange}
                                 value={field.value}
                             />
-                            <FieldDescription>
+                            <DiscountedPrice
+                                percent={
+                                    hasResetOption(plan.fees)
+                                        ? resetDiscountPercent
+                                        : evalDiscountPercent
+                                }
+                            >
                                 {describeResetFee(
                                     toolsText,
                                     plan.fees,
                                     purchaseDiscounts,
                                 )}
-                            </FieldDescription>
+                            </DiscountedPrice>
                         </>
                     )}
                 </FormControlField>
@@ -397,6 +421,18 @@ export function PortfolioEntryDialog({
             </FieldSet>
         </FormDialog>
     );
+}
+
+function DiscountedPrice({
+    children,
+    percent,
+}: {
+    readonly children: ReactNode;
+    readonly percent: number;
+}) {
+    return percent >= DISCOUNT_BOUNDS.min && percent <= DISCOUNT_BOUNDS.max ? (
+        <FieldDescription>{children}</FieldDescription>
+    ) : null;
 }
 
 function portfolioEntryFormSchema(firms: readonly TradingFirm[]) {

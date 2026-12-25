@@ -192,8 +192,8 @@ describe('the copy-group card shows its firm payout limit check (PT-36n, F-145)'
 
         const text = withInfoTexts(container);
         expect(text).toContain('a and b');
-        expect(text).toContain('live-account transition');
-        expect(text).toContain('3 of 4 payouts taken');
+        expect(text).toContain('this payout would move the account to live (');
+        expect(text).toContain('(3 of 4 payouts');
         expect(text).toContain('https://example.test/policy');
         expect(text).toContain('a synthetic test quote');
         expect(text).toContain(

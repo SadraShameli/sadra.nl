@@ -7,6 +7,7 @@ export enum AlertKind {
     CapacityExceeded = 'capacity-exceeded',
     ConcentratedFirmProfit = 'concentrated-firm-profit',
     ConductPattern = 'conduct-pattern',
+    ConsistencyBroken = 'consistency-broken',
     ConsistencyNearBreach = 'consistency-near-breach',
     CooldownActive = 'cooldown-active',
     DashboardFloorMismatch = 'dashboard-floor-mismatch',

@@ -244,6 +244,7 @@ export function payoutPathStepText(
             });
         }
         case PayoutPathStepUnit.Dollars: {
+            if (step.remaining === 0) return gate;
             return t('payoutGate.step.dollars', {
                 amount: format.wholeOrCentsCurrency(step.remaining),
                 gate,

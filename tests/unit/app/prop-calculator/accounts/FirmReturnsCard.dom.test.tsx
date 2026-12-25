@@ -38,7 +38,7 @@ function row(
         payouts: '$0.00',
         sortValues: NO_CASH,
         spend: '$0.00',
-        verdict: 'Unknown (not enough data)',
+        verdict: 'Too few results',
         ...overrides,
     };
 }
@@ -118,8 +118,8 @@ describe('FirmReturnsCard', () => {
         act(() => {
             root.render(<FirmReturnsCard model={model} />);
         });
-        expect(container.textContent).toContain('Low sample');
-        expect(container.textContent).toContain('Adequate sample');
+        expect(container.textContent).toContain('Few results');
+        expect(container.textContent).toContain('Enough results');
     });
 
     it('discloses the accounts of a firm that have no timeline', () => {
@@ -127,7 +127,7 @@ describe('FirmReturnsCard', () => {
             rows: [
                 row({
                     coverageNote:
-                        '1 account with a plan that is no longer modeled and 1 ledger-only account have no timeline in this firm row.',
+                        '1 account with an old plan and 1 account without a plan are not fully counted.',
                     firm: 'Mixed firm',
                     key: 'mixed',
                     multiple: '1.00x',
@@ -138,7 +138,7 @@ describe('FirmReturnsCard', () => {
             root.render(<FirmReturnsCard model={model} />);
         });
         expect(container.textContent).toContain(
-            'Mixed firm: 1 account with a plan that is no longer modeled and 1 ledger-only account have no timeline in this firm row.',
+            'Mixed firm: 1 account with an old plan and 1 account without a plan are not fully counted.',
         );
     });
 });

@@ -429,7 +429,7 @@ export function PlanEditor({ plan }: { plan: TradingPlanRow }) {
                     <div className="flex">
                         <Badge>
                             {t('weightsTotal', {
-                                total: format.decimal(weightsSum, 0),
+                                total: format.number(weightsSum, 0),
                             })}
                         </Badge>
                     </div>
@@ -442,7 +442,7 @@ export function PlanEditor({ plan }: { plan: TradingPlanRow }) {
                                             info={hint}
                                             label={label}
                                         />
-                                        <span className="font-mono text-sm text-foreground">
+                                        <span className="text-sm text-foreground tabular-nums">
                                             {config.weights[key]}
                                         </span>
                                     </div>
@@ -475,7 +475,7 @@ export function PlanEditor({ plan }: { plan: TradingPlanRow }) {
                                 </Button>
                             }
                             title={t('weightsOff', {
-                                total: format.decimal(weightsSum, 0),
+                                total: format.number(weightsSum, 0),
                             })}
                             tone={StatusTone.Warn}
                         />

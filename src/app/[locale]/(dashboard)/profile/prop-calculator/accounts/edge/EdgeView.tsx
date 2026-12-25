@@ -317,7 +317,7 @@ function EdgeResult({
                         rr: format.exact(summary.rewardToRisk),
                     })}
                     format={(value) => format.r(value)}
-                    formatError={(value) => `${format.fixed(value, 2)}R`}
+                    formatError={(value) => `${format.number(value, 2)}R`}
                     metric={summary.expectancyR}
                     title={t('expectancy.title')}
                 />
@@ -367,7 +367,7 @@ function measuredEdgeCaption(
     return measuredRewardToRisk === null
         ? t('carriesWinRate', { rr: format.exact(rewardToRisk) })
         : t('carriesMeasured', {
-              rr: format.fixed(measuredRewardToRisk.value, 2),
+              rr: format.number(measuredRewardToRisk.value, 2),
               sampleSize: String(measuredRewardToRisk.sampleSize),
           });
 }

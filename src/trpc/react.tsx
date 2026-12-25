@@ -12,7 +12,8 @@ import {
 } from '@trpc/client';
 import { type inferRouterInputs, type inferRouterOutputs } from '@trpc/server';
 import { createTRPCContext } from '@trpc/tanstack-react-query';
-import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useMemo } from 'react';
 import SuperJSON from 'superjson';
 
 import type { AppRouter } from '~/server/api/root';
@@ -24,6 +25,7 @@ import { apiRoutes } from '~/lib/site/routes';
 import { getPublicSiteOrigin } from '~/lib/site/url';
 
 import { createQueryClient } from './query-client';
+import { unreachableLink } from './unreachableLink';
 
 const clientQueryClientSingleton: { current: QueryClient | undefined } = {
     current: undefined,
@@ -45,7 +47,11 @@ export const abortableQueryTransport = {
 
 export function TRPCReactProvider(properties: { children: React.ReactNode }) {
     const queryClient = getQueryClient();
-    const [trpcClient] = useState(createClient);
+    const unreachableText = useTranslations('errors.trpc')('unreachable');
+    const trpcClient = useMemo(
+        () => createClient(unreachableText),
+        [unreachableText],
+    );
 
     return (
         <QueryClientProvider client={queryClient}>
@@ -56,7 +62,7 @@ export function TRPCReactProvider(properties: { children: React.ReactNode }) {
     );
 }
 
-function createClient() {
+function createClient(unreachableText: string) {
     const options = {
         headers: () =>
             new Headers({
@@ -87,7 +93,7 @@ function createClient() {
         },
     });
     return createTRPCClient({
-        links: [logger, transport],
+        links: [unreachableLink(unreachableText), logger, transport],
         router: routerType<AppRouter>(),
     });
 }

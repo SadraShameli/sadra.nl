@@ -132,7 +132,7 @@ describe('the connections manager rows', () => {
 
     it('uses the UTC date during hydration and the local date afterwards', () => {
         const html = renderToString(<ConnectionsManager />);
-        expect(html).toContain('2026-10-01 UTC');
+        expect(html).toContain('1 Oct 2026');
         expect(container.textContent).toContain(
             `Added ${formatDisplayDate('2026-10-01T23:30:00Z')}`,
         );
@@ -165,14 +165,14 @@ describe('the connections manager rows', () => {
             id: backend.credentials[1]?.id,
         });
         expect(toasts.success).toHaveBeenCalledWith(
-            'Books B: OK · reachable · 5ms',
+            'Books B: OK · reachable · 5 ms',
         );
     });
 
     it('asks before deleting a credential', () => {
         chooseRowAction('Books B', 'Delete');
         expect(backend.remove).not.toHaveBeenCalled();
-        expect(document.body.textContent).toContain('Delete "Books B"?');
+        expect(document.body.textContent).toContain('Delete “Books B”?');
         confirmRowAction('Delete');
         expect(backend.remove).toHaveBeenCalledWith(
             { id: backend.credentials[1]?.id },
@@ -182,7 +182,7 @@ describe('the connections manager rows', () => {
 
     it('edits a credential in its dialog', async () => {
         chooseRowAction('Books B', 'Edit');
-        dialogTitled('Edit credential');
+        dialogTitled('Edit connection');
         await submitDialog(
             'Save changes',
             () => new Promise((resolve) => setTimeout(resolve, 0)),
@@ -193,6 +193,6 @@ describe('the connections manager rows', () => {
             meta: {},
             secret: undefined,
         });
-        expect(toasts.success).toHaveBeenCalledWith('Credential updated');
+        expect(toasts.success).toHaveBeenCalledWith('Connection updated.');
     });
 });

@@ -25,19 +25,17 @@ function sourceFiles(directory: string): string[] {
 describe('calculator field labels (PT-67b step 5)', () => {
     it('keeps the labels the calculator inputs show', () => {
         expect(CALCULATOR_FIELD_LABELS.payoutRequestOverride).toBe(
-            'Payout request size ($)',
+            'Amount per payout ($)',
         );
         expect(CALCULATOR_FIELD_LABELS.retainedCushionRequest).toBe(
-            'Retained cushion on payout ($)',
+            'Cushion you keep at a payout ($)',
         );
         expect(CALCULATOR_FIELD_LABELS.instrument).toBe(
-            'Instrument (contract-limit enforcement)',
+            'Instrument (for the contract limit)',
         );
-        expect(CALCULATOR_FIELD_LABELS.stopPoints).toBe(
-            'Stop distance (points)',
-        );
+        expect(CALCULATOR_FIELD_LABELS.stopPoints).toBe('Stop (points)');
         expect(CALCULATOR_FIELD_LABELS.rebuyLagDays).toBe(
-            'Rebuy lag (trading days)',
+            'Trading days until rebuy',
         );
     });
 

@@ -9,6 +9,8 @@ import { LoadedContent } from '~/components/LoadedContent';
 import { Button } from '~/components/ui/button';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { useIsNearViewport } from '~/components/useIsNearViewport';
+import { useLocaleFormat } from '~/lib/i18n/useText';
+import { recordingTitle } from '~/lib/sensors/recordingTitle';
 import { type LoopingVideo } from '~/lib/site/content';
 import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
@@ -29,6 +31,7 @@ export default function RecordingSection({
     readonly decorVideo: LoopingVideo;
 }) {
     const t = useTranslations('sensorHub.player');
+    const format = useLocaleFormat();
     const hub = useTranslations('sensorHub');
     const api = useTRPC();
     const controls = useRef<HTMLDivElement>(null);
@@ -86,13 +89,14 @@ export default function RecordingSection({
                         <p className="m-0 truncate font-serif text-3xl leading-none font-normal tracking-[-0.02em] text-ink">
                             {recordings.isPending ? (
                                 <SkeletonText className="w-56" />
-                            ) : (
-                                (currentRecording?.file_name ??
+                            ) : currentRecording === undefined ? (
                                 t(
                                     recordings.data === undefined
                                         ? 'unavailable'
                                         : 'emptyTitle',
-                                ))
+                                )
+                            ) : (
+                                recordingTitle(format, currentRecording)
                             )}
                         </p>
                     </div>

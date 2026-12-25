@@ -158,7 +158,7 @@ export function NumberCard({
         <Field className={cn(WIZARD_CARD_CLASS, 'gap-2')}>
             <FieldLabel htmlFor={id}>{label}</FieldLabel>
             <Input
-                className={cn(NUMBER_INPUT_CLASS, 'font-mono')}
+                className={cn(NUMBER_INPUT_CLASS, 'tabular-nums')}
                 id={id}
                 inputMode="decimal"
                 onChange={(event) => {

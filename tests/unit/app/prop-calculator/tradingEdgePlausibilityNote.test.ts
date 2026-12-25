@@ -49,10 +49,10 @@ describe('tradingEdgePlausibilityNote (F-V22)', () => {
     it('flags an implausible edge, naming the level, the R value and both entered inputs', () => {
         const note = tradingEdgePlausibilityNote(ENGINE_TEXT, 0.9, 2);
         expect(note).not.toBeNull();
-        expect(note).toContain('Implausible edge');
+        expect(note).toContain('Too good to be true');
         expect(note).toContain('90%');
-        expect(note).toContain('1:2.00');
-        expect(note).toContain('+1.70R');
+        expect(note).toContain('2:1');
+        expect(note).toContain('+1.7R');
     });
 
     it('flags a strong edge between the typical and strong thresholds', () => {
@@ -60,12 +60,12 @@ describe('tradingEdgePlausibilityNote (F-V22)', () => {
             strongMaxExpectancyR: 0.6,
             typicalMaxExpectancyR: 0.3,
         });
-        expect(note).toContain('Strong edge');
+        expect(note).toContain('Strong');
     });
 
     it('flags a no-edge system at or below breakeven', () => {
         const note = tradingEdgePlausibilityNote(ENGINE_TEXT, 0.3, 1);
-        expect(note).toContain('No edge');
+        expect(note).toContain('You lose money');
     });
 
     it('names no internal ticket and no second source for a 90% edge at 1:2', () => {
@@ -80,10 +80,10 @@ describe('tradingEdgePlausibilityNote (F-V22)', () => {
             strongMaxExpectancyR: 0.15,
             typicalMaxExpectancyR: 0.1,
         });
-        expect(note).toContain('+0.20R per trade at 40% and 1:2.00');
         expect(note).toContain(
-            "The trading skill's own numbers put this edge at +0.26R.",
+            '+0.2R per trade with a win rate of 40% and 2:1',
         );
+        expect(note).toContain('With the standard rules it would be +0.26R.');
         expect(note).not.toContain('QV-20');
     });
 
@@ -116,9 +116,7 @@ describe('tradingEdgePlausibilityNote Kelly growth and pace (F-V22, PT-86)', () 
         expect(note).toContain(
             `${(Math.expm1(growth) * 100).toFixed(2)}% per trade`,
         );
-        expect(note).toContain(
-            'information, not sizing; Kelly is not prop-firm sizing',
-        );
+        expect(note).toContain('Kelly would grow your own money by');
         expect(note).not.toContain('compounds to');
     });
 
@@ -130,9 +128,9 @@ describe('tradingEdgePlausibilityNote Kelly growth and pace (F-V22, PT-86)', () 
             DEFAULT_RULEBOOK.plausibility,
             { tradesPerDay: 3 },
         );
-        expect(note).toContain('3 trades per day');
+        expect(note).toContain('3 trades a day');
         expect(note).toContain(
-            `compounds to ${multiple.toLocaleString('en-US', { maximumFractionDigits: 2 })}x`,
+            `with a win rate of 70% and 1:1 (normal is up to +0.3R, strong up to +0.35R). Kelly would grow your own money by 8.58% per trade; with 3 trades a day for 21 trading days it becomes ${multiple.toLocaleString('en-US', { maximumFractionDigits: 2 })}×`,
         );
     });
 
@@ -155,8 +153,10 @@ describe('tradingEdgePlausibilityNote Kelly growth and pace (F-V22, PT-86)', () 
             DEFAULT_RULEBOOK.plausibility,
             { compoundStartDollars: 5000, tradesPerDay: 4 },
         );
-        expect(note).toContain('compounds to more than 1,000x');
-        expect(note).not.toContain('becomes');
+        expect(note).toContain(
+            'with a win rate of 90% and 2:1 (normal is up to +0.3R, strong up to +0.35R). Kelly would grow your own money by 102.23% per trade; with 4 trades a day for 21 trading days it becomes more than 1,000×',
+        );
+        expect(note).not.toContain('would become');
         expect(note).not.toContain(formatCurrency(5000));
     });
 

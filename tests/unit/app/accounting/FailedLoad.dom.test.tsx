@@ -301,7 +301,7 @@ describe('an accounting view that could not load what it needs', () => {
         ['ledgers', 'ledgers', <LedgersBrowser key="view" />],
         ['mutations', 'mutations', <MutationsBrowser key="view" />],
         ['transactions', 'transactions', <TransactionsBrowser key="view" />],
-        ['runs', 'runs', <RunsBrowser key="view" />],
+        ['imports', 'runs', <RunsBrowser key="view" />],
     ])(
         'offers another try when the %s request fails',
         (noun, failing, view) => {

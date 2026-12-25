@@ -23,24 +23,24 @@ export const dutchBankrollTransferKindMessages: Translated<
     typeof bankrollTransferKindMessages
 > = {
     deposit: 'Storting',
-    withdrawal: 'Persoonlijke opname',
+    withdrawal: 'Opname',
 };
 
 export const dutchBustCauseMessages: Translated<typeof bustCauseMessages> = {
-    'consistency-breach': 'Consistency-regel',
-    'daily-loss-limit': 'Daily loss limit',
+    'consistency-breach': 'Consistentieregel',
+    'daily-loss-limit': 'Limiet voor dagverlies',
     'firm-rule-violation': 'Andere regel van de firm',
-    inactivity: 'Inactiviteit',
-    'max-drawdown': 'Maximale drawdown',
+    inactivity: 'Niet gehandeld',
+    'max-drawdown': 'Drawdown',
     unknown: 'Onbekend',
 };
 
 export const dutchFirmEngagementReasonMessages: Translated<
     typeof firmEngagementReasonMessages
 > = {
-    capacity: 'Je accountcapaciteit is bereikt',
-    'live-cooldown': 'Cooldown na een overgang naar live',
-    'low-expected-value': 'Lage verwachte waarde',
+    capacity: 'Ik heb genoeg accounts',
+    'live-cooldown': 'Wachten na live gaan',
+    'low-expected-value': 'Het levert te weinig op',
     other: 'Anders',
     'payout-issue': 'Probleem met een payout',
     'rules-changed': 'Regels gewijzigd',
@@ -57,8 +57,8 @@ export const dutchFirmEngagementStatusMessages: Translated<
 
 export const dutchFirmMessages: Translated<typeof firmMessages> = {
     recordedAtLive:
-        'inclusief {count, plural, one {{count, number} account dat} other {{count, number} accounts die}} direct als Live {count, plural, one {is} other {zijn}} vastgelegd',
-    unlisted: 'Firm niet in de lijst',
+        '{count, plural, one {{count, number} account} other {{count, number} accounts}} als live toegevoegd',
+    unlisted: 'Andere firm',
 };
 
 export const dutchListMessages: Translated<typeof listMessages> = {
@@ -81,50 +81,41 @@ export const dutchRoundStatusMessages: Translated<typeof roundStatusMessages> =
 export const dutchSnapshotHintMessages: Translated<
     typeof snapshotHintMessages
 > = {
-    balanceCents:
-        'Zoals het dashboard van de firm het toont, in de dashboardweergave van dit account.',
-    cumulativePayoutCents:
-        'Wat je hebt ontvangen na de winstverdeling, niet het bruto afgeschreven bedrag.',
-    cycleBestDayProfitCents:
-        'Voor consistency-regels in de huidige payoutcyclus.',
+    balanceCents: 'Zoals je firm het toont.',
+    cumulativePayoutCents: 'Wat je hebt ontvangen, na de winstverdeling.',
+    cycleBestDayProfitCents: 'Voor de consistentieregel.',
     dashboardFloorCents:
-        'Het maximale verliesniveau dat het dashboard van de firm toont. Als je dit invult, bepaalt het de ondergrens in plaats van de piek.',
-    evalBestDayProfitCents: 'Voor consistency-regels van de evaluatie.',
-    floorAtLastPayoutCents:
-        'Bepaalt waar de ondergrens is vastgezet als het plan die bij een payout vastzet.',
-    highestEodBalanceCents:
-        'Het hoogste saldo aan het einde van een dag tot nu toe.',
-    highestIntradayBalanceCents:
-        'Het hoogste saldo tijdens een sessie, inclusief openstaande winst.',
-    ledgerOnlyDashboardFloor:
-        'Het maximale verliesniveau dat het dashboard van de firm toont, opgeslagen zoals je het invult.',
+        'Bij dit saldo is het account verloren. Als je het invult, telt het in plaats van het hoogste saldo.',
+    evalBestDayProfitCents: 'Voor de consistentieregel.',
+    floorAtLastPayoutCents: 'Alleen als de limiet door de payout is veranderd.',
+    highestEodBalanceCents: 'Tot nu toe.',
+    highestIntradayBalanceCents: 'Inclusief open winst.',
+    ledgerOnlyDashboardFloor: 'Bij dit saldo is het account verloren.',
 };
 
 export const dutchStageCountMessages: Translated<typeof stageCountMessages> = {
-    eval: '{count} Evaluatie',
-    funded: '{count} Funded',
-    live: '{count} Live',
+    eval: '{count} eval',
+    funded: '{count} funded',
+    live: '{count} live',
 };
 
 export const dutchStoredAccountMessages: Translated<
     typeof storedAccountMessages
 > = {
-    corruptPersonalRules:
-        'De opgeslagen persoonlijke regels van dit account zijn ongeldig',
-    noPlanToResolve: 'Dit kasboekaccount heeft geen plan om te herleiden',
-    ownerRepair:
-        'Vraag de site-eigenaar om de opgeslagen gegevens te herstellen; daarbij gaat niets verloren',
+    corruptPersonalRules: 'Je eigen limieten voor dit account zijn niet geldig',
+    noPlanToResolve: 'Dit account heeft geen plan',
+    ownerRepair: 'Neem contact op, dan herstel ik het. Er gaat niets verloren',
     unknownPersonalCushion:
-        'de cushion uit het regelboek wordt gebruikt waar de opgeslagen limieten van een account niet te lezen zijn, dus het opneembare bedrag kan te hoog zijn',
+        'je eigen limieten van een account zijn niet te lezen, dus het bedrag kan te hoog zijn',
     unreadablePersonalRules:
-        'De opgeslagen limieten zijn niet te lezen, dus er is geen sizing voor dit account: de grootte kan een limiet breken die je zelf hebt ingesteld.',
+        'Je eigen limieten zijn niet te lezen, dus er is geen advies.',
 };
 
 export const dutchViolationSourceMessages: Translated<
     typeof violationSourceMessages
 > = {
     detected: 'Gevonden in je journal',
-    manual: 'Door jou vastgelegd',
+    manual: 'Door jou toegevoegd',
 };
 
 export const dutchAccountEventKindMessages: Translated<
@@ -133,7 +124,7 @@ export const dutchAccountEventKindMessages: Translated<
     'bust-reversed': 'Hersteld door de firm',
     busted: 'Verloren',
     closed: 'Gesloten',
-    'closed-inactivity': 'Gesloten wegens inactiviteit',
+    'closed-inactivity': 'Gesloten omdat je niet handelde',
     concluded: 'Afgerond',
     edited: 'Bewerkt',
     'eval-passed': 'Eval geslaagd',
@@ -147,10 +138,10 @@ export const dutchAccountEventKindMessages: Translated<
 };
 
 export const dutchFeeKindMessages: Translated<typeof feeKindMessages> = {
-    activation: 'Activatiekosten',
-    'eval-purchase': 'Aankoop van evaluatie',
+    activation: 'Activatie',
+    'eval-purchase': 'Eval gekocht',
     'funded-reset': 'Funded reset',
-    other: 'Overige kosten',
+    other: 'Overig',
     rebuy: 'Opnieuw gekocht',
     refund: 'Terugbetaling',
     reset: 'Reset',
@@ -168,7 +159,7 @@ export const dutchPayoutStatusMessages: Translated<
 
 export const dutchSampleLevelMessages: Translated<typeof sampleLevelMessages> =
     {
-        adequate: 'Voldoende data',
-        low: 'Weinig data',
-        none: 'Geen data',
+        adequate: 'Genoeg resultaten',
+        low: 'Weinig resultaten',
+        none: 'Geen resultaten',
     };

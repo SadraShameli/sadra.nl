@@ -53,7 +53,7 @@ export function payoutTimingCardOf(
 }
 
 function days({ format, t }: OverviewText, value: number): string {
-    return t('payoutTiming.days', { value: format.fixed(value, 1) });
+    return t('payoutTiming.days', { value: format.number(value, 1) });
 }
 
 function endedSentenceOf(

@@ -176,7 +176,7 @@ describe('the objective chip says how the objective was chosen (PT-63c, F-V15)',
         open();
         const select = objectiveSelect(container);
         const label = container.querySelector('label');
-        expect(label?.textContent).toBe('Ranking objective');
+        expect(label?.textContent).toBe('Goal');
         expect(label?.getAttribute('for')).toBe(select.id);
         expect(container.textContent).not.toContain('Objective: ');
     });
@@ -190,7 +190,7 @@ describe('the objective chip says how the objective was chosen (PT-63c, F-V15)',
         expect(text).toContain('Chosen automatically');
         expect(text).toContain('$1,000');
         expect(text).toContain('$5,000');
-        expect(text).toContain('ruin first');
+        expect(text).toContain('Survive first');
     });
 
     it('says ruin first ranks which plan to buy and that this page keeps sizing on monthly net', () => {
@@ -199,9 +199,13 @@ describe('the objective chip says how the objective was chosen (PT-63c, F-V15)',
         harness.availableCents = 100_000;
         open();
         const text = container.textContent;
-        expect(text).toContain('your bankroll selected ruin first');
-        expect(text).toContain('which plan to buy');
-        expect(text).toContain("this page's sizing stays on monthly net");
+        expect(text).toContain('so Survive first sorts the plans to buy');
+        expect(text).toContain(
+            '“Survive first” only sorts the plans to buy. The risk per trade still aims for net per month.',
+        );
+        expect(text).toContain(
+            'the risk on this page still aims for Net per month.',
+        );
         expect(text).not.toMatch(/this page ranks by ruin first/i);
         expect(text).not.toMatch(/page ranks by ruin first/i);
     });

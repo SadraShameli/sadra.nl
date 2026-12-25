@@ -1,19 +1,17 @@
 export const propOverviewFundedPayoutsMessages = {
-    chartModeled: '# payouts per funded account, modeled',
-    chartRealized: '# payouts per funded account, realized',
+    chartModeled: 'Payouts per funded account, expected',
+    chartRealized: 'Payouts per funded account, your own',
     differs:
-        'Differs from the engine beyond noise: realized {realized} vs engine {modeled}.',
-    distributionTitle: '{plan}: payout-count distribution',
+        'Really different from what was expected: {realized} instead of {modeled}.',
+    distributionTitle: '{plan}: number of payouts',
     emptyTitle: 'No funded account yet',
-    modeledPending:
-        'The modeled payout-count distribution from the simulator is pending the engine cards.',
-    modeledReady:
-        "The modeled payout-count distribution is the engine's share of funded accounts by number of payouts within its funded horizon.",
-    modeledShare: '{plan} (modeled share)',
-    modeledUnavailable: 'Modeled distribution:',
-    modeledValue: 'Modeled funded value',
-    noModeled: 'Modeled distribution: the engine has none for this plan.',
-    noRealized: 'Realized distribution: no fully observed funded account yet.',
-    realizedValue: 'Realized funded value',
-    tooYoung: 'Too young',
+    modeledPending: 'The expected number of payouts is being calculated.',
+    modeledReady: 'The expected number of payouts comes from the simulation.',
+    modeledShare: '{plan} (expected)',
+    modeledUnavailable: 'Expected:',
+    modeledValue: 'Expected payouts',
+    noModeled: 'Expected: not available for this plan.',
+    noRealized: 'Your own: no funded account is old enough yet.',
+    realizedValue: 'Your own payouts',
+    tooYoung: 'Not old enough',
 } as const;

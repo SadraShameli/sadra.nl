@@ -227,7 +227,7 @@ describe('contact page', () => {
         const title = document.querySelector('h1');
         expect(title?.textContent).toBe('Message sent.');
         expect(document.activeElement).toBe(title);
-        expect(document.body.textContent).toContain("Thanks, I'll reply soon.");
+        expect(document.body.textContent).toContain('Thanks, I’ll reply soon.');
         expect(document.querySelector('form')).toBeNull();
     });
 

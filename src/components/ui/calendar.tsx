@@ -22,14 +22,21 @@ import { cn } from '~/lib/utilities';
 
 const DAY_PICKER_LOCALES = { [Locale.Dutch]: nl, [Locale.English]: enUS };
 
+export type CalendarWeekStart = React.ComponentProps<
+    typeof DayPicker
+>['weekStartsOn'];
+
+const MONDAY = 1;
+
 function Calendar({
-    buttonVariant = 'ghost',
+    buttonVariant = 'outline',
     captionLayout = 'label',
     className,
     classNames,
     components,
     formatters,
-    showOutsideDays = true,
+    showOutsideDays = false,
+    weekStartsOn = MONDAY,
     ...properties
 }: React.ComponentProps<typeof DayPicker> & {
     buttonVariant?: React.ComponentProps<typeof Button>['variant'];
@@ -42,7 +49,7 @@ function Calendar({
         <DayPicker
             captionLayout={captionLayout}
             className={cn(
-                'group/calendar bg-background p-3 [--cell-size:--spacing(8)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent',
+                'group/calendar bg-background p-3 [--cell-size:--spacing(10)] md:[--cell-size:--spacing(8)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent',
                 String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
                 String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
                 className,
@@ -50,12 +57,12 @@ function Calendar({
             classNames={{
                 button_next: cn(
                     buttonVariants({ variant: buttonVariant }),
-                    'size-(--cell-size) aria-disabled:opacity-50 p-0 select-none',
+                    'size-(--cell-size) rounded-md aria-disabled:opacity-50 p-0 select-none',
                     defaultClassNames.button_next,
                 ),
                 button_previous: cn(
                     buttonVariants({ variant: buttonVariant }),
-                    'size-(--cell-size) aria-disabled:opacity-50 p-0 select-none',
+                    'size-(--cell-size) rounded-md aria-disabled:opacity-50 p-0 select-none',
                     defaultClassNames.button_previous,
                 ),
                 caption_label: cn(
@@ -127,7 +134,7 @@ function Calendar({
                     'bg-accent text-accent-foreground rounded-full data-[selected=true]:bg-transparent',
                     defaultClassNames.today,
                 ),
-                week: cn('flex w-full mt-2', defaultClassNames.week),
+                week: cn('flex w-full mt-1 md:mt-2', defaultClassNames.week),
                 week_number: cn(
                     'text-[0.8rem] select-none text-muted-foreground',
                     defaultClassNames.week_number,
@@ -194,6 +201,7 @@ function Calendar({
             }}
             locale={DAY_PICKER_LOCALES[locale]}
             showOutsideDays={showOutsideDays}
+            weekStartsOn={weekStartsOn}
             {...properties}
         />
     );
@@ -215,7 +223,7 @@ function CalendarDayButton({
     return (
         <Button
             className={cn(
-                'flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[range-end=true]:rounded-md data-[range-end=true]:rounded-r-md data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-accent data-[range-middle=true]:text-accent-foreground data-[range-start=true]:rounded-md data-[range-start=true]:rounded-l-md data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground dark:hover:text-accent-foreground [&>span]:text-xs [&>span]:opacity-70',
+                'flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[range-end=true]:rounded-md data-[range-end=true]:rounded-r-md data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-accent data-[range-middle=true]:text-accent-foreground data-[range-start=true]:rounded-md data-[range-start=true]:rounded-l-md data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground data-[range-end=true]:hover:bg-primary data-[range-end=true]:hover:text-primary-foreground data-[range-start=true]:hover:bg-primary data-[range-start=true]:hover:text-primary-foreground data-[selected-single=true]:hover:bg-primary data-[selected-single=true]:hover:text-primary-foreground dark:hover:text-accent-foreground dark:data-[range-end=true]:hover:bg-primary dark:data-[range-end=true]:hover:text-primary-foreground dark:data-[range-start=true]:hover:bg-primary dark:data-[range-start=true]:hover:text-primary-foreground dark:data-[selected-single=true]:hover:bg-primary dark:data-[selected-single=true]:hover:text-primary-foreground [&>span]:text-xs [&>span]:opacity-70',
                 defaultClassNames.day,
                 className,
             )}

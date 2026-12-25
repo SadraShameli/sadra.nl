@@ -7,6 +7,7 @@ import { DashboardFrame } from '~/app/[locale]/(dashboard)/_components/Dashboard
 import { DashboardNavigation } from '~/app/[locale]/(dashboard)/_components/DashboardNavigation';
 import { DashboardTopbar } from '~/app/[locale]/(dashboard)/_components/DashboardTopbar';
 import { type DashboardUser } from '~/app/[locale]/(dashboard)/_components/DashboardUser';
+import { publishCrumb } from '~/app/[locale]/(dashboard)/_components/pageCrumbStore';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { ROLE } from '~/lib/auth/roles';
 import { Locale } from '~/lib/i18n/Locale';
@@ -31,6 +32,20 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('~/lib/auth/client', () => ({ authClient: { signOut: vi.fn() } }));
 
+class SilentObserver {
+    disconnect(): void {
+        return;
+    }
+
+    observe(): void {
+        return;
+    }
+
+    unobserve(): void {
+        return;
+    }
+}
+
 function labels(selector: string): (null | string)[] {
     return [...document.querySelectorAll(selector)].map((node) =>
         node.getAttribute('aria-label'),
@@ -41,6 +56,10 @@ function navigationLinks(): (null | string)[] {
     return [
         ...document.querySelectorAll('[data-sidebar="menu-button"][href]'),
     ].map((link) => link.textContent);
+}
+
+function pathInTopbar(): null | string | undefined {
+    return document.querySelector('header nav')?.textContent;
 }
 
 function shell(locale: Locale, user: Promise<DashboardUser | null>): ReactNode {
@@ -85,6 +104,8 @@ describe('the dashboard navigation', () => {
     }
 
     beforeEach(() => {
+        vi.stubGlobal('ResizeObserver', SilentObserver);
+        Element.prototype.scrollIntoView = vi.fn<() => void>();
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         navigation.pathname = LIFTING_SETTINGS;
         container = document.createElement('div');
@@ -109,7 +130,7 @@ describe('the dashboard navigation', () => {
             'Accounting',
             'Sensor Hub',
             'Users',
-            'Resumes',
+            'CVs',
         ]);
         expect(container.querySelector('header')?.textContent).toBe(
             'Lifting trackerSettingsView siteen',
@@ -123,7 +144,7 @@ describe('the dashboard navigation', () => {
             'Trade-checklist',
             'Prop-accounts',
             'Prop-calculator',
-            'Trainingstracker',
+            'Krachttraining',
             'Boekhouding',
             'Sensor Hub',
             'Gebruikers',
@@ -132,7 +153,7 @@ describe('the dashboard navigation', () => {
         expect(container.textContent).not.toContain('Werkruimte');
         expect(container.textContent).toContain('Beheer');
         expect(container.querySelector('header')?.textContent).toBe(
-            'TrainingstrackerInstellingenNaar sitenl',
+            'KrachttrainingInstellingenNaar sitenl',
         );
     });
 
@@ -164,6 +185,59 @@ describe('the dashboard navigation', () => {
                 `a[href="${CSS.escape(routes.profile.account)}"]`,
             )?.textContent,
         ).toBe('Account');
+        expect(
+            [...(menu?.querySelectorAll('section') ?? [])].map((group) =>
+                group.getAttribute('aria-label'),
+            ),
+        ).toEqual(['Werkruimte', 'Trading', 'Fitness', 'Beheer']);
+    });
+
+    it('opens the search from the menu of a phone', async () => {
+        await render(Locale.English, { isPhone: true });
+        act(() =>
+            container
+                .querySelector<HTMLButtonElement>(
+                    ':scope header [aria-label="Open navigation"]',
+                )
+                ?.click(),
+        );
+        act(() =>
+            [
+                ...document.querySelectorAll<HTMLButtonElement>(
+                    '[role="dialog"] button',
+                ),
+            ]
+                .find((button) => button.textContent === 'Search')
+                ?.click(),
+        );
+        expect(document.querySelector('[cmdk-input]')).not.toBeNull();
+    });
+
+    it('ends the path with the item a page names, and holds its place until then', async () => {
+        navigation.pathname = routes.propCalculator.accounts.detail('one');
+        await render(Locale.English);
+        expect(pathInTopbar()).toBe('Prop accountsLoading the name');
+        const release = { current: vi.fn<() => void>() as () => void };
+        act(() => {
+            release.current = publishCrumb({
+                name: 'Edit',
+                parent: {
+                    href: routes.propCalculator.accounts.detail('one'),
+                    name: 'Rapid 01',
+                },
+            });
+        });
+        expect(pathInTopbar()).toBe('Prop accountsRapid 01Edit');
+        act(() => release.current());
+        expect(pathInTopbar()).toBe('Prop accountsLoading the name');
+    });
+
+    it('names the history as the list a workout belongs to', async () => {
+        navigation.pathname = routes.lifting.workout('one');
+        await render(Locale.English);
+        expect(container.querySelector(':scope header nav')?.textContent).toBe(
+            'Lifting trackerHistoryLoading the name',
+        );
     });
 
     it('opens the tool of the page and marks the page inside it', async () => {
@@ -200,11 +274,10 @@ describe('the dashboard navigation', () => {
         expect(pages()).toEqual([]);
         act(() => toggle?.click());
         expect(pages()).toEqual([
-            'Checklist',
             'Journal',
             'Analytics',
             'Calendar',
-            'Pre-market',
+            'Pre-market prep',
             'Trading plans',
         ]);
         act(() => toggle?.click());

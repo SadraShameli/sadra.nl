@@ -4,6 +4,7 @@ import {
     subnavHref,
     SubnavMatch,
 } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
+import { dashboardLocation } from '~/app/[locale]/(dashboard)/_components/navigationItems';
 import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountsNavItems';
 import { compareText } from '~/lib/prop-accounts';
 import { routes } from '~/lib/site/routes';
@@ -21,7 +22,10 @@ const STATIC_ACCOUNT_ROUTES: readonly string[] = Object.values(accounts).filter(
 );
 
 function currentItems(pathname: string): readonly string[] {
-    return currentSubnavLabels(pathname);
+    const location = dashboardLocation(pathname);
+    return location?.page === null && location.item.href === accounts.index
+        ? [location.item.label]
+        : currentSubnavLabels(pathname);
 }
 
 function navPageHrefs(): string[] {
@@ -158,11 +162,15 @@ describe('the current accounts nav item', () => {
         expect(currentItems(accounts.import)).toEqual(['Import']);
     });
 
-    it('is the overview on the add account page, an account detail and its edit page', () => {
-        expect(currentItems(accounts.index)).toEqual(['Overview']);
-        expect(currentItems(accounts.new)).toEqual(['Overview']);
-        expect(currentItems(accounts.detail(ACCOUNT_ID))).toEqual(['Overview']);
-        expect(currentItems(accounts.edit(ACCOUNT_ID))).toEqual(['Overview']);
+    it('is the tool itself on the add account page, an account detail and its edit page', () => {
+        expect(currentItems(accounts.index)).toEqual(['propAccounts']);
+        expect(currentItems(accounts.new)).toEqual(['propAccounts']);
+        expect(currentItems(accounts.detail(ACCOUNT_ID))).toEqual([
+            'propAccounts',
+        ]);
+        expect(currentItems(accounts.edit(ACCOUNT_ID))).toEqual([
+            'propAccounts',
+        ]);
     });
 
     it('is exactly one item on every accounts route', () => {

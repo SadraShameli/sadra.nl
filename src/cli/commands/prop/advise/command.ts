@@ -75,6 +75,7 @@ import {
     buildEnginePolicy,
     createSizingAdvisor,
     type DailyPlanCard,
+    dailyPlanEndText,
     DailyProfitCapKind,
     DashboardBalanceConvention,
     type DayProgress,
@@ -95,6 +96,7 @@ import {
     fundedWinnerRiskAt,
     ImplausibleSnapshotError,
     isPlacementChecked,
+    isWindowLimitBinding,
     type LadderEngineOptimumResult,
     LadderEngineOptimumResultKind,
     LadderFractionSource,
@@ -1177,9 +1179,7 @@ function coverageLineFor(
 
 function dailyPlanCardLines(card: DailyPlanCard): string[] {
     const lines = [
-        card.maxTradesPerWindow === 1
-            ? 'window rule: one trade per window'
-            : `window rule: ${card.maxTradesPerWindow} trades per window`,
+        ...(isWindowLimitBinding(card) ? [windowRuleLine(card)] : []),
         `daily loss cap: ${formatCurrency(card.dailyLossCap.amount, 2)} (${ENGINE_TEXT.t(`advisor.sizing.constraint.${card.dailyLossCap.constraint}`)})`,
     ];
     if (card.dailyLossRoom !== null) {
@@ -1204,9 +1204,7 @@ function dailyPlanCardLines(card: DailyPlanCard): string[] {
             ),
         );
     }
-    lines.push(
-        ENGINE_TEXT.t(`advisor.sizing.dayStopReason.${card.stopReason}`),
-    );
+    lines.push(dailyPlanEndText(ENGINE_TEXT, card));
     return lines;
 }
 
@@ -1854,6 +1852,14 @@ function uncertainCurrency(value: UncertainValue): string {
 function variantKeyOf(plan: Plan): null | string {
     const variant = planVariant(plan);
     return variant === '' ? null : variant;
+}
+
+function windowRuleLine({
+    maxTradesPerWindow,
+}: Pick<DailyPlanCard, 'maxTradesPerWindow'>): string {
+    return maxTradesPerWindow === 1
+        ? 'window rule: one trade per window'
+        : `window rule: ${maxTradesPerWindow} trades per window`;
 }
 
 async function withCurrentPlanRulesFingerprint(

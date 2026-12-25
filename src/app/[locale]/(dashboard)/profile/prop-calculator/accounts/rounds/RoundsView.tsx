@@ -343,159 +343,135 @@ export function RoundsView() {
             {(model === null ||
                 hasPerFirmRows ||
                 model.unassignedRoundCount > 0) && (
-                    <ToolPanel
-                        contentClassName="gap-3"
-                        info={
-                            hasPerFirmRows
-                                ? t('byFirm.info')
-                                : undefined
-                        }
-                        title={t('byFirm.title')}
-                    >
-                        {hasPerFirmRows && (
-                            <DataTable
-                                aria-label={t('byFirm.title')}
-                                columns={[
-                                    {
-                                        accessorFn: (row) => row.firm,
-                                        cell: ({ row }) => (
-                                            <FigureText
-                                                text={row.original.firm}
+                <ToolPanel
+                    contentClassName="gap-3"
+                    info={hasPerFirmRows ? t('byFirm.info') : undefined}
+                    title={t('byFirm.title')}
+                >
+                    {hasPerFirmRows && (
+                        <DataTable
+                            aria-label={t('byFirm.title')}
+                            columns={[
+                                {
+                                    accessorFn: (row) => row.firm,
+                                    cell: ({ row }) => (
+                                        <FigureText text={row.original.firm} />
+                                    ),
+                                    header: t('byFirm.columns.firm'),
+                                    id: RoundsByFirmColumn.Firm,
+                                    meta: { isRowHeader: true },
+                                },
+                                {
+                                    accessorFn: (row) => row.sortValues.rounds,
+                                    cell: ({ row }) => (
+                                        <FigureText
+                                            text={row.original.rounds}
+                                        />
+                                    ),
+                                    header: t('byFirm.columns.rounds'),
+                                    id: RoundsByFirmColumn.Rounds,
+                                    meta: { align: DataTableAlign.End },
+                                },
+                                {
+                                    accessorFn: (row) =>
+                                        row.sortValues.closedRounds,
+                                    cell: ({ row }) => (
+                                        <FigureText
+                                            text={row.original.closedRounds}
+                                        />
+                                    ),
+                                    header: t('byFirm.columns.closed'),
+                                    id: RoundsByFirmColumn.Closed,
+                                    meta: { align: DataTableAlign.End },
+                                },
+                                {
+                                    accessorFn: (row) => row.sortValues.min,
+                                    cell: ({ row }) => (
+                                        <FigureText
+                                            reason={t('missing.closedRound')}
+                                            text={row.original.min}
+                                        />
+                                    ),
+                                    header: t('byFirm.columns.minMultiple'),
+                                    id: RoundsByFirmColumn.MinMultiple,
+                                    meta: { align: DataTableAlign.End },
+                                },
+                                {
+                                    accessorFn: (row) => row.sortValues.mean,
+                                    cell: ({ row }) => (
+                                        <FigureText
+                                            reason={t('missing.closedRound')}
+                                            text={row.original.mean}
+                                        />
+                                    ),
+                                    header: t('byFirm.columns.meanMultiple'),
+                                    id: RoundsByFirmColumn.MeanMultiple,
+                                    meta: { align: DataTableAlign.End },
+                                },
+                                {
+                                    accessorFn: (row) => row.sortValues.max,
+                                    cell: ({ row }) => (
+                                        <FigureText
+                                            reason={t('missing.closedRound')}
+                                            text={row.original.max}
+                                        />
+                                    ),
+                                    header: t('byFirm.columns.maxMultiple'),
+                                    id: RoundsByFirmColumn.MaxMultiple,
+                                    meta: { align: DataTableAlign.End },
+                                },
+                                {
+                                    accessorFn: (row) =>
+                                        row.sortValues.sharePositive,
+                                    cell: ({ row }) => (
+                                        <FigureText
+                                            reason={t('missing.closedRound')}
+                                            text={row.original.sharePositive}
+                                        />
+                                    ),
+                                    header: t('byFirm.columns.sharePositive'),
+                                    id: RoundsByFirmColumn.SharePositive,
+                                    meta: { align: DataTableAlign.End },
+                                },
+                                {
+                                    accessorFn: (row) =>
+                                        row.sampleLevel === null
+                                            ? undefined
+                                            : accountsText.t(
+                                                  `sampleLevel.${row.sampleLevel}`,
+                                              ),
+                                    cell: ({ row }) => (
+                                        <>
+                                            <SampleBadge
+                                                level={row.original.sampleLevel}
                                             />
+                                        </>
+                                    ),
+                                    header: t('byFirm.columns.sample'),
+                                    id: RoundsByFirmColumn.Sample,
+                                    meta: {
+                                        pending: () => (
+                                            <PendingBadge className="w-16" />
                                         ),
-                                        header: t('byFirm.columns.firm'),
-                                        id: RoundsByFirmColumn.Firm,
-                                        meta: { isRowHeader: true },
                                     },
-                                    {
-                                        accessorFn: (row) =>
-                                            row.sortValues.rounds,
-                                        cell: ({ row }) => (
-                                            <FigureText
-                                                text={row.original.rounds}
-                                            />
-                                        ),
-                                        header: t('byFirm.columns.rounds'),
-                                        id: RoundsByFirmColumn.Rounds,
-                                        meta: { align: DataTableAlign.End },
-                                    },
-                                    {
-                                        accessorFn: (row) =>
-                                            row.sortValues.closedRounds,
-                                        cell: ({ row }) => (
-                                            <FigureText
-                                                text={row.original.closedRounds}
-                                            />
-                                        ),
-                                        header: t('byFirm.columns.closed'),
-                                        id: RoundsByFirmColumn.Closed,
-                                        meta: { align: DataTableAlign.End },
-                                    },
-                                    {
-                                        accessorFn: (row) => row.sortValues.min,
-                                        cell: ({ row }) => (
-                                            <FigureText
-                                                reason={t(
-                                                    'missing.closedRound',
-                                                )}
-                                                text={row.original.min}
-                                            />
-                                        ),
-                                        header: t('byFirm.columns.minMultiple'),
-                                        id: RoundsByFirmColumn.MinMultiple,
-                                        meta: { align: DataTableAlign.End },
-                                    },
-                                    {
-                                        accessorFn: (row) =>
-                                            row.sortValues.mean,
-                                        cell: ({ row }) => (
-                                            <FigureText
-                                                reason={t(
-                                                    'missing.closedRound',
-                                                )}
-                                                text={row.original.mean}
-                                            />
-                                        ),
-                                        header: t(
-                                            'byFirm.columns.meanMultiple',
-                                        ),
-                                        id: RoundsByFirmColumn.MeanMultiple,
-                                        meta: { align: DataTableAlign.End },
-                                    },
-                                    {
-                                        accessorFn: (row) => row.sortValues.max,
-                                        cell: ({ row }) => (
-                                            <FigureText
-                                                reason={t(
-                                                    'missing.closedRound',
-                                                )}
-                                                text={row.original.max}
-                                            />
-                                        ),
-                                        header: t('byFirm.columns.maxMultiple'),
-                                        id: RoundsByFirmColumn.MaxMultiple,
-                                        meta: { align: DataTableAlign.End },
-                                    },
-                                    {
-                                        accessorFn: (row) =>
-                                            row.sortValues.sharePositive,
-                                        cell: ({ row }) => (
-                                            <FigureText
-                                                reason={t(
-                                                    'missing.closedRound',
-                                                )}
-                                                text={
-                                                    row.original.sharePositive
-                                                }
-                                            />
-                                        ),
-                                        header: t(
-                                            'byFirm.columns.sharePositive',
-                                        ),
-                                        id: RoundsByFirmColumn.SharePositive,
-                                        meta: { align: DataTableAlign.End },
-                                    },
-                                    {
-                                        accessorFn: (row) =>
-                                            row.sampleLevel === null
-                                                ? undefined
-                                                : accountsText.t(
-                                                      `sampleLevel.${row.sampleLevel}`,
-                                                  ),
-                                        cell: ({ row }) => (
-                                            <>
-                                                <SampleBadge
-                                                    level={
-                                                        row.original.sampleLevel
-                                                    }
-                                                />
-                                            </>
-                                        ),
-                                        header: t('byFirm.columns.sample'),
-                                        id: RoundsByFirmColumn.Sample,
-                                        meta: {
-                                            pending: () => (
-                                                <PendingBadge className="w-16" />
-                                            ),
-                                        },
-                                    },
-                                ]}
-                                data={[...(model?.perFirm ?? [])]}
-                                isLoading={model === null}
-                                kind={DataTableKind.Comparison}
-                                rowId={(row) => row.key}
-                                skeletonRows={PENDING_FIRM_ROWS}
-                            />
-                        )}
-                        {model !== null && model.unassignedRoundCount > 0 && (
-                            <p className="text-xs text-muted-foreground">
-                                {t('byFirm.withoutFirm', {
-                                    rounds: String(model.unassignedRoundCount),
-                                })}
-                            </p>
-                        )}
-                    </ToolPanel>
-                )}
+                                },
+                            ]}
+                            data={[...(model?.perFirm ?? [])]}
+                            isLoading={model === null}
+                            kind={DataTableKind.Comparison}
+                            rowId={(row) => row.key}
+                            skeletonRows={PENDING_FIRM_ROWS}
+                        />
+                    )}
+                    {model !== null && model.unassignedRoundCount > 0 && (
+                        <p className="text-xs text-muted-foreground">
+                            {t('byFirm.withoutFirm', {
+                                rounds: String(model.unassignedRoundCount),
+                            })}
+                        </p>
+                    )}
+                </ToolPanel>
+            )}
             <ToolPanel title={t('rounds.title')}>
                 {model?.rounds.length === 0 ? (
                     <EmptyState
@@ -697,7 +673,7 @@ function NextRoundCard({
         plan: model.planLabel,
         round: model.roundLabel,
         rr: format.exact(model.modeledRr),
-        winRate: `${format.fixed(model.modeledWinrate * 100, 0)}%`,
+        winRate: format.exactPercent(model.modeledWinrate),
     };
     return (
         <ToolPanel contentClassName="gap-4" title={t('nextRound.title')}>
@@ -707,7 +683,9 @@ function NextRoundCard({
                     : t('nextRound.basisWithPassRate', {
                           ...basis,
                           attempts: String(model.realizedPassRate.n),
-                          passRate: `${format.fixed(model.realizedPassRate.value * 100, 0)}%`,
+                          passRate: format.percent(
+                              model.realizedPassRate.value,
+                          ),
                       })}
             </p>
             {model.leftOutLabels.length > 0 && (

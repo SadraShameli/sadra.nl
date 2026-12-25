@@ -2,29 +2,13 @@
 
 import { ChartColumn } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import {
-    Bar,
-    BarChart,
-    LabelList,
-    ReferenceLine,
-    XAxis,
-    YAxis,
-} from 'recharts';
 
 import type { WeightCategory } from '~/lib/trading/types';
 
 import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { FilterToolbar } from '~/components/FilterToolbar';
 import { useIsPagePending } from '~/components/PendingPage';
-import {
-    CHART_BAR_PROPS,
-    CHART_REFERENCE_LINE_PROPS,
-    CHART_X_AXIS_PROPS,
-    CHART_Y_AXIS_PROPS,
-    type ChartConfig,
-    ChartContainer,
-} from '~/components/ui/chart';
-import { EmptyState } from '~/components/ui/empty-state';
+import { ChartEmpty } from '~/components/ui/chart/chart-empty';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -34,30 +18,32 @@ import {
 import { weightCategories } from '~/lib/trading/defaults';
 import { cn } from '~/lib/utilities';
 
+import { OutcomeBarChart, OutcomeMeasure } from './OutcomeBarChart';
+
+const BUCKET_PERCENT = 20;
+
 export function ComponentCorrelationChart({
     assessments,
 }: {
     assessments: LightAssessment[];
 }) {
-    const { format, t } = useText('tradeChecklist');
+    const { t } = useText('tradeChecklist');
     const isPending = useIsPagePending();
-    const chartConfig: ChartConfig = {
-        avgR: { color: 'var(--chart-3)', label: t('analytics.averageOutcome') },
-    };
     const [category, setCategory] = useState<WeightCategory>('entry');
 
     const categories = weightCategories({ t });
 
-    const data = useMemo(
+    const bars = useMemo(
         () =>
-            componentScoreCorrelation(assessments, category).map((d) => ({
-                ...d,
-                bucket: `${d.pctOfMax - 20}–${d.pctOfMax}%`,
-            })),
+            componentScoreCorrelation(assessments, category).map(
+                ({ avgR, count, pctOfMax }) => ({
+                    count,
+                    name: `${String(pctOfMax - BUCKET_PERCENT)}–${String(pctOfMax)}%`,
+                    value: avgR,
+                }),
+            ),
         [assessments, category],
     );
-
-    const totalWithData = data.reduce((s, d) => s + d.count, 0);
 
     return (
         <div
@@ -83,51 +69,18 @@ export function ComponentCorrelationChart({
 
             {isPending ? (
                 <ChartSkeleton />
-            ) : totalWithData === 0 ? (
-                <EmptyState
+            ) : bars.every(({ count }) => count === 0) ? (
+                <ChartEmpty
                     description={t('analytics.correlationEmptyDescription')}
                     icon={ChartColumn}
                     title={t('analytics.correlationEmptyTitle')}
                 />
             ) : (
-                <ChartContainer config={chartConfig}>
-                    <BarChart
-                        data={data}
-                        margin={{ bottom: 36, left: 0, right: 12, top: 20 }}
-                    >
-                        <XAxis {...CHART_X_AXIS_PROPS} dataKey="bucket" />
-                        <YAxis
-                            {...CHART_Y_AXIS_PROPS}
-                            tickFormatter={(v: number) =>
-                                `${format.decimal(v, 1, 1)}R`
-                            }
-                        />
-                        <ReferenceLine
-                            {...CHART_REFERENCE_LINE_PROPS}
-                            stroke="var(--muted-foreground)"
-                            y={0}
-                        />
-                        <Bar
-                            {...CHART_BAR_PROPS}
-                            dataKey="avgR"
-                            fill="var(--color-avgR)"
-                        >
-                            <LabelList
-                                dataKey="count"
-                                fill="var(--muted-foreground)"
-                                fontSize={11}
-                                formatter={(v: unknown) =>
-                                    typeof v === 'number'
-                                        ? t('analytics.sampleSize', {
-                                              count: v,
-                                          })
-                                        : ''
-                                }
-                                position="top"
-                            />
-                        </Bar>
-                    </BarChart>
-                </ChartContainer>
+                <OutcomeBarChart
+                    bars={bars}
+                    measure={OutcomeMeasure.AverageR}
+                    xAxisLabel={t('analytics.shareOfPoints')}
+                />
             )}
         </div>
     );

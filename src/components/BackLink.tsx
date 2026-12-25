@@ -11,7 +11,7 @@ export function BackLink({ href, label }: PageHeaderBackLink) {
     const intent = useIntentPrefetch();
     return (
         <BlockableLink
-            className="inline-flex w-fit items-center gap-1.5 text-sm text-ink-muted transition-colors hover:text-ink"
+            className="relative inline-flex w-fit items-center gap-1.5 rounded-sm text-sm text-ink-muted transition-colors before:absolute before:-inset-x-2 before:-inset-y-2.5 hover:text-ink md:before:hidden"
             href={href}
             {...intent}
         >

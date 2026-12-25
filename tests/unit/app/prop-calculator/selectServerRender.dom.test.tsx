@@ -125,7 +125,7 @@ describe('selects render their chosen option on the server, so they never hydrat
                     topLimitInput="5"
                 />,
             ),
-        ).toBe('Top 5');
+        ).toBe('First 5');
     });
 
     it('names the instrument, phase and risk unit of the position size tool', () => {

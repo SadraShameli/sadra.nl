@@ -83,7 +83,7 @@ describe('the file picker drop zone', () => {
         expect(onFile).not.toHaveBeenCalled();
         expect(zone().dataset.invalid).toBe('true');
         expect(zone().textContent).toContain(
-            'That file type is not accepted here',
+            'That file type is not accepted here.',
         );
     });
 

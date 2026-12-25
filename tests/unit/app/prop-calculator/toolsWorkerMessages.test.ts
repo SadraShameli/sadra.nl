@@ -588,7 +588,7 @@ describe('toolsResultSchema (VD-24)', () => {
                 failedSteps: [
                     {
                         kind: ValueChainStepKind.FirstPayoutEligible,
-                        reason: 'no first-payout-eligible account',
+                        reason: 'no first-payout-eligible-account',
                     },
                 ],
                 steps: [],

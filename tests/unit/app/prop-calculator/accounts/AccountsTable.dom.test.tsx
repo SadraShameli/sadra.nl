@@ -228,6 +228,15 @@ async function openListbox(trigger: HTMLElement) {
     });
 }
 
+function otherAccounts() {
+    return Array.from({ length: 8 }, (_, index) =>
+        account(
+            `00000000-0000-4000-8000-00000000000${String(index)}`,
+            `Other ${String(index)}`,
+        ),
+    );
+}
+
 async function pickOption(trigger: HTMLElement, optionText: string) {
     await openListbox(trigger);
     const option = [
@@ -244,7 +253,7 @@ async function pickOption(trigger: HTMLElement, optionText: string) {
 
 function resetButton(scope: ParentNode): HTMLButtonElement | undefined {
     return [...scope.querySelectorAll('button')].find(
-        (candidate) => candidate.textContent.trim() === 'Reset',
+        (candidate) => candidate.textContent.trim() === 'Clear filters',
     );
 }
 
@@ -369,10 +378,10 @@ describe('AccountsTable', () => {
         render();
         const alpha = withInfoTexts(rowOf(container, 'Alpha'));
         expect(alpha).toContain(
-            'Its EOD-trailing drawdown needs the highest EOD balance on the snapshot.',
+            'The highest balance at the end of a day is missing.',
         );
         expect(alpha).not.toContain(
-            'no drawdown floor from the firm dashboard',
+            'Enter the drawdown limit that your firm shows to see the cushion.',
         );
     });
 
@@ -490,8 +499,8 @@ describe('AccountsTable', () => {
             answer([account(ALPHA_ID, 'Alpha', 'no-such-plan')]),
         );
         render();
-        expect(container.textContent).toContain('Read-only.');
-        expect(container.textContent).not.toContain('Read-only account: Alpha');
+        expect(container.textContent).toContain('. View only.');
+        expect(container.textContent).not.toContain('View only: Alpha');
         expect(container.querySelectorAll('[role="alert"]')).toHaveLength(0);
     });
 
@@ -503,13 +512,13 @@ describe('AccountsTable', () => {
         render();
         const [note] = warningNotes(container);
         if (note === undefined) throw new Error('no read-only note');
-        expect(note.textContent).toContain('Read-only.');
+        expect(note.textContent).toContain('. View only.');
         expect(note.querySelector('button')).toBeNull();
         const line = note.parentElement;
         expect(line?.tagName).toBe('DIV');
         expect(
             line?.querySelector(
-                ':scope > button[aria-label="About Read-only account: Alpha"]',
+                ':scope > button[aria-label="About View only: Alpha"]',
             ),
         ).not.toBeNull();
     });
@@ -525,10 +534,10 @@ describe('AccountsTable', () => {
         expect(container.querySelector('table')).not.toBeNull();
         expect(container.textContent).toContain('Alpha');
         expect(container.textContent).toContain(
-            'The accounts could not be refreshed',
+            'Your accounts could not be refreshed',
         );
         expect(container.textContent).toContain(
-            'Failed to fetch. The table shows the last loaded accounts.',
+            'Failed to fetch. You see the last accounts that loaded.',
         );
     });
 
@@ -554,7 +563,7 @@ describe('AccountsTable', () => {
             alert?.querySelector('[data-slot="alert-description"]')
                 ?.textContent,
         ).toBe(
-            'UNAUTHORIZED. Accounts at a firm you added show it as an unlisted firm until your firms load.',
+            'UNAUTHORIZED. Until your own firms are loaded, they show as “Other firm”.',
         );
     });
 
@@ -562,7 +571,7 @@ describe('AccountsTable', () => {
         [
             'snapshot.latestTwoForAll',
             'The balances could not be refreshed',
-            'Balances could not be loaded',
+            'Your balances could not be loaded',
         ],
         [
             'externalFirm.list',
@@ -759,7 +768,7 @@ describe('AccountsTable', () => {
                 ]),
             );
             render();
-            await pickOption(ariaLabelledSelect(container, 'Status'), 'Busted');
+            await pickOption(ariaLabelledSelect(container, 'Status'), 'Lost');
             expect(rowLabelsOf(container)).toEqual(['Bravo']);
         });
 
@@ -940,11 +949,15 @@ describe('AccountsTable', () => {
                 answer([
                     { ...account(ALPHA_ID, 'Alpha'), notes: 'zebra payout' },
                     taggedAccount(BRAVO_ID, 'Alpha 2', ['apex']),
+                    ...otherAccounts(),
                 ]),
             );
             render();
             clickColumnHeader(container, 'Account');
-            expect(rowLabelsOf(container)).toEqual(['Alpha', 'Alpha 2']);
+            expect(rowLabelsOf(container).slice(0, 2)).toEqual([
+                'Alpha',
+                'Alpha 2',
+            ]);
             typeSearch(container, 'zebra');
             expect(rowLabelsOf(container)).toEqual(['Alpha']);
             typeSearch(container, 'apex');
@@ -962,6 +975,7 @@ describe('AccountsTable', () => {
                 answer([
                     account(BRAVO_ID, 'Alpha'),
                     ledgerAccount(ALPHA_ID, 'Own', externalFirmId),
+                    ...otherAccounts(),
                 ]),
             );
             render();
@@ -977,8 +991,8 @@ describe('AccountsTable', () => {
                 answer([account(ALPHA_ID, 'Alpha')]),
             );
             render();
-            expect(resetButton(container)).toBeUndefined();
-            await pickOption(ariaLabelledSelect(container, 'Status'), 'Busted');
+            expect(resetButton(container)?.disabled).toBe(true);
+            await pickOption(ariaLabelledSelect(container, 'Status'), 'Lost');
             expect(container.textContent).toContain(
                 'No account matches these filters.',
             );

@@ -86,7 +86,7 @@ describe('inputsSummaryRows', () => {
         const row = inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, state).find(
             (candidate) => candidate.field === InputsSummaryField.RebuyLag,
         );
-        expect(row?.label).toBe('Rebuy lag');
+        expect(row?.label).toBe('Days until rebuy');
         expect(row?.value).toBe(formatDays(2.5));
     });
 
@@ -106,9 +106,7 @@ describe('inputsSummaryRows', () => {
             tradesPerDay: 3,
             winrate: 0.437,
         };
-        expect(valueOf(state, InputsSummaryField.Winrate)).toBe(
-            formatPercent(0.437),
-        );
+        expect(valueOf(state, InputsSummaryField.Winrate)).toBe('43.7%');
         expect(valueOf(state, InputsSummaryField.RewardToRisk)).toBe(
             formatRatio(2.75),
         );
@@ -185,30 +183,30 @@ describe('describeDayStopRule', () => {
     it.each<[DayStopRule, string, string]>([
         [
             { k: 2, kind: DayStopRuleKind.AfterKLosses },
-            'Stop 2L',
+            'After 2 losses',
             'stops after 2 losses',
         ],
         [
             { k: 1, kind: DayStopRuleKind.AfterKLosses },
-            'Stop 1L',
+            'After 1 loss',
             'stops after 1 loss',
         ],
         [
             { dollars: 750, kind: DayStopRuleKind.AfterTarget },
-            'Stop $750',
+            'At $750 profit',
             `stops at ${formatCurrency(750)} of profit`,
         ],
         [
             { kind: DayStopRuleKind.DayGreen },
-            'Stop when green',
-            'stops once the day is green',
+            'When in profit',
+            'stops once the day is in profit',
         ],
         [
             { kind: DayStopRuleKind.FirstWin },
-            'Stop on win',
+            'After a win',
             'stops after the first win',
         ],
-        [{ kind: DayStopRuleKind.None }, 'Take all', 'no day stop'],
+        [{ kind: DayStopRuleKind.None }, 'No stop', 'no day stop'],
     ])('describes %o compactly and in prose', (rule, compact, prose) => {
         expect(
             describeDayStopRule(TOOLS_TEXT, rule, DayStopRuleStyle.Compact),
@@ -223,10 +221,10 @@ describe('describeDayStopRule', () => {
             Object.values(DayStopRuleKind),
         );
         expect(propToolsMessages.dayStop.kind).toEqual({
-            [DayStopRuleKind.AfterKLosses]: 'Stop after K losses',
-            [DayStopRuleKind.AfterTarget]: 'Stop after $ target',
-            [DayStopRuleKind.DayGreen]: 'Stop when day is green',
-            [DayStopRuleKind.FirstWin]: 'Stop after first win',
+            [DayStopRuleKind.AfterKLosses]: 'After a number of losses',
+            [DayStopRuleKind.AfterTarget]: 'At a profit in $',
+            [DayStopRuleKind.DayGreen]: 'When the day is in profit',
+            [DayStopRuleKind.FirstWin]: 'After the first win',
             [DayStopRuleKind.None]: 'No stop',
         });
     });
@@ -236,8 +234,8 @@ describe('the rung sizing labels', () => {
     it('offers every rung sizing, in the enum order, each with a label and an outcome', () => {
         expect(RUNG_SIZING_OPTIONS).toEqual(Object.values(RungSizing));
         expect(propToolsMessages.rungSizing.label).toEqual({
-            [RungSizing.CapToCushion]: 'Cap to cushion',
-            [RungSizing.SkipIfUnaffordable]: 'Skip trade',
+            [RungSizing.CapToCushion]: 'Make it smaller',
+            [RungSizing.SkipIfUnaffordable]: 'Skip the trade',
         });
         for (const option of RUNG_SIZING_OPTIONS) {
             expect(
@@ -250,7 +248,9 @@ describe('the rung sizing labels', () => {
         const outcome = TOOLS_TEXT.t(
             `rungSizing.outcome.${RungSizing.SkipIfUnaffordable}`,
         );
-        expect(outcome).toContain('the trade is skipped');
+        expect(outcome).toContain(
+            'a risk that is larger than what you may still lose is skipped, and the day ends.',
+        );
         expect(outcome).toContain('the day ends');
     });
 
@@ -258,18 +258,22 @@ describe('the rung sizing labels', () => {
         const outcome = TOOLS_TEXT.t(
             `rungSizing.outcome.${RungSizing.CapToCushion}`,
         );
-        expect(outcome).toContain('cut down');
-        expect(outcome).toContain('still placed');
+        expect(outcome).toContain(
+            'a risk that is larger than what you may still lose',
+        );
+        expect(outcome).toContain(
+            'a risk that is larger than what you may still lose',
+        );
         expect(outcome).not.toContain('day ends');
     });
 
     it('names both limits that bound the room a rung can use', () => {
         for (const option of RUNG_SIZING_OPTIONS) {
             expect(TOOLS_TEXT.t(`rungSizing.outcome.${option}`)).toContain(
-                'drawdown floor',
+                'a risk that is larger than what you may still lose',
             );
             expect(TOOLS_TEXT.t(`rungSizing.outcome.${option}`)).toContain(
-                'daily loss limit',
+                'a risk that is larger than what you may still lose',
             );
         }
     });

@@ -113,9 +113,7 @@ describe('SetupChecklistCard', () => {
             expect(container.textContent).toContain(
                 `${evStep?.statusLabel ?? ''}: ${evStep?.label ?? ''}`,
             );
-            expect(container.textContent).toContain(
-                'not counted in the done total',
-            );
+            expect(container.textContent).toContain('Being calculated.');
         });
 
         it('shows the done count and a progress bar at the done share', () => {
@@ -124,9 +122,7 @@ describe('SetupChecklistCard', () => {
             expect(container.textContent).toContain(
                 `${String(model.doneCount)} of ${String(model.totalSteps)} steps done`,
             );
-            const bar = container.querySelector(
-                '[aria-label="Setup progress"]',
-            );
+            const bar = container.querySelector('[aria-label="Progress"]');
             expect(bar?.getAttribute('aria-valuenow')).toBe(
                 String((model.doneCount / model.totalSteps) * 100),
             );
@@ -183,12 +179,10 @@ describe('SetupChecklistCard', () => {
             expect(evStep?.status).toBe(SetupRowStatus.Failed);
             render(<SetupChecklistCard model={model} />);
             expect(container.textContent).toContain(
-                'The engine failed: Expected value computed',
+                'Failed: Expected net calculated',
             );
             expect(container.textContent).toContain(failure);
-            expect(container.textContent).not.toContain(
-                'Waiting for the engine',
-            );
+            expect(container.textContent).not.toContain('Being calculated');
             expect(hrefsOf(container)).toContain(evStep?.href);
             expect(container.textContent).toContain('4 of 5 steps done');
         });

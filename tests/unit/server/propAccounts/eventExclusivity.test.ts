@@ -895,27 +895,27 @@ describe('the preview and the router agree on which siblings a MovedLive suspend
         { listed: {}, name: 'an active eval', row: {} },
         {
             listed: { stage: AccountStage.Funded },
-            name: 'an active funded account',
+            name: 'an active funded-account',
             row: { stage: AccountStage.Funded },
         },
         {
             listed: { stage: AccountStage.Live },
-            name: 'a live account',
+            name: 'a live-account',
             row: { stage: AccountStage.Live },
         },
         {
             listed: { status: AccountStatus.Busted },
-            name: 'a busted account',
+            name: 'a busted-account',
             row: { status: AccountStatus.Busted },
         },
         {
             listed: { status: AccountStatus.Suspended },
-            name: 'a suspended account',
+            name: 'a suspended-account',
             row: { status: AccountStatus.Suspended },
         },
         {
             listed: { archivedAt: archivedOn },
-            name: 'an archived account',
+            name: 'an archived-account',
             row: { archived_at: archivedOn },
         },
         {

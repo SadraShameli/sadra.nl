@@ -1,28 +1,28 @@
 export const fundedOptimizerMessages = {
-    basis: 'Cushion: {cushion} · Payout request: {payoutRequest} · Lifetime payout cap: {lifetimeCap}',
-    heading: 'Candidates, ranked by {objective}',
+    basis: 'Cushion you keep: {cushion} · Payout: {payoutRequest} · Most payouts in total: {lifetimeCap}',
+    heading: 'Ways to trade a funded account, sorted by {objective}',
     lifetimeCapBasis: {
-        'live-triggers-not-checked': 'not yet checked',
-        'verified-count-trigger': 'a verified count trigger',
-        'verified-no-count-trigger': 'a verified no-count trigger',
+        'live-triggers-not-checked': 'not checked yet',
+        'verified-count-trigger':
+            'checked: the firm goes live after a number of payouts',
+        'verified-no-count-trigger':
+            'checked: no limit on the number of payouts',
     },
     percentNeedsStop:
-        'percent-of-cushion candidates are left out: pick an instrument and a stop to place them in whole contracts',
+        'Choose an instrument and a stop to also compare risks that move with your cushion',
     policyBasis: {
-        'calculator-override': 'your override',
-        'rulebook-default': 'rulebook default',
+        'calculator-override': 'your own setting',
+        'rulebook-default': 'from the rulebook',
     },
-    progress: '{completed} of {total} policies',
+    progress: '{completed} of {total} compared',
     refusal: {
-        'invalid-lists': 'Invalid funded candidates: {issues}',
+        'invalid-lists': 'These choices cannot be compared: {issues}',
         'ladder-rung-below-one-contract':
-            'Every funded ladder rung is below one contract at this stop.',
-        'no-candidates': 'No funded policies to test at this risk and stop.',
-        'percent-needs-stop':
-            'Percent-of-cushion candidates need an instrument and a stop.',
+            'Every risk in the ladder is smaller than one contract at this stop.',
+        'no-candidates': 'There is nothing to compare at this risk and stop.',
+        'percent-needs-stop': 'Choose an instrument and a stop first.',
     },
-    standardError: '{value} (SE {standardError})',
-    toolbar: 'Funded optimizer ranking',
-    trialsReduced:
-        'trials reduced from {requested} to {max}: the sweep runs at most {max} trials per policy, so its standard errors are those of {max} trials',
+    standardError: '{value} ± {standardError}',
+    toolbar: 'Sorting',
+    trialsReduced: 'Uses {max} simulations per row instead of {requested}',
 } as const;

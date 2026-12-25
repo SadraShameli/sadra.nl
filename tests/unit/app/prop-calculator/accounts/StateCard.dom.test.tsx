@@ -78,13 +78,13 @@ describe('StateCard', () => {
             (value) => value.textContent,
         );
         expect(values).toEqual([
-            '–Not available',
-            '–Not available',
-            '–Not available',
+            '-Not available',
+            '-Not available',
+            '-Not available',
         ]);
         expect(container.textContent).not.toContain('unavailable');
         expect(infoText(container, 'Not available')).toContain(
-            'No live stage is modeled for this plan',
+            'The live rules of this plan are not known',
         );
     });
 });

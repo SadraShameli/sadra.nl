@@ -21,6 +21,8 @@ import {
     USER_PROGRAM_STATUS_VALUES,
     WEEK_START_VALUES,
 } from '~/lib/lifting/types';
+import { formPositiveNumberSchema } from '~/lib/schemas/formNumber';
+import { formNameSchema } from '~/lib/schemas/formText';
 
 export const equipmentSchema = z.enum(EQUIPMENT_VALUES);
 export const mechanicSchema = z.enum(MECHANIC_VALUES);
@@ -54,7 +56,7 @@ export const customExerciseInputSchema = z.object({
     imageUrl: z.url().max(2048).nullable().optional(),
     instructions: z.string().max(4000).nullable().optional(),
     mechanic: mechanicSchema,
-    name: z.string().trim().min(1).max(128),
+    name: formNameSchema(128),
     primaryMuscle: muscleSchema,
     secondaryMuscles: z.array(muscleSchema).default([]),
     tags: z.array(z.string().trim().min(1).max(32)).default([]),
@@ -198,7 +200,7 @@ const programBlockSchema: z.ZodType<ProgramBlock> = z.discriminatedUnion(
 const programDaySchema = z.object({
     blocks: z.array(programBlockSchema).min(1),
     isDeload: z.boolean().optional(),
-    name: z.string().trim().min(1).max(128),
+    name: formNameSchema(128),
 });
 
 const programWeekSchema = z.object({
@@ -325,7 +327,7 @@ export const storedRoutineBlocksSchema = z.array(routineBlockSchema);
 
 export const routineInputSchema = z.object({
     blocks: z.array(routineBlockSchema).min(1).max(40),
-    name: z.string().trim().min(1).max(128),
+    name: formNameSchema(128),
 });
 export type CreateRoutineInput = z.infer<typeof routineInputSchema>;
 
@@ -367,7 +369,7 @@ export const goalInputSchema = z.object({
     exerciseId: z.uuid().nullable().optional(),
     kind: goalKindSchema,
     targetDate: dateStringSchema.nullable().optional(),
-    targetValue: z.number().positive().max(100_000),
+    targetValue: formPositiveNumberSchema(100_000),
 });
 export type CreateGoalInput = z.infer<typeof goalInputSchema>;
 

@@ -199,8 +199,10 @@ describe('PayoutEligibleRule', () => {
             usdCentsFromDollars(minimumPayoutRequest(plan)),
         );
         const target = formatUsdCents(usdCentsFromDollars(1));
-        expect(alerts[0]?.message).toContain(`Eligible to request ${minimum}`);
-        expect(alerts[0]?.message).toContain(`firm's minimum payout request`);
+        expect(alerts[0]?.message).toContain(`You can ask for ${minimum}`);
+        expect(alerts[0]?.message).toContain(
+            `the minimum of the firm, more than your own`,
+        );
         expect(alerts[0]?.message).toContain(target);
     });
 
@@ -250,13 +252,11 @@ describe('PayoutEligibleRule', () => {
             });
             expect(alerts).toHaveLength(1);
             expect(alerts[0]?.message).toContain(
-                `Eligible to request ${requested}`,
+                `You can ask for ${requested}`,
             );
+            expect(alerts[0]?.message).toContain('your own amount');
             expect(alerts[0]?.message).toContain(
-                'your personal payout request',
-            );
-            expect(alerts[0]?.message).toContain(
-                `retaining ${formatUsdCents(usdCentsFromDollars(3000))} as your personal retained cushion`,
+                `with ${formatUsdCents(usdCentsFromDollars(3000))} as your own cushion`,
             );
         });
 
@@ -280,9 +280,7 @@ describe('PayoutEligibleRule', () => {
                 }),
             });
             expect(alerts).toHaveLength(1);
-            expect(alerts[0]?.message).toContain(
-                'your personal payout request',
-            );
+            expect(alerts[0]?.message).toContain('your own amount');
             expect(alerts[0]?.message).not.toContain('retained cushion');
         });
 
@@ -342,7 +340,7 @@ describe('PayoutEligibleRule', () => {
             });
             expect(alerts).toHaveLength(1);
             expect(alerts[0]?.message).toContain(
-                `Eligible to request ${formatUsdCents(usdCentsFromDollars(2000))}`,
+                `You can ask for ${formatUsdCents(usdCentsFromDollars(2000))}`,
             );
         });
     });

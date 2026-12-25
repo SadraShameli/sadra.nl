@@ -697,9 +697,7 @@ function RankedTable({
     return (
         <>
             <ObjectiveNotes choiceNotes={choiceNotes} />
-            <InfoNote>
-                {model?.sortNote ?? t('sort.objective')}
-            </InfoNote>
+            <InfoNote>{model?.sortNote ?? t('sort.objective')}</InfoNote>
             {model === null && (
                 <InfoNote>
                     <PendingSentence

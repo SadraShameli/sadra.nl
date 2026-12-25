@@ -11,7 +11,7 @@ function modelOf(liveTransferNotes: readonly string[]): EvSourcesCardModel {
     return {
         accounts: [],
         disclosures: [],
-        heldLabel: 'payout money at risk',
+        heldLabel: 'what you lose if the account is lost',
         liveTransferNotes,
         plans: [],
     };
@@ -41,21 +41,24 @@ describe('EvSourcesCard live-transfer hazard lines (PT-73d)', () => {
             root.render(
                 <EvSourcesCard
                     model={modelOf([
-                        'Plan A, fresh funded value. Live transfer: 30.0% per paid payout (your assumption, not a firm rule).',
-                        'Funded, value from its own state. Live transfer: 30.0% per paid payout (your assumption, not a firm rule).',
+                        'Plan A, value of a new funded account. Chance to go live after a payout: 30.0% (your own guess).',
+                        'Funded, value now. Chance to go live after a payout: 30.0% (your own guess).',
                     ])}
                 />,
             );
         });
 
         const notes = [
-            ...infoContent(container, 'Where EV comes from').querySelectorAll(
-                ':scope ul[aria-label="Live-transfer and payout-trigger assumptions behind the values"] li',
+            ...infoContent(
+                container,
+                'What your accounts are worth',
+            ).querySelectorAll(
+                ':scope ul[aria-label="How this is calculated"] li',
             ),
         ].map((item) => item.textContent);
         expect(notes).toHaveLength(2);
-        expect(notes[0]).toContain('Plan A, fresh funded value. Live transfer');
-        expect(notes[1]).toContain('Funded, value from its own state.');
+        expect(notes[0]).toContain('Plan A, value of a new funded account.');
+        expect(notes[1]).toContain('Funded, value now.');
     });
 
     it('prints no live-transfer line when no value priced a hazard', () => {
@@ -63,12 +66,10 @@ describe('EvSourcesCard live-transfer hazard lines (PT-73d)', () => {
             root.render(<EvSourcesCard model={modelOf([])} />);
         });
 
-        const info = infoContent(container, 'Where EV comes from');
+        const info = infoContent(container, 'What your accounts are worth');
         expect(withInfoTexts(container)).not.toContain('Live transfer');
         expect(
-            info.querySelector(
-                'ul[aria-label="Live-transfer and payout-trigger assumptions behind the values"]',
-            ),
+            info.querySelector('ul[aria-label="How this is calculated"]'),
         ).toBeNull();
     });
 });

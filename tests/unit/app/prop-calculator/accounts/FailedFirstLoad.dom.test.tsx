@@ -24,12 +24,12 @@ import {
     type StaleSubject,
 } from '~/components/StaleDataNotice';
 
-const MESSAGE = 'Internal server error';
+const MESSAGE = 'Something went wrong on our side. Try again.';
 
 const harness = vi.hoisted(() => {
     const failed = {
         data: undefined,
-        error: new Error('Internal server error'),
+        error: new Error('Something went wrong on our side. Try again.'),
         isError: true,
         isFetching: false,
         isLoading: false,

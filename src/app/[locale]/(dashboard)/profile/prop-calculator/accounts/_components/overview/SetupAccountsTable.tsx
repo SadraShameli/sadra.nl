@@ -21,6 +21,7 @@ import { type OverviewText } from './OverviewText';
 enum SetupAccountColumn {
     Account = 'account',
     Firm = 'firm',
+    MissingFee = 'missing-fee',
     Note = 'note',
     Plan = 'plan',
     Purchased = 'purchased',
@@ -71,6 +72,9 @@ export function SetupAccountsTable({
                     : undefined
             }
             initialColumnVisibility={{
+                [SetupAccountColumn.MissingFee]: accounts.some(
+                    (account) => account.missingFee !== null,
+                ),
                 [SetupAccountColumn.Note]: accounts.some(
                     (account) => account.note !== null,
                 ),
@@ -134,6 +138,11 @@ function setupAccountColumns(
             ),
             header: t('setup.table.purchased'),
             id: SetupAccountColumn.Purchased,
+        },
+        {
+            accessorFn: (row) => row.missingFee,
+            header: t('setup.table.missingFee'),
+            id: SetupAccountColumn.MissingFee,
         },
         {
             accessorFn: (row) => row.note,

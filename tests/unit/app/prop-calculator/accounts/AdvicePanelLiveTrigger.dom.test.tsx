@@ -420,7 +420,7 @@ describe('the advice panel passes the firm payout count to the advisor (PT-36g, 
         });
         withPolicy(render);
         expect(container.textContent).toContain(
-            'The firm payout count could not be loaded',
+            'The number of payouts at the firm could not be loaded',
         );
         expect(container.textContent).toContain('ledger exploded');
         const advice = payoutAdviceOfLastInput();

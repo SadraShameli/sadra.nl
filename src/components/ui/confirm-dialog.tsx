@@ -20,6 +20,11 @@ import {
     TooltipTrigger,
 } from '~/components/ui/tooltip';
 
+export enum ConfirmTone {
+    Default = 'default',
+    Destructive = 'destructive',
+}
+
 export function ConfirmDialog({
     cancelLabel,
     children,
@@ -31,6 +36,7 @@ export function ConfirmDialog({
     onOpenChange,
     open,
     title,
+    tone = ConfirmTone.Destructive,
     tooltip,
 }: {
     readonly cancelLabel?: string;
@@ -43,6 +49,7 @@ export function ConfirmDialog({
     readonly onOpenChange?: (isOpen: boolean) => void;
     readonly open?: boolean;
     readonly title: ReactNode;
+    readonly tone?: ConfirmTone;
     readonly tooltip?: string;
 }) {
     const t = useTranslations('common.actions');
@@ -71,7 +78,20 @@ export function ConfirmDialog({
                     <AlertDialogCancel disabled={isPending}>
                         {cancelLabel ?? t('cancel')}
                     </AlertDialogCancel>
-                    <AlertDialogAction disabled={isPending} onClick={onConfirm}>
+                    <AlertDialogAction
+                        className={
+                            tone === ConfirmTone.Destructive
+                                ? 'border-0 bg-destructive text-destructive-foreground hover:bg-destructive/85'
+                                : undefined
+                        }
+                        disabled={isPending}
+                        onClick={onConfirm}
+                        variant={
+                            tone === ConfirmTone.Destructive
+                                ? 'destructive'
+                                : 'default'
+                        }
+                    >
                         {confirmLabel}
                     </AlertDialogAction>
                 </AlertDialogFooter>

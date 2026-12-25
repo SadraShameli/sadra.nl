@@ -7,9 +7,13 @@ import { AnalyticsDashboard } from '~/app/[locale]/(dashboard)/profile/lifting/_
 import { ExerciseProgress } from '~/app/[locale]/(dashboard)/profile/lifting/_components/ExerciseProgress';
 import { GoalsView } from '~/app/[locale]/(dashboard)/profile/lifting/_components/GoalsView';
 import { TodayHero } from '~/app/[locale]/(dashboard)/profile/lifting/_components/TodayHero';
+import { CumulativeRChart } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/analytics/CumulativeRChart';
 import { HistoryPanel } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/HistoryPanel';
 import { JournalView } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/JournalView';
+import TimeLineChart from '~/components/ui/chart/time-line-chart';
 import { DatePicker, DateRangePicker } from '~/components/ui/date-picker';
+import { Locale } from '~/lib/i18n/Locale';
+import { localeFormat } from '~/lib/i18n/LocaleFormat';
 
 import { assessment } from './trade-checklist/assessmentFixture';
 
@@ -37,8 +41,14 @@ vi.mock('next/navigation', () => ({
 vi.mock(
     '~/app/[locale]/(dashboard)/profile/lifting/_components/TrendChart',
     () => ({
-        TrendChart: ({ data }: { data: { date: string }[] }) => (
-            <output>{data.map(({ date }) => date).join(', ')}</output>
+        TrendChart: ({ points }: { points: { at: number }[] }) => (
+            <output>
+                {points
+                    .map(({ at }) =>
+                        localeFormat(Locale.English).date(new Date(at)),
+                    )
+                    .join(', ')}
+            </output>
         ),
     }),
 );
@@ -147,6 +157,24 @@ const PAGES: readonly [string, () => ReactElement][] = [
                 onDelete={vi.fn()}
                 onDeleteAll={vi.fn()}
                 onSelect={vi.fn()}
+            />
+        ),
+    ],
+    [
+        'the running result of the trades',
+        () => <CumulativeRChart assessments={[{ ...ROW, outcomeR: 1 }]} />,
+    ],
+    [
+        'a chart of measurements',
+        () => (
+            <TimeLineChart
+                label="Weight"
+                points={[
+                    { at: LATE_EVENING.getTime(), value: 80 },
+                    { at: NOW.getTime(), value: 81 },
+                ]}
+                tickTextOf={() => String}
+                valueText={String}
             />
         ),
     ],

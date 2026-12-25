@@ -270,7 +270,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
     }
 
     function fundedRiskInput(): HTMLInputElement | null {
-        return labelledInput('Funded risk');
+        return labelledInput('Funded risk ($)');
     }
 
     function describedAlert(input: HTMLInputElement | null): string {
@@ -330,10 +330,10 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         act(() => {
             root.render(withMessages(Locale.Dutch, <CopySplitSection />));
         });
-        const splits = labelledInput('Splits');
+        const splits = labelledInput('Aantallen accounts');
         expect(splits?.value).toBe('1; 2; 5; 10');
         expect(fundedRiskInput()).toBeNull();
-        const fundedRisk = labelledInput('Funded risico');
+        const fundedRisk = labelledInput('Funded risico ($)');
         expect(fundedRisk?.value).toBe('312,5');
         typeInto(labelledInput('Totaal risico'), '2.500');
         typeInto(splits, '1, 2; 4');
@@ -379,9 +379,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         expect(request.variant.base.fundedRiskPerTrade).toBe(800);
         typeInto(fundedRiskInput(), 'abc');
         expect(harness.requestKey).toBeNull();
-        expect(container.textContent).toContain(
-            'funded risk must be a positive dollar amount',
-        );
+        expect(container.textContent).toContain('Enter an amount above 0.');
     });
 
     it('sends the signed-in rulebook funded sizing to the worker and shows no stopgap warning', () => {
@@ -420,8 +418,10 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         render();
         const text = container.textContent;
         expect(text).not.toContain('Chosen automatically');
-        expect(text).toContain('which plan to buy');
-        expect(text).toContain('objective: monthly net');
+        expect(text).toContain(
+            'This table is sorted by net per month, because your goal has no effect here.',
+        );
+        expect(text).toContain('sorted by net per month');
         expect(text).not.toMatch(/page ranks by ruin first/i);
     });
 
@@ -464,7 +464,9 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
             (entry) =>
                 entry.textContent.includes('Your rulebook could not be loaded'),
         );
-        expect(alert?.textContent).toContain('default rulebook');
+        expect(alert?.textContent).toContain(
+            'Your rulebook could not be loaded, so the standard rules are used.',
+        );
     });
 
     it('says the rulebook is still loading and runs on the default rulebook meanwhile', () => {
@@ -478,19 +480,23 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         expect(request.funded.source).toBe(
             CopySplitFundedSource.DefaultRulebook,
         );
-        expect(container.textContent).toContain('Loading your rulebook');
+        expect(container.textContent).toContain(
+            'Your rulebook is loading. The standard rules are used until then.',
+        );
     });
 
     it('says nothing about a rulebook load for a signed-out visitor', () => {
         render();
         expect(container.textContent).not.toContain('could not be loaded');
-        expect(container.textContent).not.toContain('Loading your rulebook');
+        expect(container.textContent).not.toContain(
+            'Your rulebook is loading. The standard rules are used until then.',
+        );
     });
 
     it('ties each invalid input to its alert and marks only the failing input invalid', () => {
         render();
         const total = labelledInput('Total risk');
-        const splits = labelledInput('Splits');
+        const splits = labelledInput('Numbers of accounts');
         const funded = fundedRiskInput();
         expect(total?.getAttribute('aria-invalid')).toBeNull();
         expect(splits?.getAttribute('aria-invalid')).toBeNull();
@@ -499,24 +505,24 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         expect(splits?.getAttribute('aria-invalid')).toBe('true');
         expect(total?.getAttribute('aria-invalid')).toBeNull();
         expect(describedAlert(splits)).toContain(
-            'a split appears more than once',
+            'A split appears more than once',
         );
         typeInto(total, 'abc');
         expect(total?.getAttribute('aria-invalid')).toBe('true');
         expect(describedAlert(total)).toContain(
-            'total risk must be a positive dollar amount',
+            'Total risk must be a positive dollar amount',
         );
         typeInto(fundedRiskInput(), 'abc');
         expect(fundedRiskInput()?.getAttribute('aria-invalid')).toBe('true');
         expect(describedAlert(fundedRiskInput())).toContain(
-            'funded risk must be a positive dollar amount',
+            'Enter an amount above 0.',
         );
     });
 
     it('sends no request while the inputs are invalid and says why', () => {
         render();
         const label = [...container.querySelectorAll('label')].find((entry) =>
-            entry.textContent.startsWith('Splits'),
+            entry.textContent.startsWith('Numbers of accounts'),
         );
         const splits = container.querySelector<HTMLInputElement>(
             `input[id="${CSS.escape(label?.htmlFor ?? '')}"]`,
@@ -532,7 +538,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         });
         expect(harness.requestKey).toBeNull();
         expect(container.textContent).toContain(
-            'a split appears more than once',
+            'A split appears more than once',
         );
     });
 
@@ -540,11 +546,13 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         harness.result = succeeded();
         render();
         const text = container.textContent;
-        expect(text).toContain('Split vs concentrate, objective: monthly net');
+        expect(text).toContain('One account or several, goal: Net per month');
         expect(text).toContain('2 accounts at $1,000');
-        expect(text).toContain('$300 (SE $15)');
-        expect(text).toContain('$150 (SE $20)');
-        expect(text).toContain('150 trials per split');
+        expect(text).toContain('$300 ± $15');
+        expect(text).toContain('$150 ± $20');
+        expect(text).toContain(
+            '150 simulations per row, with the payout size from the rulebook',
+        );
         expect(text).toContain('below one NQ contract');
     });
 
@@ -552,8 +560,10 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         harness.result = succeeded();
         render();
         const text = withInfoTexts(container);
-        expect(text).toContain('funded risk $250 per account');
-        expect(text).toContain('identical trades');
+        expect(text).toContain('when funded you risk $250 on every account');
+        expect(text).toContain(
+            'all accounts take the same trades, so they win and lose together',
+        );
     });
 
     it('marks a row within noise and explains the mark', () => {
@@ -563,12 +573,14 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         const single = rows.find((row) =>
             row.textContent.startsWith('1 account at $2,000'),
         );
-        expect(single?.textContent).toContain('within noise');
+        expect(single?.textContent).toContain('About equal');
         const two = rows.find((row) =>
             row.textContent.startsWith('2 accounts at $1,000'),
         );
-        expect(two?.textContent).not.toContain('within noise');
-        expect(withInfoTexts(container)).toContain('combined standard errors');
+        expect(two?.textContent).not.toContain('About equal');
+        expect(withInfoTexts(container)).toContain(
+            'Rows marked “about equal” are as good as the best row.',
+        );
     });
 
     it('says it is computing while the worker runs, in a status region', () => {
@@ -593,7 +605,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
             (header) => header.textContent.trim(),
         );
         expect(headers).not.toContain('Contracts');
-        expect(headers).toContain('Noise');
+        expect(headers).toContain('Margin');
         expect(container.textContent).not.toContain('n/a');
     });
 
@@ -614,7 +626,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         render();
         expect(container.textContent).toContain('2 accounts at $1,000');
         const label = [...container.querySelectorAll('label')].find((entry) =>
-            entry.textContent.startsWith('Splits'),
+            entry.textContent.startsWith('Numbers of accounts'),
         );
         const splits = container.querySelector<HTMLInputElement>(
             `input[id="${CSS.escape(label?.htmlFor ?? '')}"]`,
@@ -629,10 +641,12 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
             splits.dispatchEvent(new Event('input', { bubbles: true }));
         });
         expect(container.textContent).toContain(
-            'a split appears more than once',
+            'A split appears more than once',
         );
         expect(container.textContent).not.toContain('2 accounts at $1,000');
-        expect(container.textContent).not.toContain('trials per split');
+        expect(container.textContent).not.toContain(
+            'simulations per row, with the funded risk and payouts from the rulebook.',
+        );
     });
 
     it('shows the fallback note when RuinFirst was requested', () => {
@@ -645,7 +659,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         expect(container.textContent).toContain(
             ENGINE_TEXT.t('advisor.objective.ruinFirstNotApplicable'),
         );
-        expect(container.textContent).toContain('objective: monthly net');
+        expect(container.textContent).toContain('sorted by net per month');
     });
 
     it('has no objective picker of its own, so the page-level picker is the only one', () => {
@@ -653,7 +667,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         render();
         expect(hasObjectiveSelect(container)).toBe(false);
         expect(withInfoTexts(container)).toContain(
-            'ranking objective chosen at the top of this page',
+            'Is it better to take the same total risk on one account or to divide it over several copied accounts?',
         );
     });
 
@@ -662,18 +676,26 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         const labels = [...container.querySelectorAll('label')].map(
             (label) => label.textContent,
         );
-        expect(labels).toEqual(['Total risk ($)', 'Splits', 'Funded risk ($)']);
+        expect(labels).toEqual([
+            'Total risk ($)',
+            'Numbers of accounts',
+            'Funded risk ($)',
+        ]);
         const grid = labelledInput('Total risk')?.closest('.grid');
-        expect(labelledInput('Splits')?.closest('.grid')).toBe(grid);
-        expect(labelledInput('Funded risk')?.closest('.grid')).toBe(grid);
+        expect(labelledInput('Numbers of accounts')?.closest('.grid')).toBe(
+            grid,
+        );
+        expect(labelledInput('Funded risk ($)')?.closest('.grid')).toBe(grid);
         expect(grid?.classList.contains('sm:grid-cols-3')).toBe(false);
         expect(grid?.classList.contains('md:grid-cols-3')).toBe(true);
-        expect(infoText(container, 'Splits')).toContain('1, 2, 5, 10');
+        expect(infoText(container, 'Numbers of accounts')).toContain(
+            '1, 2, 5, 10',
+        );
         expect(infoText(container, 'Total risk ($)')).toContain(
-            'across the whole group',
+            'Risk per trade of all accounts together. It is divided equally over them.',
         );
         expect(infoText(container, 'Funded risk ($)')).toContain(
-            'not divided by the split',
+            'Risk per funded trade on each account. It is not divided over the accounts.',
         );
     });
 

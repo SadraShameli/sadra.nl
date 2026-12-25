@@ -56,7 +56,7 @@ describe('MixedStageCopyGroupRule', () => {
             name: GROUP.name,
         });
         expect(alerts[0]?.message).toContain('Main copy');
-        expect(alerts[0]?.message).toContain('(1 Evaluation, 2 Funded)');
+        expect(alerts[0]?.message).toContain('(1 eval, 2 funded)');
     });
 
     it('ignores inactive and archived members', () => {

@@ -16,7 +16,7 @@ export enum SampleLevel {
     None = 'none',
 }
 
-const DEFAULT_MIN_RATE_SAMPLES = 5;
+export const DEFAULT_MIN_RATE_SAMPLES = 5;
 
 export function minRateSamples(
     kind: SampleKind,
@@ -41,9 +41,7 @@ export function tooFewForRateText(
     n: number,
     minimum = DEFAULT_MIN_RATE_SAMPLES,
 ): null | string {
-    return n < minimum
-        ? t('sampleNote.tooFewForRate', { count: String(n) })
-        : null;
+    return n < minimum ? t('sampleNote.tooFewForRate', { count: n }) : null;
 }
 
 function thresholdFor(

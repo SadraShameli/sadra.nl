@@ -93,7 +93,7 @@ const ACCOUNTS: readonly SnapshotCsvAccount[] = [
         stage: AccountStage.Funded,
     }),
     accountOf(BRAVO_ID, 'Bravo'),
-    accountOf(OLD_ID, 'Retired', { archivedAt: new Date('2026-01-01') }),
+    accountOf(OLD_ID, 'Stopped', { archivedAt: new Date('2026-01-01') }),
     accountOf(ZERO_ID, 'Zero', {
         dashboardConvention: DashboardBalanceConvention.ZeroBased,
     }),
@@ -501,7 +501,7 @@ describe('previewSnapshotCsv', () => {
                 column: SnapshotCsvColumn.Account,
                 kind: CsvIssueKind.Cell,
                 message:
-                    'the plan cannot be resolved, so the balances cannot be checked: Unknown prop firm "gone-firm"',
+                    'the plan cannot be resolved, so the balances cannot be checked: The firm “gone-firm” is not known',
                 rowNumber: 2,
             },
         ]);

@@ -174,7 +174,11 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                 {
                     cell: ({ row }) => (
                         <FigureText
-                            reason={toolsT('missingReason.growth')}
+                            reason={
+                                row.original.isPartial
+                                    ? t('statement.growthPartial')
+                                    : toolsT('missingReason.growth')
+                            }
                             text={row.original.payoutGrowth}
                         />
                     ),
@@ -186,11 +190,7 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                     cell: ({ row }) => (
                         <FigureText
                             reason={toolsT('missingReason.target')}
-                            text={meetsTargetLabel(
-                                text,
-                                row.original.meetsPayoutTarget,
-                                row.original.meetsMultipleTarget,
-                            )}
+                            text={meetsTargetLabel(text, row.original)}
                         />
                     ),
                     header: t('statement.meetsTarget'),
@@ -207,12 +207,16 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
 
 function meetsTargetLabel(
     { format, t }: OverviewText,
-    meetsPayoutTarget: boolean | null,
-    meetsMultipleTarget: boolean | null,
+    {
+        isPartial,
+        meetsMultipleTarget,
+        meetsPayoutTarget,
+    }: StatementCardModel['months'][number],
 ): string {
     if (meetsPayoutTarget === null && meetsMultipleTarget === null) {
         return format.notApplicable;
     }
     const wasMet = (meetsPayoutTarget ?? true) && (meetsMultipleTarget ?? true);
-    return t(wasMet ? 'statement.met' : 'statement.notMet');
+    if (wasMet) return t('statement.met');
+    return t(isPartial ? 'statement.notMetYet' : 'statement.notMet');
 }

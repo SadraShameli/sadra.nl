@@ -48,14 +48,12 @@ import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import { type UncertainValue } from '~/lib/prop-calculator/stats';
 
 export enum ValueCardsInputKind {
+    Loading = 'loading',
     Ready = 'ready',
     Refused = 'refused',
 }
 
-export type ValueBasisInputs = Pick<
-    CalculatorState,
-    'rrRatio' | 'tradesPerDay' | 'winrate'
->;
+export type ValueBasisInputs = Pick<CalculatorState, 'payoutRequestSize'>;
 
 export type ValueCardsCalculatorInputs = Pick<
     CalculatorState,
@@ -77,6 +75,7 @@ export type ValueCardsInput =
           readonly cards: ValueCardsSpec;
           readonly kind: ValueCardsInputKind.Ready;
       }
+    | { readonly kind: ValueCardsInputKind.Loading }
     | { readonly kind: ValueCardsInputKind.Refused; readonly reason: string };
 
 export interface ValueCardsSpec {
@@ -98,13 +97,6 @@ export interface ValueChainCardStep {
     readonly gapFromPrevious: null | UncertainValue;
     readonly kind: ValueChainStepKind;
     readonly liveTransfer: LiveTransferHazardAssumption | undefined;
-}
-
-interface StrategyFigures {
-    readonly isMaximum: boolean;
-    readonly rewardToRisk: number;
-    readonly tradesPerDay: number;
-    readonly winrate: number;
 }
 
 const labelledFieldSchema = z.enum([
@@ -138,8 +130,8 @@ export function dollarRangeText(
     return range === null || range === undefined
         ? null
         : t('fundedValue.range', {
-              lower: format.wholeOrCentsCurrency(range.lower),
-              upper: format.wholeOrCentsCurrency(range.upper),
+              lower: format.currency(range.lower),
+              upper: format.currency(range.upper),
           });
 }
 
@@ -193,8 +185,8 @@ export function sampleRangeText(
     return range === null
         ? null
         : t('fundedValue.range', {
-              lower: format.fixed(range.lower, 2),
-              upper: format.fixed(range.upper, 2),
+              lower: format.number(range.lower, 2),
+              upper: format.number(range.upper, 2),
           });
 }
 
@@ -202,7 +194,7 @@ export function signedCurrencyText(
     format: LocaleFormat,
     amount: number,
 ): string {
-    return `${amount >= 0 ? '+' : ''}${format.wholeOrCentsCurrency(amount)}`;
+    return format.signedCurrency(amount);
 }
 
 export function toolsWorkerCancelledText(
@@ -225,8 +217,8 @@ export function uncertainCountText(
     value: UncertainValue,
 ): string {
     return value.standardError === null
-        ? format.fixed(value.value, 2)
-        : `${format.fixed(value.value, 2)} ± ${format.fixed(value.standardError, 2)}`;
+        ? format.number(value.value, 2)
+        : `${format.number(value.value, 2)} ± ${format.number(value.standardError, 2)}`;
 }
 
 export function uncertainCurrencyText(
@@ -234,31 +226,38 @@ export function uncertainCurrencyText(
     value: UncertainValue,
 ): string {
     return value.standardError === null
-        ? format.wholeOrCentsCurrency(value.value)
-        : `${format.wholeOrCentsCurrency(value.value)} ± ${format.wholeOrCentsCurrency(value.standardError)}`;
+        ? format.currency(value.value)
+        : `${format.currency(value.value)} ± ${format.currency(value.standardError)}`;
 }
 
 export function valueBasisText(
     text: ToolPagesText,
     inputs: ValueBasisInputs,
-    rulebook: Pick<RulebookParameters, 'strategy'>,
+    rulebook: Pick<RulebookParameters, 'funded' | 'payout' | 'strategy'>,
     source: RulebookSource,
+    marked: (figure: string) => string = (figure) => figure,
 ): string {
-    const { strategy } = rulebook;
-    return text.t('value.basis', {
-        owner: rulebookOwnerText(text, source),
-        pageStrategy: strategyText(text, {
-            isMaximum: false,
-            rewardToRisk: inputs.rrRatio,
-            tradesPerDay: inputs.tradesPerDay,
-            winrate: inputs.winrate,
-        }),
-        rulebookStrategy: strategyText(text, {
-            isMaximum: true,
-            rewardToRisk: strategy.rr,
-            tradesPerDay: strategy.tradesPerDayMax,
-            winrate: strategy.winrate,
-        }),
+    const { format, t } = text;
+    const { funded, strategy } = rulebook;
+    const ratio = funded.takeProfitCents / funded.riskCents;
+    const trades = funded.tradesPerDayMax;
+    const payout = format.wholeOrCentsCurrency(
+        payoutRequestOf(inputs, rulebook),
+    );
+    const risk = format.wholeOrCentsCurrency(
+        funded.riskCents / CENTS_PER_DOLLAR,
+    );
+    const strategyText = t('value.strategy', {
+        ratio: format.number(ratio, 2),
+        trades,
+        tradesText: format.exact(trades),
+        winrate: format.exactPercent(strategy.winrate),
+    });
+    return t('value.basis', {
+        owner: marked(rulebookOwnerText(text, source)),
+        payout: marked(payout),
+        risk: marked(risk),
+        strategy: marked(strategyText),
     });
 }
 
@@ -267,7 +266,7 @@ export function valueCardsInputFor(
     toolsText: ToolsText,
     inputs: ValueCardsCalculatorInputs,
     rulebook: RulebookParameters,
-): ValueCardsInput {
+): Exclude<ValueCardsInput, { kind: ValueCardsInputKind.Loading }> {
     const plan = withPlanOptIns(inputs.plan, {
         takesFundedReset: inputs.takesFundedReset,
         takesOneTimeEarlyWithdrawal: inputs.takesOneTimeEarlyWithdrawal,
@@ -286,12 +285,9 @@ export function valueCardsInputFor(
                   },
         rulebook,
     });
-    const effectivePayoutRequestSize =
-        inputs.payoutRequestSize ??
-        rulebook.payout.requestCents / CENTS_PER_DOLLAR;
     const parsedPolicy = enginePolicySchema.safeParse({
         ...builtPolicy,
-        payoutRequestOverride: effectivePayoutRequestSize,
+        payoutRequestOverride: payoutRequestOf(inputs, rulebook),
         retainedCushionRequest:
             inputs.retainedCushion ?? builtPolicy.retainedCushionRequest,
     });
@@ -383,15 +379,9 @@ export function valueChainToolsRequest(
     };
 }
 
-function strategyText(
-    { format, t }: ToolPagesText,
-    strategy: StrategyFigures,
-): string {
-    return t('value.strategy', {
-        isMaximum: strategy.isMaximum ? 'yes' : 'no',
-        ratio: format.fixed(strategy.rewardToRisk, 2),
-        trades: strategy.tradesPerDay,
-        tradesText: format.exact(strategy.tradesPerDay),
-        winrate: format.percent(strategy.winrate),
-    });
+function payoutRequestOf(
+    inputs: ValueBasisInputs,
+    { payout }: Pick<RulebookParameters, 'payout'>,
+): number {
+    return inputs.payoutRequestSize ?? payout.requestCents / CENTS_PER_DOLLAR;
 }

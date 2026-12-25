@@ -306,7 +306,7 @@ describe('buildAccountListRows', () => {
             expect(byId.get(id)?.cushionCents).toBeNull();
         }
         expect(byId.get('alpha')?.cushionMissingReason).toContain(
-            'once your payouts',
+            'Appears once everything is loaded.',
         );
     });
 
@@ -507,7 +507,9 @@ describe('buildAccountListRows with read issues', () => {
         });
         const alerts = unresolvablePlanAlerts([flagged]);
         expect(alerts).toHaveLength(1);
-        expect(writtenMessageOf(alerts[0])).toContain('opt-ins');
+        expect(writtenMessageOf(alerts[0])).toContain(
+            'The extra options of the plan “apex-50000-eod” are not valid',
+        );
     });
 
     it('titles the alert of an account whose plan exists but whose stored data is bad without claiming the plan is missing', () => {
@@ -525,9 +527,9 @@ describe('buildAccountListRows with read issues', () => {
             }),
         );
         expect(titles.toSorted(compareText)).toEqual([
-            'Read-only account: Papa',
-            'Read-only account: Quebec',
-            'Read-only account: Romeo',
+            'View only: Papa',
+            'View only: Quebec',
+            'View only: Romeo',
         ]);
         for (const title of titles) {
             expect(title).not.toMatch(/plan not found/i);
@@ -539,7 +541,7 @@ describe('buildAccountListRows with read issues', () => {
             ACCOUNT_DETAIL_TEXT.t('accounts.readOnly.title', {
                 account: 'Papa',
             }),
-        ).toBe('Read-only account: Papa');
+        ).toBe('View only: Papa');
         const table = readFileSync(
             path.join(
                 process.cwd(),
@@ -547,7 +549,7 @@ describe('buildAccountListRows with read issues', () => {
             ),
             'utf8',
         );
-        expect(table).not.toContain('Read-only account:');
+        expect(table).not.toContain('View only:');
         expect(table.match(/'accounts\.readOnly\.title'/g)).toHaveLength(1);
     });
 
@@ -576,7 +578,7 @@ describe('buildAccountListRows with read issues', () => {
 });
 
 describe('readOnlyAccountNotice', () => {
-    const NOT_MODELED = /no longer modeled/i;
+    const NOT_MODELED = /no longer known here/i;
 
     it('says the plan or firm is no longer modeled only for an unknown firm or plan serial', () => {
         for (const reason of [
@@ -601,7 +603,7 @@ describe('readOnlyAccountNotice', () => {
                     kind: AccountReadIssueKind.UnresolvablePlan,
                     reason: UnresolvedPlanReason.CorruptOptIns,
                 },
-                /opt-ins/i,
+                /extra options/i,
             ],
             [
                 {
@@ -615,11 +617,11 @@ describe('readOnlyAccountNotice', () => {
                     kind: AccountReadIssueKind.UnresolvablePlan,
                     reason: UnresolvedPlanReason.OptInNotOffered,
                 },
-                /opt-in/i,
+                /extra option|does not have/i,
             ],
             [
                 { kind: AccountReadIssueKind.CorruptPersonalRules },
-                /personal rules/i,
+                /your own limits/i,
             ],
         ];
         const notices = cases.map(([issue, what]) => {
@@ -631,12 +633,14 @@ describe('readOnlyAccountNotice', () => {
             );
             expect(notice, issue.kind).not.toMatch(NOT_MODELED);
             expect(notice, issue.kind).toMatch(what);
-            expect(notice, issue.kind).toMatch(/site owner to repair/i);
+            expect(notice, issue.kind).toMatch(
+                /Contact me and I will repair it/i,
+            );
             if (issue.kind === AccountReadIssueKind.UnresolvablePlan) {
                 expect(notice, issue.kind).toMatch(
-                    /archive it and add it again as a new account/i,
+                    /archive it and add it again/i,
                 );
-                expect(notice.search(/site owner/i), issue.kind).toBeLessThan(
+                expect(notice.search(/Contact me/i), issue.kind).toBeLessThan(
                     notice.search(/archive it/i),
                 );
             }
@@ -653,11 +657,11 @@ describe('readOnlyAccountNotice', () => {
             account('whiskey'),
             [{ kind: AccountReadIssueKind.CorruptPersonalRules }],
         );
-        expect(notice).toMatch(/site owner to repair the stored data/i);
+        expect(notice).toMatch(/Contact me and I will repair it/i);
         expect(notice).not.toMatch(/add it again|new account|re-?add/i);
     });
 
-    it('never advises deleting an account without saying its payouts and fees go with it', () => {
+    it('advises archiving, never deleting, and says the money stays in the totals', () => {
         const issues: readonly AccountReadIssue[] = [
             { kind: AccountReadIssueKind.CorruptPersonalRules },
             ...Object.values(UnresolvedPlanReason).map(
@@ -674,26 +678,9 @@ describe('readOnlyAccountNotice', () => {
                 account('uniform'),
                 [issue],
             );
-            const sentences = notice.split(/(?<=\.)\s+/);
-            const archiveAt = sentences.findIndex((sentence) =>
-                /archiv/i.test(sentence),
-            );
-            const deletionSentences = sentences.filter((sentence) =>
-                /delet/i.test(sentence),
-            );
-            expect(archiveAt, issue.kind).toBeGreaterThanOrEqual(0);
-            expect(
-                sentences.findIndex((sentence) => /delet/i.test(sentence)),
-                issue.kind,
-            ).toBeGreaterThanOrEqual(archiveAt);
-            expect(deletionSentences, issue.kind).not.toEqual([]);
-            for (const sentence of deletionSentences) {
-                expect(sentence, issue.kind).toMatch(/payouts/i);
-                expect(sentence, issue.kind).toMatch(/fees/i);
-                expect(sentence, issue.kind).toMatch(/for good|permanently/i);
-            }
+            expect(notice, issue.kind).not.toMatch(/delet/i);
             expect(notice, issue.kind).toMatch(
-                /archiving keeps its payouts and fees in your totals/i,
+                /If you archive it, its money stays in your totals/,
             );
         }
     });
@@ -719,7 +706,7 @@ describe('readOnlyAccountNotice', () => {
                 /\b(until then|after that|then)\b/i,
             );
             expect(notice, JSON.stringify(issue)).toMatch(
-                /While it is read-only, the account cannot be edited here and gets no sizing advice\./,
+                /You cannot edit it now and it gets no advice\./,
             );
         }
     });
@@ -738,8 +725,8 @@ describe('readOnlyAccountNotice', () => {
                 { kind: AccountReadIssueKind.CorruptPersonalRules },
             ],
         );
-        expect(notice).toMatch(/opt-ins/i);
-        expect(notice).toMatch(/personal rules/i);
+        expect(notice).toMatch(/extra options/i);
+        expect(notice).toMatch(/extra options/i);
     });
 });
 
@@ -917,7 +904,7 @@ describe('accountStatusLabel', () => {
             Object.values(AccountStatus).map((status) =>
                 accountStatusLabel(ACCOUNT_DETAIL_TEXT, status),
             ),
-        ).toEqual(['Active', 'Busted', 'Closed', 'Concluded', 'Suspended']);
+        ).toEqual(['Active', 'Lost', 'Closed', 'Finished', 'Suspended']);
     });
 });
 
@@ -937,7 +924,9 @@ describe('unresolvable plan alerts through the portfolio evaluator', () => {
             kind: AlertSubjectKind.Account,
             label: 'India',
         });
-        expect(writtenMessageOf(alert)).toContain('read-only');
+        expect(writtenMessageOf(alert)).toContain(
+            '. Choose another plan to get advice again',
+        );
     });
 
     it('raises nothing when every plan resolves', () => {
@@ -1262,7 +1251,7 @@ describe('alertSubjectView keys for portfolio alerts (PT-69b)', () => {
 describe('buildAccountListRows explains each missing cushion', () => {
     const asOf = '2026-09-24';
     const NO_FLOOR =
-        'The latest snapshot has no drawdown floor from the firm dashboard, so the cushion cannot be computed.';
+        'Enter the drawdown limit that your firm shows to see the cushion.';
 
     it('gives the account state reason from the cushion board, not a missing dashboard floor, once the boards are in', () => {
         const reasons = reasonsOf(
@@ -1351,16 +1340,16 @@ describe('buildAccountListRows explains each missing cushion', () => {
             },
         );
         expect(reasons.get('paid-out')).toContain(
-            'Enter a new snapshot to see the cushion',
+            'You had a payout after the last balance. Enter a new balance to see the cushion.',
         );
         expect(reasons.get('peak')).toBe(
-            'Its EOD-trailing drawdown needs the highest EOD balance on the snapshot.',
+            'The highest balance at the end of a day is missing.',
         );
         expect(reasons.get('ledger')).toBe(
-            'It is a ledger-only account with no state to reconstruct.',
+            'You only keep track of the money here.',
         );
         expect(reasons.get('archived')).toBe(
-            'An archived account is not reconstructed, so its cushion is not computed.',
+            'Not calculated for archived accounts.',
         );
         expect(reasons.get('ranked')).toBeNull();
         expect(reasons.get('unfloored')).toBe(NO_FLOOR);
@@ -1376,7 +1365,9 @@ describe('buildAccountListRows explains each missing cushion', () => {
             null,
         );
         for (const id of ['floored', 'unfloored']) {
-            expect(reasons.get(id)).toContain('once your payouts');
+            expect(reasons.get(id)).toContain(
+                'Appears once everything is loaded.',
+            );
         }
         expect(reasons.get('empty')).toBeNull();
     });

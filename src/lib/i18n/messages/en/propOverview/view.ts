@@ -1,9 +1,9 @@
 export const propOverviewViewMessages = {
     externalFirmsConsequence:
-        'Accounts at a firm you added show it as an unlisted firm in the cards below until your firms load.',
-    ledgerFailedTitle: 'The ledger cards are not shown',
+        'Until your own firms are loaded, they show as “Other firm”.',
+    ledgerFailedTitle: 'Your ledger is not shown',
     loadFailedTitle: 'Your {source} could not be loaded',
-    repairRulebook: 'Repair the rulebook',
-    staleMessage: '{error} The figures below use the last loaded {source}.',
+    repairRulebook: 'Open the rulebook',
+    staleMessage: '{error} You see the last {source} that loaded.',
     staleTitle: 'Your {source} could not be refreshed',
 } as const;

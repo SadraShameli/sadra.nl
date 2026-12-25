@@ -52,10 +52,10 @@ const TOKEN = 'wise-token-that-must-not-stay';
 
 function openDialog() {
     const trigger = [...document.querySelectorAll('button')].find((button) =>
-        button.textContent.includes('Add credential'),
+        button.textContent.includes('Add connection'),
     );
     act(() => trigger?.click());
-    dialogTitled('New credential');
+    dialogTitled('Add connection');
 }
 
 async function settle(): Promise<void> {
@@ -103,12 +103,12 @@ describe('the new credential dialog', () => {
     it('says at the field that a Wise profile is needed and sends nothing', async () => {
         typeInto(dialogField('Label'), 'Main');
         typeInto(dialogField('API token'), TOKEN);
-        await submitDialog('Create', settle);
+        await submitDialog('Add', settle);
         expect(backend.create).not.toHaveBeenCalled();
         const alerts = [...document.querySelectorAll('[role="alert"]')].map(
             (alert) => alert.textContent,
         );
-        expect(alerts).toEqual(['Profile is required']);
+        expect(alerts).toEqual(['Profile is required.']);
     });
 
     it('forgets the token when it is cancelled', () => {
@@ -131,7 +131,7 @@ describe('the new credential dialog', () => {
         backend.create.mockRejectedValue(new Error('Could not save'));
         typeInto(dialogField('Label'), 'Main');
         typeInto(dialogField('API token'), TOKEN);
-        await submitDialog('Create', settle);
+        await submitDialog('Add', settle);
         expect(backend.create).toHaveBeenCalledOnce();
         expect(document.body.textContent).toContain('Could not save');
         cancelDialog();

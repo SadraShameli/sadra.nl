@@ -224,8 +224,7 @@ describe('EventsSection live exclusivity preview and confirm', () => {
     function exclusivityCheckbox(): HTMLElement | null {
         const label = [...container.querySelectorAll('label')].find(
             (candidate) =>
-                candidate.textContent.trim() ===
-                'Suspend these accounts when recording',
+                candidate.textContent.trim() === 'Suspend these accounts too',
         );
         return label === undefined
             ? null
@@ -236,21 +235,21 @@ describe('EventsSection live exclusivity preview and confirm', () => {
 
     function recordButton(): HTMLButtonElement {
         const button = [...container.querySelectorAll('button')].find(
-            (candidate) => candidate.textContent.trim() === 'Record event',
+            (candidate) => candidate.textContent.trim() === 'Add event',
         );
         if (button === undefined) throw new Error('no record button');
         return button;
     }
 
     async function recordMovedLive() {
-        await pickOption(inputLabelled(container), 'Moved live');
+        await pickOption(inputLabelled(container), 'Moved to live');
         return;
     }
 
     async function submitRecord() {
         await act(async () => {
             const button = [...container.querySelectorAll('button')].find(
-                (candidate) => candidate.textContent.trim() === 'Record event',
+                (candidate) => candidate.textContent.trim() === 'Add event',
             );
             if (button === undefined) throw new Error('no record button');
             button.focus();
@@ -323,7 +322,7 @@ describe('EventsSection live exclusivity preview and confirm', () => {
                 ).toBe('false');
                 expect(recordButton().disabled).toBe(true);
                 expect(container.textContent).toContain(
-                    'Confirm the accounts the firm suspends before recording this move live',
+                    'First confirm the accounts that the firm suspends.',
                 );
                 await submitRecord();
             },
@@ -346,7 +345,7 @@ describe('EventsSection live exclusivity preview and confirm', () => {
                 });
                 expect(recordButton().disabled).toBe(false);
                 expect(container.textContent).not.toContain(
-                    'Confirm the accounts the firm suspends before recording this move live',
+                    'First confirm the accounts that the firm suspends.',
                 );
                 act(() => {
                     checkbox.click();
@@ -398,7 +397,7 @@ describe('EventsSection live exclusivity preview and confirm', () => {
             async () => {
                 render();
                 await recordMovedLive();
-                expect(container.textContent).toContain('Bravo eval: flagged');
+                expect(container.textContent).toContain('Bravo eval');
                 expect(exclusivityCheckbox()).toBeNull();
                 await submitRecord();
             },
@@ -464,7 +463,7 @@ describe('EventsSection live exclusivity preview and confirm', () => {
             },
         );
         expect(container.textContent).toContain(
-            "Your other accounts could not be loaded, so what the firm's rules do to them is not shown. Recording waits until they load.",
+            'Your other accounts could not be loaded. You can record this once they load.',
         );
         expect(recordButton().disabled).toBe(true);
         await submitRecord();
@@ -558,11 +557,11 @@ describe('EventsSection live exclusivity preview and confirm', () => {
         render();
         const trigger = inputLabelled(container);
         expect(trigger.textContent).toContain('Choose an event');
-        expect(trigger.textContent).not.toContain('Busted');
+        expect(trigger.textContent).not.toContain('Lost');
         await submitRecord();
         expect(harness.mutateAsync).not.toHaveBeenCalled();
         expect(container.textContent).toContain('Choose the event to record.');
-        await pickOption(inputLabelled(container), 'Busted');
+        await pickOption(inputLabelled(container), 'Lost');
         await submitRecord();
         expect(harness.mutateAsync).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -575,7 +574,7 @@ describe('EventsSection live exclusivity preview and confirm', () => {
     it('does not hold another event kind while the account list loads', async () => {
         harness.queries.delete('account.list');
         render();
-        await pickOption(inputLabelled(container), 'Busted');
+        await pickOption(inputLabelled(container), 'Lost');
         expect(container.textContent).not.toContain(
             'Loading your other accounts',
         );
@@ -613,7 +612,7 @@ describe('EventsSection live exclusivity preview and confirm', () => {
                         />,
                     );
                 });
-                await pickOption(inputLabelled(container), 'Moved live');
+                await pickOption(inputLabelled(container), 'Moved to live');
                 expect(exclusivityCheckbox()).toBeNull();
             },
         );

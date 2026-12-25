@@ -100,9 +100,10 @@ const CASES: readonly {
     },
     {
         fail: () => {
-            press('Save prep');
+            press('Save preparation');
         },
-        message: 'The prep could not be saved. Your changes are still here.',
+        message:
+            'The preparation could not be saved. Your changes are still here.',
         view: (
             <PrepChecklist
                 date="2026-10-15"
@@ -116,9 +117,9 @@ const CASES: readonly {
     },
     {
         fail: () => {
-            press('Save outcome');
+            press('Save result');
         },
-        message: 'The outcome could not be saved. Your changes are still here.',
+        message: 'The result could not be saved. Your changes are still here.',
         view: (
             <OutcomeDialog
                 assessmentId={ROW.id}

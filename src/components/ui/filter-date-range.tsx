@@ -2,7 +2,8 @@
 
 import { type DateRange } from 'react-day-picker';
 
-import { DateRangePicker } from '~/components/ui/date-picker';
+import { type CalendarWeekStart } from '~/components/ui/calendar';
+import { DateRangePicker, DateSpan } from '~/components/ui/date-picker';
 import { FILTER_CONTROL_CLASS } from '~/components/ui/filter-control';
 import { cn } from '~/lib/utilities';
 
@@ -14,7 +15,9 @@ export type FilterDateRangeProperties = {
     minDate?: Date;
     onChange: (range: DateRange | undefined) => void;
     placeholder: string;
+    span?: DateSpan;
     value: DateRange | undefined;
+    weekStartsOn?: CalendarWeekStart;
 };
 
 export function FilterDateRange({
@@ -25,7 +28,9 @@ export function FilterDateRange({
     minDate,
     onChange,
     placeholder,
+    span = DateSpan.Past,
     value,
+    weekStartsOn,
 }: FilterDateRangeProperties) {
     return (
         <DateRangePicker
@@ -37,7 +42,9 @@ export function FilterDateRange({
             minDate={minDate}
             onChange={onChange}
             placeholder={placeholder}
+            span={span}
             value={value}
+            weekStartsOn={weekStartsOn}
         />
     );
 }

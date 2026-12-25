@@ -114,9 +114,9 @@ describe('SessionsList row menu', () => {
     });
 
     it('revokes another session only after the revoke is confirmed', async () => {
-        chooseRowAction('Unknown device, 10.0.0.2', 'Revoke');
+        chooseRowAction('Unknown device, 10.0.0.2', 'Log out');
         expect(harness.revoked).toEqual([]);
-        confirmRowAction('Revoke');
+        confirmRowAction('Log out');
         await act(settle);
         expect(harness.revoked).toEqual([
             { currentId: 'session-current', targetId: 'session-other' },

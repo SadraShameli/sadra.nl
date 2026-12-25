@@ -1,34 +1,40 @@
 'use client';
 
+import { ChartNoAxesColumn } from 'lucide-react';
 import { type ReactNode, useContext, useState } from 'react';
 import {
-    Bar,
     BarChart,
-    CartesianGrid,
     Pie,
     PieChart,
-    ReferenceLine,
-    XAxis,
-    type XAxisProps,
-    YAxis,
+    type PieLabelRenderProps,
+    Tooltip,
 } from 'recharts';
 
 import type { TitleTag } from '~/components/ui/title-tag';
 
-import { ChartSkeleton } from '~/components/ChartSkeleton';
+import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { useIsPagePending } from '~/components/PendingPage';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
+import { type ChartConfig, ChartContainer } from '~/components/ui/chart';
 import {
-    CHART_BAR_PROPS,
-    CHART_REFERENCE_LINE_PROPS,
-    CHART_X_AXIS_PROPS,
-    CHART_Y_AXIS_PROPS,
-    type ChartConfig,
-    ChartContainer,
+    CHART_MARGIN,
+    ChartHorizontalAxes,
+    ChartNameAxis,
+    ChartValueAxis,
+    HORIZONTAL_CHART_MARGIN,
+} from '~/components/ui/chart/chart-axes';
+import { ChartEmpty } from '~/components/ui/chart/chart-empty';
+import { ChartBar } from '~/components/ui/chart/chart-series';
+import {
     ChartTooltip,
-    ChartTooltipContent,
-} from '~/components/ui/chart';
+    ChartTooltipBox,
+    ChartTooltipRow,
+    useTooltipAbove,
+} from '~/components/ui/chart/chart-tooltip';
+import { SeriesLook, SeriesShape } from '~/components/ui/chart/series-look';
+import { euroTicks, percentTicks } from '~/components/ui/chart/tick-text';
+import { valueScaleOf } from '~/components/ui/chart/value-scale';
 import { Progress } from '~/components/ui/progress';
 import { SkeletonText } from '~/components/ui/skeleton';
 import {
@@ -47,7 +53,6 @@ import { formatMetric, MetricUnit } from './AccountingChart';
 import {
     AccountingChartView,
     AccountingChartViewContext,
-    accountingValueDomain,
     type BreakdownOnlyChartView,
     isBreakdownOnlyChartView,
 } from './AccountingChartTypeSelect';
@@ -55,20 +60,17 @@ import {
 const VISIBLE_ITEMS = 8;
 const PLACEHOLDER_ITEMS = 4;
 const FULL_SCALE = 100;
-const BAR_ROW_HEIGHT = 24;
-const BAR_CHART_PADDING = 72;
+const BAR_ROW_HEIGHT = 40;
+const BAR_CHART_PADDING = 40;
 
 type RankingChartView = AccountingChartView.Column | BreakdownOnlyChartView;
 
-const BAR_COLOR = 'var(--chart-1)';
-
-const CHART_COLORS = [
-    BAR_COLOR,
-    'var(--chart-2)',
-    'var(--chart-3)',
-    'var(--chart-4)',
-    'var(--chart-5)',
-];
+const NAME_WIDTH = 120;
+const DARKEST_SLICE = 100;
+const LIGHTEST_SLICE = 14;
+const DONUT_HOLE = '55%';
+const SMALLEST_NUMBERED_SLICE = 0.03;
+const PIE_RADIUS = '80%';
 
 export interface RankingItem {
     readonly id: string;
@@ -92,6 +94,7 @@ const VALUE_KEY = 'value' satisfies keyof RankedItem;
 const MAGNITUDE_KEY = 'magnitude' satisfies keyof ShareItem;
 
 const SHARE_CONFIG: ChartConfig = {};
+const LABEL_KEY = 'label' satisfies keyof RankedItem;
 
 export function AccountingRanking({
     description,
@@ -128,9 +131,11 @@ export function AccountingRanking({
             {isPending ? (
                 <PendingRanking isChart={view !== undefined} />
             ) : visible.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                    {t('rankingEmpty')}
-                </p>
+                <ChartEmpty
+                    icon={ChartNoAxesColumn}
+                    size={ChartSize.Compact}
+                    title={t('rankingEmpty')}
+                />
             ) : view === undefined ? (
                 <ol className={RANKING_LIST_CLASS}>
                     {visible.map(({ id, label, value }) => (
@@ -206,7 +211,11 @@ function RankingChart({
     const text = useText('accounting.visualizations.chart');
     const { t } = text;
     const barConfig: ChartConfig = {
-        [VALUE_KEY]: { color: BAR_COLOR, label: t('value') },
+        [VALUE_KEY]: {
+            label: t('value'),
+            look: SeriesLook.Solid,
+            shape: SeriesShape.Bar,
+        },
     };
     const isShare =
         view === AccountingChartView.Pie || view === AccountingChartView.Donut;
@@ -218,21 +227,21 @@ function RankingChart({
     const shares = isShare
         ? ranked.map((item, index): ShareItem => ({
               ...item,
-              fill: CHART_COLORS[index % CHART_COLORS.length] ?? BAR_COLOR,
+              fill: sliceFill(index, ranked.length),
               magnitude: Math.abs(item.value),
           }))
         : undefined;
     const chartTitle = t('rankingChart', { title });
     const exactValue = (value: number) => formatMetric(text, unit, value);
-    const rankLabel = (rank: unknown) =>
-        ranked.find((item) => item.rank === rank)?.label;
-    const valueAxis = {
-        allowDecimals: unit !== MetricUnit.Count,
-        domain: accountingValueDomain,
-        tickCount: 4,
-        tickFormatter: exactValue,
-        type: 'number',
-    } satisfies XAxisProps;
+    const scale = valueScaleOf(
+        ranked.map(({ value }) => value),
+        { hasZero: true, isWhole: unit === MetricUnit.Count },
+    );
+    const tickText = {
+        [MetricUnit.Count]: text.format.count,
+        [MetricUnit.Euros]: euroTicks(text.format, scale),
+        [MetricUnit.Percent]: percentTicks(text.format, scale),
+    }[unit];
 
     return (
         <>
@@ -251,52 +260,38 @@ function RankingChart({
                     }
                 >
                     <BarChart
-                        accessibilityLayer
                         data={ranked}
                         layout={isHorizontal ? 'vertical' : 'horizontal'}
+                        margin={
+                            isHorizontal
+                                ? HORIZONTAL_CHART_MARGIN
+                                : CHART_MARGIN
+                        }
                         title={chartTitle}
                     >
-                        <CartesianGrid
-                            horizontal={!isHorizontal}
-                            vertical={isHorizontal}
-                        />
                         {isHorizontal ? (
-                            <>
-                                <XAxis {...CHART_X_AXIS_PROPS} {...valueAxis} />
-                                <YAxis
-                                    {...CHART_Y_AXIS_PROPS}
-                                    dataKey={RANK_KEY}
-                                    type="category"
-                                />
-                            </>
+                            <ChartHorizontalAxes
+                                nameKey={LABEL_KEY}
+                                nameWidth={NAME_WIDTH}
+                                scale={scale}
+                                text={tickText}
+                            />
                         ) : (
                             <>
-                                <XAxis
-                                    {...CHART_X_AXIS_PROPS}
+                                <ChartValueAxis scale={scale} text={tickText} />
+                                <ChartNameAxis
                                     dataKey={RANK_KEY}
-                                    type="category"
+                                    names={ranked.map(({ rank }) => rank)}
                                 />
-                                <YAxis {...CHART_Y_AXIS_PROPS} {...valueAxis} />
                             </>
                         )}
-                        <ReferenceLine
-                            {...CHART_REFERENCE_LINE_PROPS}
-                            x={isHorizontal ? 0 : undefined}
-                            y={isHorizontal ? undefined : 0}
+                        <ChartTooltip<RankedItem>
+                            labelOf={({ label }) => label}
+                            valueText={exactValue}
                         />
-                        <ChartTooltip
-                            content={
-                                <ChartTooltipContent
-                                    labelFormatter={rankLabel}
-                                    valueFormatter={exactValue}
-                                />
-                            }
-                        />
-                        <Bar
-                            {...CHART_BAR_PROPS}
+                        <ChartBar
                             dataKey={VALUE_KEY}
-                            fill="var(--color-value)"
-                            radius={3}
+                            isHorizontal={isHorizontal}
                         />
                     </BarChart>
                 </ChartContainer>
@@ -311,46 +306,26 @@ function RankingChart({
                             config={SHARE_CONFIG}
                             data-chart-type={view}
                         >
-                            <PieChart accessibilityLayer title={chartTitle}>
-                                <ChartTooltip
-                                    content={
-                                        <ChartTooltipContent
-                                            formatter={(_magnitude, rank) => {
-                                                const item = shares.find(
-                                                    (entry) =>
-                                                        entry.rank === rank,
-                                                );
-                                                if (item === undefined)
-                                                    return null;
-                                                return (
-                                                    <>
-                                                        <span>
-                                                            {item.label}
-                                                        </span>
-                                                        <span className="ml-auto font-mono tabular-nums">
-                                                            {exactValue(
-                                                                item.value,
-                                                            )}
-                                                        </span>
-                                                    </>
-                                                );
-                                            }}
-                                            hideLabel
-                                        />
-                                    }
-                                    cursor={false}
+                            <PieChart title={chartTitle}>
+                                <SliceTooltip
+                                    items={shares}
+                                    valueText={exactValue}
                                 />
                                 <Pie
                                     data={shares}
                                     dataKey={MAGNITUDE_KEY}
                                     innerRadius={
                                         view === AccountingChartView.Donut
-                                            ? '55%'
+                                            ? DONUT_HOLE
                                             : 0
                                     }
                                     isAnimationActive={false}
+                                    label={sliceRank}
+                                    labelLine={false}
                                     nameKey={RANK_KEY}
+                                    outerRadius={PIE_RADIUS}
                                     stroke="var(--surface)"
+                                    strokeWidth={2}
                                 />
                             </PieChart>
                         </ChartContainer>
@@ -395,7 +370,7 @@ function RankingChart({
                                         {label}
                                     </span>
                                 </TableRowHeader>
-                                <TableCell className="text-right font-mono whitespace-nowrap tabular-nums">
+                                <TableCell className="text-right whitespace-nowrap tabular-nums">
                                     {exactValue(value)}
                                 </TableCell>
                             </TableRow>
@@ -420,11 +395,66 @@ function RankingRow({
         <li className="flex flex-col gap-1.5">
             <div className="flex items-baseline justify-between gap-3 text-sm">
                 <span className="min-w-0 wrap-break-word">{label}</span>
-                <span className="shrink-0 font-mono tabular-nums">{value}</span>
+                <span className="shrink-0 tabular-nums">{value}</span>
             </div>
             <div aria-hidden>
                 <Progress className="h-1.5" value={share} />
             </div>
         </li>
+    );
+}
+
+function sliceFill(index: number, count: number): string {
+    const step = (DARKEST_SLICE - LIGHTEST_SLICE) / Math.max(1, count - 1);
+    const share = Math.round(DARKEST_SLICE - index * step);
+    return `color-mix(in oklab, var(--camel) ${String(share)}%, var(--card))`;
+}
+
+function sliceRank({ name, percent, x, y }: PieLabelRenderProps) {
+    return (percent ?? 0) < SMALLEST_NUMBERED_SLICE ? null : (
+        <text
+            dominantBaseline="central"
+            fill="var(--ink)"
+            fontSize={12}
+            textAnchor="middle"
+            x={x}
+            y={y}
+        >
+            {name}
+        </text>
+    );
+}
+
+function SliceTooltip({
+    items,
+    valueText,
+}: {
+    readonly items: readonly ShareItem[];
+    readonly valueText: (value: number) => string;
+}) {
+    const { t } = useText('accounting.visualizations.chart');
+    const above = useTooltipAbove();
+    return (
+        <Tooltip
+            content={({ active, payload }) => {
+                const item = items.find(
+                    ({ rank }) => rank === payload[0]?.name,
+                );
+                return active && item !== undefined ? (
+                    <ChartTooltipBox
+                        className={above?.className}
+                        label={item.label}
+                    >
+                        <ChartTooltipRow
+                            label={t('value')}
+                            value={valueText(item.value)}
+                        />
+                    </ChartTooltipBox>
+                ) : null;
+            }}
+            cursor={false}
+            isAnimationActive={false}
+            position={above?.position}
+        />
     );
 }

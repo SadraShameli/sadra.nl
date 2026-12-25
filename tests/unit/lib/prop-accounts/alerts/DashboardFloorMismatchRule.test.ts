@@ -51,12 +51,12 @@ describe('DashboardFloorMismatchRule', () => {
         expect(alerts[0]?.kind).toBe(AlertKind.DashboardFloorMismatch);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.message).toContain(
-            "above the engine's own calculated floor",
+            'You entered a drawdown limit of $50,000, higher than the $49,000 from the rules. The higher one is used',
         );
         expect(alerts[0]?.message).not.toContain('below');
         expect(alerts[0]?.message).not.toContain('the engine floor is used');
         expect(alerts[0]?.message).toContain(
-            'is used as the more conservative one',
+            'from the rules. The higher one is used',
         );
     });
 

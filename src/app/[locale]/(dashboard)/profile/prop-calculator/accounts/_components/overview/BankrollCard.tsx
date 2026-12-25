@@ -11,6 +11,7 @@ import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { ScaleAtMultipleKind } from '~/lib/prop-accounts/bankroll';
+import { cn } from '~/lib/utilities';
 
 import {
     type BankrollCardModel,
@@ -199,7 +200,9 @@ function ScaleAtMultipleLine({
                     )}
                 </Field>
             )}
-            <ScaleLine scale={scale} />
+            <div className={cn(isBudgetInvalid && 'invisible')}>
+                <ScaleLine scale={scale} />
+            </div>
         </div>
     );
 }
@@ -225,6 +228,7 @@ function ScaleLine({ scale }: { readonly scale: BankrollCardModel['scale'] }) {
                     multiple: scale.multiple,
                     n: String(scale.n),
                     projected: scale.projected,
+                    range: scale.hasInterval ? 'shown' : 'hidden',
                     upper: scale.intervalUpper,
                 })}
             </p>

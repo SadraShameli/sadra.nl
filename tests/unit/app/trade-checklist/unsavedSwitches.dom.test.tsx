@@ -122,9 +122,9 @@ describe('switching what a changed checklist form belongs to', () => {
             '.app-trade-checklist__prep-history-day[data-state="idle"]';
         click(otherDay);
         expect(isAsking()).toBe(true);
-        expect(container.textContent).toContain("Today's prep");
-        answer('Leave');
-        expect(container.textContent).toContain('Prep for');
+        expect(container.textContent).toContain('Today’s preparation');
+        answer('Discard');
+        expect(container.textContent).toContain('Preparation for');
         click(otherDay);
         expect(isAsking()).toBe(false);
     });
@@ -139,7 +139,7 @@ describe('switching what a changed checklist form belongs to', () => {
         expect(actions.setActiveTradingPlan).not.toHaveBeenCalled();
         click('button', 'Switch plan');
         click('.app-trade-checklist__plan-switch-item', 'Scalping');
-        answer('Leave');
+        answer('Discard');
         expect(actions.setActiveTradingPlan).toHaveBeenCalledOnce();
     });
 
@@ -147,7 +147,7 @@ describe('switching what a changed checklist form belongs to', () => {
         renderChecklist();
         click('.app-trade-checklist__history-item');
         expect(isAsking()).toBe(false);
-        expect(container.textContent).toContain('Risk on this account');
+        expect(container.textContent).toContain('· Risk on this account:');
         act(() => {
             root.render(null);
         });
@@ -155,7 +155,7 @@ describe('switching what a changed checklist form belongs to', () => {
         click('[role="switch"]');
         click('.app-trade-checklist__history-item');
         expect(isAsking()).toBe(true);
-        answer('Leave');
-        expect(container.textContent).toContain('Risk on this account');
+        answer('Discard');
+        expect(container.textContent).toContain('· Risk on this account:');
     });
 });

@@ -30,7 +30,7 @@ import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { withInfoTexts } from '../infoPopover';
 
 const PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT =
-    "The request-now figure prices the requested payout's own transfer chance at this hazard.";
+    'Asking now also counts the chance that this payout moves you to live.';
 
 const USER_ID = 'user-a';
 const ACCOUNT_ID = 'account-a';
@@ -430,8 +430,7 @@ const HAZARD_RULEBOOK = {
     },
 };
 
-const HAZARD_LINE =
-    'Live transfer: 30.0% per paid payout (your assumption, not a firm rule).';
+const HAZARD_LINE = 'Chance to go live after a payout: 30% (your own guess).';
 
 function valuesWithLiveTransfer(risk: number, candidatesShare = 0.37) {
     const base = valuesFor(risk);
@@ -505,8 +504,7 @@ const PAYOUT_ADVICE = (derived: unknown) => ({
     },
 });
 
-const BANNER_LIST =
-    'ul[aria-label="Live-transfer and payout-trigger assumptions behind the payout request"]';
+const BANNER_LIST = 'ul[aria-label="How this is calculated"]';
 
 describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
     let container: HTMLDivElement;
@@ -585,9 +583,7 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
 
         readyWith(valuesWithLiveTransfer(risk));
 
-        const text = withInfoTexts(
-            sectionOf('What the next trade does to value'),
-        );
+        const text = withInfoTexts(sectionOf('What the next trade can do'));
         expect(text).toContain(HAZARD_LINE);
         expect(text).toContain(
             liveTransferSentLiveText(ENGINE_TEXT, LIVE_TRANSFER.sentLiveShare),
@@ -600,11 +596,9 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
 
         readyWith(valuesFor(risk));
 
-        const text = withInfoTexts(
-            sectionOf('What the next trade does to value'),
-        );
+        const text = withInfoTexts(sectionOf('What the next trade can do'));
         expect(text).toContain(HAZARD_LINE);
-        expect(text).not.toContain('of runs are sent live');
+        expect(text).not.toContain('of the accounts go live.');
     });
 
     it('puts the priced cumulative trigger in the value run note beside the next-trade values', () => {
@@ -621,7 +615,7 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
         });
 
         expect(
-            withInfoTexts(sectionOf('What the next trade does to value')),
+            withInfoTexts(sectionOf('What the next trade can do')),
         ).toContain(advisorLib.assumptionText(ENGINE_TEXT, PRICED_TRIGGER));
     });
 
@@ -632,7 +626,7 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
         readyWith(valuesFor(risk));
 
         expect(
-            withInfoTexts(sectionOf('What the next trade does to value')),
+            withInfoTexts(sectionOf('What the next trade can do')),
         ).not.toContain('confirmed trigger');
     });
 
@@ -642,8 +636,8 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
 
         readyWith(valuesWithLiveTransfer(risk));
 
-        const list = sectionOf('One-step risk candidates').querySelector(
-            'ul[aria-label="Live-transfer and payout-trigger assumptions behind the risk candidates"]',
+        const list = sectionOf('Other risks compared').querySelector(
+            'ul[aria-label="How this is calculated"]',
         );
         expect(list).not.toBeNull();
         expect(list?.textContent).toContain(HAZARD_LINE);
@@ -658,12 +652,10 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
 
         readyWith(valuesFor(risk));
 
-        const section = sectionOf('One-step risk candidates');
+        const section = sectionOf('Other risks compared');
         expect(section.textContent).not.toContain('Live transfer');
         expect(
-            section.querySelector(
-                'ul[aria-label="Live-transfer and payout-trigger assumptions behind the risk candidates"]',
-            ),
+            section.querySelector('ul[aria-label="How this is calculated"]'),
         ).toBeNull();
     });
     it('keeps the next-trade share and the candidates share apart, each with its own run', () => {
@@ -673,9 +665,9 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
         readyWith(valuesWithLiveTransfer(risk, 0.5));
 
         const nextTrade = withInfoTexts(
-            sectionOf('What the next trade does to value'),
+            sectionOf('What the next trade can do'),
         );
-        const candidates = withInfoTexts(sectionOf('One-step risk candidates'));
+        const candidates = withInfoTexts(sectionOf('Other risks compared'));
         expect(nextTrade).toContain(
             liveTransferSentLiveText(ENGINE_TEXT, 0.37),
         );
@@ -696,9 +688,11 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
 
         readyWith(valuesWithLiveTransfer(risk, 0.5));
 
-        const text = withInfoTexts(sectionOf('One-step risk candidates'));
+        const text = withInfoTexts(sectionOf('Other risks compared'));
         expect(text.split(HAZARD_LINE)).toHaveLength(2);
-        expect(text).toContain('Value runs:');
+        expect(text).toContain(
+            '2,000 simulations (number 42) of 252 funded days and up to 150 eval days; a new account on the same day; commission $0 per trade.',
+        );
     });
 
     it('keeps the run note hazard in the risk candidates section when the candidates priced none', () => {
@@ -707,7 +701,7 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
 
         readyWith(valuesFor(risk));
 
-        const text = withInfoTexts(sectionOf('One-step risk candidates'));
+        const text = withInfoTexts(sectionOf('Other risks compared'));
         expect(text.split(HAZARD_LINE)).toHaveLength(2);
     });
 
@@ -723,10 +717,10 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
         const text = list?.textContent ?? '';
         expect(text).toContain(HAZARD_LINE);
         expect(text).toContain(
-            `Continuing: ${liveTransferSentLiveText(ENGINE_TEXT, CONTINUE_SHARE)}`,
+            `Keep trading: ${liveTransferSentLiveText(ENGINE_TEXT, CONTINUE_SHARE)}`,
         );
         expect(text).toContain(
-            `Request now: ${liveTransferSentLiveText(ENGINE_TEXT, REQUEST_NOW_SHARE)}`,
+            `Ask for it now: ${liveTransferSentLiveText(ENGINE_TEXT, REQUEST_NOW_SHARE)}`,
         );
         expect(text).toContain(PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT);
     });
@@ -738,7 +732,9 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
         const stake = succeeded(stakeWith(false));
         readyWith(valuesFor(risk, { payoutStake: stake }), PAYOUT_ADVICE);
 
-        expect(container.textContent).toContain('EV at stake');
+        expect(container.textContent).toContain(
+            'Ask for it now or keep trading',
+        );
         expect(container.querySelector(BANNER_LIST)).toBeNull();
     });
 });

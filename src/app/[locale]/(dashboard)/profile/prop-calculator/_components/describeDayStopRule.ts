@@ -29,7 +29,7 @@ function compactDayStopRule(
     switch (rule.kind) {
         case DayStopRuleKind.AfterKLosses: {
             return t(`dayStop.compact.${rule.kind}`, {
-                losses: String(rule.k),
+                losses: rule.k,
             });
         }
         case DayStopRuleKind.AfterTarget: {

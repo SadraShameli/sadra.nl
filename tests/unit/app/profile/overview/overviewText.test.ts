@@ -22,7 +22,7 @@ describe('overview text', () => {
         ).toBe('3 of 7 done for 22 Dec.');
         expect(
             prepProgressText(DUTCH, { ...progress, date: '2026-12-22' }),
-        ).toBe('Voor 22 dec.: 3 van de 7 gedaan.');
+        ).toBe('Voor 22 dec: 3 van de 7 gedaan.');
     });
 
     it('labels days', () => {

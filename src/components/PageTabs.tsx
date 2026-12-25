@@ -5,56 +5,18 @@ import {
     type ReactNode,
     startTransition,
     useOptimistic,
-    useRef,
     useState,
 } from 'react';
 
 import { PageTransition } from '~/components/PageTransition';
+import { TabsStrip } from '~/components/TabsStrip';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
-import {
-    scrollStripFadeClass,
-    useScrollStrip,
-} from '~/components/useScrollStrip';
 import { useRouter } from '~/lib/i18n/navigation';
 import { cn } from '~/lib/utilities';
 
-const ACTIVE_TAB_SELECTOR = '[role="tab"][data-state="active"]';
-
 export enum PageTabsVariant {
-    Pill = 'pill',
     Underlined = 'underlined',
 }
-
-interface PageTabsStyle {
-    readonly clickedTrigger?: string;
-    readonly frame?: string;
-    readonly list: string;
-    readonly listVariant: 'default' | 'line';
-    readonly root: string;
-    readonly strip?: string;
-    readonly trigger?: string;
-}
-
-const VARIANT_STYLE: Readonly<Record<PageTabsVariant, PageTabsStyle>> = {
-    [PageTabsVariant.Pill]: {
-        list: 'inline-flex w-max justify-start',
-        listVariant: 'default',
-        root: 'gap-4',
-        strip: '-mx-1 px-1 pb-1',
-    },
-    [PageTabsVariant.Underlined]: {
-        clickedTrigger: 'focus-visible:ring-0',
-        frame: 'border-b border-line',
-        list: 'inline-flex w-max justify-start gap-0',
-        listVariant: 'line',
-        root: 'gap-3.5',
-        trigger: cn(
-            'h-10.5 px-2.75 py-0 text-ink-muted hover:text-ink focus-visible:ring-offset-0 focus-visible:ring-inset',
-            'data-[state=active]:font-semibold data-[state=active]:text-ink data-[state=active]:shadow-none',
-            'after:bg-camel group-data-[orientation=horizontal]/tabs:after:inset-x-1.25 group-data-[orientation=horizontal]/tabs:after:bottom-0',
-        ),
-    },
-};
 
 export type PageTab<TValue extends string> = {
     content: ReactNode;
@@ -68,7 +30,6 @@ export function PageTabs<TValue extends string>({
     onValueChange,
     tabs,
     value: controlledValue,
-    variant = PageTabsVariant.Pill,
 }: {
     className?: string;
     defaultValue: TValue;
@@ -77,16 +38,9 @@ export function PageTabs<TValue extends string>({
     value?: TValue;
     variant?: PageTabsVariant;
 }) {
-    const style = VARIANT_STYLE[variant];
     const [uncontrolledValue, setUncontrolledValue] =
         useState<TValue>(defaultValue);
     const value = controlledValue ?? uncontrolledValue;
-    const [isPointerFocus, setIsPointerFocus] = useState(false);
-    const stripReference = useRef<HTMLDivElement>(null);
-    const edges = useScrollStrip(stripReference, {
-        activeKey: value,
-        activeSelector: ACTIVE_TAB_SELECTOR,
-    });
     const selectTab = (next: string) => {
         const tab = tabs.find((candidate) => candidate.value === next);
         if (tab === undefined) return;
@@ -99,52 +53,19 @@ export function PageTabs<TValue extends string>({
     return (
         <Tabs
             activationMode="manual"
-            className={cn('flex min-w-0 flex-col', style.root, className)}
+            className={cn('flex min-w-0 flex-col gap-4', className)}
             onValueChange={selectTab}
             value={value}
         >
-            <div className={style.frame}>
-                <div
-                    className={cn(
-                        'relative max-w-full scrollbar-none overflow-x-auto',
-                        style.strip,
-                        scrollStripFadeClass(edges),
-                    )}
-                    ref={stripReference}
-                >
-                    <TabsList
-                        className={style.list}
-                        onBlur={(event) => {
-                            if (
-                                !event.currentTarget.contains(
-                                    event.relatedTarget,
-                                )
-                            )
-                                setIsPointerFocus(false);
-                        }}
-                        onKeyDown={() => {
-                            setIsPointerFocus(false);
-                        }}
-                        onPointerDown={() => {
-                            setIsPointerFocus(true);
-                        }}
-                        variant={style.listVariant}
-                    >
-                        {tabs.map((tab) => (
-                            <TabsTrigger
-                                className={cn(
-                                    style.trigger,
-                                    isPointerFocus && style.clickedTrigger,
-                                )}
-                                key={tab.value}
-                                value={tab.value}
-                            >
-                                {tab.label}
-                            </TabsTrigger>
-                        ))}
-                    </TabsList>
-                </div>
-            </div>
+            <TabsStrip activeKey={value}>
+                <TabsList className="w-max justify-start">
+                    {tabs.map((tab) => (
+                        <TabsTrigger key={tab.value} value={tab.value}>
+                            {tab.label}
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
+            </TabsStrip>
             {tabs.map((tab) => (
                 <TabsContent
                     className="mt-0 min-w-0"

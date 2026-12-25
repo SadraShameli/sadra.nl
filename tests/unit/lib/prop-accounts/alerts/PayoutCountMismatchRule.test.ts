@@ -47,7 +47,7 @@ describe('PayoutCountMismatchRule', () => {
         expect(alerts[0]?.kind).toBe(AlertKind.PayoutCountMismatch);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.message).toContain('2 payouts');
-        expect(alerts[0]?.message).toContain('1 paid');
+        expect(alerts[0]?.message).toContain('your ledger has 1');
     });
 
     it('counts only payouts paid on or before the snapshot date', () => {
@@ -67,7 +67,7 @@ describe('PayoutCountMismatchRule', () => {
             }),
         ]);
         expect(alerts).toHaveLength(1);
-        expect(alerts[0]?.message).toContain('0 paid');
+        expect(alerts[0]?.message).toContain('your ledger has 0');
     });
 
     it('is silent without a snapshot count or a snapshot', () => {

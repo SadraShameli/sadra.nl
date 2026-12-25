@@ -6,31 +6,28 @@ export const dutchPropEngineCoreMessages: Translated<
 > = {
     consistency: {
         doublesTarget:
-            'verhoogt bij overtreding het doel tot boven 2x de beste dag',
-        failsOnNetLoss: 'faalt bij een cyclus met nettoverlies',
-        inclusive: 'inclusief',
+            'bij overtreding wordt het doel meer dan twee keer je beste dag',
+        failsOnNetLoss: 'geen payout na verlies',
+        inclusive: 'precies dit deel is ook te veel',
         qualified: '{share} ({qualifiers})',
     },
     fundedReset: {
         eligibility: {
-            'no-payout-ever-requested':
-                'alleen zolang het account nooit een payout heeft aangevraagd',
+            'no-payout-ever-requested': 'alleen voor de eerste payout',
         },
         mechanics:
-            'Als je hem neemt, wordt elke overtreding die dat toelaat (geen sluiting door inactiviteit) dezelfde dag teruggezet naar het startsaldo, de drawdown en de handelsdagen van het begin, en tellen de kosten mee in netto, totale kosten en kosten per funded account. Een gereset account dat het daarna redt, telt als overlevend; verloren in funded telt alleen een overtreding die niet te resetten was.',
-        terms: '{label}: {fee} per keer, tot {max} per account, {eligibility}, binnen {days} kalenderdagen na een overtreding',
+            'Het account gaat dezelfde dag terug naar het beginsaldo. De kosten tellen mee.',
+        terms: '{label}: {fee} per keer, hoogstens {max} per account, {eligibility}, binnen {days} dagen',
         termsWithMechanics: '{terms}. {mechanics}',
     },
-    fundedStartTierContractLimit: 'de funded contractlimiet op het startniveau',
+    fundedStartTierContractLimit: 'de contractlimiet aan het begin',
     ladderIgnoredInput: {
-        fundedPhase: 'beoordeelt alleen de evaluatie, niet de funded fase',
-        idleDays: 'handelt elke dag en modelleert geen dagen zonder trade',
-        maxAttempts:
-            'rekent onbeperkt nieuwe pogingen mee in de kosten per funded account',
-        ownLadder: 'bouwt eigen eval-ladders uit het rung-raster',
-        pathGranularity: 'bepaalt elke trade met één trekking winst/verlies',
-        rebuyLag:
-            'modelleert niet hoeveel dagen een accountplek leeg staat tussen pogingen',
+        fundedPhase: 'dit kijkt alleen naar de eval',
+        idleDays: 'hier wordt elke dag gehandeld',
+        maxAttempts: 'hier zijn pogingen onbeperkt',
+        ownLadder: 'hier worden eigen ladders gemaakt',
+        pathGranularity: 'hier telt alleen gewonnen of verloren',
+        rebuyLag: 'hier tellen de dagen tussen pogingen niet mee',
     },
     payoutDayGate: {
         calendar:
@@ -41,18 +38,17 @@ export const dutchPropEngineCoreMessages: Translated<
             '{days} kalenderdagen vanaf de eerste trade, daarna {perCycle} vanaf de eerste trade na elke payout',
         calendarPerCycle:
             '{days} kalenderdagen vanaf de eerste trade, daarna {perCycle} vanaf elke payout',
-        qualifying: '{days} kwalificerende dagen',
-        qualifyingPerCycle:
-            '{days} kwalificerende dagen, daarna {perCycle} per payoutcyclus',
+        qualifying: '{days} payoutdagen',
+        qualifyingPerCycle: '{days} payoutdagen, daarna {perCycle} per payout',
     },
     planAvailability: {
-        'call-up-only': 'alleen op uitnodiging',
-        discontinued: 'niet meer te koop',
-        purchasable: 'te koop',
-        'sale-unconfirmed': 'verkoop niet bevestigd',
+        'call-up-only': 'Op uitnodiging',
+        discontinued: 'Niet meer te koop',
+        purchasable: 'Te koop',
+        'sale-unconfirmed': 'Niet bekend of het te koop is',
     },
     roiBasis: {
-        'annualised-on-cost': 'Jaarlijkse ROI op kosten',
-        'total-on-cost': 'ROI op kosten',
+        'annualised-on-cost': 'Rendement per jaar op kosten',
+        'total-on-cost': 'Rendement op kosten',
     },
 };

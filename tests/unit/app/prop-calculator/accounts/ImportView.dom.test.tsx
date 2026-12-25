@@ -98,7 +98,7 @@ describe('ImportView error notices', () => {
     function openSnapshotsTab() {
         const tab = [
             ...container.querySelectorAll<HTMLElement>('[role="tab"]'),
-        ].find((candidate) => candidate.textContent === 'Snapshots');
+        ].find((candidate) => candidate.textContent === 'Balances');
         if (tab === undefined) throw new Error('no Snapshots tab');
         act(() => {
             tab.dispatchEvent(
@@ -132,7 +132,7 @@ describe('ImportView error notices', () => {
             container.querySelector('[role="alert"]')?.textContent,
         ).toContain('The accounts could not be loaded');
         expect(alertDescription()).toBe(
-            'UNAUTHORIZED. Import needs them to check labels, so it is paused.',
+            'UNAUTHORIZED. You can import once your accounts are loaded.',
         );
     });
 
@@ -142,11 +142,11 @@ describe('ImportView error notices', () => {
         const status = [...container.querySelectorAll('[role="status"]')].find(
             (candidate) =>
                 candidate.textContent.includes(
-                    'The account list could not be refreshed',
+                    'Your accounts could not be refreshed',
                 ),
         );
         expect(status?.textContent).toContain(
-            'UNAUTHORIZED. Labels are checked against the list loaded earlier',
+            'UNAUTHORIZED. The names are checked against an earlier list.',
         );
     });
 
@@ -161,7 +161,7 @@ describe('ImportView error notices', () => {
             container.querySelector('[role="alert"]')?.textContent,
         ).toContain('Your firms could not be loaded');
         expect(alertDescription()).toBe(
-            'UNAUTHORIZED. Account import needs them to check firm names, so it is paused.',
+            'UNAUTHORIZED. You can import once your firms are loaded.',
         );
     });
 
@@ -169,7 +169,8 @@ describe('ImportView error notices', () => {
         harness.queries.set('propAccounts.account.list', answer([]));
         render();
         const trigger = [...container.querySelectorAll('button')].find(
-            (candidate) => candidate.textContent.trim() === 'Plan serials',
+            (candidate) =>
+                candidate.textContent.trim() === 'Codes of the plans',
         );
         if (trigger === undefined) throw new Error('no plan reference button');
         act(() => {
@@ -196,7 +197,7 @@ describe('ImportView error notices', () => {
         );
         openSnapshotsTab();
         expect(container.textContent).toContain(
-            'The stored snapshots could not be refreshed',
+            'The saved balances could not be refreshed',
         );
     });
 
@@ -210,9 +211,9 @@ describe('ImportView error notices', () => {
         openSnapshotsTab();
         expect(
             container.querySelector('[role="alert"]')?.textContent,
-        ).toContain('The stored snapshots could not be loaded');
+        ).toContain('Your balances could not be loaded');
         expect(alertDescription()).toBe(
-            'UNAUTHORIZED. Snapshot import needs them to avoid saving a second snapshot for the same account and date, so it is paused.',
+            'UNAUTHORIZED. You can import once your balances are loaded.',
         );
     });
 });

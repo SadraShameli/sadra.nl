@@ -6,10 +6,11 @@ import { type OverviewText } from './OverviewText';
 export function estimateCurrency(
     { currency }: LocaleFormat,
     estimate: UncertainValue,
+    amount: (value: number) => string = currency,
 ): string {
     return estimate.standardError === null
-        ? currency(estimate.value)
-        : `${currency(estimate.value)} (SE ${currency(estimate.standardError)})`;
+        ? amount(estimate.value)
+        : `${amount(estimate.value)} ± ${currency(estimate.standardError)}`;
 }
 
 export function estimatePercent(

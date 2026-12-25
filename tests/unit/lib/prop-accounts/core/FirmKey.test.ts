@@ -145,6 +145,6 @@ describe('FirmKey', () => {
                 { externalFirmId: 'missing', kind: FirmKeyKind.External },
                 [],
             ),
-        ).toBe('Unlisted firm');
+        ).toBe('Other firm');
     });
 });

@@ -21,18 +21,16 @@ type TypedNumberInputProperties = Omit<
     readonly value: string;
 };
 
-export function MoneyInput(
-    properties: Omit<
-        TypedNumberInputProperties,
-        'inputMode' | 'placeholder' | 'shape'
-    >,
-) {
+export function MoneyInput({
+    placeholder = MONEY_PLACEHOLDER,
+    ...properties
+}: Omit<TypedNumberInputProperties, 'inputMode' | 'shape'>) {
     const locale = useLocale();
     return (
         <TypedNumberInput
             {...properties}
             inputMode="decimal"
-            placeholder={writeTypedNumber(locale, MONEY_PLACEHOLDER)}
+            placeholder={writeTypedNumber(locale, placeholder)}
         />
     );
 }

@@ -8,14 +8,14 @@ export const dutchBrowserMessages: Translated<typeof browserMessages> = {
         code: 'Code',
         description: 'Omschrijving',
         emptyDescription:
-            'Het boekhoudpakket heeft nog geen grootboekrekeningen.',
+            'Je boekhoudpakket heeft nog geen grootboekrekeningen.',
         emptyTitle: 'Geen grootboekrekeningen',
         fetchFailed: 'De grootboekrekeningen konden niet worden opgehaald',
         group: 'Groep',
         id: 'ID',
         noMatches: 'Geen grootboekrekeningen voldoen aan deze filters.',
         noMatchesTitle: 'Geen resultaten',
-        search: 'Grootboekrekeningen zoeken…',
+        search: 'Grootboekrekeningen zoeken',
         title: 'Grootboekrekeningen',
     },
     mutations: {
@@ -26,7 +26,7 @@ export const dutchBrowserMessages: Translated<typeof browserMessages> = {
         dateFilter: 'Mutatiedatum',
         description: 'Omschrijving',
         emptyDescription:
-            'Boekingen die in het boekhoudpakket zijn geboekt, verschijnen hier.',
+            'Boekingen die in je boekhoudpakket zijn geboekt, verschijnen hier.',
         emptyTitle: 'Nog geen mutaties',
         fetchFailed: 'De mutaties konden niet worden opgehaald',
         id: 'ID',
@@ -34,13 +34,13 @@ export const dutchBrowserMessages: Translated<typeof browserMessages> = {
         ledgersUnavailable:
             'Grootboekrekening {ledgerId} heeft hier geen naam omdat de lijst met grootboekrekeningen niet kon worden geladen: {reason}',
         ledgerUnknown:
-            'Grootboekrekening {ledgerId} staat niet in de lijst met grootboekrekeningen van dit pakket.',
+            'Grootboekrekening {ledgerId} staat niet in de lijst van je boekhoudpakket.',
         limited:
             'De nieuwste {shown} mutaties staan hier{total, select, unknown {} other { van {total}}}. Kies datums voor oudere.',
         noMatches: 'Geen mutaties voldoen aan deze filters.',
         noMatchesTitle: 'Geen resultaten',
         reference: 'Kenmerk',
-        search: 'Mutaties zoeken…',
+        search: 'Mutaties zoeken',
         title: 'Mutaties',
         type: 'Soort',
     },
@@ -64,7 +64,7 @@ export const dutchBrowserMessages: Translated<typeof browserMessages> = {
         merchant: 'Winkelier',
         noMatches: 'Geen transacties voldoen aan deze filters.',
         noMatchesTitle: 'Geen resultaten',
-        search: 'Transacties zoeken…',
+        search: 'Transacties zoeken',
         title: 'Transacties',
         unknown: 'Onbekend',
     },

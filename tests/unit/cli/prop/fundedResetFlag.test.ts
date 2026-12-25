@@ -100,7 +100,9 @@ describe('--funded-reset (N-34, T31: the Alpha Qualified Reset is an opt-in, off
         const description = tradingArguments['funded-reset'].description;
 
         expect(description).toContain('Qualified Reset');
-        expect(description).toContain('cost per funded account');
+        expect(description).toContain(
+            'The account goes back to its starting balance the same day. The fee counts in the costs.',
+        );
         expect(description).toContain(
             ENGINE_TEXT.t('core.fundedReset.mechanics'),
         );

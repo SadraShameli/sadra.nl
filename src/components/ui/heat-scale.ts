@@ -1,13 +1,15 @@
 export const HEAT_STEP_CLASSES = [
-    'bg-[color-mix(in_oklab,var(--camel)_4%,var(--card))] dark:bg-[color-mix(in_oklab,var(--camel)_4%,var(--card))]',
-    'bg-[color-mix(in_oklab,var(--camel)_12%,var(--card))] dark:bg-[color-mix(in_oklab,var(--camel)_10%,var(--card))]',
-    'bg-[color-mix(in_oklab,var(--camel)_20%,var(--card))] dark:bg-[color-mix(in_oklab,var(--camel)_17%,var(--card))]',
-    'bg-[color-mix(in_oklab,var(--camel)_28%,var(--card))] dark:bg-[color-mix(in_oklab,var(--camel)_23%,var(--card))]',
-    'bg-[color-mix(in_oklab,var(--camel)_36%,var(--card))] dark:bg-[color-mix(in_oklab,var(--camel)_29%,var(--card))]',
-    'bg-[color-mix(in_oklab,var(--camel)_44%,var(--card))] dark:bg-[color-mix(in_oklab,var(--camel)_36%,var(--card))]',
-    'bg-[color-mix(in_oklab,var(--camel)_52%,var(--card))] dark:bg-[color-mix(in_oklab,var(--camel)_42%,var(--card))]',
-    'bg-[color-mix(in_oklab,var(--camel)_60%,var(--card))] dark:bg-[color-mix(in_oklab,var(--camel)_48%,var(--card))]',
+    'bg-[color-mix(in_oklab,var(--camel)_6%,var(--card))] text-ink dark:bg-[color-mix(in_oklab,var(--camel)_30%,var(--card))]',
+    'bg-[color-mix(in_oklab,var(--camel)_16%,var(--card))] text-ink dark:bg-[color-mix(in_oklab,var(--camel)_39%,var(--card))]',
+    'bg-[color-mix(in_oklab,var(--camel)_26%,var(--card))] text-ink dark:bg-[color-mix(in_oklab,var(--camel)_48%,var(--card))]',
+    'bg-[color-mix(in_oklab,var(--camel)_38%,var(--card))] text-ink dark:bg-[color-mix(in_oklab,var(--camel)_58%,var(--card))]',
+    'bg-[color-mix(in_oklab,var(--camel)_52%,var(--card))] text-on-camel dark:bg-[color-mix(in_oklab,var(--camel)_68%,var(--card))]',
+    'bg-[color-mix(in_oklab,var(--camel)_66%,var(--card))] text-on-camel dark:bg-[color-mix(in_oklab,var(--camel)_78%,var(--card))]',
+    'bg-[color-mix(in_oklab,var(--camel)_80%,var(--card))] text-on-camel dark:bg-[color-mix(in_oklab,var(--camel)_89%,var(--card))]',
+    'bg-[color-mix(in_oklab,var(--camel)_94%,var(--card))] text-on-camel dark:bg-[color-mix(in_oklab,var(--camel)_100%,var(--card))]',
 ] as const;
+
+export const EMPTY_HEAT_CLASS = 'border border-line-hover';
 
 const LAST_STEP = HEAT_STEP_CLASSES.length - 1;
 

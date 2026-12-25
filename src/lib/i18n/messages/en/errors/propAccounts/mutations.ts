@@ -82,7 +82,7 @@ export const rateLimitErrorMessages = {
 export const roundErrorMessages = {
     alreadyClosed: 'Round "{round}" already closed on {closedOn}',
     budgetSpent:
-        'Round "{round}" has already spent {spent, number, ::currency/USD unit-width-narrow .00} of its {budget, number, ::currency/USD unit-width-narrow .00} budget; set overrideRoundBudget to add another account anyway',
+        'Round "{round}" has already spent {spent, number, ::currency/USD unit-width-narrow .00} of its {budget, number, ::currency/USD unit-width-narrow .00} budget; turn on "Add it anyway" to add another account',
     closed: 'Round "{round}" is closed; open a new round or pick another',
     closesBeforeOpening:
         'Round "{round}" would close on {closedOn}, before it opens on {openedOn}; pick dates in order',

@@ -1,14 +1,13 @@
 export const propOverviewTiltMessages = {
-    costWithUnpriced: '{cost}, {unpriced} without a cost',
+    costWithUnpriced: '{cost}, {unpriced} without an amount',
     dropped:
-        '{count, plural, one {{count, number} recorded violation belongs to no listed account and is} other {{count, number} recorded violations belong to no listed account and are}} not in this split.',
-    emptyTitle: 'No months with net cash yet',
-    failed: 'Tilt vs variance could not be split because your {sources} could not be loaded.',
-    netCash: 'Net cash',
+        '{count, plural, one {{count, number} violation has} other {{count, number} violations have}} no account and {count, plural, one {is} other {are}} not counted.',
+    emptyTitle: 'No months yet',
+    failed: 'Not calculated: your {sources} could not be loaded.',
+    netCash: 'Net',
     netWithout: 'Net without violations',
-    pending:
-        'Tilt vs variance is not shown yet because your rule violations are still loading.',
+    pending: 'Appears once your violations are loaded.',
     unpriced:
-        '{count, plural, one {{count, number} violation has} other {{count, number} violations have}} no recorded cost, so the violation cost and the net without violations leave {count, plural, one {it} other {them}} out.',
-    violationCost: 'Violation cost',
+        '{count, plural, one {{count, number} violation has} other {{count, number} violations have}} no amount and {count, plural, one {is} other {are}} not counted.',
+    violationCost: 'Cost of violations',
 } as const;

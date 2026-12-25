@@ -362,7 +362,7 @@ function assumptionsOf(
         t('assumptions.strategy', {
             rr: format.exact(strategy.rr),
             trades: String(strategy.tradesPerDayMax),
-            winRate: format.percent(strategy.winrate),
+            winRate: format.exactPercent(strategy.winrate),
         }),
         t('assumptions.funded', {
             risk: dollarsOf(funded.riskCents),

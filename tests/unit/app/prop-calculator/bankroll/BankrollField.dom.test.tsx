@@ -198,7 +198,7 @@ describe('BankrollField', () => {
         render(BankrollListIssue.WholeNumbers);
         expect(input().getAttribute('aria-invalid')).toBe('true');
         expect(container.textContent).toContain(
-            'Vul hele getallen boven 0 in, gescheiden door puntkomma’s.',
+            'Vul hele getallen boven 0 in, met puntkomma’s ertussen.',
         );
     });
 

@@ -109,9 +109,11 @@ describe('BankrollLossRiskAboveThresholdRule', () => {
             );
             expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
             expect(alerts[0]?.message).toContain(`${figure} per attempt`);
-            expect(alerts[0]?.message).toContain('n=20');
-            expect(alerts[0]?.message).toContain('no positive edge');
-            expect(alerts[0]?.message).not.toContain('P(batch net < 0)');
+            expect(alerts[0]?.message).toContain('from 20 attempts');
+            expect(alerts[0]?.message).toContain(
+                '), so more attempts cost money and no bankroll keeps you below',
+            );
+            expect(alerts[0]?.message).not.toContain('Chance of a loss');
         },
     );
 
@@ -142,8 +144,8 @@ describe('BankrollLossRiskAboveThresholdRule', () => {
         expect(alerts[0]?.kind).toBe(AlertKind.BankrollLossRiskAboveThreshold);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.subject.kind).toBe(AlertSubjectKind.Portfolio);
-        expect(alerts[0]?.message).toContain('10.0%');
-        expect(alerts[0]?.message).toContain('5.0%');
+        expect(alerts[0]?.message).toContain('10%');
+        expect(alerts[0]?.message).toContain('5%');
     });
 
     it.each([null, 5])(
@@ -165,7 +167,7 @@ describe('BankrollLossRiskAboveThresholdRule', () => {
             });
             expect(alert?.severity).toBe(AlertSeverity.Warning);
             expect(alert?.message).toBe(
-                'All 20 attempts lost money (copied accounts count once), so no bankroll can be shown to meet your 5.0% loss-risk threshold',
+                'All 20 attempts lost money, so no bankroll keeps you below the 5% you accept',
             );
         },
     );
@@ -179,7 +181,7 @@ describe('BankrollLossRiskAboveThresholdRule', () => {
                     sampleNote: {
                         kind,
                         message: accountsMessage('sampleNote.tooFewForRate', {
-                            count: '4',
+                            count: 4,
                         }),
                     },
                 }),
@@ -191,20 +193,18 @@ describe('BankrollLossRiskAboveThresholdRule', () => {
             expect(alert?.severity).toBe(AlertSeverity.Info);
             expect(alert?.kind).toBe(AlertKind.BankrollLossRiskNotChecked);
             expect(alert?.message).toBe(
-                'n = 4, too few for a rate; your 5.0% loss-risk threshold cannot be checked yet',
+                'only 4 results, so it is not known whether you stay below 5%',
             );
         },
     );
 
-    it('says in every text that copied accounts count once', () => {
+    it('says in every text how many attempts it uses', () => {
         for (const realizedLossRisk of [riskOf(), noEdgeRisk()]) {
             const [alert] = alertsOf(rule, {
                 realizedLossRisk,
                 rulebook: RULEBOOK_WITH_THRESHOLD,
             });
-            expect(alert?.message).toContain(
-                'n=20, copied accounts count once',
-            );
+            expect(alert?.message).toContain('from 20 attempts');
         }
     });
 });

@@ -25,9 +25,8 @@ export function ComponentScoreMeter({
                     {label}
                 </span>
                 {isScored ? (
-                    <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                        {format.decimal(score.earned, 1, 1)} /{' '}
-                        {format.decimal(score.max, 0)}
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                        {format.score(score.earned, score.max, 1)}
                     </span>
                 ) : (
                     <span className="text-xs text-ink-muted">

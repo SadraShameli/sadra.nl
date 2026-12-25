@@ -134,7 +134,7 @@ describe('TierChangeRule', () => {
             ],
         });
         expect(alerts).toHaveLength(1);
-        expect(alerts[0]?.message).toContain('the mini contract limit');
+        expect(alerts[0]?.message).toContain('the limit for mini contracts (');
         expect(alerts[0]?.message).toContain('5 to 10');
     });
 
@@ -164,7 +164,7 @@ describe('TierChangeRule', () => {
         });
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.message).toBe(
-            'Since the previous snapshot, the daily loss limit ($2,000 to $3,000), the mini contract limit (5 to 10) and the micro contract limit (5 to 10) changed',
+            'Changed since the last balance: the daily loss limit ($2,000 to $3,000), the limit for mini contracts (5 to 10) and the limit for micro contracts (5 to 10)',
         );
     });
 
@@ -186,7 +186,7 @@ describe('TierChangeRule', () => {
             ],
         });
         expect(alerts).toHaveLength(1);
-        expect(alerts[0]?.message).toContain('the micro contract limit');
+        expect(alerts[0]?.message).toContain('the limit for micro contracts (');
         expect(alerts[0]?.message).toContain('5 to 10');
     });
 
@@ -205,7 +205,7 @@ describe('TierChangeRule', () => {
             ],
         });
         expect(alerts).toHaveLength(1);
-        expect(alerts[0]?.message).toContain('the micro contract limit');
+        expect(alerts[0]?.message).toContain('the limit for micro contracts (');
         expect(alerts[0]?.message).toContain('30 to 40');
     });
 

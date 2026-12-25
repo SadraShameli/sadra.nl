@@ -39,20 +39,20 @@ describe('portfolioRoiItem: the portfolio "Annual ROI on fees" figure (R1-29)', 
     it('holds a skeleton in place of the figure while the portfolio is still computing', () => {
         const item = portfolioRoiItem(TOOLS_TEXT, ENGINE_TEXT, null);
         expect(item.isLoading).toBe(true);
-        expect(item.label).toBe('Annual ROI on fees');
+        expect(item.label).toBe('Return per year on fees');
         expect(
             renderToStaticMarkup(createElement(StatStrip, { items: [item] })),
         ).toContain('data-slot="skeleton"');
     });
 
     it('renders a positive annual ROI in the default ink, never a profit colour', () => {
-        expect(renderedRoiCard(100, 600)).toContain('>200.0%<');
+        expect(renderedRoiCard(100, 600)).toContain('>200%<');
         expect(roiItem(100, 600).tone).toBeUndefined();
         expect(renderedRoiCard(100, 600)).toContain('text-ink');
     });
 
     it('renders a negative annual ROI with its minus sign in the same default ink', () => {
-        expect(renderedRoiCard(-25, 600)).toContain('>-50.0%<');
+        expect(renderedRoiCard(-25, 600)).toContain('>-50%<');
         expect(roiItem(-25, 600).tone).toBeUndefined();
         expect(renderedRoiCard(-25, 600)).not.toMatch(
             /(?:text|bg)-(?:success|warning|destructive|danger)/,
@@ -61,12 +61,12 @@ describe('portfolioRoiItem: the portfolio "Annual ROI on fees" figure (R1-29)', 
 
     it('says how the figure is worked out under the value', () => {
         const markup = renderedRoiCard(100, 600);
-        expect(markup).toContain('Annual ROI on fees');
-        expect(markup).toContain('monthly net × 12 ÷ total eval cost');
+        expect(markup).toContain('Return per year on fees');
+        expect(markup).toContain('Net per year divided by the eval cost');
     });
 
     it('renders an exact break-even in the default ink, like the results and cash-flow panels', () => {
-        expect(renderedRoiCard(0, 600)).toContain('>0.0%<');
+        expect(renderedRoiCard(0, 600)).toContain('>0%<');
         expect(roiItem(0, 600).tone).toBeUndefined();
     });
 });

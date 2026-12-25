@@ -37,6 +37,7 @@ import { useTRPC } from '~/trpc/react';
 
 import { ActiveConnectionNote } from './ActiveConnectionNote';
 import {
+    directedAmount,
     DirectionBadge,
     useDirectionLabel,
     useDirectionOptions,
@@ -153,8 +154,11 @@ export function TransactionsBrowser() {
                 accessorKey: 'sourceAmount',
                 cell: ({ row }) => (
                     <span className="tabular-nums">
-                        {format.amount(
-                            row.original.sourceAmount,
+                        {format.signedAmount(
+                            directedAmount(
+                                row.original.direction,
+                                row.original.sourceAmount,
+                            ),
                             row.original.sourceCurrency,
                         )}
                     </span>
@@ -249,6 +253,7 @@ export function TransactionsBrowser() {
                 />
             ) : isLoading || credentialId ? (
                 <DataTable
+                    areFiltersPermanent
                     columns={columns}
                     data={rows}
                     emptyState={(table) =>

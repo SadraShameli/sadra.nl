@@ -1,5 +1,5 @@
 export const profileSearchMessages = {
-    description: 'Search the pages of your profile and the tools beside it.',
+    description: 'Search the pages and tools of your dashboard.',
     empty: 'No matches',
     placeholder: 'Search pages and tools',
     title: 'Search',

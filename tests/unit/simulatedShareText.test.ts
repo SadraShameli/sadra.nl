@@ -104,7 +104,7 @@ describe('a simulated chance never reads as certain', () => {
             { ...risk, payoutRateOverride: fraction(0) },
             1,
         );
-        expect(valueOf(entered, 'P(attempt pays)')).toMatch(/^0\.0% /);
+        expect(valueOf(entered, 'P(attempt pays)')).toMatch(/^0% /);
     });
 
     it('shows the bound in the bankroll projection', () => {
@@ -134,7 +134,7 @@ describe('a simulated chance never reads as certain', () => {
             21,
         );
         const pass = model.decomposition?.find(
-            (row) => row.label === 'Per-attempt pass',
+            (row) => row.label === 'Chance to pass',
         );
         expect(pass?.valueText).toMatch(/^under 1\.5%/);
         expect(pass?.valueText).not.toContain('±');
@@ -149,9 +149,9 @@ describe('a simulated chance never reads as certain', () => {
             21,
         );
         const paid = model.decomposition?.find(
-            (row) => row.label === 'P(payout | funded)',
+            (row) => row.label === 'Chance of a payout once funded',
         );
-        expect(paid?.valueText).toBe('n/a (n = 0 funded trials)');
+        expect(paid?.valueText).toBe('n/a (0 funded accounts)');
         expect(formatSimulatedShare(0, 0)).toBe('n/a');
         expect(formatSimulatedShareWithError(0, null, 0)).toBe('n/a');
     });

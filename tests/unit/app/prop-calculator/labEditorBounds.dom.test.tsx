@@ -82,7 +82,7 @@ const RISK_BOUNDS = LAB_SCENARIO_BOUNDS.riskPerTrade;
 enum EditorField {
     Accounts = 'Accounts',
     Groups = 'Groups',
-    Mode = 'Mode',
+    Mode = 'How accounts trade',
     RewardToRisk = 'Reward to risk',
     RiskPerTrade = 'Risk per trade ($)',
     StopPoints = 'Stop (points)',

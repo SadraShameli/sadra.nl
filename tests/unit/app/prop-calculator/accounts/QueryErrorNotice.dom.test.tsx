@@ -60,26 +60,26 @@ describe('QueryErrorNotice', () => {
     it('ends a bare error message with a full stop before the consequence', () => {
         const markup = renderToStaticMarkup(
             createElement(QueryErrorNotice, {
-                consequence: 'The export is paused until they load.',
+                consequence: 'You can export once everything is loaded.',
                 message: 'UNAUTHORIZED',
                 title: 'Your firms could not be loaded',
             }),
         );
         expect(descriptionOf(markup)).toBe(
-            'UNAUTHORIZED. The export is paused until they load.',
+            'UNAUTHORIZED. You can export once everything is loaded.',
         );
     });
 
     it('keeps an error message that already ends a sentence', () => {
         const markup = renderToStaticMarkup(
             createElement(QueryErrorNotice, {
-                consequence: 'The export is paused until they load.',
+                consequence: 'You can export once everything is loaded.',
                 message: 'A text value is longer than the database accepts.',
                 title: 'Your firms could not be loaded',
             }),
         );
         expect(descriptionOf(markup)).toBe(
-            'A text value is longer than the database accepts. The export is paused until they load.',
+            'A text value is longer than the database accepts. You can export once everything is loaded.',
         );
     });
 
@@ -122,11 +122,11 @@ describe('QueryErrorNotice', () => {
                     { key: 'a', text: 'Alpha: the stored date is invalid.' },
                     { key: 'b', text: 'Bravo: the plan is unknown.' },
                 ],
-                title: 'Runs the engine refused',
+                title: 'Not calculated',
             }),
         );
         const list = container.querySelector(
-            ':scope [role="alert"] ul[aria-label="Runs the engine refused"]',
+            ':scope [role="alert"] ul[aria-label="Not calculated"]',
         );
         expect(
             [...(list?.querySelectorAll('li') ?? [])].map(
@@ -142,7 +142,11 @@ describe('QueryErrorNotice', () => {
         const container = document.createElement('div');
         container.innerHTML = renderToStaticMarkup(
             createElement(QueryErrorNotice, {
-                actions: createElement('button', { type: 'button' }, 'Retry'),
+                actions: createElement(
+                    'button',
+                    { type: 'button' },
+                    'Try again',
+                ),
                 message: 'Failed to fetch',
                 title: 'The advice could not be computed',
             }),
@@ -150,7 +154,9 @@ describe('QueryErrorNotice', () => {
         const description = container.querySelector(
             ':scope [role="alert"] [data-slot="alert-description"]',
         );
-        expect(description?.querySelector('button')?.textContent).toBe('Retry');
+        expect(description?.querySelector('button')?.textContent).toBe(
+            'Try again',
+        );
         expect(description?.textContent).toContain('Failed to fetch');
     });
 
@@ -158,22 +164,22 @@ describe('QueryErrorNotice', () => {
         [
             'journal',
             JournalErrorNotice,
-            'Failed to fetch. The scale gate treats your trade count as zero until it loads.',
+            'Failed to fetch. Until then your trades do not count for larger accounts.',
         ],
         [
             'rulebook',
             RulebookErrorNotice,
-            'Failed to fetch. This page uses the default thresholds instead of yours until it loads.',
+            'Failed to fetch. The standard rules are used until then.',
         ],
         [
             'unlisted firms',
             UnlistedFirmsErrorNotice,
-            'Failed to fetch. External firms show as an unlisted firm until they load.',
+            'Failed to fetch. Until then your own firms show as “Other firm”.',
         ],
         [
             'firm statuses',
             EngagementsErrorNotice,
-            'Failed to fetch. Every firm counts as active until they load.',
+            'Failed to fetch. Every firm counts as active until then.',
         ],
     ])(
         'ends the %s error with a full stop before what it means for the page',
@@ -231,7 +237,7 @@ describe('query-error notice duplication guard (PT-62e / PT-58f)', () => {
             '    variant="destructive"',
             '>',
             '    <TriangleAlert />',
-            '    <AlertTitle>The rulebook could not be loaded</AlertTitle>',
+            '    <AlertTitle>Your rulebook could not be loaded</AlertTitle>',
             '</Alert>',
         ].join('\n');
         expect(DESTRUCTIVE_ALERT.test(titled)).toBe(true);

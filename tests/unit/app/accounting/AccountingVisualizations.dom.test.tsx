@@ -113,9 +113,9 @@ it.each([
             'Spending',
             'Profit and loss by ledger',
             'Cash and VAT',
-            'Net liquid-account movement',
+            'Change in cash',
             'Cash accounts',
-            'VAT ledger movements',
+            'VAT',
         ],
     ],
 ])(

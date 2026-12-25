@@ -15,6 +15,10 @@ import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
 import {
+    type ValueScale,
+    valueScaleOf,
+} from '~/components/ui/chart/value-scale';
+import {
     DataTableAlign,
     type DataTableColumn,
     DataTableKind,
@@ -73,11 +77,15 @@ function fundedPayoutsColumns(
             { length: payoutCountCap + 1 },
             (_, count): DataTableColumn<FundedPayoutsLineRow> => ({
                 cell: ({ row: { original: line } }) =>
-                    line.kind === FundedPayoutsLine.Modeled
-                        ? line.row.modeledCounts === null
-                            ? <SkeletonText className="w-10" />
-                            : line.row.modeledCounts[count]
-                        : line.row.counts[count],
+                    line.kind === FundedPayoutsLine.Modeled ? (
+                        line.row.modeledCounts === null ? (
+                            <SkeletonText className="w-10" />
+                        ) : (
+                            line.row.modeledCounts[count]
+                        )
+                    ) : (
+                        line.row.counts[count]
+                    ),
                 header:
                     count === payoutCountCap
                         ? `${String(count)}+`
@@ -171,6 +179,13 @@ export const FundedPayoutsCard = memo(function FundedPayoutsCard({
             />
         );
     }
+    const scale = valueScaleOf(
+        model.rows.flatMap((row) => [
+            ...row.realizedProbabilities,
+            ...(row.modeledProbabilities ?? []),
+        ]),
+        { hasZero: true },
+    );
     return (
         <OverviewPanel
             info={infoLinesOf(model.disclosures)}
@@ -197,7 +212,7 @@ export const FundedPayoutsCard = memo(function FundedPayoutsCard({
             <div className="flex flex-col gap-4">
                 {isPending && <PendingDistributionPair />}
                 {model.rows.map((row) => (
-                    <DistributionPair key={row.key} row={row} />
+                    <DistributionPair key={row.key} row={row} scale={scale} />
                 ))}
             </div>
         </OverviewPanel>
@@ -206,8 +221,10 @@ export const FundedPayoutsCard = memo(function FundedPayoutsCard({
 
 function DistributionPair({
     row,
+    scale,
 }: {
     readonly row: FundedPayoutsCardModel['rows'][number];
+    readonly scale: ValueScale;
 }) {
     const { t } = useText('propOverview');
     const hasRealized = row.realizedProbabilities.length > 0;
@@ -227,8 +244,10 @@ function DistributionPair({
                 {hasRealized && (
                     <DeferredDistributionChart
                         caption={t('fundedPayouts.chartRealized')}
-                        distribution={[...row.realizedProbabilities]}
+                        distribution={row.realizedProbabilities}
                         halfThreshold={false}
+                        hasOpenEnd
+                        scale={scale}
                     />
                 )}
                 {row.modeledProbabilities === null ? (
@@ -238,8 +257,10 @@ function DistributionPair({
                 ) : (
                     <DeferredDistributionChart
                         caption={t('fundedPayouts.chartModeled')}
-                        distribution={[...row.modeledProbabilities]}
+                        distribution={row.modeledProbabilities}
                         halfThreshold={false}
+                        hasOpenEnd
+                        scale={scale}
                     />
                 )}
             </div>

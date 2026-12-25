@@ -22,7 +22,7 @@ describe('the names of the lab scenarios', () => {
         expect(labels.map((label) => labScenarioLabel(DUTCH, label))).toEqual([
             'Meer risico',
             'Meer trades',
-            'Groepssplit',
+            'In groepen',
         ]);
     });
 

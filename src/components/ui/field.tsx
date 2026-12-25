@@ -1,10 +1,12 @@
 'use client';
 
 import { cva, type VariantProps } from 'class-variance-authority';
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 
 import { Label } from '~/components/ui/label';
 import { Separator } from '~/components/ui/separator';
+import { sentenceOf } from '~/lib/i18n/sentenceOf';
 import { useErrorText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
@@ -92,14 +94,15 @@ function FieldError({
 }) {
     const translate = useErrorText();
     const content = React.useMemo(() => {
-        if (typeof children === 'string') return translate(children);
+        if (typeof children === 'string')
+            return sentenceOf(translate(children));
         if (children) return children;
         const messages = [
             ...new Set(
                 (errors ?? [])
                     .map((error) => error?.message)
                     .filter((message) => message !== undefined)
-                    .map((message) => translate(message)),
+                    .map((message) => sentenceOf(translate(message))),
             ),
         ];
         if (messages.length <= 1) return messages.at(0);
@@ -140,9 +143,11 @@ function FieldGroup({ className, ...properties }: React.ComponentProps<'div'>) {
 }
 
 function FieldLabel({
+    children,
     className,
+    isOptional = false,
     ...properties
-}: React.ComponentProps<typeof Label>) {
+}: React.ComponentProps<typeof Label> & { isOptional?: boolean }) {
     return (
         <Label
             className={cn(
@@ -153,7 +158,15 @@ function FieldLabel({
             )}
             data-slot="field-label"
             {...properties}
-        />
+        >
+            {isOptional ? (
+                <span>
+                    {children} <OptionalMark />
+                </span>
+            ) : (
+                children
+            )}
+        </Label>
     );
 }
 
@@ -172,6 +185,37 @@ function FieldLegend({
             )}
             data-slot="field-legend"
             data-variant={variant}
+            {...properties}
+        />
+    );
+}
+
+const FIELD_ROW_COLUMNS = {
+    2: 'md:grid-cols-2',
+    3: 'md:grid-cols-3',
+    4: 'md:grid-cols-4',
+} as const;
+
+function FieldRow({
+    className,
+    columns = 2,
+    isPairedOnPhone = false,
+    ...properties
+}: React.ComponentProps<'div'> & {
+    columns?: keyof typeof FIELD_ROW_COLUMNS;
+    isPairedOnPhone?: boolean;
+}) {
+    return (
+        <div
+            className={cn(
+                '-mb-4 grid gap-x-4',
+                isPairedOnPhone ? 'grid-cols-2' : 'grid-cols-1',
+                FIELD_ROW_COLUMNS[columns],
+                '*:data-[slot=field]:row-span-4 *:data-[slot=field]:grid *:data-[slot=field]:min-w-0 *:data-[slot=field]:grid-rows-subgrid *:data-[slot=field]:gap-y-0 *:data-[slot=field]:pb-4',
+                '[&>[data-slot=field]>*:first-child]:self-end [&>[data-slot=field]>*:not(:last-child)]:mb-3',
+                className,
+            )}
+            data-slot="field-row"
             {...properties}
         />
     );
@@ -237,6 +281,15 @@ function FieldTitle({ className, ...properties }: React.ComponentProps<'div'>) {
     );
 }
 
+function OptionalMark() {
+    const t = useTranslations('common.field');
+    return (
+        <span className="text-xs font-normal whitespace-nowrap text-muted-foreground">
+            {t('optional')}
+        </span>
+    );
+}
+
 export {
     Field,
     FieldContent,
@@ -245,6 +298,7 @@ export {
     FieldGroup,
     FieldLabel,
     FieldLegend,
+    FieldRow,
     FieldSeparator,
     FieldSet,
     FieldTitle,

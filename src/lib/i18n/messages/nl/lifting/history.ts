@@ -6,14 +6,14 @@ export const dutchLiftingHistoryMessages: Translated<
 > = {
     allStatuses: 'Alle statussen',
     anyDuration: 'Elke duur',
-    emptyDescription: 'Trainingen die je logt verschijnen hier.',
+    emptyDescription: 'Trainingen die je logt, verschijnen hier.',
     emptyTitle: 'Nog geen trainingen',
     noun: 'trainingen',
     statusCells: {
-        completed: 'voltooid',
-        inProgress: 'bezig',
+        completed: 'Voltooid',
+        inProgress: 'Bezig',
     },
     statuses: { completed: 'Voltooid', inProgress: 'Bezig' },
     workout: 'Training',
-    workoutDate: 'Datum van de training',
+    workoutDate: 'Elke datum',
 };

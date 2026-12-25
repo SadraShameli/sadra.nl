@@ -226,7 +226,7 @@ describe('describeFundedReset', () => {
             '$499',
             '2',
             'payout',
-            '7 calendar days',
+            '7 days',
         ]) {
             expect(text).toContain(fact);
         }
@@ -237,7 +237,7 @@ describe('describeFundedReset', () => {
         const text = describeFundedReset(ENGINE_TEXT, POLICY);
 
         expect(text).toContain(
-            'A reset account that then survives counts as surviving; funded bust counts only a breach that could not be reset.',
+            'The account goes back to its starting balance the same day. The fee counts in the costs.',
         );
     });
 
@@ -246,7 +246,7 @@ describe('describeFundedReset', () => {
             `${describeFundedResetTerms(ENGINE_TEXT, POLICY)}. ${ENGINE_TEXT.t('core.fundedReset.mechanics')}`,
         );
         expect(describeFundedResetTerms(ENGINE_TEXT, POLICY)).not.toContain(
-            'When taken',
+            'The account goes back to its starting balance the same day. The fee counts in the costs.',
         );
     });
 });

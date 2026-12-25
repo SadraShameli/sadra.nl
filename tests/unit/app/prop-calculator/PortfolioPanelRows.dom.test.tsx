@@ -21,6 +21,7 @@ import {
 } from '~/lib/prop-calculator';
 import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';
 
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import {
     dialogControl,
     dialogField,
@@ -38,7 +39,7 @@ import { pickOption } from './accounts/pickOption';
 import { expectDialogFieldGridsOneColumnBelowMd } from './dialogFieldGrids';
 import { fieldValidation } from './labelledControl';
 import {
-    MISSING_REASON_BUTTON_SELECTOR,
+    MISSING_REASON_IN_TABLE_SELECTOR,
     missingValueText,
 } from './missingValue';
 import { clickColumnHeader } from './tableSorting';
@@ -51,8 +52,8 @@ const NO_OPT_INS: PlanOptIns = {
 const state = { ...defaultCalculatorState(), trials: 100 };
 const { firm, plan } = state;
 const ROW_LABEL = `${firm.displayName} ${plan.label}`;
-const ACCOUNTS_LABEL = `Accounts (${firm.displayName} caps at ${firm.maxFundedAccounts(plan)})`;
-const STOP_LABEL = 'Stop distance (points)';
+const ACCOUNTS_LABEL = `Accounts (at most ${firm.maxFundedAccounts(plan)} with ${firm.displayName})`;
+const STOP_LABEL = 'Stop (points)';
 const STOP_POINTS_BOUNDS = CALCULATOR_SCALAR_BOUNDS.sp;
 
 const entry: PortfolioEntry = {
@@ -68,6 +69,10 @@ const entry: PortfolioEntry = {
     resetDiscountPercent: 0,
     stopPoints: null,
 };
+
+function dialogText(): string {
+    return document.querySelector('[role="dialog"]')?.textContent ?? '';
+}
 
 async function flush() {
     for (let round = 0; round < 4; round++) {
@@ -133,7 +138,7 @@ describe('the planner rows end in a row menu with an edit dialog', () => {
             [...(body?.querySelectorAll('button') ?? [])].map((button) =>
                 button.getAttribute('aria-label'),
             ),
-        ).toEqual([`Actions for ${ROW_LABEL}`]);
+        ).toEqual(['Show details', `Actions for ${ROW_LABEL}`]);
         expect(body?.querySelector('th[scope="row"]')?.textContent).toBe(
             firm.displayName,
         );
@@ -173,6 +178,22 @@ describe('the planner rows end in a row menu with an edit dialog', () => {
         ]);
         expect(isDialogOpen()).toBe(false);
     });
+
+    it.each(['150', '-10'])(
+        'marks a discount of %s%% while typing and shows no price for it',
+        async (typed) => {
+            await render([entry]);
+            chooseRowAction(ROW_LABEL, 'Edit');
+            const field = dialogField(TOOLS_TEXT.t('discount.eval'));
+            typeInto(field, '50');
+            await act(settle);
+            expect(dialogText()).toContain(' → ');
+            typeInto(field, typed);
+            await act(settle);
+            expect(field.getAttribute('aria-invalid')).toBe('true');
+            expect(dialogText()).not.toContain(' → ');
+        },
+    );
 
     it('needs a stop before an instrument overrides the global sizing', async () => {
         await render([entry]);
@@ -229,14 +250,14 @@ describe('the planner rows end in a row menu with an edit dialog', () => {
     it('adds a firm through the same dialog, with nothing added until it is saved', async () => {
         await render([entry]);
         const add = [...container.querySelectorAll('button')].find(
-            (button) => button.textContent === '+ Add firm',
+            (button) => button.textContent === 'Add firm',
         );
         act(() => {
             add?.click();
         });
         expect(isDialogOpen()).toBe(true);
         expect(onPortfolioChange).not.toHaveBeenCalled();
-        await submitDialog('Add', settle);
+        await submitDialog('Add firm', settle);
         expect(onPortfolioChange).toHaveBeenCalledExactlyOnceWith([
             entry,
             expect.objectContaining({
@@ -281,7 +302,7 @@ describe('a planner row waiting for its first run', () => {
         const headers = [...container.querySelectorAll(':scope thead th')].map(
             (node) => node.textContent.trim(),
         );
-        const column = headers.indexOf('Eval pass');
+        const column = headers.indexOf('Eval passed');
         return [
             ...container.querySelectorAll<HTMLTableRowElement>(
                 ':scope tbody tr',
@@ -320,18 +341,18 @@ describe('a planner row waiting for its first run', () => {
             addedCell?.querySelector('[data-slot="skeleton"]'),
         ).not.toBeNull();
         expect(
-            addedCell?.querySelector(MISSING_REASON_BUTTON_SELECTOR),
+            addedCell?.querySelector(MISSING_REASON_IN_TABLE_SELECTOR),
         ).toBeNull();
         await flush();
-        expect(evalPassCells()[1]?.textContent.trim()).toMatch(/^\d+\.\d%$/);
+        expect(evalPassCells()[1]?.textContent.trim()).toMatch(/^\d+%$/);
     });
 
     it('keeps a row without a result last in both sort directions', async () => {
         render([refused, entry]);
         await flush();
         for (let click = 0; click < 2; click++) {
-            clickColumnHeader(container, 'Eval pass');
-            expect(evalPassCells().at(-1)?.textContent.trim()).toBe(
+            clickColumnHeader(container, 'Eval passed');
+            expect(evalPassCells().at(-1)?.textContent).toContain(
                 missingValueText(),
             );
         }
@@ -342,10 +363,10 @@ describe('a planner row waiting for its first run', () => {
         await flush();
         render([entry, refused]);
         expect(
-            evalPassCells()[1]?.querySelector(MISSING_REASON_BUTTON_SELECTOR),
+            evalPassCells()[1]?.querySelector(MISSING_REASON_IN_TABLE_SELECTOR),
         ).not.toBeNull();
         await flush();
-        expect(evalPassCells()[1]?.textContent.trim()).toBe(missingValueText());
+        expect(evalPassCells()[1]?.textContent).toContain(missingValueText());
         expect(
             evalPassCells()[1]?.querySelector('[data-slot="skeleton"]'),
         ).toBeNull();

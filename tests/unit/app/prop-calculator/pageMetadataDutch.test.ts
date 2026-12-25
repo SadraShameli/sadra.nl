@@ -32,7 +32,7 @@ describe('the prop calculator metadata in Dutch', () => {
     it('gives a tool page its Dutch title, description, canonical and hreflang', async () => {
         const metadata = await buildToolMetadata(ToolId.PositionSize);
         const route = routes.propCalculator.positionSize;
-        expect(metadata.title).toBe('Positiegrootte · Prop firm-calculator');
+        expect(metadata.title).toBe('Positiegrootte · Prop-calculator');
         expect(metadata.description).toBe(
             `${dutchToolBlurbMessages['position-size']} Voor ${ALL_FIRMS.length} futures prop firms.`,
         );
@@ -55,8 +55,10 @@ describe('the prop calculator metadata in Dutch', () => {
 
     it('describes the hub in Dutch', async () => {
         const metadata = await buildHubMetadata();
-        expect(metadata.title).toBe('Prop firm-calculator');
-        expect(metadata.description).toContain('slagingskans');
+        expect(metadata.title).toBe('Prop-calculator');
+        expect(metadata.description).toContain(
+            'Slagingskans, dagen, kosten en payouts voor',
+        );
         expect(metadata.alternates?.canonical).toBe(
             `/nl${routes.propCalculator.index}`,
         );

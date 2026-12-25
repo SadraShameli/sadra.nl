@@ -239,7 +239,7 @@ describe('the copy-group sizing view words a verified live trigger and a sub-con
         render(verifiedSingleDay);
 
         expect(container.textContent).toContain(
-            `Documented size for every copy${formatCurrency(100, 2)}`,
+            `Risk per trade for each account${formatCurrency(100, 2)}`,
         );
         expect(withInfoTexts(container)).toContain(
             COPY_GROUPS_TEXT.t('sizing.liveTriggersEnforced'),
@@ -254,7 +254,7 @@ describe('the copy-group sizing view words a verified live trigger and a sub-con
 
         setStop('20');
 
-        expect(container.textContent).toContain('cannot be placed');
+        expect(container.textContent).toContain('No position fits this stop');
         expect(container.textContent).toContain(formatCurrency(400, 2));
     });
 
@@ -263,8 +263,10 @@ describe('the copy-group sizing view words a verified live trigger and a sub-con
 
         setStop('5');
 
-        expect(container.textContent).toMatch(/Contracts per copy\s*2\b/u);
-        expect(container.textContent).not.toContain('cannot be placed');
+        expect(container.textContent).toMatch(/Contracts per account\s*2\$/u);
+        expect(container.textContent).not.toContain(
+            'No position fits this stop',
+        );
     });
 
     it('says one contract at the entered stop risks more than the verified ceiling leaves, not that the cushion is gone', () => {
@@ -274,7 +276,7 @@ describe('the copy-group sizing view words a verified live trigger and a sub-con
 
         expect(container.textContent).toContain('cannot be sized at this stop');
         expect(container.textContent).toContain(
-            'One contract at this stop risks more than the size allowed for a and b.',
+            'One contract at this stop risks more than a and b may take.',
         );
         expect(container.textContent).not.toContain('No cushion room');
         expect(container.textContent).not.toContain('cushion room left');
@@ -283,7 +285,9 @@ describe('the copy-group sizing view words a verified live trigger and a sub-con
     it('says nothing about contracts while no stop is entered', () => {
         render(null);
 
-        expect(container.textContent).not.toContain('cannot be placed');
-        expect(container.textContent).not.toContain('Contracts per copy');
+        expect(container.textContent).not.toContain(
+            'No position fits this stop',
+        );
+        expect(container.textContent).not.toContain('Contracts per account');
     });
 });

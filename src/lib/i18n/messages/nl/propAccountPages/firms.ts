@@ -3,7 +3,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchFirmsPageMessages: Translated<typeof firmsPageMessages> = {
     cells: {
-        since: 'sinds {date}',
+        since: 'Sinds {date}',
     },
     columns: {
         active: 'Actief',
@@ -13,7 +13,7 @@ export const dutchFirmsPageMessages: Translated<typeof firmsPageMessages> = {
         lifetime: 'In totaal',
         movedLive: 'Naar live',
         status: 'Status',
-        transferRate: 'Overgangen naar live',
+        transferRate: 'Kans om live te gaan',
     },
     emptyDescription:
         'Een firm verschijnt hier zodra je er een account toevoegt.',
@@ -21,54 +21,46 @@ export const dutchFirmsPageMessages: Translated<typeof firmsPageMessages> = {
     form: {
         changeStatus: 'Status wijzigen',
         couldNotSave: 'Opslaan is niet gelukt',
-        description:
-            'Of je bij deze firm nog accounts koopt, en sinds wanneer.',
+        description: 'Of je bij deze firm nog accounts koopt.',
         reason: 'Reden',
         save: 'Opslaan',
-        saved: '{status} opgeslagen',
+        saved: '{status} opgeslagen.',
         sentLiveOn: 'Live gezet op',
         since: 'Sinds',
         status: 'Status',
     },
-    lead: 'Al je firms met hun status, hoe vaak ze je gemeten live zetten en of je klaar bent om op te schalen.',
-    loadFailed: 'De pagina met firms kon niet worden geladen',
-    metaDescription:
-        'Al je firms met hun status, hoe vaak ze je gemeten live zetten en of je klaar bent om op te schalen.',
+    lead: 'Je firms, en of je klaar bent voor grotere accounts.',
+    loadFailed: 'Je firms konden niet worden geladen',
+    metaDescription: 'Je firms, en of je klaar bent voor grotere accounts.',
     metaTitle: 'Firms',
     missing: {
-        firstPurchase: 'Bij deze firm is nog geen account gekocht.',
-        lastActivity:
-            'Bij deze firm is nog geen activiteit met een datum vastgelegd.',
+        firstPurchase: 'Je hebt hier nog geen account gekocht.',
+        lastActivity: 'Hier is nog niets gebeurd.',
     },
     rosterTitle: 'Je firms',
     scaleGate: {
-        allMet: 'Aan alle voorwaarden om op te schalen is voldaan.',
+        allMet: 'Je bent klaar voor grotere accounts.',
         thresholdsNotSet:
-            'Stel in het regelboek je drempels voor de data in om te zien of je klaar bent om op te schalen.',
-        title: 'Opschalen',
+            'Vul in je regelboek in hoeveel resultaten je wilt zien voordat je naar grotere accounts gaat.',
+        title: 'Klaar voor grotere accounts?',
         unmet: {
             'cohort-multiple-not-above-one':
-                'De multiple van je aankoopcohorten ligt niet boven 1',
-            'cohort-sample-below-threshold':
-                'Het aantal beëindigde accounts ligt onder je drempel',
-            'eval-attempts-below-threshold':
-                'Het aantal evalpogingen ligt onder je drempel',
-            'funded-accounts-below-threshold':
-                'Het aantal funded accounts ligt onder je drempel',
-            'pooled-net-not-beyond-noise':
-                'Het gezamenlijke netto per plek komt niet boven de ruis uit',
-            'trades-below-threshold':
-                'Het aantal trades in je journal ligt onder je drempel',
+                'Je afgelopen accounts hebben niet meer opgeleverd dan ze kostten',
+            'cohort-sample-below-threshold': 'Te weinig afgelopen accounts',
+            'eval-attempts-below-threshold': 'Te weinig evalpogingen',
+            'funded-accounts-below-threshold': 'Te weinig funded accounts',
+            'pooled-net-not-beyond-noise': 'Je winst kan nog geluk zijn',
+            'trades-below-threshold': 'Te weinig trades in je journal',
         },
     },
     statusesOutdated:
-        'Je firmstatussen kunnen verouderd zijn, dus opslaan is uitgeschakeld tot ze weer geladen zijn.',
+        'Je firms konden niet worden vernieuwd, dus je kunt nu niet opslaan.',
     title: 'Firms',
     transferRate: {
-        estimate: '{rate}, n = {sampleSize}',
+        estimate: '{rate}, uit {sampleSize}',
         estimateWithInterval:
-            '{rate} (95%-BI {lower} tot {upper}), n = {sampleSize}',
-        perFundedAccountMonth: '{estimate} per funded accountmaand',
-        perPaidPayout: '{estimate} per uitbetaalde payout',
+            '{rate} (tussen {lower} en {upper}), uit {sampleSize}',
+        perFundedAccountMonth: 'Per funded maand: {estimate}',
+        perPaidPayout: 'Per payout: {estimate}',
     },
 };

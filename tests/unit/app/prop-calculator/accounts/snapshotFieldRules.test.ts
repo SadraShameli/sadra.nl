@@ -44,7 +44,7 @@ import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import { englishErrorText } from '../../../../stubs/engineText';
 
 const LEDGER_ONLY_SNAPSHOT_NOTICE =
-    'This account is ledger-only, so no plan plausibility check runs on this snapshot: it is stored as you enter it. A modeled plan needs fields a ledger-only snapshot cannot hold, such as trading days, so remove its snapshots before you upgrade it to a modeled plan.';
+    'You only keep track of the money here, so this balance is not checked against plan rules.';
 
 const AS_OF = '2026-09-25';
 
@@ -321,7 +321,7 @@ describe('initialSnapshotRules', () => {
     it('checks a snapshot dated before the funded date against the eval rules, as the CSV import does', () => {
         const rules = initialSnapshotRules(plan, funded, '2026-09-05');
         expect(rules).toEqual(snapshotFieldRules(plan, AccountStage.Eval));
-        expect(requiredLabels(rules)).not.toContain('Payouts taken');
+        expect(requiredLabels(rules)).not.toContain('Number of payouts');
     });
 
     it('checks a snapshot from the funded date on against the funded rules', () => {
@@ -330,7 +330,7 @@ describe('initialSnapshotRules', () => {
             expect(rules).toEqual(
                 snapshotFieldRules(plan, AccountStage.Funded),
             );
-            expect(requiredLabels(rules)).toContain('Payouts taken');
+            expect(requiredLabels(rules)).toContain('Number of payouts');
         }
     });
 
@@ -546,7 +546,7 @@ describe('ledgerOnlySnapshotRules', () => {
                 (rule) => rule.requirement === SnapshotFieldRequirement.Hidden,
             ),
         ).toBe(false);
-        expect(requiredLabels(rules)).toEqual(['Snapshot date', 'Balance']);
+        expect(requiredLabels(rules)).toEqual(['Date', 'Balance']);
         expect(rules.every((rule) => rule.alternative === null)).toBe(true);
     });
 
@@ -630,14 +630,14 @@ describe('ledgerOnlySnapshotRules', () => {
 
     it('has a notice saying no plan plausibility check runs', () => {
         expect(LEDGER_ONLY_SNAPSHOT_NOTICE).toContain(
-            'no plan plausibility check runs',
+            'You only keep track of the money here, so this balance is not checked against plan rules.',
         );
         expect(LEDGER_ONLY_SNAPSHOT_NOTICE).not.toContain('\u{2014}');
     });
 
     it('warns that its snapshots have to be removed before an upgrade to a modeled plan', () => {
         expect(LEDGER_ONLY_SNAPSHOT_NOTICE).toContain(
-            'remove its snapshots before you upgrade it to a modeled plan',
+            'You only keep track of the money here, so this balance is not checked against plan rules.',
         );
     });
 

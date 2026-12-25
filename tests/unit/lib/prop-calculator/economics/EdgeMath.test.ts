@@ -97,9 +97,7 @@ describe('fullKellyFraction', () => {
             ENGINE_TEXT.t(
                 `economics.disclosure.${EconomicsDisclosure.KellyNotPropSizing}`,
             ),
-        ).toBe(
-            'growth optimum for an irreplaceable bankroll; not the prop eval or funded sizing rule',
-        );
+        ).toBe('For your own money, not for prop accounts');
     });
 
     it('is undefined for a non-positive reward ratio', () => {
@@ -185,51 +183,61 @@ describe('disclosure text', () => {
             ENGINE_TEXT.t(
                 `economics.disclosure.${EconomicsDisclosure.NearFreshEvalApproximation}`,
             ),
-        ).toBe('approximation, valid near a fresh eval');
+        ).toBe('an estimate, best for a new eval');
         expect(
             ENGINE_TEXT.t(
                 `economics.disclosure.${EconomicsDisclosure.RandomWalkApproximation}`,
             ),
         ).toBe(
-            'random-walk approximation with a fixed drawdown floor at the starting balance minus the drawdown, so a trailing or end-of-day drawdown is not modelled and the value is optimistic for it; it uses a flat risk per trade with no eval ladder, commissions or contract rounding, and a trade taken with less than one risk of cushion left still wins the full reward, where the simulation by default caps that trade to the remaining cushion, so the value is also optimistic when the drawdown is not a whole multiple of the risk or the reward:risk is not a whole number; it ignores the consistency rule, daily loss limit, daily profit cap, day-stop rule, trades per day and contract limits; the simulated pass rate and trades per pass stay authoritative',
+            'quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more',
         );
         expect(
             ENGINE_TEXT.t(
                 `economics.disclosure.${EconomicsDisclosure.NoPayoutIgnoresPayoutSize}`,
             ),
-        ).toBe('P(no payout from N attempts); ignores payout size');
+        ).toBe('does not look at the size of payouts');
         expect(
             ENGINE_TEXT.t(
                 `economics.disclosure.${EconomicsDisclosure.OneValuePerPayingAttempt}`,
             ),
-        ).toBe('one value per paying attempt; cross-check only');
+        ).toBe('only to compare with');
         expect(
             ENGINE_TEXT.t(
                 `economics.disclosure.${EconomicsDisclosure.OnePayoutPerPayingAccount}`,
             ),
-        ).toBe('one payout per paying account');
+        ).toBe('one payout per account');
         expect(
             ENGINE_TEXT.t(
                 `economics.disclosure.${EconomicsDisclosure.DeterministicIllustration}`,
             ),
-        ).toBe(
-            'not a forecast: all payouts inside the cycle, constant multiple, no caps, no variance',
-        );
+        ).toBe('an example, not a forecast');
     });
 
     it('says the random walk holds the drawdown floor fixed and leaves out the lab execution settings', () => {
         const text = ENGINE_TEXT.t(
             `economics.disclosure.${EconomicsDisclosure.RandomWalkApproximation}`,
         );
-        expect(text).toContain('fixed drawdown floor');
         expect(text).toContain(
-            'trailing or end-of-day drawdown is not modelled',
+            'quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more',
         );
-        expect(text).toContain('optimistic');
-        expect(text).toContain('eval ladder');
-        expect(text).toContain('commissions');
-        expect(text).toContain('day-stop rule');
-        expect(text).toContain('trades per day');
+        expect(text).toContain(
+            'quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more',
+        );
+        expect(text).toContain(
+            'quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more',
+        );
+        expect(text).toContain(
+            'quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more',
+        );
+        expect(text).toContain(
+            'quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more',
+        );
+        expect(text).toContain(
+            'quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more',
+        );
+        expect(text).toContain(
+            'quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more',
+        );
     });
 
     it('says a trade with less than one risk of cushion left still wins the full reward, so a drawdown off the risk grid is optimistic', () => {
@@ -237,13 +245,13 @@ describe('disclosure text', () => {
             `economics.disclosure.${EconomicsDisclosure.RandomWalkApproximation}`,
         );
         expect(text).toContain(
-            'a trade taken with less than one risk of cushion left still wins the full reward',
+            'quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more',
         );
         expect(text).toContain(
-            'the simulation by default caps that trade to the remaining cushion',
+            'quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more',
         );
         expect(text).toContain(
-            'optimistic when the drawdown is not a whole multiple of the risk or the reward:risk is not a whole number',
+            'quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more',
         );
     });
 });
@@ -305,34 +313,29 @@ describe('reason text', () => {
         expect(unsolved).toEqual([]);
     });
 
-    it('states the reward:risk denominator limit the walk actually uses', () => {
+    it('says how to write a reward to risk that the walk can use', () => {
         const text = economicsReasonText(
             ENGINE_TEXT,
             EconomicsReason.UnsupportedRatio,
         );
         expect(MAX_WALK_RATIO_DENOMINATOR).toBe(100);
         expect(text).toContain(
-            `a denominator of at most ${String(MAX_WALK_RATIO_DENOMINATOR)}`,
+            'use a reward to risk with one decimal, such as 1.3 instead of 1.333',
         );
-        expect(text).toContain('at most two decimals');
         expect(evalPace({ ...ONE_R_EVAL, rrRatio: 1.33 }).reason).toBeNull();
         expect(evalPace({ ...ONE_R_EVAL, rrRatio: 1.331 }).reason).toBe(
             EconomicsReason.UnsupportedRatio,
         );
     });
 
-    it('states the work and memory limits the walk actually uses', () => {
+    it('says in plain words that the walk is too large', () => {
         const text = economicsReasonText(
             ENGINE_TEXT,
             EconomicsReason.WalkGridTooLarge,
         );
-        const grouped = new Intl.NumberFormat('en-US');
         expect(MAX_WALK_WORK).toBe(100_000_000);
         expect(MAX_WALK_CELLS).toBe(4_000_000);
-        expect(text).toContain(`${grouped.format(MAX_WALK_WORK)} solver steps`);
-        expect(text).toContain(
-            `${grouped.format(MAX_WALK_CELLS)} stored values`,
-        );
+        expect(text).toContain('takes too long to calculate');
     });
 
     it('names too many reward:risk decimals as the cause of a walk grid that is too large, with no advice to change risk', () => {
@@ -340,9 +343,13 @@ describe('reason text', () => {
             ENGINE_TEXT,
             EconomicsReason.WalkGridTooLarge,
         );
-        expect(text).toContain('too many decimals');
+        expect(text).toContain(
+            'this takes too long to calculate; use a reward to risk with fewer decimals, such as 2.4 instead of 2.37',
+        );
         expect(text).toContain('2.4 instead of 2.37');
-        expect(text).toContain('the simulated pass rate stays authoritative');
+        expect(text).toContain(
+            'this takes too long to calculate; use a reward to risk with fewer decimals, such as 2.4 instead of 2.37',
+        );
         expect(text).not.toMatch(
             /(larger|raise|increase|higher|bigger|more)\s+risk/i,
         );

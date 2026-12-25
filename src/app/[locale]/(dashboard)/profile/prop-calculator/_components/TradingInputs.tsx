@@ -311,7 +311,7 @@ export default function TradingInputs({
               })
             : t('inputs.riskOnSize', {
                   amount: format.currency(computedRisk),
-                  size: format.fixed(accountSize / 1000, 0),
+                  size: format.number(accountSize / 1000, 0),
               });
 
     const positionSizingSpec =
@@ -631,8 +631,8 @@ export default function TradingInputs({
                     <FieldLabel id="winrate-label">
                         {t('inputs.winrate')}
                     </FieldLabel>
-                    <span className="font-mono text-xs tabular-nums">
-                        {format.percent(winrate)}
+                    <span className="text-xs tabular-nums">
+                        {format.exactPercent(winrate)}
                     </span>
                 </div>
                 <Slider
@@ -652,9 +652,9 @@ export default function TradingInputs({
                     <FieldLabel id="rr-ratio-label">
                         {t('inputs.rewardToRisk')}
                     </FieldLabel>
-                    <span className="font-mono text-xs tabular-nums">
+                    <span className="text-xs tabular-nums">
                         {t('inputs.rewardToRiskValue', {
-                            ratio: format.fixed(rrRatio, 2),
+                            ratio: format.number(rrRatio, 2),
                         })}
                     </span>
                 </div>
@@ -1010,7 +1010,7 @@ export default function TradingInputs({
                                 info={t('discount.rebuyNote')}
                                 label={t('discount.eval')}
                             />
-                            <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                            <span className="text-xs text-muted-foreground tabular-nums">
                                 {describeEvalFee(
                                     toolsText,
                                     plan.fees,
@@ -1034,7 +1034,7 @@ export default function TradingInputs({
                             <FieldLabel htmlFor="activation-discount">
                                 {t('discount.activation')}
                             </FieldLabel>
-                            <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                            <span className="text-xs text-muted-foreground tabular-nums">
                                 {describeActivationFee(
                                     toolsText,
                                     plan.fees,
@@ -1074,7 +1074,7 @@ export default function TradingInputs({
                             <FieldLabel htmlFor="monthly-subscription-discount">
                                 {t('discount.monthlySubscription')}
                             </FieldLabel>
-                            <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                            <span className="text-xs text-muted-foreground tabular-nums">
                                 {describeMonthlySubscriptionFee(
                                     toolsText,
                                     plan.fees,
@@ -1097,7 +1097,7 @@ export default function TradingInputs({
                             <FieldLabel htmlFor="reset-discount">
                                 {t('discount.reset')}
                             </FieldLabel>
-                            <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                            <span className="text-xs text-muted-foreground tabular-nums">
                                 {describeResetFee(
                                     toolsText,
                                     plan.fees,

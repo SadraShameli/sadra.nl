@@ -133,7 +133,7 @@ function StrategyOutcome({
                         id: 'ev-per-attempt',
                         label: t('sameEv.evPerAttempt'),
                         value: readyValue(outcome, (ready) =>
-                            format.wholeOrCentsCurrency(ready.evPerAttempt),
+                            format.currency(ready.evPerAttempt),
                         ),
                     },
                     {

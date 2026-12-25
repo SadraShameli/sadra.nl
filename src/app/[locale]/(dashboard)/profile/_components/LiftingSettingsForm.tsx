@@ -340,7 +340,7 @@ export function LiftingSettingsForm({ initial }: { initial: Settings }) {
                     </Label>
                     <div className="flex flex-wrap gap-2">
                         {availablePlatesKg.map((p, index) => {
-                            const display = format.decimal(
+                            const display = format.number(
                                 WeightUnit.toDisplay(p, unitWeight),
                             );
                             return (

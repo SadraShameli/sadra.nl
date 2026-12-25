@@ -94,6 +94,7 @@ export interface LiveRulesCardModeled {
     readonly isApproximation: boolean;
     readonly kind: LiveRulesCardKind.Modeled;
     readonly minPayoutRequest: number;
+    readonly payoutShares: readonly number[];
     readonly requiresLockForWithdrawal: boolean;
 }
 
@@ -243,6 +244,7 @@ export function liveRulesCardOf(
             ),
         kind: LiveRulesCardKind.Modeled,
         minPayoutRequest: livePlan.minPayoutRequest,
+        payoutShares: livePlan.payoutTiers.map((tier) => tier.traderShare),
         requiresLockForWithdrawal: livePlan.requiresLockForWithdrawal,
     };
 }

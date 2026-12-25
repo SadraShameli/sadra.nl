@@ -76,7 +76,7 @@ const { NavigationBlockerProvider } =
 
 function openNewPlan(): void {
     const trigger = [...document.querySelectorAll('button')].find(
-        (button) => button.textContent === 'New plan',
+        (button) => button.textContent === 'Add plan',
     );
     act(() => trigger?.click());
 }
@@ -192,13 +192,13 @@ describe('TradingPlanTab row menu', () => {
             plan('plan-b', 'Eval', false),
         ];
         renderPlans(plans);
-        expect(container.textContent).toContain('New plan');
+        expect(container.textContent).toContain('Add plan');
 
         harness.query = 'plan=plan-b';
         renderPlans([...plans]);
         expect(container.textContent).toContain('Editor of Eval');
         expect(container.textContent).toContain('All plans');
-        expect(container.textContent).not.toContain('New plan');
+        expect(container.textContent).not.toContain('Add plan');
         expect(container.querySelector('.app-profile__plan-row')).toBeNull();
     });
 

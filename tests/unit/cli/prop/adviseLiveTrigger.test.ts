@@ -151,7 +151,7 @@ describe('prop advise words the live trigger by scope (PT-36f, step 6)', () => {
         const payoutLine = lines.find((line) => line.startsWith('payout:'));
 
         expect(payoutLine).toContain('live-account transition');
-        expect(payoutLine).toContain('2 of 3 payouts taken on this account');
+        expect(payoutLine).toContain('2 of 3 payouts on this account');
         expect(payoutLine).toContain(SOURCE.url);
         expect(payoutLine).toContain(SOURCE.quote);
         expect(payoutLine).toContain(formatDisplayDate(SOURCE.fetchedOn));
@@ -166,9 +166,9 @@ describe('prop advise words the live trigger by scope (PT-36f, step 6)', () => {
         const payoutLine = lines.find((line) => line.startsWith('payout:'));
 
         expect(payoutLine).toContain(
-            "9 of 10 payouts taken across the firm's accounts since the last live account",
+            '9 of 10 payouts at this firm since you last went live',
         );
-        expect(payoutLine).not.toContain('on this account');
+        expect(payoutLine).not.toContain('on this-account');
     });
 });
 

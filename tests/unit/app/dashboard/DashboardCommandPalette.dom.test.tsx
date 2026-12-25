@@ -76,7 +76,7 @@ async function answer(label: string): Promise<void> {
 async function chooseWorkouts(): Promise<void> {
     const option = [
         ...document.querySelectorAll<HTMLElement>('[cmdk-item]'),
-    ].find((node) => node.textContent === 'Lifting tracker / Manage workouts');
+    ].find((node) => node.textContent === 'Manage workoutsLifting tracker');
     if (option === undefined) throw new TypeError('no workouts option');
     await act(async () => {
         option.click();
@@ -139,10 +139,10 @@ describe('DashboardCommandPalette', () => {
         await render(true);
         await chooseWorkouts();
         expect(visited).toEqual([]);
-        expect(document.body.textContent).toContain('Leave without saving?');
-        await answer('Cancel');
+        expect(document.body.textContent).toContain('Discard your changes?');
+        await answer('Keep editing');
         expect(document.body.textContent).not.toContain(
-            'Leave without saving?',
+            'Discard your changes?',
         );
         expect(router.push).not.toHaveBeenCalled();
     });
@@ -150,10 +150,21 @@ describe('DashboardCommandPalette', () => {
     it('leaves once when the user confirms', async () => {
         await render(true);
         await chooseWorkouts();
-        await answer('Leave');
+        await answer('Discard');
         expect(router.push).toHaveBeenCalledExactlyOnceWith(
             routes.profile.workouts,
         );
         expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('names the first page of a tool once, and the tool behind its other pages', async () => {
+        await render(false);
+        const options = [...document.querySelectorAll('[cmdk-item]')].map(
+            (node) => node.textContent,
+        );
+        expect(options).toContain('Prop accounts');
+        expect(options).toContain('LedgerProp accounts');
+        expect(options).toContain('TodayLifting tracker');
+        expect(options).not.toContain('Lifting tracker');
     });
 });

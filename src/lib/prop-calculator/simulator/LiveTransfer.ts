@@ -357,10 +357,10 @@ function hazardPercentDigits({ format }: EngineText, hazard: number): string {
             Math.abs(Number(percent.toFixed(digits)) - percent) <
             HAZARD_PERCENT_TOLERANCE
         ) {
-            return format.fixed(percent, digits);
+            return format.number(percent, digits);
         }
     }
-    return format.fixed(percent, HAZARD_PERCENT_MAX_DIGITS);
+    return format.number(percent, HAZARD_PERCENT_MAX_DIGITS);
 }
 
 function livePlanResolverFor(plan: Plan): null | ResolvedLivePlan {

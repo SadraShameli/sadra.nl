@@ -1,12 +1,6 @@
 import { type Fraction0to1 } from '~/lib/prop-calculator/core';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
-import {
-    MAX_WALK_CELLS,
-    MAX_WALK_RATIO_DENOMINATOR,
-    MAX_WALK_WORK,
-} from './WalkLimits';
-
 export enum EconomicsDisclosure {
     DeterministicIllustration = 'deterministic-illustration',
     DiscreteSawtooth = 'discrete-sawtooth',
@@ -64,7 +58,7 @@ export function compoundedMultiple(
 }
 
 export function economicsReasonText(
-    { format, t }: EngineText,
+    { t }: EngineText,
     reason: EconomicsReason,
 ): string {
     switch (reason) {
@@ -80,15 +74,10 @@ export function economicsReasonText(
             return t(`economics.reason.${reason}`);
         }
         case EconomicsReason.UnsupportedRatio: {
-            return t('economics.reasonWithLimits.unsupportedRatio', {
-                denominator: format.exact(MAX_WALK_RATIO_DENOMINATOR),
-            });
+            return t('economics.reasonWithLimits.unsupportedRatio');
         }
         case EconomicsReason.WalkGridTooLarge: {
-            return t('economics.reasonWithLimits.walkGridTooLarge', {
-                cells: format.count(MAX_WALK_CELLS),
-                steps: format.count(MAX_WALK_WORK),
-            });
+            return t('economics.reasonWithLimits.walkGridTooLarge');
         }
     }
 }

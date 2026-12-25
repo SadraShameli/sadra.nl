@@ -17,6 +17,9 @@ import { cn } from '~/lib/utilities';
 import { useCalculatorQuery } from './calculatorQuery';
 import { type DashboardItem, type DashboardPageLink } from './navigationItems';
 
+export const NAVIGATION_TEXT_CLASS =
+    'text-ink-muted hover:text-ink data-[active=true]:font-medium data-[active=true]:text-ink dark:text-ink/65 dark:hover:text-ink dark:data-[active=true]:text-ink';
+
 export function DashboardToolPages({
     activeHref,
     className,
@@ -67,10 +70,7 @@ function ToolPageLink({
         <SidebarMenuSubItem ref={row}>
             <SidebarMenuSubButton
                 asChild
-                className={cn(
-                    'h-7.5 text-ink-nav data-[active=true]:font-medium data-[active=true]:text-ink',
-                    className,
-                )}
+                className={cn('h-7.5', NAVIGATION_TEXT_CLASS, className)}
                 isActive={isActive}
             >
                 <BlockableLink

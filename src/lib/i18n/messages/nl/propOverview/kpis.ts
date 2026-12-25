@@ -5,71 +5,67 @@ export const dutchPropOverviewKpisMessages: Translated<
     typeof propOverviewKpisMessages
 > = {
     averagePayout: {
-        empty: 'Nog geen uitbetaalde payout',
+        empty: 'Nog geen payouts',
         label: 'Gemiddelde payout',
     },
     cashNote: {
         futureDatedRows:
-            '{count, plural, one {{count, number} regel met kosten of een uitbetaalde payout heeft} other {{count, number} regels met kosten of uitbetaalde payouts hebben}} een datum na vandaag en {count, plural, one {telt} other {tellen}} niet mee in de cash tot vandaag.',
+            '{count, plural, one {{count, number} regel heeft} other {{count, number} regels hebben}} een datum in de toekomst en {count, plural, one {telt} other {tellen}} niet mee.',
     },
     expectedNet: {
-        allRefused:
-            'De engine heeft elk plan met een actieve funded plek geweigerd; de weigeringen staan in de kaart Verwacht netto.',
-        label: 'Verwacht netto per plek per maand',
-        noSlot: 'Geen actieve funded plek',
-        pending:
-            'Gemodelleerd netto per plek per maand volgens {rule}: wacht op de enginekaarten',
-        ready: 'Volgens {rule}, zonder credit (inclusief credit {inclusive}), gewogen over {slots, plural, one {{slots, number} actieve funded plek} other {{slots, number} actieve funded plekken}}{excluded, plural, =0 {} one { ({excluded, number} actieve funded plek telt niet mee omdat de engine het plan weigerde)} other { ({excluded, number} actieve funded plekken tellen niet mee omdat de engine de plannen weigerde)}}; verse start, {trials}',
+        allRefused: 'Geen van je plannen kon worden berekend.',
+        label: 'Verwacht per account per maand',
+        noSlot: 'Geen funded account',
+        pending: 'Wordt berekend',
+        ready: 'Gemiddelde van {slots, plural, one {{slots, number} funded account} other {{slots, number} funded accounts}}{excluded, plural, =0 {} one { ({excluded, number} niet berekend)} other { ({excluded, number} niet berekend)}}; {inclusive} met de laatste open payout',
     },
     followed: {
-        basis: 'Gemeten tegen het geaccepteerde risico, niet tegen de gedocumenteerde rung: een geaccepteerd risico boven de rung dat daarna ook is gehandeld telt als opgevolgd, en meer dan de stap onder het geaccepteerde risico handelen telt als niet opgevolgd.',
-        empty: 'Nog geen sizingbeslissing vastgelegd',
-        label: 'Opgevolgde adviezen',
+        basis: 'Vergeleken met het risico dat je hebt overgenomen. Minder risico dan dat telt ook als niet gevolgd.',
+        empty: 'Nog geen beslissingen',
+        label: 'Advies gevolgd',
         noActualRisk:
-            'Nog bij geen enkele beslissing is een werkelijk risico ingevuld ({count} vastgelegd zonder)',
-        noRulebook: 'Je regelboek is nodig om de afrondingsstap te lezen',
+            '{count, select, 1 {1 beslissing} other {{count} beslissingen}} zonder het risico dat je echt nam',
+        noRulebook: 'Heeft je regelboek nodig',
         pending: 'Wacht op je sizingbeslissingen',
-        ready: 'n = {n}; het werkelijke risico binnen {step} van het geaccepteerde risico ({reason}){unrecorded, plural, =0 {} other {; {unrecorded, number} zonder ingevuld werkelijk risico, niet meegeteld}}',
+        ready: '{n, select, 1 {1 beslissing} other {{n} beslissingen}}, binnen {step} van het advies{unrecorded, plural, =0 {} other {; {unrecorded, number} niet ingevuld}}',
     },
     funding: {
-        detail: 'Alleen ter informatie: nominale accountgrootte, geen geld dat je bezit. Lopende evals: {amount} over {count, plural, one {{count, number} account} other {{count, number} accounts}}.',
-        label: 'Totale nominale funding',
+        detail: 'Niet je eigen geld. Evals: {amount} in {count, plural, one {{count, number} account} other {{count, number} accounts}}.',
+        label: 'Totale accountgrootte',
     },
     multiple: {
         detail: 'Ontvangen payouts gedeeld door uitgaven',
-        label: 'Payoutmultiple',
+        label: 'Rendement',
     },
     net: {
         detail: 'Ontvangen payouts min uitgaven',
         label: 'Netto',
     },
-    noSpend: 'Nog geen uitgaven vastgelegd',
+    noSpend: 'Nog geen uitgaven',
     payouts: {
-        detail: '{count, plural, one {{count, number} uitbetaalde payout} other {{count, number} uitbetaalde payouts}}{gross, plural, =0 {} one {; {gross, number} heeft geen nettobedrag, dus telt het brutobedrag} other {; {gross, number} hebben geen nettobedrag, dus telt het brutobedrag}}',
+        detail: '{count, plural, one {{count, number} payout} other {{count, number} payouts}}{gross, plural, =0 {} one {; {gross, number} bruto geteld} other {; {gross, number} bruto geteld}}',
         label: 'Ontvangen payouts',
     },
     realizedNet: {
-        detail: 'Samengenomen over {months, plural, one {{months, number} maand} other {{months, number} maanden}} en {slotMonths} funded plekmaanden{error, select, none {} other {, SE {error}}}',
-        empty: 'Nog geen funded plekmaand',
-        label: 'Gerealiseerd netto per plek per maand',
+        detail: 'Over {months, plural, one {{months, number} maand} other {{months, number} maanden}}{error, select, none {} other {, ± {error}}}',
+        empty: 'Nog geen funded maand',
+        label: 'Eigen resultaat per account per maand',
         ledgerOnly:
-            '{count, plural, one {{count, number} kasboekaccount} other {{count, number} kasboekaccounts}} niet meegeteld',
+            '{count, plural, one {{count, number} account} other {{count, number} accounts}} zonder plan niet meegeteld',
     },
-    sourceFailed: 'Het laden van je {sources} is mislukt',
+    sourceFailed: 'Je {sources} zijn niet geladen',
     spend: {
         label: 'Uitgaven',
         refunds: 'Na {amount} aan terugbetalingen',
     },
     worstDay: {
-        detail: 'Op {date}, {breakdown}: {share} van je beschikbare bankroll',
-        label: 'Grootste dagverlies',
-        noBankroll:
-            'Op {date}, {breakdown}; geen beschikbare bankroll om dit mee te vergelijken',
-        noComparison:
-            'Nog geen actief account kon met een vorige snapshot worden vergeleken',
-        noLoss: 'Op geen enkel account verlies gemeten sinds de vorige snapshot',
-        pending: 'Wacht op je accounts en snapshots',
+        detail: '{date}, {breakdown}: {share} van je bankroll',
+        label: 'Slechtste dag',
+        noBankroll: '{date}, {breakdown}',
+        noComparison: 'Hiervoor zijn twee saldo’s van een account nodig',
+        noLoss: 'Geen enkel account verloor geld',
+        pending: 'Wacht op je saldo’s',
         unmeasured:
-            '{count, plural, one {{count, number} account} other {{count, number} accounts}} niet vergeleken (geen vorige snapshot, meer dan één handelsdag ertussen, een funded reset, een andere fase of niet gemodelleerd)',
+            '{count, plural, one {{count, number} account} other {{count, number} accounts}} niet vergeleken',
     },
 };

@@ -179,7 +179,7 @@ describe('the eval ladder search never looks above the personal max risk per tra
         } as const;
 
         expect(personalCapReasons(capped)).toEqual([reason]);
-        expect(differenceReasonText(ENGINE_TEXT, reason)).toContain('$250.00');
+        expect(differenceReasonText(ENGINE_TEXT, reason)).toContain('$250');
         const loose = advisorWith(dollars(5000));
         const uncapped = advisorWith(null);
         expect(personalCapReasons(loose)).toEqual([]);

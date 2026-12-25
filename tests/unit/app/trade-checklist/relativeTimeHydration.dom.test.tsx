@@ -64,7 +64,7 @@ describe('relative assessment times', () => {
             <JournalView history={[ROW]} plans={[]} />,
         );
         expect(errors).toEqual([]);
-        expect(container.textContent).toContain('about 9 hours ago');
+        expect(container.textContent).toContain('18 Oct 2026, ');
     });
 
     it('hydrates the recent assessments list without a mismatch when the page was rendered an hour earlier', () => {
@@ -78,6 +78,6 @@ describe('relative assessment times', () => {
             />,
         );
         expect(errors).toEqual([]);
-        expect(container.textContent).toContain('about 9 hours ago');
+        expect(container.textContent).toContain('18 Oct 2026, ');
     });
 });

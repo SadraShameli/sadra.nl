@@ -5,11 +5,10 @@ export const dutchPropOverviewViewMessages: Translated<
     typeof propOverviewViewMessages
 > = {
     externalFirmsConsequence:
-        'Accounts bij een firm die je zelf hebt toegevoegd staan in de kaarten hieronder als een firm die niet in de lijst staat, tot je firms zijn geladen.',
-    ledgerFailedTitle: 'De kasboekkaarten worden niet getoond',
+        'Tot je eigen firms geladen zijn, staan ze als “Andere firm”.',
+    ledgerFailedTitle: 'Je kasboek wordt niet getoond',
     loadFailedTitle: 'Het laden van je {source} is mislukt',
-    repairRulebook: 'Regelboek herstellen',
-    staleMessage:
-        '{error} De cijfers hieronder gebruiken je laatst geladen {source}.',
+    repairRulebook: 'Regelboek openen',
+    staleMessage: '{error} Je ziet je laatst geladen {source}.',
     staleTitle: 'Het vernieuwen van je {source} is mislukt',
 };

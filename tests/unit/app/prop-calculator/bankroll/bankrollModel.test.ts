@@ -414,10 +414,10 @@ describe('bankrollProjectionSummary', () => {
 describe('the closed-form cycle illustration (labelled, never the headline)', () => {
     it('has a label distinct from the modeled projection', () => {
         expect(bankrollMessages.cycle.illustration).toMatch(
-            /^deterministic illustration, not a forecast /,
+            /^Example with your own growth, not a forecast /,
         );
         expect(bankrollMessages.twoStrategies.illustration).toMatch(
-            /^deterministic illustration, not a forecast, /,
+            /^Example with your own growth, /,
         );
     });
 
@@ -465,13 +465,13 @@ describe('the closed-form cycle illustration (labelled, never the headline)', ()
                 cycleDays: 30,
                 multiple: 3,
             }),
-        ).toBe('3x every 30 trading days');
+        ).toBe('× 3 every 30 trading days');
         expect(
             bankrollCycleDescription(TOOL_PAGES_TEXT, {
                 cycleDays: 60,
                 multiple: 1.5,
             }),
-        ).toBe('1.5x every 60 trading days');
+        ).toBe('× 1.5 every 60 trading days');
     });
 });
 

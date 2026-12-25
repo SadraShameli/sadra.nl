@@ -145,7 +145,9 @@ export default function ResultsPanel({
     const minDaysText =
         plan.minTradingDays === 0
             ? t('results.noMinDays')
-            : t('results.minDays', { days: String(plan.minTradingDays) });
+            : t('results.minDays', {
+                  days: format.days(plan.minTradingDays),
+              });
     const sampleAmount = format.currency(SAMPLE_AMOUNT);
     const sampleShare = format.percent(SAMPLE_SHARE);
 
@@ -180,7 +182,7 @@ export default function ResultsPanel({
             description={
                 pinned
                     ? t('results.pinned', {
-                          size: format.count(pinned.accountSize),
+                          size: format.compactCurrency(pinned.accountSize),
                       })
                     : t('results.pinHint')
             }
@@ -204,7 +206,7 @@ export default function ResultsPanel({
                                         {kpiDescription(pagesText, 'evalPass')}
                                     </p>
                                     {show((result) => (
-                                        <p className="mt-2 font-mono text-xs">
+                                        <p className="mt-2 text-xs tabular-nums">
                                             {t('results.outcomeInfo', {
                                                 bust: shareOfTrialsText(
                                                     format,
@@ -281,7 +283,7 @@ export default function ResultsPanel({
                                         )}
                                     </p>
                                     {show((result) => (
-                                        <p className="mt-2 font-mono text-xs">
+                                        <p className="mt-2 text-xs tabular-nums">
                                             {t('results.fundedSurviveInfo', {
                                                 busted: shareOfTrialsText(
                                                     format,
@@ -337,7 +339,7 @@ export default function ResultsPanel({
                                         )}
                                     </p>
                                     {show((result) => (
-                                        <p className="mt-2 font-mono text-xs">
+                                        <p className="mt-2 text-xs tabular-nums">
                                             P25{' '}
                                             <ValueOrMissing
                                                 reason={t(
@@ -436,7 +438,7 @@ export default function ResultsPanel({
                                     value={
                                         result.expectedFirstPayoutDay > 0
                                             ? t('results.firstPayoutDay', {
-                                                  day: format.fixed(
+                                                  day: format.number(
                                                       result.expectedFirstPayoutDay,
                                                       0,
                                                   ),
@@ -458,7 +460,7 @@ export default function ResultsPanel({
                                         )}
                                     </p>
                                     {show((result) => (
-                                        <p className="mt-2 font-mono text-xs">
+                                        <p className="mt-2 text-xs tabular-nums">
                                             {result.copyAccounts > 1
                                                 ? t(
                                                       'results.monthlyNetInfoCopies',
@@ -527,7 +529,7 @@ export default function ResultsPanel({
                                                   )}
                                               </p>
                                               {attemptEconomics?.formula && (
-                                                  <p className="mt-2 font-mono text-xs">
+                                                  <p className="mt-2 text-xs tabular-nums">
                                                       {attemptEconomics.formula}
                                                   </p>
                                               )}
@@ -576,7 +578,7 @@ export default function ResultsPanel({
                                         )}
                                     </p>
                                     {show((result) => (
-                                        <p className="mt-2 font-mono text-xs">
+                                        <p className="mt-2 text-xs tabular-nums">
                                             {t('results.p50p95', {
                                                 p50: format.streak(
                                                     result.maxLosingStreakP50,
@@ -590,7 +592,7 @@ export default function ResultsPanel({
                                 </>
                             ),
                             label: t('results.maxLosingStreak'),
-                            ...knownSub('P50 / P95'),
+                            ...knownSub(t('results.maxLosingStreakSub')),
                             value: show(
                                 (result) =>
                                     `${format.streak(result.maxLosingStreakP50)} / ${format.streak(result.maxLosingStreakP95)}`,
@@ -716,12 +718,12 @@ export default function ResultsPanel({
                                         )}
                                     </p>
                                     {show((result) => (
-                                        <p className="mt-2 font-mono text-xs">
+                                        <p className="mt-2 text-xs tabular-nums">
                                             {t('results.p50p95', {
-                                                p50: format.compactCurrency(
+                                                p50: format.currency(
                                                     result.maxDrawdownP50,
                                                 ),
-                                                p95: format.compactCurrency(
+                                                p95: format.currency(
                                                     result.maxDrawdownP95,
                                                 ),
                                             })}
@@ -732,13 +734,13 @@ export default function ResultsPanel({
                             label: t('results.maxDrawdown'),
                             sub: show((result) =>
                                 t('results.p50', {
-                                    value: format.compactCurrency(
+                                    value: format.currency(
                                         result.maxDrawdownP50,
                                     ),
                                 }),
                             ),
                             value: show((result) =>
-                                format.compactCurrency(result.maxDrawdownP95),
+                                format.currency(result.maxDrawdownP95),
                             ),
                         }),
                     ]}
@@ -764,6 +766,7 @@ export default function ResultsPanel({
                             latest?.fundedPayoutCountDistribution ?? null
                         }
                         halfThreshold={false}
+                        hasOpenEnd
                     />
                 </div>
             )}
@@ -787,13 +790,13 @@ export default function ResultsPanel({
                                             )}
                                         </p>
                                         {show((result) => (
-                                            <p className="mt-2 font-mono text-xs">
+                                            <p className="mt-2 text-xs tabular-nums">
                                                 {t('results.meanP90', {
-                                                    mean: format.fixed(
+                                                    mean: format.number(
                                                         result.expectedAttempts,
                                                         2,
                                                     ),
-                                                    p90: format.fixed(
+                                                    p90: format.number(
                                                         result.expectedAttemptsP90,
                                                         0,
                                                     ),
@@ -805,14 +808,14 @@ export default function ResultsPanel({
                                 label: t('results.attempts'),
                                 sub: show((result) =>
                                     t('results.p90', {
-                                        value: format.fixed(
+                                        value: format.number(
                                             result.expectedAttemptsP90,
                                             0,
                                         ),
                                     }),
                                 ),
                                 value: show((result) =>
-                                    format.fixed(result.expectedAttempts, 2),
+                                    format.number(result.expectedAttempts, 2),
                                 ),
                             }),
                             kpiItem(toolsText, {
@@ -826,7 +829,7 @@ export default function ResultsPanel({
                                             )}
                                         </p>
                                         {show((result) => (
-                                            <p className="mt-2 font-mono text-xs">
+                                            <p className="mt-2 text-xs tabular-nums">
                                                 {t('results.meanP90', {
                                                     mean: format.currency(
                                                         result.expectedGrossSpend,
@@ -925,7 +928,7 @@ function CostBreakdownBody({ plan, result }: CostBreakdownBodyProperties) {
         <div className="flex flex-col gap-1.5">
             <p>{kpiDescription(pagesText, 'totalCost')}</p>
             <Card className="mt-1 gap-1 py-2">
-                <CardContent className="flex flex-col gap-1 px-2 font-mono text-xs tabular-nums">
+                <CardContent className="flex flex-col gap-1 px-2 text-xs tabular-nums">
                     {rows.map((row) => (
                         <div
                             className="flex items-center justify-between gap-3"
@@ -982,7 +985,7 @@ function kpiItem(
             <>
                 {sub}
                 {delta && (
-                    <span className="mt-0.5 block font-mono tabular-nums">
+                    <span className="mt-0.5 block tabular-nums">
                         {t('results.delta', {
                             delta: delta.text,
                             verdict: deltaVerdict(delta),
@@ -1012,5 +1015,5 @@ function perTrialFeeValue(
         perAccount > 0
             ? (perTrial * listedPerAccount) / perAccount
             : listedPerAccount;
-    return `${format.compactCurrency(listedPerTrial)} → ${format.currency(perTrial)}`;
+    return `${format.currency(listedPerTrial)} → ${format.currency(perTrial)}`;
 }

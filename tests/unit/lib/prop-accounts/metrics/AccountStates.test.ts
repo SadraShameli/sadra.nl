@@ -353,7 +353,7 @@ function fundedStateOf(rows: AccountStatesRows) {
     }
     const { latest, previous } = entry.state;
     if (latest.reconstructed.kind === ReconstructedLiveKind.Live) {
-        throw new Error('expected a funded or eval account');
+        throw new Error('expected a funded or eval-account');
     }
     return { latest: latest.reconstructed, previous };
 }

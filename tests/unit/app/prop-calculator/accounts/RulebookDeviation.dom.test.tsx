@@ -141,7 +141,8 @@ describe('the rulebook deviation card and import preview (F-144)', () => {
         const title = [...container.querySelectorAll('*')].find(
             (candidate) =>
                 candidate.children.length === 0 &&
-                candidate.textContent.trim() === 'Deviations from the skill',
+                candidate.textContent.trim() ===
+                    'Different from the standard rules',
         );
         const card = title?.closest('[data-slot="card"]');
         if (!(card instanceof HTMLElement)) {
@@ -152,7 +153,7 @@ describe('the rulebook deviation card and import preview (F-144)', () => {
 
     function previewRegion(): HTMLElement {
         const region = container.querySelector<HTMLElement>(
-            '[role="region"][aria-label="Import preview"]',
+            '[role="region"][aria-label="Changes"]',
         );
         if (region === null) throw new Error('no preview region');
         return region;
@@ -160,7 +161,7 @@ describe('the rulebook deviation card and import preview (F-144)', () => {
 
     function openPreview() {
         const toggle = [...container.querySelectorAll('button')].find(
-            (button) => button.textContent.trim() === 'Preview import',
+            (button) => button.textContent.trim() === 'Show the changes',
         );
         if (toggle === undefined) throw new Error('no preview toggle');
         act(() => {
@@ -196,10 +197,10 @@ describe('the rulebook deviation card and import preview (F-144)', () => {
         const card = deviationCard();
         const sources = [RuleSource.HardRule5, RuleSource.HardRule6];
         expect(card.textContent).toContain(
-            `Headline label preview: \u{201C}${documentedRuleLabel(ENGINE_TEXT, sources)}\u{201D}.`,
+            `Title above your advice: “${documentedRuleLabel(ENGINE_TEXT, sources)}”.`,
         );
         expect(card.textContent).toContain(
-            `your custom rule (differs from ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule5}`)}, ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule6}`)})`,
+            `Your own rule (differs in ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule5}`)}, ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule6}`)})`,
         );
         expect(
             [...card.querySelectorAll('li')].map((item) =>
@@ -213,15 +214,19 @@ describe('the rulebook deviation card and import preview (F-144)', () => {
                 `advisor.rulebook.ruleSource.${RuleSource.HardRule6}`,
             ),
         ]);
-        expect(card.textContent).not.toContain('Matches the skill');
+        expect(card.textContent).not.toContain(
+            'The same as the standard rules',
+        );
 
         openPreview();
-        expect(previewParagraph('Back in line with the skill')).toBe(
-            `Back in line with the skill: ${ruleSourceListText(ENGINE_TEXT, [RuleSource.HardRule5, RuleSource.HardRule6])}.`,
+        expect(previewParagraph('The same as the standard rules again:')).toBe(
+            `The same as the standard rules again: ${ruleSourceListText(ENGINE_TEXT, [RuleSource.HardRule5, RuleSource.HardRule6])}.`,
         );
-        expect(previewParagraph('New deviations')).toBeUndefined();
+        expect(
+            previewParagraph('Now different from the standard rules:'),
+        ).toBeUndefined();
         expect(previewRegion().textContent).toContain(
-            `Headline label preview after the import: \u{201C}${documentedRuleLabel(ENGINE_TEXT, [])}\u{201D}.`,
+            `Title above your advice after the import: “${documentedRuleLabel(ENGINE_TEXT, [])}”.`,
         );
     });
 
@@ -229,19 +234,21 @@ describe('the rulebook deviation card and import preview (F-144)', () => {
         stored(DEFAULT_RULEBOOK);
         render(PLAN_OFF_DEFAULTS);
         const card = deviationCard();
-        expect(card.textContent).toContain('Matches the skill');
+        expect(card.textContent).toContain('The same as the standard rules');
         expect(card.textContent).toContain(
             `\u{201C}${documentedRuleLabel(ENGINE_TEXT, [])}\u{201D}`,
         );
         expect(card.querySelectorAll('li')).toHaveLength(0);
 
         openPreview();
-        expect(previewParagraph('New deviations from the skill')).toBe(
-            `New deviations from the skill: ${ruleSourceListText(ENGINE_TEXT, [RuleSource.HardRule5, RuleSource.HardRule6])}.`,
+        expect(previewParagraph('Now different from the standard rules:')).toBe(
+            `Now different from the standard rules: ${ruleSourceListText(ENGINE_TEXT, [RuleSource.HardRule5, RuleSource.HardRule6])}.`,
         );
-        expect(previewParagraph('Back in line')).toBeUndefined();
+        expect(
+            previewParagraph('The same as the standard rules again:'),
+        ).toBeUndefined();
         expect(previewRegion().textContent).toContain(
-            `Headline label preview after the import: \u{201C}${documentedRuleLabel(ENGINE_TEXT, [RuleSource.HardRule5, RuleSource.HardRule6])}\u{201D}.`,
+            `Title above your advice after the import: “${documentedRuleLabel(ENGINE_TEXT, [RuleSource.HardRule5, RuleSource.HardRule6])}”.`,
         );
     });
 
@@ -252,14 +259,14 @@ describe('the rulebook deviation card and import preview (F-144)', () => {
         });
         render(planWith(200, 1));
         expect(deviationCard().textContent).toContain(
-            `your custom rule (differs from ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule6}`)})`,
+            `Your own rule (differs in ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule6}`)})`,
         );
         openPreview();
-        expect(previewParagraph('New deviations from the skill')).toBe(
-            `New deviations from the skill: ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule5}`)}.`,
+        expect(previewParagraph('Now different from the standard rules:')).toBe(
+            `Now different from the standard rules: ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule5}`)}.`,
         );
-        expect(previewParagraph('Back in line with the skill')).toBe(
-            `Back in line with the skill: ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule6}`)}.`,
+        expect(previewParagraph('The same as the standard rules again:')).toBe(
+            `The same as the standard rules again: ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule6}`)}.`,
         );
     });
 });

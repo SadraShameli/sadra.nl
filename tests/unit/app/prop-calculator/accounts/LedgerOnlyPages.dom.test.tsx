@@ -61,7 +61,7 @@ import { openOverviewTab, overviewNavigation } from './overviewTabs';
 import { pickOption } from './pickOption';
 
 const LEDGER_ONLY_SNAPSHOT_NOTICE =
-    'This account is ledger-only, so no plan plausibility check runs on this snapshot: it is stored as you enter it. A modeled plan needs fields a ledger-only snapshot cannot hold, such as trading days, so remove its snapshots before you upgrade it to a modeled plan.';
+    'You only keep track of the money here, so this balance is not checked against plan rules.';
 
 interface FakeQuery {
     data: unknown;
@@ -70,7 +70,7 @@ interface FakeQuery {
     isPending: boolean;
 }
 
-const MISSING_CELL_TEXT = '–Not available';
+const MISSING_CELL_TEXT = '-Not availableNo payout has both dates yet.';
 
 const harness = vi.hoisted(() => {
     const queries = new Map<string, FakeQuery>();
@@ -314,7 +314,7 @@ function lagPayout(
 
 function lagTableTexts(scope: ParentNode): string[] | undefined {
     return [...scope.querySelectorAll('h3')]
-        .find(({ textContent }) => textContent === 'Payout lag by firm')
+        .find(({ textContent }) => textContent === 'How long payouts take')
         ?.parentElement?.querySelectorAll(':scope tbody :is(td, th)')
         .values()
         .map(({ textContent }) => textContent)
@@ -323,11 +323,12 @@ function lagTableTexts(scope: ParentNode): string[] | undefined {
 
 function lagText(estimate: null | SampledEstimate): string {
     if (estimate === null) return MISSING_CELL_TEXT;
-    const sample =
+    const error =
         estimate.standardError === null
-            ? `n = ${String(estimate.n)}`
-            : `SE ${estimate.standardError.toFixed(1)}, n = ${String(estimate.n)}`;
-    return `${estimate.value.toFixed(1)} days (${sample})`;
+            ? ''
+            : ` ± ${ACCOUNTS_TEXT.format.number(estimate.standardError, 1)}`;
+    const sample = `${String(estimate.n)} ${estimate.n === 1 ? 'payout' : 'payouts'}`;
+    return `${ACCOUNTS_TEXT.format.number(estimate.value, 1)} days${error} (${sample})`;
 }
 
 function ledgerOnlyAccount(overrides: Record<string, unknown> = {}) {
@@ -660,7 +661,7 @@ describe('ledger-only accounts across the accounts pages', () => {
         });
         render(<OverviewView userId={USER_ID} />);
         expect(sectionTitled('Key figures').textContent).not.toContain(
-            'Realized net per slot per month',
+            'Your own per account per month',
         );
         expect(container.textContent).not.toContain(
             ACCOUNTS_TEXT.t('firm.unlisted'),
@@ -689,7 +690,7 @@ describe('ledger-only accounts across the accounts pages', () => {
         );
         await settle();
         expect(container.textContent).toContain(
-            'every row is ready to import.',
+            'rows read, all ready to import.',
         );
         expect(container.textContent).not.toContain('add the firm first');
         expect(buttonLabelled(container, 'Import 1 account').disabled).toBe(
@@ -722,7 +723,7 @@ describe('ledger-only accounts across the accounts pages', () => {
         );
         const required = new Set<string>(REQUIRED_ACCOUNT_CSV_COLUMNS);
         for (const [column, format] of entries) {
-            expect(format.startsWith('required')).toBe(required.has(column));
+            expect(format.startsWith('Required')).toBe(required.has(column));
         }
         expect(entries).toContainEqual([AccountCsvColumn.Notes, 'Free text.']);
     });
@@ -741,7 +742,7 @@ describe('ledger-only accounts across the accounts pages', () => {
         harness.queries.set('propAccounts.fee.list', answer([holaFee()]));
         render(<LedgerView />);
         act(() => {
-            buttonLabelled(container, 'Export 1 row as CSV').click();
+            buttonLabelled(container, 'Export 1 row').click();
         });
         const [blob] = blobs;
         if (blob === undefined) throw new Error('nothing was exported');
@@ -776,9 +777,9 @@ describe('ledger-only accounts across the accounts pages', () => {
         render(<LedgerView />);
         const row = element(container, 'table tbody tr');
         expect(row.textContent).toContain('5 Sep 2026');
-        expect(container.textContent).toContain('Payout lag by firm');
-        expect(container.textContent).toContain('4.0 days');
-        expect(container.textContent).toContain('9.0 days');
+        expect(container.textContent).toContain('How long payouts take');
+        expect(container.textContent).toContain('4 days (1 payout)');
+        expect(container.textContent).toContain('9 days (1 payout)');
     });
 
     it('shows the library payout lag for every firm, the modeled one, the ledger-only one with payouts and the one without', () => {
@@ -833,7 +834,7 @@ describe('ledger-only accounts across the accounts pages', () => {
         ).perFirm;
         expect(expected).toHaveLength(3);
         const table = [...container.querySelectorAll('h3')]
-            .find((heading) => heading.textContent === 'Payout lag by firm')
+            .find((heading) => heading.textContent === 'How long payouts take')
             ?.parentElement?.querySelector('table');
         if (table === null || table === undefined) {
             throw new Error('no payout lag table');
@@ -881,7 +882,7 @@ describe('ledger-only accounts across the accounts pages', () => {
                 isPending: true,
             };
             render(<LedgerView />);
-            expect(container.textContent).toContain('Payout lag by firm');
+            expect(container.textContent).toContain('How long payouts take');
             expect(lagTableTexts(container)?.join('')).toBe('');
             expect(lagTableTexts(container)?.length).toBeGreaterThan(0);
         });
@@ -894,7 +895,7 @@ describe('ledger-only accounts across the accounts pages', () => {
                 isPending: true,
             });
             render(<LedgerView />);
-            expect(container.textContent).toContain('Payout lag by firm');
+            expect(container.textContent).toContain('How long payouts take');
             expect(lagTableTexts(container)?.join('')).toBe('');
             expect(lagTableTexts(container)?.length).toBeGreaterThan(0);
         });
@@ -907,7 +908,7 @@ describe('ledger-only accounts across the accounts pages', () => {
             };
             render(<LedgerView />);
             expect(container.textContent).toContain(
-                'The payout lag could not be loaded',
+                'The waiting times could not be loaded',
             );
             expect(container.textContent).toContain('session service down');
             expect(lagTableTexts(container)).toBeUndefined();
@@ -922,7 +923,7 @@ describe('ledger-only accounts across the accounts pages', () => {
             });
             render(<LedgerView />);
             expect(container.textContent).toContain(
-                'The payout lag could not be loaded',
+                'The waiting times could not be loaded',
             );
             expect(container.textContent).toContain('firms service down');
         });
@@ -945,7 +946,9 @@ describe('ledger-only accounts across the accounts pages', () => {
                 ]),
             );
             render(<LedgerView />);
-            expect(container.textContent).not.toContain('Payout lag by firm');
+            expect(container.textContent).not.toContain(
+                'How long payouts take',
+            );
             expect(lagTableTexts(container)).toBeUndefined();
         });
     });
@@ -982,13 +985,15 @@ describe('ledger-only accounts across the accounts pages', () => {
         renderDetail(ledgerOnlyAccount());
         const events = sectionTitled('Events');
         expect(events.textContent).not.toContain(
-            "once the account's plan can be read again",
+            'You can add events once the plan can be read again.',
         );
-        expect(events.textContent).toContain('ledger only');
+        expect(events.textContent).toContain(
+            'This account has no plan, so nothing is checked. Record here when it is lost, closed or finished.',
+        );
         const trigger = inputLabelled(events, 'Event');
-        await pickOption(trigger, 'Busted');
+        await pickOption(trigger, 'Lost');
         await act(async () => {
-            buttonLabelled(events, 'Record event').click();
+            buttonLabelled(events, 'Add event').click();
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
         expect(
@@ -1013,14 +1018,14 @@ describe('ledger-only accounts across the accounts pages', () => {
             );
         });
         expect(offeredOptionTexts()).toEqual(
-            expect.arrayContaining(['Busted', 'Closed', 'Concluded']),
+            expect.arrayContaining(['Lost', 'Closed', 'Finished']),
         );
         expect(offeredOptionTexts()).not.toContain('Funded reset');
     });
 
     it('adds a snapshot to a ledger-only account from its snapshot history with only the ledger-only fields', async () => {
         renderDetail(ledgerOnlyAccount());
-        const history = sectionTitled('Snapshot history');
+        const history = sectionTitled('Balances');
         expect(history.textContent).toContain(LEDGER_ONLY_SNAPSHOT_NOTICE);
         expect(
             history.querySelector(`#snapshot-${SnapshotField.TradingDays}`),
@@ -1034,7 +1039,7 @@ describe('ledger-only accounts across the accounts pages', () => {
             '96,000',
         );
         await act(async () => {
-            buttonLabelled(history, 'Add snapshot').click();
+            buttonLabelled(history, 'Add balance').click();
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
         expectSavedLedgerOnlySnapshot({
@@ -1050,9 +1055,9 @@ describe('ledger-only accounts across the accounts pages', () => {
 
     it('does not save a ledger-only snapshot without a balance', async () => {
         renderDetail(ledgerOnlyAccount());
-        const history = sectionTitled('Snapshot history');
+        const history = sectionTitled('Balances');
         await act(async () => {
-            buttonLabelled(history, 'Add snapshot').click();
+            buttonLabelled(history, 'Add balance').click();
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
         expect(

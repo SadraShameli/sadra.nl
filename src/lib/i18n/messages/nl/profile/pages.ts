@@ -5,41 +5,42 @@ export const dutchProfilePagesMessages: Translated<
     typeof profilePagesMessages
 > = {
     account: {
-        description: 'Je gegevens, wachtwoord en ingelogde apparaten',
+        description:
+            'Je gegevens, je wachtwoord en de apparaten waarop je bent ingelogd.',
         title: 'Account',
     },
     exercises: {
-        description: 'Oefeningen die je zelf hebt toegevoegd',
+        description: 'Oefeningen die je zelf hebt toegevoegd.',
         title: 'Oefeningen',
     },
     liftingSettings: {
-        description: 'Standaardwaarden voor alle krachttrainingstools',
-        title: 'Instellingen krachttraining',
+        description:
+            'Eenheden, rusttijd en schijven voor alle pagina’s van krachttraining.',
+        title: 'Instellingen',
     },
     overview: {
         description: 'Je trading, krachttraining en account in één oogopslag.',
-        title: 'Profiel',
+        title: 'Overzicht',
     },
     programs: {
         description:
-            'Je inschrijvingen en de programma’s die je zelf hebt gemaakt',
+            'Programma’s die je volgt en programma’s die je zelf hebt gemaakt.',
         title: 'Programma’s',
     },
     sensorHub: {
-        description: 'Apparaten, metingen en opnames',
+        description: 'Je apparaten, metingen en opnames.',
         title: 'Sensor Hub',
     },
     tradingPlans: {
-        description:
-            'De checklist beoordeelt elke trade volgens het actieve plan',
+        description: 'De checklist beoordeelt elke trade met het actieve plan.',
         title: 'Tradingplannen',
     },
     users: {
-        description: 'Iedereen met een account',
+        description: 'Iedereen met een account.',
         title: 'Gebruikers',
     },
     workouts: {
-        description: 'Elke training die je hebt gelogd',
+        description: 'Elke training die je hebt gelogd.',
         title: 'Trainingen',
     },
 };

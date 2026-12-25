@@ -13,7 +13,7 @@ export function describeFirstPayoutGate(
     const parts = [
         describePayoutDayGate(engineText, plan),
         t('firstPayoutGate.profit', {
-            amount: format.compactCurrency(plan.minPayoutProfit),
+            amount: format.currency(plan.minPayoutProfit),
         }),
         ...(perCycle === null
             ? []
@@ -28,7 +28,7 @@ export function describeFirstPayoutGate(
             ? []
             : [
                   t('firstPayoutGate.balance', {
-                      amount: format.compactCurrency(bufferBalance),
+                      amount: format.currency(bufferBalance),
                   }),
               ]),
     ];

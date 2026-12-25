@@ -38,11 +38,11 @@ const CARD: DailyPlanCardViewModel = {
     dailyLossCap: {
         amount: 3500,
         constraint: SizingConstraint.CushionCap,
-        text: 'Capped so the retained cushion stays intact.',
+        text: 'This is all that is left above the drawdown limit; losing it ends the account.',
     },
     dailyLossRoom: null,
     dailyProfitCeiling: null,
-    emptyText: 'No trade is placeable today.',
+    emptyText: 'You cannot take a trade today.',
     maxTradesPerWindow: 1,
     oneContractRisk: null,
     profitCeiling: null,
@@ -62,11 +62,11 @@ const CARD: DailyPlanCardViewModel = {
         },
     ],
     stopCappedByText: [],
-    stopReasonText: 'Stopped: the maximum trades for today were reached.',
+    stopReasonText: 'You took all trades for today.',
     valueAfterLoss: null,
     valueAfterWin: null,
     valueNow: null,
-    windowRuleText: 'Trade window: at most one trade per trading window',
+    windowRuleText: 'At most one trade per window',
 };
 
 const onInstrumentChange = vi.fn();
@@ -159,8 +159,10 @@ describe('the daily plan card says a funded rung below one contract cannot be pl
         });
 
         const text = container.textContent;
-        expect(text).toContain('Trades 1 and 2 cannot be placed');
-        expect(text).toContain('where one contract risks $400.00');
+        expect(text).toContain('Trades 1 and 2: too small for one contract');
+        expect(text).toContain(
+            'Trades 1 and 2: too small for one contract at this stop, which risks $400.',
+        );
     });
 
     it('hides the flag while the typed stop is not yet the settled stop, like the inline contracts status (PT-36m)', () => {
@@ -174,10 +176,14 @@ describe('the daily plan card says a funded rung below one contract cannot be pl
         };
 
         render(sizingFor(TradingPhase.Funded, '20', false), flagged);
-        expect(container.textContent).not.toContain('cannot be placed');
+        expect(container.textContent).not.toContain(
+            ': too small for one contract at this stop, which risks',
+        );
 
         render(sizingFor(TradingPhase.Funded, '20', true), flagged);
-        expect(container.textContent).toContain('cannot be placed');
+        expect(container.textContent).toContain(
+            ': too small for one contract at this stop, which risks',
+        );
     });
 
     it('shows the flag on a card with no stop entry at all (PT-36m)', () => {
@@ -191,24 +197,28 @@ describe('the daily plan card says a funded rung below one contract cannot be pl
         });
 
         expect(container.textContent).toContain(
-            'Trades 1 and 2 cannot be placed',
+            'Trades 1 and 2: too small for one contract',
         );
         expect(container.textContent).toContain(
-            'where one contract risks $400.00',
+            'Trades 1 and 2: too small for one contract at this stop, which risks $400.',
         );
     });
 
     it('says nothing while no stop is entered', () => {
         render(sizingFor(TradingPhase.Funded));
 
-        expect(container.textContent).not.toContain('cannot be placed');
+        expect(container.textContent).not.toContain(
+            ': too small for one contract at this stop, which risks',
+        );
     });
 
     it('does not compute a flag from the stop typed into the card, because the advisor owns the flag (PT-36k)', () => {
         render(sizingFor(TradingPhase.Funded, '20'));
         setStop();
 
-        expect(container.textContent).not.toContain('cannot be placed');
+        expect(container.textContent).not.toContain(
+            ': too small for one contract at this stop, which risks',
+        );
     });
 
     it('hands the typed stop and instrument to its owner instead of keeping its own copy (PT-36k)', () => {
@@ -238,7 +248,9 @@ describe('the daily plan card says a funded rung below one contract cannot be pl
         });
 
         const text = container.textContent;
-        expect(text).toContain('Trade 1 cannot be placed');
+        expect(text).toContain(
+            'Trade 1: too small for one contract at this stop.',
+        );
         expect(text).not.toContain('Trades 1 and 2');
     });
 
@@ -248,7 +260,9 @@ describe('the daily plan card says a funded rung below one contract cannot be pl
             rungPlacements: [RungPlacement.Placeable, RungPlacement.NotChecked],
         });
 
-        expect(container.textContent).not.toContain('cannot be placed');
+        expect(container.textContent).not.toContain(
+            ': too small for one contract at this stop, which risks',
+        );
     });
 });
 
@@ -289,7 +303,7 @@ describe('the daily plan card keeps its two statements about one stop from disag
         expect(container.textContent).not.toContain(
             'No whole NQ contract fits',
         );
-        expect(container.textContent).toContain('Size in contracts');
+        expect(container.textContent).toContain('Show contracts');
     });
 
     it('reads the parsed stop from its owner, not from the typed text', () => {
@@ -305,7 +319,7 @@ describe('the daily plan card keeps its two statements about one stop from disag
         render(sizingFor(TradingPhase.Eval, '20'));
 
         expect(container.textContent).toContain(
-            'Placement at the entered stop is not checked for evaluation accounts',
+            'For evals it is not checked whether a trade is large enough for one contract.',
         );
     });
 
@@ -368,15 +382,17 @@ describe('the daily plan card judges the sibling instrument mismatch against the
         render(microSizing({ cushionLeft: 3000, dailyLossRoom: 200 }));
 
         const text = container.textContent;
-        expect(text).toContain('would exceed the room left today');
-        expect(text).not.toContain("plan's full drawdown budget");
+        expect(text).toContain('That is more than you may still lose today.');
+        expect(text).not.toContain(
+            'That is more than the whole drawdown of your plan.',
+        );
     });
 
     it('shows the room severity when the cushion left is the smaller room', () => {
         render(microSizing({ cushionLeft: 200, dailyLossRoom: 3000 }));
 
         expect(container.textContent).toContain(
-            'would exceed the room left today',
+            'That is more than you may still lose today.',
         );
     });
 
@@ -384,14 +400,16 @@ describe('the daily plan card judges the sibling instrument mismatch against the
         render(microSizing({ cushionLeft: 3000, dailyLossRoom: 2500 }));
 
         const text = container.textContent;
-        expect(text).toContain('more than you intended');
+        expect(text).toContain('That is more than you want to risk.');
         expect(text).not.toContain('room left today');
     });
 
     it('keeps the planned-risk wording when no room is known and the sibling fits the full drawdown', () => {
         render(microSizing({}));
 
-        expect(container.textContent).toContain('more than you intended');
+        expect(container.textContent).toContain(
+            'That is more than you want to risk.',
+        );
         expect(container.textContent).not.toContain('room left today');
     });
 
@@ -416,7 +434,9 @@ describe('the daily plan card judges the sibling instrument mismatch against the
         });
 
         const text = container.textContent;
-        expect(text).toContain("plan's full drawdown budget");
+        expect(text).toContain(
+            'That is more than the whole drawdown of your plan.',
+        );
         expect(text).not.toContain('room left today');
     });
 });
@@ -466,7 +486,7 @@ describe('the daily plan card renders its rungs through the one shared rung tabl
         });
 
         expect(container.querySelector(':scope caption')?.textContent).toBe(
-            "Today's plan rungs",
+            'Your trades for today',
         );
         expect(container.querySelectorAll(':scope tbody tr')).toHaveLength(2);
 
@@ -487,7 +507,7 @@ describe('the daily plan card renders its rungs through the one shared rung tabl
                 <DailyPlanCardView
                     card={{
                         ...CARD,
-                        emptyText: 'No trade is placeable today.',
+                        emptyText: 'You cannot take a trade today.',
                         rungPlacements: [],
                         rungs: [],
                     }}
@@ -497,7 +517,9 @@ describe('the daily plan card renders its rungs through the one shared rung tabl
         });
 
         expect(container.querySelector('table')).toBeNull();
-        expect(container.textContent).toContain('No trade is placeable today.');
+        expect(container.textContent).toContain(
+            'You cannot take a trade today.',
+        );
 
         act(() => {
             root.unmount();

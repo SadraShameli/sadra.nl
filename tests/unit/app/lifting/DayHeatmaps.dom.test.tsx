@@ -155,9 +155,9 @@ describe('day heatmaps', () => {
                     (label) => label.textContent,
                 ),
             ).toEqual(labels);
-            const week = rowsOf(':has(> [data-date="2026-12-16"]) > *').map(
-                (day) => day.dataset.date,
-            );
+            const week = rowsOf(
+                ':has(> [data-date="2026-12-16"]) > .aspect-square',
+            ).map((day) => day.dataset.date);
             expect(labels[week.indexOf('2026-12-16')]).toBe('Wed');
         },
     );
@@ -170,10 +170,36 @@ describe('day heatmaps', () => {
                 rowsOf('[data-slot="heatmap-weekday"]').map(
                     (label) => label.textContent,
                 ),
-            ).toEqual(['ma', '', 'wo', '', 'vr', '', '']);
+            ).toEqual(['Ma', '', 'Wo', '', 'Vr', '', '']);
             expect(container.textContent).toContain('Minder');
         },
     );
+
+    it.each(VIEWS)(
+        'names the months above the %s and gives empty days a line',
+        (_name, view) => {
+            render(view());
+            expect(
+                rowsOf('[data-slot="heatmap-month"]').map(
+                    (month) => month.textContent,
+                ),
+            ).toContain('1 Dec');
+            expect(rowsOf('[data-date="2026-12-17"]')[0]?.className).toContain(
+                'border-line-hover',
+            );
+            expect(
+                rowsOf('[data-slot="heatmap-step"]')[0]?.className,
+            ).toContain('border-line-hover');
+        },
+    );
+
+    it('tells the value of a day when it is tapped', () => {
+        render(VIEWS[0]?.[1]());
+        act(() => {
+            rowsOf('[data-date="2026-12-16"]')[0]?.click();
+        });
+        expect(document.body.textContent).toContain('16 Dec 2026');
+    });
 
     it('shows a placeholder, not an empty state, while the goals load', () => {
         harness.areGoalsLoading = true;

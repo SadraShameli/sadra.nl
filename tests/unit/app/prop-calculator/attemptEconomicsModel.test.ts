@@ -61,28 +61,28 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
                 valueText,
             })),
         ).toEqual([
-            { label: 'Attempt price', valueText: '$140 (± $5)' },
-            { label: 'Per-attempt pass', valueText: '40.0% (± 2.5%)' },
-            { label: 'P(payout | funded)', valueText: '60.0% (± 3.0%)' },
+            { label: 'Cost per attempt', valueText: '$140 ± $5' },
+            { label: 'Chance to pass', valueText: '40% ± 2.5%' },
+            { label: 'Chance of a payout once funded', valueText: '60% ± 3%' },
             {
-                label: 'Payouts per paid funded',
-                valueText: '2.00 (n = 90 funded trials)',
+                label: 'Payouts per account that pays out',
+                valueText: '2 (90 funded accounts)',
             },
             {
                 label: 'Average payout',
-                valueText: '$750 (n = 90 funded trials)',
+                valueText: '$750 (90 funded accounts)',
             },
             {
-                label: 'Funded value (63-day horizon, credit-free net)',
-                valueText: '$900 (± $40)',
+                label: 'Payouts of a funded account in 63 days',
+                valueText: '$900 ± $40',
             },
             {
-                label: 'Breakeven pass rate',
-                valueText: '15.6% (n = 200 trials)',
+                label: 'Pass rate to break even',
+                valueText: '16% (200 simulations)',
             },
             {
-                label: 'Funded value / attempt cost',
-                valueText: '6.43:1, net 5.43:1 (n = 200 trials)',
+                label: 'Payouts for each $1 of cost',
+                valueText: '$6.43, after cost $5.43 (200 simulations)',
             },
         ]);
     });
@@ -96,9 +96,9 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         );
         if (model.reason !== null) throw new Error('expected a value');
         const row = model.decomposition.find((candidate) =>
-            candidate.label.startsWith('Funded value ('),
+            candidate.label.startsWith('Payouts of a funded account'),
         );
-        expect(row?.valueText).toBe('$2,700 (± $120)');
+        expect(row?.valueText).toBe('$2,700 ± $120');
     });
 
     it('falls back to n when the engine carries no standard error for a row', () => {
@@ -125,12 +125,12 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         const byLabel = new Map(
             model.decomposition.map((row) => [row.label, row.valueText]),
         );
-        expect(byLabel.get('P(payout | funded)')).toBe(
-            '60.0% (n = 90 funded trials)',
+        expect(byLabel.get('Chance of a payout once funded')).toBe(
+            '60% (90 funded accounts)',
         );
-        expect(
-            byLabel.get('Funded value (63-day horizon, credit-free net)'),
-        ).toBe('$900 (n = 90 funded trials)');
+        expect(byLabel.get('Payouts of a funded account in 63 days')).toBe(
+            '$900 (90 funded accounts)',
+        );
     });
 
     it('gives every decomposition row a standard error or an n', () => {
@@ -142,7 +142,7 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         );
         if (model.reason !== null) throw new Error('expected a value');
         for (const row of model.decomposition) {
-            expect(row.valueText).toMatch(/\(± .+\)|\(n = \d+ .*\)/);
+            expect(row.valueText).toMatch(/ ± .+|\(\d+ .*\)/);
         }
     });
 
@@ -155,7 +155,7 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         );
         if (model.reason !== null) throw new Error('expected a value');
         const row = model.decomposition.find(
-            (candidate) => candidate.label === 'Breakeven pass rate',
+            (candidate) => candidate.label === 'Pass rate to break even',
         );
         expect(row?.infoText).toBe(
             kpiDescription(TOOL_PAGES_TEXT, 'breakevenPassRate'),
@@ -172,7 +172,7 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         if (free.reason !== null) throw new Error('expected a value');
         expect(
             free.decomposition.find(
-                (row) => row.label === 'Funded value / attempt cost',
+                (row) => row.label === 'Payouts for each $1 of cost',
             )?.valueText,
         ).toBeNull();
         const worthless = attemptEconomicsCardModel(
@@ -184,7 +184,7 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         if (worthless.reason !== null) throw new Error('expected a value');
         expect(
             worthless.decomposition.find(
-                (row) => row.label === 'Breakeven pass rate',
+                (row) => row.label === 'Pass rate to break even',
             )?.valueText,
         ).toBeNull();
     });
@@ -198,7 +198,7 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         );
         if (model.reason !== null) throw new Error('expected a value');
         expect(model.formula).toBe(
-            'EV per attempt = pass 40.0% × funded value $900 − attempt cost $140 = $220 (± $10)',
+            'Expected per attempt = 40% chance to pass × $900 of payouts − $140 of cost = $220 ± $10',
         );
     });
 
@@ -214,7 +214,7 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         );
         if (model.reason !== null) throw new Error('expected a value');
         expect(model.formula).toBe(
-            'EV per attempt = pass 40.0% × funded value $900 + live transfer cash per attempt $30 − attempt cost $140 = $250 (± $10)',
+            'Expected per attempt = 40% chance to pass × $900 of payouts + $30 from live − $140 of cost = $250 ± $10',
         );
     });
 
@@ -233,20 +233,19 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
             model.decomposition.map((row) => [row.label, row]),
         );
         expect(
-            byLabel.get('Breakeven pass rate (incl. live transfer cash)')
+            byLabel.get('Pass rate to break even (with money from live)')
                 ?.valueText,
-        ).toBe('14.4% (n = 200 trials)');
+        ).toBe('14% (200 simulations)');
         expect(
-            byLabel.get('Breakeven pass rate (incl. live transfer cash)')
+            byLabel.get('Pass rate to break even (with money from live)')
                 ?.infoText,
         ).toBe(kpiDescription(TOOL_PAGES_TEXT, 'breakevenPassRate'));
         expect(
-            byLabel.get(
-                'Funded value / attempt cost (incl. live transfer cash)',
-            )?.valueText,
-        ).toBe('6.96:1, net 5.96:1 (n = 200 trials)');
-        expect(byLabel.has('Breakeven pass rate')).toBe(false);
-        expect(byLabel.has('Funded value / attempt cost')).toBe(false);
+            byLabel.get('Payouts for each $1 of cost (with money from live)')
+                ?.valueText,
+        ).toBe('$6.96, after cost $5.96 (200 simulations)');
+        expect(byLabel.has('Pass rate to break even')).toBe(false);
+        expect(byLabel.has('Payouts for each $1 of cost')).toBe(false);
     });
 
     it('makes the breakeven pass rate the pass rate where the printed EV identity is zero on a live-transfer run', () => {
@@ -283,7 +282,7 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
                 ENGINE_TEXT,
                 model.economics.fundedValueToAttemptCost.value?.netToOne ?? NaN,
             ),
-        ).toBe('funded value / attempt cost; net 5.43:1');
+        ).toBe('for each $1 of cost; $5.43 after cost');
     });
 
     it('carries no funded value to attempt cost ratio when the attempt costs nothing', () => {
@@ -324,7 +323,8 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         );
         if (model.reason !== null) throw new Error('expected a value');
         const row = model.decomposition.find(
-            (candidate) => candidate.label === 'Payouts per paid funded',
+            (candidate) =>
+                candidate.label === 'Payouts per account that pays out',
         );
         expect(row?.valueText).toBeNull();
     });
@@ -358,7 +358,7 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         );
         expect(model.reason).not.toBeNull();
         if (model.reason === null) throw new Error('expected a reason');
-        expect(model.reason).toContain('missing, negative or out of range');
+        expect(model.reason).toContain('a figure is missing or not possible');
     });
 
     it('reports the InvalidInput reason from the shared economics text, not a duplicated string', () => {

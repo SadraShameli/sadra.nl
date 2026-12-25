@@ -13,7 +13,12 @@ export function ComputationHold({
     readonly children: ReactNode;
     readonly isHeld: boolean;
 }) {
-    return <IsComputationHeld value={isHeld}>{children}</IsComputationHeld>;
+    const isHeldAbove = use(IsComputationHeld);
+    return (
+        <IsComputationHeld value={isHeld || isHeldAbove}>
+            {children}
+        </IsComputationHeld>
+    );
 }
 
 export function useIsComputationHeld(): boolean {

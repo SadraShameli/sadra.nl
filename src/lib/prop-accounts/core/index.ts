@@ -75,7 +75,11 @@ export {
     bankrollTransferKindLabel,
 } from './BankrollTransferKind';
 export { BustCause, bustCauseLabel } from './BustCause';
-export { dailyCapacityUnitsOf, isActiveAccountRow } from './DailyCapacityUnits';
+export {
+    dailyCapacityUnitsOf,
+    isActiveAccountRow,
+    isEndedAccountRow,
+} from './DailyCapacityUnits';
 export { DashboardBalanceConvention } from './DashboardBalanceConvention';
 export {
     COUNT_ENTRY_MESSAGE,
@@ -243,6 +247,7 @@ export {
 export { RoundStatus, roundStatusLabel } from './RoundStatus';
 export { RuleViolationKind, ruleViolationKindLabel } from './RuleViolationKind';
 export {
+    DEFAULT_MIN_RATE_SAMPLES,
     minRateSamples,
     sampleAdequacy,
     SampleKind,
@@ -276,13 +281,13 @@ export {
     type UpgradeTarget,
 } from './UpgradeConfirmation';
 export {
-    CentsDisplay,
     formatUsdCents,
     INT4_MAX,
     INT4_MIN,
     nonNegativeUsdCentsSchema,
     parseUsdCents,
     positiveUsdCentsSchema,
+    signedUsdCentsText,
     sumUsdCents,
     usdCents,
     type UsdCents,

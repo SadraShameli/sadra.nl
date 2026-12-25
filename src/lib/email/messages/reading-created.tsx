@@ -78,7 +78,7 @@ function ReadingCreatedTemplate({
                     key={String(index)}
                 >
                     <span className="text-ink-muted">{r.name}: </span>
-                    {format.decimal(r.value, ALL_FRACTION_DIGITS)}
+                    {format.number(r.value, ALL_FRACTION_DIGITS)}
                     {r.unit ? ` ${r.unit}` : ''}
                 </Text>
             ))}

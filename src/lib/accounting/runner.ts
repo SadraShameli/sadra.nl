@@ -377,7 +377,7 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
             waiting === 0
                 ? null
                 : errorText('accounting.runLog.notSentYet', {
-                      count: String(waiting),
+                      count: waiting,
                       reason: errorTextList(
                           [
                               poster.pausedBecause ??

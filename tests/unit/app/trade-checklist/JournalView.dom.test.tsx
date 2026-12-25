@@ -92,7 +92,7 @@ describe('the journal assessments table', () => {
         );
         expect(
             document.body.querySelector(':scope [role="dialog"]')?.textContent,
-        ).toContain(`${row.score.toFixed(1)} / 100`);
+        ).toContain(`${String(Math.round(row.score))}/100`);
     });
 
     function cellTexts(row: StoredAssessment): string[] {
@@ -137,9 +137,9 @@ describe('the journal assessments table', () => {
             assessmentLabel(textIn(Locale.English, 'tradeChecklist'), row),
             'View',
         );
-        act(() => buttonNamed('Record outcome').click());
+        act(() => buttonNamed('Record result').click());
         await act(async () => {
-            buttonNamed('Save outcome').click();
+            buttonNamed('Save result').click();
             await vi.waitFor(() =>
                 expect(actions.recordAssessmentOutcome).toHaveBeenCalled(),
             );
@@ -158,7 +158,7 @@ describe('the journal assessments table', () => {
             link.getAttribute('href'),
         ]);
         expect(links).toEqual([
-            ['Run the checklist', '/profile/trade-checklist'],
+            ['Start the checklist', '/profile/trade-checklist'],
         ]);
         expect(container.querySelector('table')).toBeNull();
         expect(container.querySelector('input')).toBeNull();

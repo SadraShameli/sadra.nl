@@ -26,7 +26,8 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { useCashFlowSimulation } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCashFlowSimulation';
-import { formatCompactCurrency } from '~/lib/format';
+import { formatCurrency } from '~/lib/format';
+import { sentenceOf } from '~/lib/i18n/sentenceOf';
 import {
     ALL_FIRMS,
     CorrelationMode,
@@ -40,7 +41,6 @@ import {
     simulatePortfolio,
 } from '~/lib/prop-calculator';
 import {
-    EconomicsDisclosure,
     fundedValueToAttemptCostLabel,
     funnelWhatIf,
 } from '~/lib/prop-calculator/economics';
@@ -368,12 +368,9 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             const state = refusedState();
             provide(state);
             await render(<CalculatorInputsForm />);
-            expect(hintText(container)).toContain(
-                requiredIssue(buildSimInputs(state)),
-            );
-            expect(hintText(container)).toContain(
-                'Funded risk placed in whole contracts: 0 NQ at a 10 point stop, $0 per trade',
-            );
+            const refusal = requiredIssue(buildSimInputs(state));
+            expect(hintText(container)).toContain(sentenceOf(refusal));
+            expect(hintText(container)).toContain('Funded trade: 0 NQ');
             const risk = container.querySelector(
                 'input[type="number"][step="10"]',
             );
@@ -393,7 +390,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             );
             await render(<CalculatorInputsForm />);
             expect(hintText(container)).toBe(
-                'Funded risk placed in whole contracts: 2 NQ at a 10 point stop, $400 per trade.',
+                'Funded trade: 2 NQ with a stop of 10 points is $400 per trade.',
             );
         });
 
@@ -406,9 +403,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 }),
             );
             await render(<CalculatorInputsForm />);
-            expect(hintText(container)).toContain(
-                'capped at the funded contract limit at the start tier',
-            );
+            expect(hintText(container)).toContain('the contract limit at the');
         });
 
         it('show no hint for the default inputs (stop points off)', async () => {
@@ -564,7 +559,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             expect(risks).not.toContain(125);
             expect(risks).toHaveLength(9);
             expect(notices()).toEqual([
-                'Not simulated: 0.25% (below one contract at the stop, so funded flat risk would never trade).',
+                'Not calculated: 0.25%. That risk is too small for one contract at your stop.',
             ]);
         });
 
@@ -597,7 +592,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 stopPoints: 10,
             });
             expect(notices()).toEqual([
-                `Not simulated and left out of the totals, ${state.firm.displayName} ${state.plan.label}: ${issue}`,
+                `Not in the totals, ${state.firm.displayName} ${state.plan.label}: ${issue}`,
             ]);
         });
 
@@ -689,7 +684,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 riskPerTrade: 150,
                 stopPoints: 10,
             });
-            expect(notices()).toEqual([`Not simulated, Refused NQ: ${issue}`]);
+            expect(notices()).toEqual([`Not calculated, Refused NQ: ${issue}`]);
         });
 
         it('CashFlowPanel shows a thrown engine error as a readable message', async () => {
@@ -726,8 +721,8 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             expect(simulatePortfolioTimeline).not.toHaveBeenCalled();
             expect(notices()).toEqual([requiredIssue(inputs)]);
             expect(container.textContent).not.toContain('Computing cash flow');
-            expect(container.textContent).not.toContain('Median final net');
-            expect(container.textContent).not.toContain('P(ever break-even)');
+            expect(container.textContent).not.toContain('Net at the end');
+            expect(container.textContent).not.toContain('Chance to break even');
         });
 
         it('CashFlowPanel places one NQ contract at a 10 point stop and $200 (PT-11g)', async () => {
@@ -785,10 +780,10 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                     maxAccounts={5}
                 />,
             );
-            expect(container.textContent).toContain('P(ends net negative)');
+            expect(container.textContent).toContain('Chance of a loss');
             expect(
-                statStripValue(container, 'P(ends net negative)')?.textContent,
-            ).toMatch(/^\d+\.\d%$/);
+                statStripValue(container, 'Chance of a loss')?.textContent,
+            ).toMatch(/^\d+%$/);
         });
 
         it('does not apply an undisclosed 0.5 red/green threshold to P(ends net negative), matching the neutral treatment of the same figure on ProjectionCard (PT-62b review HIGH fix)', async () => {
@@ -802,7 +797,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                     maxAccounts={5}
                 />,
             );
-            const value = statStripValue(container, 'P(ends net negative)');
+            const value = statStripValue(container, 'Chance of a loss');
             expect(value?.outerHTML).not.toContain('text-destructive');
             expect(value?.outerHTML).not.toContain('text-success');
         });
@@ -856,31 +851,32 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 );
 
                 expect(container.textContent).toContain(
-                    formatCompactCurrency(expected.net),
+                    formatCurrency(expected.net),
                 );
                 expect(container.textContent).toContain(
-                    formatCompactCurrency(expected.fees),
+                    formatCurrency(expected.fees),
                 );
                 expect(container.textContent).toContain(
-                    formatCompactCurrency(expected.payouts),
+                    formatCurrency(expected.payouts),
                 );
             });
 
             it('states the one payout per paying account assumption and the funded value / attempt cost label under the result (PT-93, F-V11)', async () => {
                 await render(cashFlowPanelWithoutTimeline());
                 expect(container.textContent).not.toContain(
-                    ENGINE_TEXT.t(
-                        `economics.disclosure.${EconomicsDisclosure.OnePayoutPerPayingAccount}`,
-                    ),
+                    'One payout per account.',
                 );
                 await fillWhatIf(container, '60');
                 expect(container.textContent).toContain(
-                    ENGINE_TEXT.t(
-                        `economics.disclosure.${EconomicsDisclosure.OnePayoutPerPayingAccount}`,
-                    ),
+                    'One payout per account.',
                 );
                 expect(container.textContent).toContain(
-                    fundedValueToAttemptCostLabel(ENGINE_TEXT, 1000 / 165 - 1),
+                    sentenceOf(
+                        fundedValueToAttemptCostLabel(
+                            ENGINE_TEXT,
+                            1000 / 165 - 1,
+                        ),
+                    ),
                 );
             });
 
@@ -888,15 +884,13 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 await render(cashFlowPanelWithoutTimeline());
                 await fillWhatIf(container, '160');
                 expect(container.textContent).toContain(
-                    'enter a valid pass rate',
+                    'Fill in all five fields with a number.',
                 );
                 expect(container.textContent).not.toContain(
-                    ENGINE_TEXT.t(
-                        `economics.disclosure.${EconomicsDisclosure.OnePayoutPerPayingAccount}`,
-                    ),
+                    'One payout per account.',
                 );
                 expect(container.textContent).not.toContain(
-                    'funded value / attempt cost',
+                    'or each $1 of cost;',
                 );
             });
 
@@ -906,7 +900,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 await fillWhatIf(container, '160');
                 expect(resolverRuns.count).toBeGreaterThan(runsBefore);
                 expect(container.textContent).toContain(
-                    'enter a valid pass rate',
+                    'Fill in all five fields with a number.',
                 );
                 await setNumberInput(
                     container,
@@ -914,12 +908,10 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                     '60',
                 );
                 expect(container.textContent).not.toContain(
-                    'enter a valid pass rate',
+                    'Fill in all five fields with a number.',
                 );
                 expect(container.textContent).toContain(
-                    ENGINE_TEXT.t(
-                        `economics.disclosure.${EconomicsDisclosure.OnePayoutPerPayingAccount}`,
-                    ),
+                    'One payout per account.',
                 );
             });
 
@@ -929,9 +921,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                     .calls.length;
                 await fillWhatIf(container, '60');
                 expect(container.textContent).toContain(
-                    ENGINE_TEXT.t(
-                        `economics.disclosure.${EconomicsDisclosure.OnePayoutPerPayingAccount}`,
-                    ),
+                    'One payout per account.',
                 );
                 expect(
                     vi.mocked(useCashFlowSimulation).mock.calls,
@@ -976,7 +966,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 );
 
                 expect(container.textContent).toContain(
-                    'enter a valid pass rate, payout rate, attempts, average payout and attempt cost',
+                    'Fill in all five fields with a number.',
                 );
             });
 

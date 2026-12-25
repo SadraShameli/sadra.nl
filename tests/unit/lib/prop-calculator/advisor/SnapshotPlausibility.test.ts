@@ -839,7 +839,7 @@ describe('SnapshotPlausibility: floors (F-140)', () => {
         [SnapshotInputField.FloorAtLastPayout, { floorAtLastPayout: 100 }],
         [SnapshotInputField.DashboardFloor, { dashboardFloor: 100 }],
     ])(
-        'flags a %s typed zero-based under the nominal convention on a locked account',
+        'flags a %s typed zero-based under the nominal convention on a locked-account',
         (field, overrides: InputOverrides) => {
             const issues = issuesFor(apexEod, {
                 ...lockedAfterPayout,

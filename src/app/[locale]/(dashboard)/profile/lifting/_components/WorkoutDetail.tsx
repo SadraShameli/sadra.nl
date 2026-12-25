@@ -503,7 +503,7 @@ function distanceText(
 ): string {
     const fractionDigits = unit === 'm' ? 0 : 2;
     const distance = DistanceUnit.toDisplay(distanceM, unit);
-    return `${format.decimal(distance, fractionDigits, fractionDigits)} ${unit}`;
+    return `${format.number(distance, fractionDigits)} ${unit}`;
 }
 
 function emptySetColumns(sets: readonly SetRow[]): Record<string, boolean> {
@@ -588,7 +588,7 @@ function SetDetailCell({ value }: { value: null | number | string }) {
         <MissingValue />
     ) : (
         <span className="text-muted-foreground tabular-nums">
-            {typeof value === 'number' ? format.decimal(value) : value}
+            {typeof value === 'number' ? format.number(value) : value}
         </span>
     );
 }

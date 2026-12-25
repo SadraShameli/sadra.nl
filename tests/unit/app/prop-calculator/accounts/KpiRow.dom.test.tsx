@@ -13,7 +13,7 @@ import { NOT_APPLICABLE } from '~/lib/format';
 import { infoText } from '../infoPopover';
 
 const ENGINE_FAILURE =
-    'The engine cards could not be computed: Web workers are not available in this browser.';
+    'Some figures could not be calculated: Web workers are not available in this browser.';
 
 function kpi(overrides: Partial<OverviewKpi>): OverviewKpi {
     return {
@@ -64,12 +64,12 @@ describe('KpiRow', () => {
             kpi({
                 detail: ENGINE_FAILURE,
                 kind: OverviewKpiKind.ExpectedNet,
-                label: 'Expected net per slot per month',
+                label: 'Expected per account per month',
                 state: KpiState.Failed,
                 value: NOT_APPLICABLE,
             }),
         ]);
-        expect(labels()).toEqual(['Net', 'Expected net per slot per month']);
+        expect(labels()).toEqual(['Net', 'Expected per account per month']);
         expect(container.textContent).toContain('Not available');
         expect(container.textContent).not.toContain(NOT_APPLICABLE);
         expect(infoText(container, 'Not available')).toContain(ENGINE_FAILURE);
@@ -79,7 +79,7 @@ describe('KpiRow', () => {
         render([
             kpi({}),
             kpi({
-                detail: 'No sizing decision recorded yet',
+                detail: 'No decisions yet',
                 kind: OverviewKpiKind.FollowedRecommendations,
                 label: 'Followed recommendations',
                 value: NOT_APPLICABLE,
@@ -92,7 +92,7 @@ describe('KpiRow', () => {
         render([
             kpi({
                 kind: OverviewKpiKind.ExpectedNet,
-                label: 'Expected net per slot per month',
+                label: 'Expected per account per month',
                 value: 'Pending',
             }),
         ]);

@@ -1,15 +1,17 @@
 'use client';
 
-import { Bar, BarChart, ReferenceLine, XAxis, YAxis } from 'recharts';
+import { BarChart } from 'recharts';
 
+import { type ChartConfig, ChartContainer } from '~/components/ui/chart';
 import {
-    CHART_BAR_PROPS,
-    CHART_REFERENCE_LINE_PROPS,
-    CHART_X_AXIS_PROPS,
-    CHART_Y_AXIS_PROPS,
-    type ChartConfig,
-    ChartContainer,
-} from '~/components/ui/chart';
+    ChartHorizontalAxes,
+    HORIZONTAL_CHART_MARGIN,
+} from '~/components/ui/chart/chart-axes';
+import { ChartBar } from '~/components/ui/chart/chart-series';
+import { ChartTooltip } from '~/components/ui/chart/chart-tooltip';
+import { SeriesLook, SeriesShape } from '~/components/ui/chart/series-look';
+import { currencyTicks } from '~/components/ui/chart/tick-text';
+import { valueScaleOf } from '~/components/ui/chart/value-scale';
 import { useText } from '~/lib/i18n/useText';
 
 import { ChartEmptyState } from './ChartEmptyState';
@@ -23,47 +25,46 @@ interface Properties {
     rows: RuleStressBarDatum[];
 }
 
+const NAME_WIDTH = 128;
+
 export default function RuleStressBarChartView({ rows }: Properties) {
     const { format, t } = useText('propToolPages.chart');
     const chartConfig: ChartConfig = {
         monthlyNet: {
-            color: 'var(--chart-1)',
             label: t('series.expectedMonthlyNet'),
+            look: SeriesLook.Solid,
+            shape: SeriesShape.Bar,
         },
     };
-    return rows.length === 0 ? (
-        <ChartEmptyState title={t('empty.noData')} />
-    ) : (
+    if (rows.length === 0) {
+        return <ChartEmptyState title={t('empty.noData')} />;
+    }
+    const scale = valueScaleOf(
+        rows.map(({ monthlyNet }) => monthlyNet),
+        { hasZero: true },
+    );
+    return (
         <ChartContainer
             className="app-prop-calculator__rule-stress-bar-chart"
             config={chartConfig}
+            xAxisLabel={t('axis.monthlyNet')}
         >
             <BarChart
                 data={rows}
-                margin={{ bottom: 28, left: 0, right: 12, top: 10 }}
+                layout="vertical"
+                margin={HORIZONTAL_CHART_MARGIN}
             >
-                <XAxis {...CHART_X_AXIS_PROPS} dataKey="label" />
-                <YAxis
-                    {...CHART_Y_AXIS_PROPS}
-                    domain={[
-                        (min: number) => Math.min(0, min),
-                        (max: number) => Math.max(0, max),
-                    ]}
-                    label={{
-                        angle: -90,
-                        fontSize: 11,
-                        position: 'insideLeft',
-                        value: t('axis.monthlyNet'),
-                    }}
-                    tickFormatter={format.compactCurrency}
+                <ChartHorizontalAxes
+                    nameKey="label"
+                    nameWidth={NAME_WIDTH}
+                    scale={scale}
+                    text={currencyTicks(format, scale)}
                 />
-                <ReferenceLine {...CHART_REFERENCE_LINE_PROPS} y={0} />
-                <Bar
-                    {...CHART_BAR_PROPS}
-                    dataKey="monthlyNet"
-                    fill="var(--color-monthlyNet)"
-                    fillOpacity={0.8}
+                <ChartTooltip<RuleStressBarDatum>
+                    labelOf={({ label }) => label}
+                    valueText={(value) => format.currency(value)}
                 />
+                <ChartBar dataKey="monthlyNet" isHorizontal />
             </BarChart>
         </ChartContainer>
     );

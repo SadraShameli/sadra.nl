@@ -178,7 +178,9 @@ describe('the risk check renders the advisor flag (PT-36j, F-154)', () => {
             0,
         );
 
-        expect(view.placementText).toContain('cannot be placed');
+        expect(view.placementText).toContain(
+            'is too small for one contract at this stop',
+        );
         expect(view.placementText).toContain('one contract');
     });
 
@@ -211,7 +213,9 @@ describe('the risk check renders the advisor flag (PT-36j, F-154)', () => {
             today: '2026-09-26',
         });
 
-        expect(flagged.proposed?.placementText).toContain('cannot be placed');
+        expect(flagged.proposed?.placementText).toContain(
+            'is too small for one contract at this stop',
+        );
         expect(placed.proposed?.placementText).toBeNull();
     });
 });

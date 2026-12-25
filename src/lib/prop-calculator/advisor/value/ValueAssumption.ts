@@ -202,7 +202,7 @@ export function valueAssumptionText(
         case ValueAssumptionKind.Strategy: {
             return t('advisor.valueAssumption.strategy', {
                 risk: money(assumption.risk),
-                rr: format.exact(assumption.rr),
+                rr: format.ratio(assumption.rr),
                 takeProfit: money(assumption.takeProfit),
                 tradesPerDay: format.exact(assumption.tradesPerDay),
                 winrate: format.exact(shownPercentOf(assumption.winrate)),

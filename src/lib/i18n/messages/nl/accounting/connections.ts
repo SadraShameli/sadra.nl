@@ -15,64 +15,64 @@ export const dutchConnectionMessages: Translated<typeof connectionMessages> = {
         },
     },
     counterpart: {
-        info: 'Komt uit de tegenpartijen van je boekingsregels, zodat een payout bij dezelfde tegenpartij terechtkomt als de aankoop.',
+        info: 'Deze namen komen uit je boekingsregels, zodat een payout bij dezelfde tegenpartij komt als de aankoop.',
         none: 'Kies een bestaande tegenpartij',
     },
     credentials: {
         eboekhoudenSecret: 'Toegangstoken',
-        eboekhoudenSource: 'Bronkenmerk',
+        eboekhoudenSource: 'Naam van deze koppeling in eBoekhouden',
         moneybirdAdministration: 'Administratie',
         moneybirdSecret: 'Persoonlijk toegangstoken',
         planeDescription:
-            'Boekt payouts van Plane.com voor elke firm die via Plane betaalt. De export heeft geen kolom voor de firm, dus kies je bij elke CSV die je uploadt welke firm heeft betaald.',
+            'Boekt payouts van Plane.com. Bij elke CSV kies je welke firm heeft betaald.',
         riseDescription:
-            'Boekt payouts wanneer ze op je Rise-saldo binnenkomen. Een bijbehorende inkomende Wise-overboeking (zelfde bedrag en valuta binnen 3 dagen) wordt overgeslagen als je beide importeert, en het logboek noemt elke overgeslagen overboeking.',
-        wiseIncoming: 'Inkomende overboekingen importeren',
+            'Boekt payouts zodra ze op je Rise-saldo staan. Dezelfde betaling die via Wise binnenkomt, wordt overgeslagen.',
+        wiseIncoming: 'Importeert ook inkomende overboekingen',
         wiseIncomingDescription:
-            'Importeer ook inkomende overboekingen (payouts). Als een payout-CSV, zoals die van Plane of Rise, over hetzelfde geld gaat (zelfde bedrag en valuta binnen 3 dagen), wordt de Wise-regel overgeslagen en staat dat in het logboek.',
+            'Importeert ook payouts die in Wise binnenkomen. Een payout die al in een CSV van Plane of Rise staat, wordt overgeslagen.',
         wiseProfile: 'Profiel',
-        wiseSandbox: 'Sandbox',
+        wiseSandbox: 'Testomgeving',
         wiseSecret: 'API-token',
     },
     form: {
         add: 'Koppeling toevoegen',
         cancel: 'Annuleren',
         clearSelection: 'Selectie wissen',
-        created: 'Koppeling toegevoegd',
-        currentOption: 'huidig: {value}',
+        created: 'Koppeling toegevoegd.',
+        currentOption: 'Huidig: {value}',
         label: 'Naam',
         labelPlaceholder: 'bijv. Hoofdrekening',
         load: 'Laden',
         loadFirst: 'Laad eerst de opties',
-        newTitle: 'Nieuwe koppeling',
+        newTitle: 'Koppeling toevoegen',
         pickOne: 'Kies er een',
         provider: 'Aanbieder',
         providerOption:
             '{label} ({role, select, accounting {boekhouding} other {transacties}})',
         refresh: 'Vernieuwen',
-        saveFailed: 'De koppeling kon niet worden opgeslagen',
+        saveFailed: 'De koppeling kon niet worden opgeslagen.',
     },
     manager: {
-        activated: '{label} is nu actief',
+        activated: '{label} is nu actief.',
         active: 'Actief',
         added: 'Toegevoegd {date}',
         addedAndUsed: 'Toegevoegd {date} · laatst gebruikt {lastUsed}',
         close: 'Sluiten',
-        deleted: 'Koppeling verwijderd',
+        deleted: 'Koppeling verwijderd.',
         deleteDescription:
-            'De boekingsregels en gekoppelde bankrekeningen worden mee verwijderd. Eerdere runs houden hun geschiedenis.',
-        deleteTitle: '"{label}" verwijderen?',
+            'De boekingsregels en bankrekeningen worden mee verwijderd. Eerdere imports blijven staan.',
+        deleteTitle: '“{label}” verwijderen?',
         editTitle: 'Koppeling bewerken',
         emptyDescription:
             'Voeg een bank-, kaart- of boekhoudkoppeling toe om te beginnen met importeren.',
         emptyTitle: 'Nog geen koppelingen',
-        metaSet: '(ingesteld)',
+        metaSet: 'Ingesteld',
         metaValue: '{label}: {value}',
         sectionDescription: {
             accounting:
-                'Hier worden boekingen geboekt. De actieve koppeling wordt voor elke run gebruikt.',
+                'Hier worden boekingen geboekt. De actieve koppeling wordt voor elke import gebruikt.',
             transactions:
-                'Hier komen transacties vandaan: bank-API’s en CSV-exports.',
+                'Hier komen je transacties vandaan: je banken, kaarten en CSV-bestanden.',
         },
         sectionTitle: {
             accounting: 'Boekhouding',
@@ -82,16 +82,15 @@ export const dutchConnectionMessages: Translated<typeof connectionMessages> = {
         test: 'Testen',
         testFailed: '{label}: {detail}',
         testPassed: '{label}: OK · {detail} · {latency}ms',
-        unknownKind:
-            'Onbekend type koppeling "{kind}": geen beschrijving geregistreerd.',
-        updated: 'Koppeling bijgewerkt',
+        unknownKind: 'Dit soort koppeling wordt niet ondersteund: {kind}.',
+        updated: 'Koppeling bijgewerkt.',
     },
     missing: {
         description: {
             accounting:
-                'Voeg het boekhoudpakket toe onder Koppelingen om de gegevens te laden.',
+                'Voeg je boekhoudpakket toe onder Koppelingen om de gegevens te laden.',
             transactions:
-                'Voeg een bank of een CSV-bron toe onder Koppelingen om de transacties te lezen.',
+                'Voeg een bank of een CSV-bron toe onder Koppelingen om de transacties te zien.',
         },
         open: 'Koppelingen openen',
         title: {

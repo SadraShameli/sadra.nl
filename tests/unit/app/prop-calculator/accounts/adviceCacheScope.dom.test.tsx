@@ -332,36 +332,36 @@ describe('the advice cache scope (PT-34c review)', () => {
     it('computes once and shows the advice from the accounts layout cache after navigating away and back with nothing changed', () => {
         answerAll({});
         mountPage(null);
-        expect(container.textContent).toContain('Sizing advice');
+        expect(container.textContent).toContain('Advice');
         expect(engineWorkers()).toHaveLength(1);
         leavePage();
 
         mountPage(null);
 
         expect(engineWorkers()).toHaveLength(1);
-        expect(container.textContent).toContain('Sizing advice');
+        expect(container.textContent).toContain('Advice');
         leavePage();
     });
 
     it('computes once and shows the advice from the cache after navigating away and back with nothing changed', () => {
         answerAll({});
         mountPage();
-        expect(container.textContent).toContain('Sizing advice');
+        expect(container.textContent).toContain('Advice');
         expect(engineWorkers()).toHaveLength(1);
         leavePage();
 
         mountPage();
 
         expect(engineWorkers()).toHaveLength(1);
-        expect(container.textContent).toContain('Sizing advice');
+        expect(container.textContent).toContain('Advice');
         leavePage();
     });
 
     it('runs the worker again and shows fresh advice after the trades per day cap changes, because the ladder grid slots follow the cap (PT-68f)', () => {
         answerAll({ maxTradesPerDay: 3 });
         mountPage();
-        expect(container.textContent).toContain('$300.00$600.00$500.00');
-        expect(container.textContent).toContain('$450.00$900.00$950.00');
+        expect(container.textContent).toContain('$300$600$500');
+        expect(container.textContent).toContain('$450$900$950');
         expect(container.textContent).not.toContain('$50.00$100.00$1,000.00');
         expect(engineWorkers()).toHaveLength(1);
         leavePage();
@@ -370,7 +370,7 @@ describe('the advice cache scope (PT-34c review)', () => {
         mountPage();
 
         expect(engineWorkers()).toHaveLength(2);
-        expect(container.textContent).toContain('$200.00$400.00$200.00');
+        expect(container.textContent).toContain('$200$400$200');
         expect(container.textContent).not.toContain('$300.00$600.00$500.00');
         leavePage();
     });
@@ -378,9 +378,9 @@ describe('the advice cache scope (PT-34c review)', () => {
     it('runs a new worker run, because the ladder search runs under the limit, and shows the new first rung and personal cap after the personal daily loss limit changes', () => {
         answerAll({});
         mountPage();
-        expect(container.textContent).toContain('first rung $200.00');
+        expect(container.textContent).toContain(': $200 on the first trade');
         expect(container.textContent).not.toContain(
-            'Capped by a personal risk limit.',
+            'Because of your own limit.',
         );
         leavePage();
 
@@ -388,12 +388,12 @@ describe('the advice cache scope (PT-34c review)', () => {
         mountPage();
 
         expect(engineWorkers()).toHaveLength(2);
-        expect(container.textContent).toContain('first rung $50.00');
+        expect(container.textContent).toContain(': $50 on the first trade');
         expect(container.textContent).toContain(
-            '1$50.00$100.00$50.00Capped by a personal risk limit.',
+            '1$50$100$50Because of your own limit.',
         );
         expect(container.textContent).toContain(
-            '4$150.00$300.00$300.00Capped by a personal risk limit.',
+            '4$150$300$300Because of your own limit.',
         );
         leavePage();
     });
@@ -401,7 +401,7 @@ describe('the advice cache scope (PT-34c review)', () => {
     it('runs a new worker run, because the ladder search runs under the cap, and shows the capped daily plan after the personal daily profit cap changes', () => {
         answerAll({});
         mountPage();
-        expect(container.textContent).toContain('1$200.00$400.00$200.00');
+        expect(container.textContent).toContain('1$200$400$200');
         leavePage();
 
         answerAll({ dailyProfitCapCents: 20_000 });
@@ -409,9 +409,9 @@ describe('the advice cache scope (PT-34c review)', () => {
 
         expect(engineWorkers()).toHaveLength(2);
         expect(container.textContent).toContain(
-            '1$100.00$200.00$100.00Capped by the daily loss limit., Capped by a personal risk limit.',
+            '1$100$200$100Because of the daily loss limit., Because of your own limit.',
         );
-        expect(container.textContent).toContain('3$200.00$400.00$450.00');
+        expect(container.textContent).toContain('3$200$400$450');
         leavePage();
     });
 
@@ -456,7 +456,7 @@ describe('the advice cache scope (PT-34c review)', () => {
         mountPage();
 
         expect(engineWorkers()).toHaveLength(1);
-        expect(container.textContent).toContain('Sizing advice');
+        expect(container.textContent).toContain('Advice');
         leavePage();
     });
 });

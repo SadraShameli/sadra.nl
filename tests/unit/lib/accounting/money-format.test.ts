@@ -18,7 +18,7 @@ const dutch = localeFormat(Locale.Dutch);
 
 describe('LocaleFormat.amount', () => {
     it('writes a transaction amount with its currency symbol, not a trailing code', () => {
-        expect(english.amount(175, EUR_CODE)).toBe('€175.00');
+        expect(english.amount(175, EUR_CODE)).toBe('€175');
         expect(english.amount(1906.86, USD_CODE)).toBe('$1,906.86');
         expect(english.amount(12.5, GBP)).toBe('£12.50');
     });
@@ -28,12 +28,12 @@ describe('LocaleFormat.amount', () => {
     });
 
     it('keeps the currency code of a dollar that is not American', () => {
-        expect(english.amount(5, 'CAD')).toBe('CA$5.00');
+        expect(english.amount(5, 'CAD')).toBe('CA$5');
     });
 
     it('writes the same figures with Dutch separators', () => {
         expect(dutch.euros(1906.86)).toBe('€\u{A0}1.906,86');
-        expect(dutch.wholeEuros(-1906)).toBe('€\u{A0}-1.906');
+        expect(dutch.wholeEuros(-1906)).toBe('-€\u{A0}1.906');
     });
 });
 

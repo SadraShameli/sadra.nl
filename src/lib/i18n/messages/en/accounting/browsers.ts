@@ -5,14 +5,14 @@ export const browserMessages = {
         code: 'Code',
         description: 'Description',
         emptyDescription:
-            'The accounting backend holds no ledger accounts yet.',
+            'Your accounting software has no ledger accounts yet.',
         emptyTitle: 'No ledgers',
         fetchFailed: 'Could not fetch ledgers',
         group: 'Group',
         id: 'ID',
         noMatches: 'No ledgers match these filters.',
         noMatchesTitle: 'No matches',
-        search: 'Search ledgers…',
+        search: 'Search ledgers',
         title: 'Ledger accounts',
     },
     mutations: {
@@ -23,7 +23,7 @@ export const browserMessages = {
         dateFilter: 'Mutation date',
         description: 'Description',
         emptyDescription:
-            'Bookings posted to the accounting backend appear here.',
+            'Bookings posted to your accounting software appear here.',
         emptyTitle: 'No mutations yet',
         fetchFailed: 'Could not fetch mutations',
         id: 'ID',
@@ -31,13 +31,13 @@ export const browserMessages = {
         ledgersUnavailable:
             'Ledger {ledgerId} has no name here because the ledger list could not be loaded: {reason}',
         ledgerUnknown:
-            'Ledger {ledgerId} is not in the ledger list of this backend.',
+            'Ledger {ledgerId} is not in the ledger list of your accounting software.',
         limited:
             'The newest {shown} mutations are listed{total, select, unknown {} other { of {total}}}. Pick dates to see older ones.',
         noMatches: 'No mutations match these filters.',
         noMatchesTitle: 'No matches',
         reference: 'Reference',
-        search: 'Search mutations…',
+        search: 'Search mutations',
         title: 'Mutations',
         type: 'Type',
     },
@@ -49,7 +49,7 @@ export const browserMessages = {
         date: 'Date',
         dateFilter: 'Transaction date',
         direction: 'Direction',
-        directionColumn: 'Dir',
+        directionColumn: 'Direction',
         emptyDescription:
             'This source has no transactions in the last {days} days. Pick an earlier transaction date to look further back.',
         emptyTitle: 'No transactions yet',
@@ -61,7 +61,7 @@ export const browserMessages = {
         merchant: 'Merchant',
         noMatches: 'No transactions match these filters.',
         noMatchesTitle: 'No matches',
-        search: 'Search transactions…',
+        search: 'Search transactions',
         title: 'Transactions',
         unknown: 'Unknown',
     },

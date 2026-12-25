@@ -290,7 +290,7 @@ export default function CopySplitSection() {
                         columns={[
                             {
                                 cell: ({ row: { original: row } }) => (
-                                    <span className="font-mono">
+                                    <span className="tabular-nums">
                                         {row.label}
                                     </span>
                                 ),
@@ -300,7 +300,7 @@ export default function CopySplitSection() {
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
-                                    <span className="font-mono">
+                                    <span className="tabular-nums">
                                         <ValueOrMissing
                                             reason={t(
                                                 'missingReason.copySplit',
@@ -314,7 +314,7 @@ export default function CopySplitSection() {
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
-                                    <span className="font-mono">
+                                    <span className="tabular-nums">
                                         <ValueOrMissing
                                             reason={t(
                                                 'missingReason.copySplitDays',
@@ -328,7 +328,7 @@ export default function CopySplitSection() {
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
-                                    <span className="font-mono">
+                                    <span className="tabular-nums">
                                         <ValueOrMissing
                                             reason={t(
                                                 'missingReason.copySplit',
@@ -342,7 +342,7 @@ export default function CopySplitSection() {
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
-                                    <span className="font-mono">
+                                    <span className="tabular-nums">
                                         <ValueOrMissing
                                             reason={t(
                                                 'missingReason.copySplit',
@@ -356,7 +356,7 @@ export default function CopySplitSection() {
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
-                                    <span className="font-mono">
+                                    <span className="tabular-nums">
                                         <ValueOrMissing
                                             reason={t(
                                                 'missingReason.copySplit',
@@ -370,7 +370,7 @@ export default function CopySplitSection() {
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
-                                    <span className="font-mono">
+                                    <span className="tabular-nums">
                                         <ValueOrMissing
                                             reason={t(
                                                 'missingReason.copySplitFee',

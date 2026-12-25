@@ -62,6 +62,7 @@ export function DetailHeaderFigures({
             className="flex flex-col gap-2"
         >
             <StatStrip
+                isStackedOnPhone
                 items={[
                     {
                         caption:

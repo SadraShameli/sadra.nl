@@ -1,30 +1,30 @@
 export const propOverviewGapMessages = {
     boardsFailed:
-        'The cushion and payout readiness boards could not be computed because your {sources} could not be loaded.',
+        'Payouts and cushions could not be calculated: your {sources} could not be loaded.',
     concentrationFailed:
-        'Profit concentration could not be computed because your {sources} could not be loaded.',
+        'Profit per firm could not be calculated: your {sources} could not be loaded.',
     evSourcesFailed:
-        'Where EV comes from could not be computed because your {sources} could not be loaded.',
+        'The value of your accounts could not be calculated: your {sources} could not be loaded.',
     evSourcesStoredDate:
-        'Where EV comes from could not be computed: {error} Fix the stored date listed in the alerts.',
+        'The value of your accounts could not be calculated: {error} Correct the date that is in the alerts.',
     exposureFailed:
-        'The exposure could not be computed because your {sources} could not be loaded.',
+        'What you can lose in a day could not be calculated: your {sources} could not be loaded.',
     fromStateFailed:
-        'The from-state figures could not be computed because your {sources} could not be loaded.',
+        'Your next payouts could not be calculated: your {sources} could not be loaded.',
     fromStateStoredDate:
-        'The from-state figures could not be computed: {error} Fix the stored date listed in the alerts.',
+        'Your next payouts could not be calculated: {error} Correct the date that is in the alerts.',
     ledgerFailed:
-        'Spend, payouts, net and the ledger cards are not shown because your {sources} could not be loaded.',
+        'Spend, payouts and net are not shown: your {sources} could not be loaded.',
     ledgerStoredDate:
-        'The ledger cards could not be computed: {error} Fix the stored date listed in the alerts.',
+        'Your ledger could not be added up: {error} Correct the date that is in the alerts.',
     projectionFailed:
-        'The fresh-start projection could not be computed because your {sources} could not be loaded.',
+        'The look ahead could not be calculated: your {sources} could not be loaded.',
     projectionStoredDate:
-        'The fresh-start projection could not be computed: {error} Fix the stored date listed in the alerts.',
+        'The look ahead could not be calculated: {error} Correct the date that is in the alerts.',
     setupFailed:
-        'The setup checklist could not be computed because your {sources} could not be loaded.',
+        'The first steps could not be checked: your {sources} could not be loaded.',
     setupStoredDate:
-        'The setup checklist could not be computed: {error} Fix the stored date listed in the alerts.',
+        'The first steps could not be checked: {error} Correct the date that is in the alerts.',
     violationsFailed:
-        'Rule violations could not be shown because your {sources} could not be loaded.',
+        'Violations could not be shown: your {sources} could not be loaded.',
 } as const;

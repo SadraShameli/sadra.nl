@@ -19,7 +19,7 @@ describe('SizingObjective (F-118..F-121, PD-42 type declaration)', () => {
             ENGINE_TEXT.t(
                 `advisor.objective.text.${SizingObjective.RuinFirst}`,
             ),
-        ).toMatch(/ranks (which )?plans? to buy only/i);
+        ).toMatch(/only sorts the plans to buy/i);
     });
 
     it('gives every objective non-empty text', () => {
@@ -44,7 +44,7 @@ describe('SizingObjective (F-118..F-121, PD-42 type declaration)', () => {
             `advisor.objective.text.${SpeedObjective.SpeedToFunded}`,
         );
 
-        expect(text).toMatch(/speed to funded/i);
-        expect(text).toMatch(/not .*monthly net/i);
+        expect(text).toMatch(/fastest way to a funded account/i);
+        expect(text).toMatch(/fastest way/i);
     });
 });

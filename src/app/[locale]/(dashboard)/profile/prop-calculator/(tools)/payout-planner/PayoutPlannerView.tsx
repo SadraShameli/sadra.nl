@@ -123,8 +123,8 @@ import {
     StartBasis,
 } from '~/lib/prop-calculator/advisor';
 import {
-    conservativeGapStandardError,
     type PayoutStakeComparisonOutcome,
+    valueGap,
     type ValueNotModeledResult,
     ValueResultKind,
 } from '~/lib/prop-calculator/advisor/value';
@@ -247,7 +247,7 @@ function creditInclusiveFigureText(
     format: LocaleFormat,
     row: PayoutSizeSweepRow,
 ): string {
-    return `${format.wholeOrCentsCurrency(creditInclusiveOf(row))}${standardErrorText(creditInclusiveStandardErrorOf(row), format.wholeOrCentsCurrency)}`;
+    return `${format.currency(creditInclusiveOf(row))}${standardErrorText(creditInclusiveStandardErrorOf(row), format.currency)}`;
 }
 
 function creditInclusiveOf(row: PayoutSizeSweepRow): number {
@@ -359,7 +359,7 @@ function nextPayoutDaysText(
         }
         case NextPayoutTimingKind.InDays: {
             const { standardError, value } = timing.calendarDays;
-            return `${t('payoutPlanner.outlook.inDays', { days: format.fixed(value, 1) })}${standardErrorText(standardError, (error) => format.fixed(error, 1))}`;
+            return `${t('payoutPlanner.outlook.inDays', { days: format.number(value, 1) })}${standardErrorText(standardError, (error) => format.number(error, 1))}`;
         }
         case NextPayoutTimingKind.NeedsNewSnapshot: {
             return engineText.t('advisor.nextPayout.payoutAfterSnapshot');
@@ -448,7 +448,7 @@ function PayoutPlannerAssumptions({
                 ),
             ),
             horizon: String(fundedHorizonDays),
-            ratio: write(format.exact(strategy.rr)),
+            ratio: write(format.ratio(strategy.rr)),
             risk: write(
                 format.wholeOrCentsCurrency(
                     funded.riskCents / CENTS_PER_DOLLAR,
@@ -461,8 +461,8 @@ function PayoutPlannerAssumptions({
                 ),
             ),
             trades: write(String(funded.tradesPerDayMax)),
-            trials: String(trials),
-            winrate: write(format.percent(strategy.winrate)),
+            trials: format.count(trials),
+            winrate: write(format.exactPercent(strategy.winrate)),
         });
     return (
         <ToolPanel
@@ -1409,7 +1409,7 @@ function PayoutStakeComparisonSummary({
         );
     }
     const standardError = (value: null | number) =>
-        standardErrorText(value, format.wholeOrCentsCurrency);
+        standardErrorText(value, format.currency);
     const requestNow = stakeComparison.requestNow.creditInclusive;
     const { liveTransferNotes } = payoutStakeViewOf(
         detailText,
@@ -1417,9 +1417,9 @@ function PayoutStakeComparisonSummary({
         stakeComparison,
     );
     const continueNow = stakeComparison.continueNow.creditInclusive;
-    const gapStandardError = conservativeGapStandardError(
-        requestNow.standardError,
-        continueNow.standardError,
+    const { standardError: gapStandardError } = valueGap(
+        stakeComparison.continueNow,
+        stakeComparison.requestNow,
     );
     return (
         <div className="flex flex-col gap-2 border-t border-border pt-3">
@@ -1446,20 +1446,20 @@ function PayoutStakeComparisonSummary({
             <div className="flex flex-wrap gap-x-6 gap-y-1 tabular-nums">
                 <span>
                     {t('requestNow', {
-                        amount: `${format.wholeOrCentsCurrency(requestNow.value)}${standardError(requestNow.standardError)}`,
+                        amount: `${format.currency(requestNow.value)}${standardError(requestNow.standardError)}`,
                     })}
                 </span>
                 <span>
                     {t('continueNow', {
-                        amount: `${format.wholeOrCentsCurrency(continueNow.value)}${standardError(continueNow.standardError)}`,
+                        amount: `${format.currency(continueNow.value)}${standardError(continueNow.standardError)}`,
                     })}
                 </span>
             </div>
             <div className="text-sm tabular-nums">
                 {t('difference', {
-                    amount: `${format.wholeOrCentsCurrency(requestNow.value - continueNow.value)}${standardError(gapStandardError)}`,
+                    amount: `${format.signedCurrency(requestNow.value - continueNow.value)}${standardError(gapStandardError)}`,
                     verdict: t(
-                        `noise.${noiseVerdict(requestNow, continueNow, { sharedSeed: false })}`,
+                        `noise.${noiseVerdict(requestNow, continueNow, { differenceStandardError: gapStandardError, sharedSeed: true })}`,
                     ),
                 })}
             </div>
@@ -1663,7 +1663,7 @@ function PendingReadiness({ result }: PendingReadinessProperties) {
 
 function PendingSweep() {
     const { format, t } = useText('propToolPages.payoutPlanner.sweep');
-    const net = sampleWithError(format.wholeOrCentsCurrency);
+    const net = sampleWithError(format.currency);
     const share = format.percent(SAMPLE_SHARE);
     const size = format.wholeOrCentsCurrency(SAMPLE_COUNT);
     return (
@@ -1825,7 +1825,7 @@ function standardErrorText(
     standardError: null | number,
     format: (value: number) => string,
 ): string {
-    return standardError === null ? '' : ` (±${format(standardError)})`;
+    return standardError === null ? '' : ` ± ${format(standardError)}`;
 }
 
 function StoredAccountFacts({
@@ -2016,12 +2016,10 @@ function SweepTable({ outcome }: { outcome: null | SweepOutcome }) {
                 {
                     cell: ({ row: { original: row } }) => (
                         <span className="tabular-nums">
-                            {format.wholeOrCentsCurrency(
-                                creditInclusiveOf(row),
-                            )}
+                            {format.currency(creditInclusiveOf(row))}
                             {standardErrorText(
                                 creditInclusiveStandardErrorOf(row),
-                                format.wholeOrCentsCurrency,
+                                format.currency,
                             )}
                         </span>
                     ),
@@ -2030,7 +2028,7 @@ function SweepTable({ outcome }: { outcome: null | SweepOutcome }) {
                     meta: {
                         pending: () => (
                             <SampledText>
-                                {sampleWithError(format.wholeOrCentsCurrency)}
+                                {sampleWithError(format.currency)}
                             </SampledText>
                         ),
                     },
@@ -2038,10 +2036,10 @@ function SweepTable({ outcome }: { outcome: null | SweepOutcome }) {
                 {
                     cell: ({ row: { original: row } }) => (
                         <span className="tabular-nums">
-                            {format.wholeOrCentsCurrency(creditFreeOf(row))}
+                            {format.currency(creditFreeOf(row))}
                             {standardErrorText(
                                 creditFreeStandardErrorOf(row),
-                                format.wholeOrCentsCurrency,
+                                format.currency,
                             )}
                         </span>
                     ),
@@ -2050,7 +2048,7 @@ function SweepTable({ outcome }: { outcome: null | SweepOutcome }) {
                     meta: {
                         pending: () => (
                             <SampledText>
-                                {sampleWithError(format.wholeOrCentsCurrency)}
+                                {sampleWithError(format.currency)}
                             </SampledText>
                         ),
                     },

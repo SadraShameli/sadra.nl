@@ -7,7 +7,6 @@ import { errorText } from '~/lib/i18n/ErrorText';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { type SizingObjective } from '~/lib/prop-calculator/advisor';
 import {
-    COPY_SPLIT_NOISE_SIGMAS,
     copySplitBasisLines,
     type CopySplitFundedSizing,
     type CopySplitResult,
@@ -67,7 +66,7 @@ const MAX_ACCOUNTS_PER_SPLIT = 20;
 const MAX_SPLITS = 12;
 
 export function copySplitHeader(
-    { t }: ToolsText,
+    { format, t }: ToolsText,
     engineText: EngineText,
     result: CopySplitResult,
 ): CopySplitHeader {
@@ -76,26 +75,15 @@ export function copySplitHeader(
         noiseNote:
             result.indistinguishableSplits.length === 0
                 ? null
-                : t('copySplit.noiseNote', {
-                      sigmas: String(COPY_SPLIT_NOISE_SIGMAS),
-                  }),
-        note: result.isObjectiveNotApplicable
-            ? t('copySplit.fallback', {
-                  objective: engineText.t(
-                      `advisor.objective.label.${result.objective}`,
-                  ),
-                  reason: engineText.t(
-                      'advisor.objective.ruinFirstNotApplicable',
-                  ),
-              })
-            : null,
+                : t('copySplit.noiseNote'),
+        note: result.isObjectiveNotApplicable ? t('copySplit.fallback') : null,
         title: t('copySplit.titleObjective', {
             objective: engineText.t(
                 `advisor.objective.label.${result.objective}`,
             ),
         }),
         trialsText: t('copySplit.trials', {
-            trials: String(result.trialsPerSplit),
+            trials: format.count(result.trialsPerSplit),
         }),
     };
 }
@@ -253,7 +241,7 @@ function rowView(
                   }),
         cycleNet: formatUncertain(toolsText, row.cycleNet),
         daysToPass:
-            row.passRate > 0 ? format.fixed(row.daysToPassP50, 0) : null,
+            row.passRate > 0 ? format.number(row.daysToPassP50, 0) : null,
         isRefused: false,
         isWithinNoise,
         label,
@@ -261,7 +249,7 @@ function rowView(
         netPerFeeDollar:
             row.netPerFeeDollar === null
                 ? null
-                : format.fixed(row.netPerFeeDollar, 2),
+                : format.number(row.netPerFeeDollar, 2),
         passRate: format.simulatedShare(row.passRate, row.trials),
         refusal: null,
         splitCount: row.splitCount,

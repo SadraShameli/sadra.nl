@@ -175,7 +175,7 @@ describe('sim ROI row (R1-29)', () => {
         const out = fixture({
             roiOnCost: { basis: RoiBasis.TotalOnCost, value: 0.5 },
         });
-        expect(rowValue(out, 'ROI on cost')).toBe('50.0%');
+        expect(rowValue(out, 'ROI on cost')).toBe('50%');
     });
 });
 
@@ -351,7 +351,7 @@ describe('sim --stop-points help (T33, WP40)', () => {
 
     it('states the room rule in its general form: skip below one contract when a lockout daily loss limit is tighter, one busting contract otherwise unless skipping unaffordable funded trades, which live trading never does, no trade without room (N-74, T33, WP43c, WP43d, WP43g)', () => {
         expect(help).toContain(
-            'When the room left for a whole-contract trade is below one contract, the trade is skipped and the day ends if a daily loss limit that only locks the day is the tighter limit (its room is below the drawdown cushion); otherwise one contract is still taken and its loss, capped at the room, busts the account, unless unaffordable funded trades are set to be skipped (a live trade always takes the one contract). When no room is left at all, no trade is placed and the day ends.',
+            'least one contract. When the room left for a whole-contract trade is below one contract, the trade is skipped and the day ends if a daily loss limit that only locks the day is the tighter limit (its room is below the drawdown cushion); otherwise one contract is still taken and its loss, capped at the room, busts the account, unless unaffordable funded trades are set to be skipped (a live trade always takes the one contract). When no room is left at all, no trade is placed and the day ends.',
         );
         expect(help).not.toContain(
             'is not placed, and the day ends, when a lockout daily loss limit leaves less room than one contract.',
@@ -836,21 +836,17 @@ describe('sim attempt economics lines (PT-54, F-V8, F-V9, F-V22)', () => {
     });
 
     it('prints each per-attempt rate with its standard error', () => {
-        expect(economicsValue(rows, 'eval pass per attempt')).toBe(
-            '25.0% (SE 1.0%)',
-        );
-        expect(economicsValue(rows, 'P(payout | funded)')).toBe(
-            '50.0% (SE 2.0%)',
-        );
+        expect(economicsValue(rows, 'eval pass per attempt')).toBe('25% ± 1%');
+        expect(economicsValue(rows, 'P(payout | funded)')).toBe('50% ± 2%');
         expect(economicsValue(rows, ATTEMPT_PRICE_LABEL)).toBe('$100 (SE $2)');
         expect(economicsValue(rows, 'attempt pays (any payout)')).toBe(
-            '10.0% (SE 0.5%)',
+            '10% ± 0.5%',
         );
     });
 
     it('prints the payouts per funded account distribution with a 10+ tail', () => {
         expect(economicsValue(rows, 'P(k payouts | funded)')).toBe(
-            '0: 50.0% | 1: 25.0% | 2: 25.0% | 3: under 32% | 4: under 32% | 5: under 32% | 6: under 32% | 7: under 32% | 8: under 32% | 9: under 32% | 10+: under 32%',
+            '0: 50% | 1: 25% | 2: 25% | 3: under 32% | 4: under 32% | 5: under 32% | 6: under 32% | 7: under 32% | 8: under 32% | 9: under 32% | 10+: under 32%',
         );
     });
 
@@ -872,7 +868,7 @@ describe('sim attempt economics lines (PT-54, F-V8, F-V9, F-V22)', () => {
         expect(economicsValue(rows, EV_PER_ATTEMPT_LABEL)).toBe(
             '$150 (SE $10)',
         );
-        expect(economicsValue(rows, 'breakeven pass rate')).toBe('10.0%');
+        expect(economicsValue(rows, 'breakeven pass rate')).toBe('10%');
         expect(economicsValue(rows, 'funded value / attempt cost')).toBe(
             '10.00x (net 9:1)',
         );
@@ -906,7 +902,7 @@ describe('sim attempt economics lines (PT-54, F-V8, F-V9, F-V22)', () => {
             apexEodPlan(),
         );
         expect(economicsValue(noValue, 'breakeven pass rate')).toBe(
-            'n/a: the funded account has no positive expected value',
+            'n/a: a funded account earns nothing',
         );
     });
 
@@ -924,7 +920,7 @@ describe('sim attempt economics lines (PT-54, F-V8, F-V9, F-V22)', () => {
     it('prints the net R to pass and the two-barrier walk beside the simulated trades per pass (the 50/50 fixture: 40% in 150 trades)', () => {
         expect(economicsValue(rows, 'net R to pass')).toBe('15.0R');
         expect(economicsValue(rows, WALK_LABEL)).toBe(
-            '40.0% pass, 150.0 trades to pass or bust (simulated trades per pass 120.0)',
+            '40% pass, 150.0 trades to pass or bust (simulated trades per pass 120.0)',
         );
     });
 
@@ -984,7 +980,7 @@ describe('sim attempt economics lines (PT-54, F-V8, F-V9, F-V22)', () => {
             `${formatCurrency(1000 / 1.5)} (n = 8 funded trials)`,
         );
         expect(rows.map(([label]) => label)).not.toContain(
-            'payouts per funded account',
+            'payouts per funded-account',
         );
     });
 
@@ -1003,7 +999,7 @@ describe('sim attempt economics lines (PT-54, F-V8, F-V9, F-V22)', () => {
 
     it('prints the filled EV formula from the library numbers', () => {
         expect(economicsValue(rows, FORMULA_LABEL)).toBe(
-            `pass 25.0% × funded value $1,000 − attempt cost $100 = $150 (SE $10)`,
+            `25% chance to pass × $1,000 of payouts − $100 of cost = $150 (SE $10)`,
         );
     });
 
@@ -1049,12 +1045,12 @@ describe('sim attempt economics lines (PT-54, F-V8, F-V9, F-V22)', () => {
 
         it('adds the live transfer term to the filled formula', () => {
             expect(economicsValue(liveRows, FORMULA_LABEL)).toBe(
-                `pass 25.0% × funded value $1,000 + live transfer cash per attempt $25 − attempt cost $100 = $175 (SE $10)`,
+                `25% chance to pass × $1,000 of payouts + $25 from live − $100 of cost = $175 (SE $10)`,
             );
         });
 
         it('keeps the plain labels when there is no live transfer cash', () => {
-            expect(economicsValue(rows, BREAKEVEN_LABEL)).toBe('10.0%');
+            expect(economicsValue(rows, BREAKEVEN_LABEL)).toBe('10%');
             expect(
                 rows
                     .map(([label]) => label)
@@ -1139,7 +1135,7 @@ describe('sim bankroll lines (PT-54, F-V13)', () => {
         expect(Math.abs(percentIn(text) - 0.018502)).toBeLessThan(
             3 * standardError + 0.0005,
         );
-        expect(text).toMatch(/\(SE \d+\.\d%\)$/);
+        expect(text).toMatch(/± \d+\.\d%$/);
     });
 
     it('prints the no-payout probability only as a secondary row with its meaning', () => {
@@ -1162,7 +1158,7 @@ describe('sim bankroll lines (PT-54, F-V13)', () => {
         const text =
             economicsValue(rows, 'minimum budget for the loss target') ?? '';
         const match =
-            /^\$([\d,]+) \((\d+) attempts, P\(batch net < 0\) at or below 5\.0% from there up to 1000 attempts\)$/.exec(
+            /^\$([\d,]+) \((\d+) attempts, P\(batch net < 0\) at or below 5% from there up to 1000 attempts\)$/.exec(
                 text,
             );
         expect(match).not.toBeNull();
@@ -1198,11 +1194,11 @@ describe('sim bankroll lines (PT-54, F-V13)', () => {
         expect(rows).toStrictEqual([
             [
                 'minimum budget for the loss target',
-                '$100 (1 attempt, P(batch net < 0) at or below 5.0% from there up to 1000 attempts)',
+                '$100 (1 attempt, P(batch net < 0) at or below 5% from there up to 1000 attempts)',
             ],
             [
                 'cross-check at that budget',
-                '0.0% (assumes one value per paying attempt)',
+                '0% (assumes one value per paying attempt)',
             ],
         ]);
     });
@@ -1423,7 +1419,9 @@ describe('prop sim prints the economics after the existing lines (PT-54)', () =>
                 winrate: fraction(0.7),
             }) ?? 'missing note',
         );
-        expect(stdout).toContain('at 4 trades per day over 21 trading days');
+        expect(stdout).toContain(
+            'with a win rate of 70% and 1:1 (normal is up to +0.3R, strong up to +0.35R). Kelly would grow your own money by 8.58% per trade; with 4 trades a day for 21 trading days it becomes more than 1,000×',
+        );
     });
 
     it('accepts --compound-start and prints what it becomes in the note (F-V22)', async () => {
@@ -1440,7 +1438,7 @@ describe('prop sim prints the economics after the existing lines (PT-54)', () =>
             '--compound-start',
             '5000',
         ]);
-        expect(stdout).toContain('so $5,000 becomes $891,815');
+        expect(stdout).toContain('178.36×, so $5,000 would become $891,815');
     });
 
     it('prints no plausibility note at a typical edge even with --compound-start (F-V22)', async () => {
@@ -1480,9 +1478,10 @@ describe('prop sim prices the live-transfer hazard as your own assumption (PT-73
             '--funded-days',
             '60',
         ]);
-        expect(stdout).toContain('Live transfer: 50.0% per paid payout');
-        expect(stdout).toContain('your assumption, not a firm rule');
-        expect(stdout).toContain('valued at $0');
+        expect(stdout).toContain(
+            'Chance to go live after a payout: 50% (your own guess).',
+        );
+        expect(stdout).toContain('After that the account counts as $0.');
     });
 
     it('says the modeled live plan continues the account when sizing is set', async () => {
@@ -1497,7 +1496,9 @@ describe('prop sim prices the live-transfer hazard as your own assumption (PT-73
             '--stop-points',
             '10',
         ]);
-        expect(stdout).toContain('modeled live plan');
+        expect(stdout).toContain(
+            'After that its regular live withdrawals count.',
+        );
     });
 });
 
@@ -1521,7 +1522,9 @@ describe('prop sim names a verified firm trigger it enforces (PT-73)', () => {
             }),
         ]);
         const enforced = await capturedSimRun(SMALL_SIM);
-        expect(enforced).toContain('confirmed trigger');
+        expect(enforced).toContain(
+            'An account goes live once it has paid out $1,500 (https://example.invalid/rule, 26 Sep 2026: “quote”).',
+        );
         expect(enforced).toContain('$1,500');
     });
 
@@ -1538,7 +1541,9 @@ describe('prop sim names a verified firm trigger it enforces (PT-73)', () => {
             }),
         ]);
         const stdout = await capturedSimRun(SMALL_SIM);
-        expect(stdout).not.toContain('Live transfer:');
-        expect(stdout).toContain('valued at $0');
+        expect(stdout).not.toContain(
+            'It is not known whether the chance to go live counts here.',
+        );
+        expect(stdout).toContain('After that the account counts as $0.');
     });
 });

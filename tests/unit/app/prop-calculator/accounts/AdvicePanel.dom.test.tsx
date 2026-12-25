@@ -575,7 +575,7 @@ function logViolationButton(
     container: HTMLElement,
 ): HTMLButtonElement | undefined {
     return [...container.querySelectorAll('button')].find(
-        (candidate) => candidate.textContent === 'Log violation',
+        (candidate) => candidate.textContent === 'Add violation',
     );
 }
 
@@ -697,7 +697,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
                 account({
                     externalFirmId: 'external-firm-1',
                     firmId: null,
-                    planLabel: 'My prop account',
+                    planLabel: 'My prop-account',
                     planSerial: null,
                     tracking: AccountTracking.LedgerOnly,
                 }),
@@ -705,7 +705,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         });
         render();
 
-        expect(container.textContent).toContain('not modeled');
+        expect(container.textContent).toContain('No advice for this account');
     });
 
     it.each([
@@ -716,7 +716,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             name: 'archived',
             overrides: { archivedAt: new Date('2026-09-20T00:00:00Z') },
         },
-    ])('gives no actionable advice for a $name account', ({ overrides }) => {
+    ])('gives no actionable advice for a $name-account', ({ overrides }) => {
         answerEverything({ 'account.get': answer(account(overrides)) });
         adviceBox.state = {
             advice: realFundedAdvice(),
@@ -728,7 +728,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         expect(adviceBox.inputs.filter((input) => input !== null)).toEqual([]);
         expect(
             [...container.querySelectorAll('button')].some(
-                (button) => button.textContent === 'Accept size',
+                (button) => button.textContent === 'Accept this risk',
             ),
         ).toBe(false);
         expect(container.textContent).toContain('has ended');
@@ -753,9 +753,9 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         render();
 
         expect(adviceBox.inputs.filter((input) => input !== null)).toEqual([]);
-        expect(container.textContent).not.toContain('Accept size');
+        expect(container.textContent).not.toContain('Accept this risk');
         expect(container.textContent).toContain(
-            'Its saved caps and limits cannot be read',
+            'Your own limits cannot be read, so there is no advice.',
         );
     });
 
@@ -771,8 +771,10 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         answerEverything();
         render();
 
-        expect(container.textContent).toContain('Engine optima');
-        expect(container.textContent).toContain('Running loss after');
+        expect(container.textContent).toContain(
+            'Best choices in the simulation',
+        );
+        expect(container.textContent).toContain('Lost in total after this');
     });
 
     it('holds only the space of a notice while the worker is running on an outdated balance', () => {
@@ -784,7 +786,9 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         render();
 
         expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
-        expect(container.textContent).not.toContain('Engine optima');
+        expect(container.textContent).not.toContain(
+            'Best choices in the simulation',
+        );
     });
 
     it('never announces sizing for a ledger-only account while the session loads', () => {
@@ -793,7 +797,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
                 account({
                     externalFirmId: 'external-firm-1',
                     firmId: null,
-                    planLabel: 'My prop account',
+                    planLabel: 'My prop-account',
                     planSerial: null,
                     tracking: AccountTracking.LedgerOnly,
                 }),
@@ -802,7 +806,9 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         sessionBox.state = { data: null, error: null, isPending: true };
         render();
 
-        expect(container.textContent).not.toContain('Engine optima');
+        expect(container.textContent).not.toContain(
+            'Best choices in the simulation',
+        );
         expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
     });
 
@@ -834,7 +840,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         render();
 
         const button = [...container.querySelectorAll('button')].find(
-            (candidate) => candidate.textContent === 'Retry',
+            (candidate) => candidate.textContent === 'Try again',
         );
         if (button === undefined) throw new Error('no Retry button');
         act(() => {
@@ -853,7 +859,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         };
         render();
 
-        expect(container.textContent).toContain('your documented rule');
+        expect(container.textContent).toContain('Your rule');
         expect(container.querySelectorAll('table').length).toBeGreaterThan(0);
     });
 
@@ -872,7 +878,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         render();
 
         expect(container.textContent).toContain(
-            'Left out: the ladder grid exceeded the size limit',
+            'Not calculated: the ladder grid exceeded the size limit',
         );
     });
 
@@ -919,7 +925,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         render();
 
         expect(container.textContent).toContain(
-            "Enter today's balance to see sized amounts again.",
+            'Enter today’s balance to get advice again.',
         );
     });
 
@@ -933,7 +939,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         render();
 
         const button = [...container.querySelectorAll('button')].find(
-            (candidate) => candidate.textContent === 'Accept size',
+            (candidate) => candidate.textContent === 'Accept this risk',
         );
         if (button === undefined) throw new Error('no Accept size button');
         act(() => {
@@ -979,9 +985,9 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         };
         render();
 
-        chooseRowAction('the decision of 26 Sep 2026', 'Record actual risk');
+        chooseRowAction('the decision of 26 Sep 2026', 'Fill in the real risk');
         const dialog = dialogTitled(
-            'Actual risk for the decision of 26 Sep 2026',
+            'Real risk for the decision of 26 Sep 2026',
         );
         const input = dialog.querySelector('input[type="number"]');
         if (input === null) throw new Error('no actual risk input');
@@ -993,7 +999,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             input.dispatchEvent(new Event('input', { bubbles: true }));
         });
         const button = [...dialog.querySelectorAll('button')].find(
-            (candidate) => candidate.textContent === 'Record actual',
+            (candidate) => candidate.textContent === 'Save risk',
         );
         if (button === undefined) throw new Error('no Record actual button');
         await act(async () => {
@@ -1004,7 +1010,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         });
 
         expect(
-            findDialogTitled('Actual risk for the decision of 26 Sep 2026'),
+            findDialogTitled('Real risk for the decision of 26 Sep 2026'),
         ).toBeNull();
         const call = harness.mutateOf('decision.recordActual').mock
             .calls[0]?.[0] as { actualRiskCents: number; id: string };
@@ -1032,7 +1038,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         answerEverything();
         render();
 
-        expect(container.textContent).toContain('not modeled');
+        expect(container.textContent).toContain('No advice for this account');
         expect(container.textContent).toContain(
             'the stored rulebook is inconsistent',
         );
@@ -1190,12 +1196,14 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         render();
 
         expect(container.textContent).toContain(
-            'The rebuy lag could not be measured',
+            'The days until a rebuy could not be calculated',
         );
         expect(container.textContent).toContain(
             'Not a calendar date: "2026-02-30".',
         );
-        expect(container.textContent).toContain('zero-day rebuy lag');
+        expect(container.textContent).toContain(
+            'A date of one of your accounts is wrong, so the time between accounts counts as zero. See the alerts on “Prop accounts”.',
+        );
         expect(spy).toHaveBeenCalled();
         const options = spy.mock.calls[0]?.[1];
         expect(options?.measuredRebuyLag).toBeNull();
@@ -1313,7 +1321,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
 
             expect(spy).not.toHaveBeenCalled();
             expect(container.querySelector('[aria-busy="true"]')).toBeNull();
-            expect(container.textContent).toContain('Sign in');
+            expect(container.textContent).toContain('Log in');
             expect(adviceBox.inputs).toEqual([]);
         });
 
@@ -1327,7 +1335,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             render();
 
             expect(container.textContent).toContain('session fetch failed');
-            expect(container.textContent).not.toContain('Sign in');
+            expect(container.textContent).not.toContain('Log in');
             expect(container.querySelector('[aria-busy="true"]')).toBeNull();
         });
     });
@@ -1356,7 +1364,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             render();
 
             const button = [...container.querySelectorAll('button')].find(
-                (candidate) => candidate.textContent === 'Retry',
+                (candidate) => candidate.textContent === 'Try again',
             );
             if (button === undefined) throw new Error('no Retry button');
             act(() => {
@@ -1378,7 +1386,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             render();
 
             expect(container.textContent).toContain('decisions exploded');
-            expect(container.textContent).toContain('Sizing advice');
+            expect(container.textContent).toContain('Advice');
         });
     });
 
@@ -1394,7 +1402,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             render();
 
             expect(container.textContent).toContain(
-                'The accounts list could not be loaded',
+                'The accounts could not be loaded',
             );
             expect(container.textContent).toContain(
                 'The payouts could not be loaded',
@@ -1421,7 +1429,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             };
             render();
 
-            expect(container.textContent).toContain('Sizing advice');
+            expect(container.textContent).toContain('Advice');
             expect(container.textContent).toContain(
                 'The payouts could not be refreshed',
             );
@@ -1451,7 +1459,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             render();
 
             const button = [...container.querySelectorAll('button')].find(
-                (candidate) => candidate.textContent === 'Retry refresh',
+                (candidate) => candidate.textContent === 'Try again',
             );
             if (button === undefined)
                 throw new Error('no Retry refresh button');
@@ -1479,10 +1487,10 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             render();
 
             expect(container.textContent).toContain(
-                'may not reflect your latest snapshots',
+                'The advice below uses older data.',
             );
             const button = [...container.querySelectorAll('button')].find(
-                (candidate) => candidate.textContent === 'Accept size',
+                (candidate) => candidate.textContent === 'Accept this risk',
             );
             if (button === undefined) throw new Error('no Accept size button');
             expect(button.disabled).toBe(true);
@@ -1498,7 +1506,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             render();
 
             const button = [...container.querySelectorAll('button')].find(
-                (candidate) => candidate.textContent === 'Accept size',
+                (candidate) => candidate.textContent === 'Accept this risk',
             );
             if (button === undefined) throw new Error('no Accept size button');
             expect(button.disabled).toBe(false);
@@ -1514,7 +1522,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             render();
 
             expect(container.textContent).toContain('first load exploded');
-            expect(container.textContent).not.toContain('Sizing advice');
+            expect(container.textContent).not.toContain('Advice');
         });
 
         it('moves today to the next day at midnight without a remount', () => {
@@ -1629,7 +1637,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             phase: AccountAdvicePhase.Ready,
         };
         render();
-        return sectionOf('Payout advice').textContent;
+        return sectionOf('Payout').textContent;
     }
 
     function sectionOf(heading: string): HTMLElement {
@@ -1676,21 +1684,15 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
 
             readyWith(valuesFor(risk));
 
-            const section = sectionOf(
-                'What the next trade does to value',
-            ).textContent;
-            expect(section).toContain('win: +$400 EV');
-            expect(section).toContain('loss: -$300 EV');
+            const section = sectionOf('What the next trade can do').textContent;
+            expect(section).toContain('win +$400');
+            expect(section).toContain('loss -$300');
             expect(
-                container.querySelector('[aria-label="One-step value tree"]'),
+                container.querySelector('[aria-label="Value after one trade"]'),
             ).not.toBeNull();
-            const candidates = sectionOf(
-                'One-step risk candidates',
-            ).textContent;
-            expect(candidates).toContain(
-                'one-step comparison, documented sizing afterwards',
-            );
-            expect(candidates).toContain('Documented rung');
+            const candidates = sectionOf('Other risks compared').textContent;
+            expect(candidates).toContain('compared for one trade');
+            expect(candidates).toContain('Your rule');
         });
 
         it('shows the eval candidates unranked, with the documented sizing rule stated', () => {
@@ -1698,8 +1700,10 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
 
             readyWith(valuesFor(risk));
 
-            const section = sectionOf('One-step risk candidates');
-            expect(section.textContent).toContain('maximum allowed risk');
+            const section = sectionOf('Other risks compared');
+            expect(section.textContent).toContain(
+                'In an eval you take the largest risk the plan allows. This table is no advice to take less.',
+            );
             expect(
                 [...section.querySelectorAll('th')].map(
                     (header) => header.textContent,
@@ -1712,8 +1716,8 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
 
             readyWith(valuesFor(risk));
 
-            expect(sectionOf("Today's plan").textContent).toContain(
-                'Value now $1,000; after a win $1,400; after a loss $700',
+            expect(sectionOf('Today').textContent).toContain(
+                'The account is worth $1,000 now, $1,400 after a win and $700 after a loss.',
             );
         });
 
@@ -1722,8 +1726,8 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
 
             readyWith(valuesFor(risk));
 
-            expect(sectionOf('Reasons').textContent).not.toContain(
-                'ignores your current state',
+            expect(sectionOf('Why').textContent).not.toContain(
+                'Your rule always risks',
             );
         });
 
@@ -1732,11 +1736,9 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
 
             readyWith(valuesFor(risk));
 
-            const text = withInfoTexts(
-                sectionOf('What the next trade does to value'),
-            );
+            const text = withInfoTexts(sectionOf('What the next trade can do'));
             expect(text).toContain(
-                'Assumption: valued at the next session start, as if you stop after this trade.',
+                'As if you stop for the day after this trade.',
             );
             expect(text).not.toContain('not modeled for eval accounts');
         });
@@ -1751,9 +1753,9 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             });
 
             expect(
-                withInfoTexts(sectionOf('What the next trade does to value')),
+                withInfoTexts(sectionOf('What the next trade can do')),
             ).toContain(
-                "the rest of today's rungs are not in the after-loss value",
+                'You go on after a loss, but the value after a loss does not count the other trades of today.',
             );
         });
 
@@ -1772,12 +1774,14 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             );
 
             const text = [
-                sectionOf('What the next trade does to value'),
-                sectionOf('One-step risk candidates'),
+                sectionOf('What the next trade can do'),
+                sectionOf('Other risks compared'),
             ]
                 .map((section) => section.textContent)
                 .join(' ');
-            expect(text).toContain('Left out: the engine refused this start');
+            expect(text).toContain(
+                'Not calculated: the engine refused this start',
+            );
             expect(text).not.toContain('not modeled for eval accounts');
         });
 
@@ -1786,11 +1790,11 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
 
             readyWith(valuesFor(risk));
 
-            const text = withInfoTexts(
-                sectionOf('What the next trade does to value'),
+            const text = withInfoTexts(sectionOf('What the next trade can do'));
+            expect(text).toContain(
+                '2,000 simulations (number 42) of 252 funded days and up to 150 eval days; a new account on the same day; commission $0 per trade.',
             );
-            expect(text).toContain('Value runs: 1000 trials, seed 42');
-            expect(text).toContain('rebuy lag assumed zero (optimistic)');
+            expect(text).toContain('funded days and up to');
         });
 
         it('values the payout the way the account documents it: the personal request and the larger retained cushion', () => {
@@ -1823,8 +1827,8 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
                 }),
             );
 
-            expect(sectionOf('One-step risk candidates').textContent).toContain(
-                'Left out: the engine refused this start',
+            expect(sectionOf('Other risks compared').textContent).toContain(
+                'Not calculated: the engine refused this start',
             );
         });
 
@@ -1839,10 +1843,10 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             };
             render();
 
-            expect(container.textContent).toContain('your documented rule');
+            expect(container.textContent).toContain('Your rule');
             expect(
                 container.querySelectorAll(
-                    '[aria-label="Computing the value views"]',
+                    '[aria-label="Calculating the value"]',
                 ),
             ).toHaveLength(2);
         });
@@ -1863,13 +1867,12 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             };
             render();
 
-            expect(container.textContent).toContain('your documented rule');
+            expect(container.textContent).toContain('Your rule');
             expect(
-                sectionOf('What the next trade does to value').textContent,
-            ).toContain('Left out: the value run crashed');
+                sectionOf('What the next trade can do').textContent,
+            ).toContain('Not calculated: the value run crashed');
             const button = [...container.querySelectorAll('button')].find(
-                (candidate) =>
-                    candidate.textContent === 'Retry the value views',
+                (candidate) => candidate.textContent === 'Try again',
             );
             if (button === undefined) throw new Error('no retry button');
             act(() => {
@@ -1889,8 +1892,8 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             };
             render();
 
-            expect(sectionOf('One-step risk candidates').textContent).toContain(
-                'unavailable for this account state',
+            expect(sectionOf('Other risks compared').textContent).toContain(
+                'The value cannot be calculated for this account now.',
             );
         });
 
@@ -1908,8 +1911,8 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             };
             render();
 
-            expect(sectionOf('One-step risk candidates').textContent).toContain(
-                'Left out: a funded account needs its funded cycle tracker',
+            expect(sectionOf('Other risks compared').textContent).toContain(
+                'Not calculated: a funded account needs its funded cycle tracker',
             );
         });
 
@@ -1920,7 +1923,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
 
             expect(
                 [...container.querySelectorAll('h3')].some(
-                    (heading) => heading.textContent === 'Request payout',
+                    (heading) => heading.textContent === 'Ask for a payout',
                 ),
             ).toBe(false);
         });
@@ -1970,13 +1973,15 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             const headings = [...container.querySelectorAll('h3')].map(
                 (heading) => heading.textContent,
             );
-            expect(headings).toContain('Request payout');
-            expect(container.textContent).toContain('EV at stake');
+            expect(headings).toContain('Ask for a payout');
             expect(container.textContent).toContain(
-                'what-if: your documented rung is unchanged (QV-18)',
+                'Ask for it now or keep trading',
+            );
+            expect(container.textContent).toContain(
+                'Keep trading with a risk of',
             );
             expect(
-                sectionOf("Today's plan").querySelectorAll(':scope tbody tr'),
+                sectionOf('Today').querySelectorAll(':scope tbody tr'),
             ).toHaveLength(rungsBefore ?? -1);
         });
 
@@ -1986,7 +1991,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             readyWith(valuesFor(risk));
 
             const link = [...container.querySelectorAll('a')].find(
-                (candidate) => candidate.textContent === 'Size in contracts',
+                (candidate) => candidate.textContent === 'Show contracts',
             );
             if (link === undefined)
                 throw new Error('no Size in contracts link');
@@ -2011,35 +2016,33 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
                 vi.advanceTimersByTime(5000);
             });
 
-            expect(sectionOf("Today's plan").textContent).toMatch(/\d+ NQ/);
+            expect(sectionOf('Today').textContent).toMatch(/\d+ NQ/);
         });
 
         it('renders a lock once the entered trades of the day have fired the stop', () => {
             const risk = documentedRisk();
             readyWith(valuesFor(risk));
-            expect(sectionOf("Today's plan").textContent).not.toContain(
+            expect(sectionOf('Today').textContent).not.toContain(
                 'Stop for today:',
             );
 
             setField('Losses today', '50');
 
-            expect(sectionOf("Today's plan").textContent).toContain(
-                'Stop for today:',
-            );
+            expect(sectionOf('Today').textContent).toContain('Stop for today:');
         });
 
         it('says a risk within the documented plan is within plan and offers no violation log', () => {
             const risk = documentedRisk();
             readyWith(valuesFor(risk));
 
-            setField('Proposed risk ($)', '1');
+            setField('Risk you want to take ($)', '1');
 
-            expect(
-                sectionOf('Check a risk before you place it').textContent,
-            ).toContain('Within your documented plan.');
+            expect(sectionOf('Check a risk first').textContent).toContain(
+                'Within your rules.',
+            );
             expect(
                 [...container.querySelectorAll('button')].some(
-                    (candidate) => candidate.textContent === 'Log violation',
+                    (candidate) => candidate.textContent === 'Add violation',
                 ),
             ).toBe(false);
         });
@@ -2053,12 +2056,12 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             });
             readyWith(valuesFor(risk));
 
-            setField('Proposed risk ($)', '100000');
+            setField('Risk you want to take ($)', '100000');
             setField('Losses today', '1');
 
-            expect(
-                sectionOf('Check a risk before you place it').textContent,
-            ).toContain('Above the documented rung');
+            expect(sectionOf('Check a risk first').textContent).toContain(
+                'more than your rule of',
+            );
             expect(logViolationButton(container)).toBeUndefined();
         });
 
@@ -2109,9 +2112,9 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             setField('Losses today', '1');
 
             expect(logViolationButton(container)).toBeUndefined();
-            expect(
-                sectionOf('Check a risk before you place it').textContent,
-            ).toContain('Violation recorded');
+            expect(sectionOf('Check a risk first').textContent).toContain(
+                'Violation added.',
+            );
         });
 
         it('says what day progress the recorded risk was judged against', () => {
@@ -2123,17 +2126,15 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             });
             readyWith(valuesFor(risk));
 
-            expect(
-                sectionOf('Check a risk before you place it').textContent,
-            ).toContain(
-                'Judged as the first trade of the day: no wins or losses are entered above.',
+            expect(sectionOf('Check a risk first').textContent).toContain(
+                'As the first trade of the day.',
             );
 
             setField('Losses today', '1');
 
-            expect(
-                sectionOf('Check a risk before you place it').textContent,
-            ).toContain('Judged against 0 wins and 1 loss entered above.');
+            expect(sectionOf('Check a risk first').textContent).toContain(
+                'With 0 wins and 1 loss today.',
+            );
         });
 
         it('shows the verdict for the recorded actual risk of a decision made today', () => {
@@ -2160,34 +2161,32 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             });
             readyWith(valuesFor(risk));
 
-            const text = sectionOf(
-                'Check a risk before you place it',
-            ).textContent;
-            expect(text).toContain('Recorded actual risk $100,000');
-            expect(text).toContain('Above the documented rung');
+            const text = sectionOf('Check a risk first').textContent;
+            expect(text).toContain('Your real risk was $100,000');
+            expect(text).toContain('more than your rule of');
         });
 
         it('says an invalid entry is invalid instead of checking it', () => {
             const risk = documentedRisk();
             readyWith(valuesFor(risk));
 
-            setField('Proposed risk ($)', '-5');
+            setField('Risk you want to take ($)', '-5');
 
-            expect(
-                sectionOf('Check a risk before you place it').textContent,
-            ).toContain('Enter a risk above $0');
+            expect(sectionOf('Check a risk first').textContent).toContain(
+                'Enter an amount above $0, up to $1,000,000.',
+            );
         });
 
         it('shows none of the video figures in the new sections', () => {
             const risk = documentedRisk();
             readyWith(valuesFor(risk));
-            setField('Proposed risk ($)', '100000');
+            setField('Risk you want to take ($)', '100000');
             setField('Losses today', '1');
 
             const text = [
-                sectionOf('What the next trade does to value'),
-                sectionOf('One-step risk candidates'),
-                sectionOf('Check a risk before you place it'),
+                sectionOf('What the next trade can do'),
+                sectionOf('Other risks compared'),
+                sectionOf('Check a risk first'),
             ]
                 .map((section) => section.textContent)
                 .join(' ');
@@ -2242,8 +2241,8 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             readyWith(valuesFor(risk));
 
             expect(
-                withInfoTexts(sectionOf('What the next trade does to value')),
-            ).toContain('max risk per trade $150.00');
+                withInfoTexts(sectionOf('What the next trade can do')),
+            ).toContain('$150 per trade');
         });
 
         it('shows no limits note for an account that sets no personal limit', () => {
@@ -2328,9 +2327,11 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
 
             const text = container.textContent;
             expect(text).toContain('This account is suspended');
-            expect(text).not.toContain('The engine refused');
-            expect(text).not.toContain('Not modeled for this account');
-            expect(text).not.toContain('No documented sizing applies');
+            expect(text).not.toContain('This cannot be calculated:');
+            expect(text).not.toContain('No advice');
+            expect(text).not.toContain(
+                'There is no advice for this stage now.',
+            );
             const headings = [...container.querySelectorAll('h3')].map(
                 (heading) => heading.textContent,
             );
@@ -2354,7 +2355,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
                 [...container.querySelectorAll('h3')].map(
                     (heading) => heading.textContent,
                 ),
-            ).toContain('What the next trade does to value');
+            ).toContain('What the next trade can do');
         });
 
         it('still sizes an Active account', () => {
@@ -2385,13 +2386,15 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             };
             render();
 
-            const text = sectionOf('Payout advice').textContent;
+            const text = sectionOf('Payout').textContent;
             expect(text).toContain('$1,234');
             expect(text).toContain('$4,321');
             expect(text).toContain('34');
             expect(text).toContain('12');
-            expect(text).toContain('payout request underperforms');
-            expect(text).toContain('payout-size sweep');
+            expect(text).toContain('payouts of');
+            expect(text).toContain(
+                'Over 252 funded days your payout amount earns less than the best one. Net per month: $1,234',
+            );
         });
 
         it('names the request sizes, the horizon and the retained cushion with its basis in the override warning (F-128)', () => {
@@ -2413,12 +2416,14 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             };
             render();
 
-            const text = sectionOf('Payout advice').textContent;
-            expect(text).toContain('$1,234 at a $750 request');
-            expect(text).toContain('$4,321 at $2,000');
+            const text = sectionOf('Payout').textContent;
+            expect(text).toContain(
+                '$1,234 with payouts of $750, $4,321 with $2,000; chance to lose the account 34% and 12%; $2,750 stays in the account (from your rulebook).',
+            );
+            expect(text).toContain('$4,321 with $2,000');
             expect(text).toContain('252 funded days');
             expect(text).toContain(
-                "retaining $2,750 (your rulebook's retained cushion)",
+                '$2,750 stays in the account (from your rulebook)',
             );
         });
 
@@ -2432,7 +2437,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             };
             render();
 
-            expect(sectionOf('Payout advice').textContent).not.toContain(
+            expect(sectionOf('Payout').textContent).not.toContain(
                 'underperforms',
             );
         });
@@ -2442,9 +2447,9 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             accountWith({ maxRiskPerTradeCents: 15_000 });
             readyWith(valuesFor(risk));
 
-            expect(
-                withInfoTexts(sectionOf('One-step risk candidates')),
-            ).toContain('max risk per trade $150.00');
+            expect(withInfoTexts(sectionOf('Other risks compared'))).toContain(
+                '$150 per trade',
+            );
         });
     });
 
@@ -2474,17 +2479,15 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             });
 
             expect(text).toContain(
-                'Rule-capped withdrawable $2,000.00, limited by the per-request cap of $2,000.00',
+                'You can take out $2,000, because of the limit of $2,000 per payout',
             );
             expect(text).toContain(
-                'Per-request cap $2,000.00 (limits the withdrawable)',
+                'At most $2,000 per payout (this holds you back)',
             );
-            expect(text).toContain(
-                'Balance-share cap 50% of profit, $4,000.00',
-            );
-            expect(text).toContain('2 payouts remaining');
-            expect(text).toContain('Engine horizon credit $1,500.00');
-            expect(text).toContain('Net after the payout split $1,800.00');
+            expect(text).toContain('At most 50% of the profit: $4,000');
+            expect(text).toContain('2 payouts left');
+            expect(text).toContain('Still open at the end: $1,500');
+            expect(text).toContain('You receive $1,800');
         });
 
         it('names the post-payout floor and the retained cushion when no cap limits the withdrawable', () => {
@@ -2494,7 +2497,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             });
 
             expect(text).toContain(
-                'Rule-capped withdrawable $900.00, limited by the post-payout floor and your retained cushion',
+                'You can take out $900, because of the cushion you keep',
             );
         });
 
@@ -2509,8 +2512,8 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
                 ruleCappedWithdrawable: dollars(900),
             });
 
-            expect(text).toContain('1 payout remaining');
-            expect(text).not.toContain('1 payouts remaining');
+            expect(text).toContain('1 payout left');
+            expect(text).not.toContain('1 payouts left');
         });
 
         it('shows no withdrawable line when the advice carries none', () => {
@@ -2588,10 +2591,10 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             render();
 
             const text = container.textContent;
-            expect(text).toContain('Stored DP solves');
-            expect(text).toContain('Not validated');
-            expect(text).toContain('Stale');
-            expect(text).toContain('Trade 1: $450.00 intended, $400.00 placed');
+            expect(text).toContain('Best risk per trade');
+            expect(text).toContain('Not checked');
+            expect(text).toContain('Out of date');
+            expect(text).toContain('Trade 1: $450, in whole contracts $400');
         });
 
         it('says no solve is stored when the account has none', () => {
@@ -2599,10 +2602,10 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             render();
 
             expect(container.textContent).toContain(
-                'No DP solve is saved for this account yet.',
+                'There is no saved calculation of the best risk per trade for this account.',
             );
             expect(container.textContent).toContain(
-                'To add one, run prop advise --dp --store from the command line.',
+                'The calculation takes long, so it does not run on this page.',
             );
         });
 
@@ -2613,10 +2616,10 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             render();
 
             expect(container.textContent).toContain(
-                'The stored DP solves could not be loaded',
+                'The saved calculations could not be loaded',
             );
             expect(container.textContent).toContain('dp exploded');
-            expect(container.textContent).toContain('Sizing advice');
+            expect(container.textContent).toContain('Advice');
         });
 
         it('shows no empty state while the stored solves are pending', () => {
@@ -2653,7 +2656,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             });
             render();
 
-            expect(container.textContent).not.toContain('Stored DP solves');
+            expect(container.textContent).not.toContain('Best risk per trade');
         });
     });
 });

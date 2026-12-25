@@ -18,7 +18,7 @@ export function describeResetFee(
 ): string {
     if (fees.retry === RetryKind.Rebuy) {
         return t('fees.rebuyOnly', {
-            fee: format.compactCurrency(rebuyFee(fees, discounts)),
+            fee: format.wholeOrCentsCurrency(rebuyFee(fees, discounts)),
         });
     }
     return fees.reset <= 0
@@ -37,7 +37,7 @@ export function describeRetry(
     if (retries < 1 || fee <= 0) return null;
 
     return t(`fees.retry.${retryPath(fees, discounts)}`, {
-        fee: format.compactCurrency(fee),
+        fee: format.wholeOrCentsCurrency(fee),
         retries,
     });
 }

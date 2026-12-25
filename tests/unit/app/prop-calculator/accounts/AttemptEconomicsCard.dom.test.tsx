@@ -18,7 +18,7 @@ function row(overrides: Partial<Row> = {}): Row {
         formula:
             'Pass rate 25.0% x funded value $500.00 - attempt cost $150.00 = -$25.00 per attempt',
         fundedValue: '$500.00, n = 2',
-        fundedValueToAttemptCost: 'funded value / attempt cost; net 2.33:1',
+        fundedValueToAttemptCost: 'for each $1 of cost; 2.33:1 after cost',
         key: 'plan-a',
         marginAboveBreakeven: 'No',
         modeledEvPerAttempt: '$55.00',
@@ -87,15 +87,15 @@ describe('AttemptEconomicsCard', () => {
         const headers = [...container.querySelectorAll(':scope thead th')].map(
             (header) => header.textContent,
         );
-        expect(headers).toContain('Funded value / attempt cost');
+        expect(headers).toContain('Payouts for each $1 of cost');
         expect(container.textContent).toContain(
-            'funded value / attempt cost; net 2.33:1',
+            'for each $1 of cost; 2.33:1 after cost',
         );
     });
 
     it('prints the filled formula under each plan and the sample size of every factor', () => {
         render([row()]);
-        expect(infoText(container, 'Your attempt economics')).toContain(
+        expect(infoText(container, 'What your attempts earn')).toContain(
             'Alpha Prop $50K: Pass rate 25.0% x funded value $500.00 - attempt cost $150.00 = -$25.00 per attempt',
         );
         expect(container.textContent).toContain('1.00, n = 2');
@@ -105,7 +105,7 @@ describe('AttemptEconomicsCard', () => {
 
     it('prints n/a for a plan with no fully observed funded cohort', () => {
         render([row({ formula: 'n/a', fundedValueToAttemptCost: 'n/a' })]);
-        expect(infoText(container, 'Your attempt economics')).not.toContain(
+        expect(infoText(container, 'What your attempts earn')).not.toContain(
             'Alpha Prop $50K: n/a',
         );
     });

@@ -35,7 +35,7 @@ import {
 
 const TODAY = '2026-09-23';
 const NEW_SNAPSHOT_TEXT =
-    'Enter a new snapshot to see whether you can request again';
+    'Enter a new balance to see whether you can ask again';
 
 const plan = mffProPlan();
 
@@ -93,7 +93,7 @@ describe('a payout newer than the snapshot makes eligibility unknown, however la
         ['funded', fundedWith, AccountStage.Funded],
         ['live', liveWith, AccountStage.Live],
     ] as const)(
-        'gives no request in the advice and no alert on a %s account',
+        'gives no request in the advice and no alert on a %s-account',
         (_name, accountWith, stage) => {
             const alertsWith = (pendingPayouts: number) => {
                 const row = accountFor(
@@ -190,9 +190,7 @@ describe('a payout newer than the snapshot makes eligibility unknown, however la
                 fundedWith(500),
                 spec,
             ),
-        ).toEqual([
-            `A payout is newer than the last snapshot. ${NEW_SNAPSHOT_TEXT}`,
-        ]);
+        ).toEqual([NEW_SNAPSHOT_TEXT]);
         expect(
             payoutPathLinesOf(TOOL_PAGES_TEXT, ENGINE_TEXT, fundedWith(0), spec)
                 ?.length,

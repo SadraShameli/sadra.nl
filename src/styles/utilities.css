@@ -303,7 +303,6 @@
 }
 
 @utility type-micro {
-    font-family: var(--font-mono);
     font-size: 10px;
     font-weight: 500;
     letter-spacing: 0.2em;
@@ -324,15 +323,6 @@
         outline: 2px solid var(--camel);
         outline-offset: 3px;
     }
-}
-
-@utility chart-well {
-    background-image:
-        linear-gradient(var(--grid) 1px, transparent 1px),
-        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size:
-        100% 56px,
-        8.333% 100%;
 }
 
 @utility mesh-dots {

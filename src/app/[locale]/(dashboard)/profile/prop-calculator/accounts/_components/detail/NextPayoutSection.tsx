@@ -130,12 +130,14 @@ function ChainPosition({ view }: { readonly view: ChainPositionView }) {
                     >
                         {t('fromState.chain.title')}
                     </PanelSubheading>
-                    <p className="m-0 text-sm text-ink">
-                        {t('fromState.chain.position', {
-                            above: listText(above),
-                            below: listText(below),
-                        })}
-                    </p>
+                    {above.length + below.length > 0 && (
+                        <p className="m-0 text-sm text-ink">
+                            {t('fromState.chain.position', {
+                                above: listText(above),
+                                below: listText(below),
+                            })}
+                        </p>
+                    )}
                     {unavailable.map((entry) => (
                         <StatusRow
                             key={entry.step}
@@ -235,7 +237,12 @@ function ReadyNextPayout({
                     </PanelSubheading>
                     <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
                         {pathLines.map((line, index) => (
-                            <li key={String(index)}>{line}</li>
+                            <li
+                                className="first-letter:uppercase"
+                                key={String(index)}
+                            >
+                                {line}
+                            </li>
                         ))}
                     </ul>
                 </div>

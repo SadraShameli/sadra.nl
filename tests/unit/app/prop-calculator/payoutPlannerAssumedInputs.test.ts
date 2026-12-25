@@ -208,7 +208,7 @@ describe('the planner gives the verdict of the engine, the readiness and the adv
                 account.kind !== TradingPhase.Funded ||
                 account.fundedTracker === null
             ) {
-                throw new Error('expected a funded account');
+                throw new Error('expected a funded-account');
             }
             const requested = effectivePayoutRequest(plan, request);
             const evaluation = account.fundedTracker.evaluatePayout({

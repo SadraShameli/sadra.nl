@@ -3,101 +3,96 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchImportPageMessages: Translated<typeof importPageMessages> = {
     accountsRefreshConsequence:
-        'Labels worden gecontroleerd met de lijst die eerder is geladen, en die kan verouderd zijn. Probeer het opnieuw voordat je importeert als je sindsdien een account hebt gewijzigd.',
-    accountsRefreshFailed: 'De lijst met accounts kon niet worden vernieuwd',
+        'De namen worden met een eerdere lijst gecontroleerd. Probeer het opnieuw als je een account hebt gewijzigd.',
+    accountsRefreshFailed: 'Je accounts konden niet worden vernieuwd',
     button: {
         accounts:
             '{count, plural, one {{rows} account importeren} other {{rows} accounts importeren}}',
         snapshots:
-            '{count, plural, one {{rows} snapshot importeren} other {{rows} snapshots importeren}}',
+            '{count, plural, one {{rows} saldo importeren} other {{rows} saldo’s importeren}}',
     },
-    columnsLabel: 'Kolommen en notatie',
+    columnsLabel: 'Kolommen',
     consequence: {
-        accounts:
-            'Importeren heeft ze nodig om labels te controleren en is daarom gepauzeerd.',
-        firms: 'Accounts importeren heeft ze nodig om de namen van firms te controleren en is daarom gepauzeerd.',
-        snapshots:
-            'Snapshots importeren heeft ze nodig om geen tweede snapshot voor hetzelfde account en dezelfde datum op te slaan en is daarom gepauzeerd.',
+        accounts: 'Je kunt importeren zodra je accounts geladen zijn.',
+        firms: 'Je kunt importeren zodra je firms geladen zijn.',
+        snapshots: 'Je kunt importeren zodra je saldo’s geladen zijn.',
     },
     csvText: 'CSV-tekst',
     file: {
         choose: 'CSV kiezen',
-        clear: 'Wissen',
+        clear: 'Bestand verwijderen',
         loaded: 'Bestand geladen',
         notLoaded: 'Het bestand is niet geladen',
         unreadable: 'Het bestand {name} kon niet worden gelezen',
         upload: {
             accounts: 'Upload een CSV-bestand met accounts',
-            snapshots: 'Upload een CSV-bestand met snapshots',
+            snapshots: 'Upload een CSV-bestand met saldo’s',
         },
     },
     fixIssues:
-        'Los eerst elk probleem op; een import slaat alle rijen op of geen enkele.',
+        'Verbeter eerst elke rij. Alle rijen worden geïmporteerd, of geen enkele.',
     heading: {
         accounts: 'Accounts importeren',
-        snapshots: 'Snapshots importeren',
+        snapshots: 'Saldo’s importeren',
     },
     hint: {
-        accountLabel: 'Het label van een actief account.',
+        accountLabel: 'De naam van een actief account.',
         accountSize: 'Hele dollars, bijvoorbeeld 50000.',
         cumulativePayout: 'Wat je hebt ontvangen na de winstverdeling. {money}',
-        dashboardConvention: '{values}; leeg betekent {default}.',
-        dashboardFloor: 'Het maximale verliesniveau op het dashboard. {money}',
-        date: 'Datum in de vorm YYYY-MM-DD.',
+        dashboardConvention: '{values}. Leeg betekent {default}.',
+        dashboardFloor: 'Het laagste saldo dat je firm toestaat. {money}',
+        date: 'Bijvoorbeeld 2026-12-24.',
         externalAlias:
-            'De accountnaam die de firm toont. Plak nooit een wachtwoord of inlognaam.',
-        firm: 'Een van: {firms}. Op een rij met {ledgerOnly} mag het ook de naam van een van je eigen firms zijn.',
-        firmBalance: 'Zoals het dashboard van de firm het toont. {money}',
+            'De naam die je firm voor het account gebruikt. Vul nooit een wachtwoord in.',
+        firm: 'Een van: {firms}. Bij {ledgerOnly} mag het ook een van je eigen firms zijn.',
+        firmBalance: 'Zoals je firm het toont. {money}',
         freeText: 'Vrije tekst.',
         fundedReset: 'yes of no; alleen bij plannen met een funded reset.',
         highestEodBalance:
-            'Het hoogste saldo aan het einde van een dag tot nu toe. {money}',
-        label: 'Jouw naam voor het account, uniek onder je actieve accounts.',
+            'Het hoogste saldo aan het einde van een dag. {money}',
+        label: 'Je eigen naam voor het account, anders dan je andere accounts.',
         liveStartBalance: 'Voor live accounts. {money}',
-        maxTradesPerDay:
-            'Optionele persoonlijke limiet op trades per dag, een heel getal.',
-        money: 'Dollars zoals 1234.56; een $-teken mag, en een bedrag met scheidingstekens voor duizendtallen moet tussen aanhalingstekens.',
+        maxTradesPerDay: 'Optioneel. Je eigen limiet op trades per dag.',
+        money: 'Een bedrag zoals 1234.56.',
         offeredFlag: 'yes of no; alleen bij plannen die dit bieden.',
-        payoutRequestOverride:
-            'Optionele persoonlijke payout-aanvraag in dollars; het minimum van het plan blijft gelden.',
-        personalCap:
-            'Optionele persoonlijke limiet in dollars, strenger dan die van het plan.',
-        plan: 'De plancode uit de lijst met plannen hieronder; op een rij met {ledgerOnly} de naam van het plan zoals de firm die toont.',
-        retainedCushion: 'Optionele persoonlijke behouden cushion in dollars.',
-        round: 'Het label van een van je open rondes; laat leeg voor geen ronde.',
+        payoutRequestOverride: 'Optioneel. Je eigen bedrag per payout.',
+        personalCap: 'Optioneel. Je eigen limiet, strenger dan het plan.',
+        plan: 'De code uit de lijst met plannen hieronder. Bij {ledgerOnly} de naam die je firm gebruikt.',
+        retainedCushion: 'Optioneel. De buffer die je in het account houdt.',
+        round: 'De naam van een open ronde, of leeg.',
         stage: '{stages}.',
-        tags: 'Gescheiden door komma’s; zet de cel tussen aanhalingstekens als er een komma in staat.',
+        tags: 'Met komma’s ertussen en aanhalingstekens om de cel.',
         tracking:
-            '{values}; leeg betekent {modeled}. Een account met {ledgerOnly} accepteert elke firm, grootte en plannaam, telt mee in je cash- en firmcijfers en wordt nooit door de engine gewaardeerd.',
+            '{values}. Leeg betekent {modeled}. Bij {ledgerOnly} houd je alleen het geld bij.',
         wholeNumber: 'Een heel getal.',
     },
     imported: {
         accounts:
-            '{count, plural, one {{rows} account} other {{rows} accounts}} geïmporteerd',
+            '{count, plural, one {{rows} account} other {{rows} accounts}} geïmporteerd.',
         snapshots:
-            '{count, plural, one {{rows} snapshot} other {{rows} snapshots}} geïmporteerd',
+            '{count, plural, one {{rows} saldo} other {{rows} saldo’s}} geïmporteerd.',
     },
-    lead: 'Plak of upload een CSV met accounts of snapshots van je saldo. Elke rij wordt gecontroleerd voordat er iets wordt opgeslagen, en er wordt niets opgeslagen zolang een rij een probleem heeft.',
+    lead: 'Voeg in één keer veel accounts of saldo’s toe uit een CSV-bestand.',
     metaDescription:
-        'Importeer accounts en saldosnapshots van prop firms uit een CSV.',
-    metaTitle: 'Accounts importeren',
+        'Voeg in één keer veel accounts of saldo’s toe uit een CSV-bestand.',
+    metaTitle: 'Importeren',
     nothingImported: 'Er is niets geïmporteerd',
     notImportable: 'Deze CSV kan niet worden geïmporteerd',
     placeholder: {
-        accounts: 'Plak hier de CSV met accounts, met de kopregel bovenaan',
-        snapshots: 'Plak hier de CSV met snapshots, met de kopregel bovenaan',
+        accounts: 'Plak hier je accounts, met de kolomnamen bovenaan',
+        snapshots: 'Plak hier je saldo’s, met de kolomnamen bovenaan',
     },
     plans: {
-        button: 'Plancodes',
+        button: 'Codes van de plannen',
         none: 'Geen',
-        optIns: 'Beschikbare opties',
+        optIns: 'Extra opties',
         plan: 'Plan',
-        title: 'Plancodes voor de kolom plan',
+        title: 'Codes voor de kolom “plan”',
     },
     preview: {
         check: 'Controle',
         columnIssue: '{column}: {problem}',
-        readReady: '{rows} rijen gelezen; elke rij is klaar om te importeren.',
+        readReady: '{rows} rijen gelezen, allemaal klaar om te importeren.',
         readWithIssues:
             '{rows} rijen gelezen; {affected} met in totaal {count, plural, one {één probleem} other {{issues} problemen}}.',
         ready: 'Klaar',
@@ -105,23 +100,22 @@ export const dutchImportPageMessages: Translated<typeof importPageMessages> = {
         rowIssue: 'De rij {problem}',
         warning: 'Controleer {issue}',
         warnings:
-            '{count, plural, one {{rows} rij die klaar is heeft een waarschuwing} other {{rows} rijen die klaar zijn hebben waarschuwingen}} om te bekijken voordat je importeert.',
+            '{count, plural, one {{rows} rij heeft een opmerking} other {{rows} rijen hebben een opmerking}}. Bekijk die voordat je importeert.',
     },
-    required: 'verplicht',
+    required: 'Verplicht',
     snapshotCheck: {
         olderSnapshots:
-            'De import controleert ook de velden die elk plan in die fase nodig heeft en of er een oudere opgeslagen snapshot in de weg zit.',
-        rows: 'Elke rij wordt gecontroleerd op notatie, bereik, dubbele rijen in het bestand, een botsing met de laatst opgeslagen snapshot van het account, en of de saldo’s passen bij het plan, de fase en de dashboardweergave van het account, net als in het accountformulier. Een saldo ver boven de accountgrootte is alleen een waarschuwing.',
-        stages: 'Het voorbeeld leidt de fase op elke datum alleen af uit de aankoopdatum en de funded datum, terwijl de import de vastgelegde gebeurtenissen gebruikt. Rond een vastgelegde geslaagde evaluatie of overgang naar live kunnen de twee dus verschillen.',
-        summary: 'De import slaat niets op als er ook maar één rij mislukt.',
-        title: 'Wat het voorbeeld controleert',
+            'Oudere saldo’s van het account worden gecontroleerd als je importeert.',
+        rows: 'Elke rij wordt gecontroleerd voordat er iets wordt opgeslagen.',
+        stages: 'De fase van een account op een datum kan bij het importeren nog veranderen.',
+        summary: 'Als één rij niet klopt, wordt er niets opgeslagen.',
+        title: 'Wat wordt gecontroleerd',
     },
-    snapshotsLoadFailed: 'De opgeslagen snapshots konden niet worden geladen',
+    snapshotsLoadFailed: 'Je saldo’s konden niet worden geladen',
     tab: {
         accounts: 'Accounts',
-        snapshots: 'Snapshots',
+        snapshots: 'Saldo’s',
     },
-    textHint:
-        'Gescheiden door komma’s of tabs, met de kopregel bovenaan. Maximaal {rows} rijen en 256 KB. De rijnummers hieronder tellen de kopregel als rij 1.',
+    textHint: 'De eerste rij bevat de kolomnamen. Hoogstens {rows} rijen.',
     title: 'Importeren',
 };

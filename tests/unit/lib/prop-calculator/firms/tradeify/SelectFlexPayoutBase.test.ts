@@ -128,7 +128,7 @@ function adviseCase(
         options.rulebook.live.cushionPercent,
     );
     if (account.kind !== TradingPhase.Funded || account.fundedTracker === null)
-        throw new Error('expected a funded account');
+        throw new Error('expected a funded-account');
     const advice = createSizingAdvisor(account, options).assemble([]);
     return {
         advice,

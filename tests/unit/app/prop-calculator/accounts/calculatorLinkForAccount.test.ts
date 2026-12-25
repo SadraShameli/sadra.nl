@@ -301,7 +301,7 @@ describe('calculatorLinkForAccount', () => {
     });
 
     it('says next to it that it is a fresh start', () => {
-        expect(FRESH_START_TEXT.toLowerCase()).toContain('fresh start');
+        expect(FRESH_START_TEXT.toLowerCase()).toContain('with a new account');
     });
 
     it('returns null for a live account, an unknown plan or an unknown firm', () => {

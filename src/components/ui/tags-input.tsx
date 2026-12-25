@@ -31,7 +31,7 @@ function TagsInputInput({
     return (
         <TagsInputPrimitive.Input
             className={cn(
-                'h-6.5 min-w-48 flex-1 bg-transparent px-2 outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50',
+                'h-6.5 min-w-48 flex-1 bg-transparent px-2 outline-hidden placeholder:text-muted-foreground/90 disabled:cursor-not-allowed disabled:opacity-50 dark:placeholder:text-muted-foreground/60',
                 className,
             )}
             data-slot="tags-input-input"
@@ -84,7 +84,7 @@ function TagsInputList({ className, ...props }: React.ComponentProps<'div'>) {
     return (
         <div
             className={cn(
-                'flex min-h-9 w-full flex-wrap items-center gap-1 rounded-md border border-line-hover bg-background p-1 text-sm transition-[color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 has-aria-invalid:border-destructive has-aria-invalid:ring-destructive/20 dark:border-line-hover dark:bg-ground dark:has-aria-invalid:ring-destructive/40',
+                'flex min-h-10 w-full flex-wrap items-center gap-1 rounded-md border border-line-hover bg-background p-1 text-base transition-[color,box-shadow] has-[[data-slot=tags-input-input]:focus-visible]:outline-2 has-[[data-slot=tags-input-input]:focus-visible]:outline-offset-1 has-[[data-slot=tags-input-input]:focus-visible]:outline-ring has-[[data-slot=tags-input-input]:focus-visible]:outline-solid disabled:cursor-not-allowed disabled:opacity-50 has-aria-invalid:border-destructive has-aria-invalid:ring-destructive/20 md:min-h-9 md:text-sm dark:border-line-hover dark:bg-ground dark:has-aria-invalid:ring-destructive/40',
                 className,
             )}
             data-slot="tags-input-list"

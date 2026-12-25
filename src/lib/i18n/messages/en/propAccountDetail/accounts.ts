@@ -2,11 +2,11 @@ export const accountDetailAccountsMessages = {
     actions: {
         archive: 'Archive',
         archiveDescription:
-            'It leaves the account list until you show archived accounts, and its history stays in your totals. You can restore it at any time.',
+            'It leaves the list, but its history stays in your totals. You can restore it.',
         archiveNamed: 'Archive {account}',
         archiveTitle: 'Archive “{account}”?',
         deleteDescription:
-            'This permanently removes the account with its balances, payouts, fees, events and sizing decisions. Archive it instead to keep its history in your totals.',
+            'The account and everything in it are deleted for good. Archive it to keep it in your totals.',
         deleteNamed: 'Delete {account}',
         deleteTitle: 'Delete “{account}”?',
         open: 'Open',
@@ -14,8 +14,8 @@ export const accountDetailAccountsMessages = {
         restoreNamed: 'Restore {account}',
     },
     archived: 'Archived',
-    asOf: 'as of {date}',
-    balancesFailed: 'Balances could not be loaded',
+    asOf: 'On {date}',
+    balancesFailed: 'Your balances could not be loaded',
     column: {
         account: 'Account',
         balance: 'Balance',
@@ -29,20 +29,19 @@ export const accountDetailAccountsMessages = {
         status: 'Status',
     },
     copyGroup: {
-        archivedMember: 'archived',
+        archivedMember: 'Archived',
         memberStatus: {
-            busted: 'busted',
-            closed: 'closed',
-            concluded: 'concluded',
-            suspended: 'suspended',
+            busted: 'Lost',
+            closed: 'Closed',
+            concluded: 'Finished',
+            suspended: 'Suspended',
         },
-        noActiveMembers: 'No active members',
+        noActiveMembers: 'No active accounts',
     },
     copyGroupsFailed: 'Your copy groups could not be loaded',
-    cushionNotLoaded:
-        'The cushion is shown once your payouts, events and rulebook have loaded.',
+    cushionNotLoaded: 'Appears once everything is loaded.',
     empty: {
-        description: 'Add an account to track its balance, stage and payouts.',
+        description: 'Add an account to keep track of its balance and payouts.',
         title: 'No accounts yet',
     },
     filter: {
@@ -61,46 +60,44 @@ export const accountDetailAccountsMessages = {
         status: 'Status',
         tag: 'Tag',
     },
-    ledgerOnly: 'Ledger only',
-    loadedConsequence: 'The table shows the last loaded accounts.',
-    noBalance: 'No balance snapshot is recorded for this account yet.',
+    ledgerOnly: 'Money only',
+    loadedConsequence: 'You see the last accounts that loaded.',
+    noBalance: 'This account has no balance yet.',
     noCopyGroup: 'None',
     noMatch: {
         description: 'No account matches these filters.',
-        title: 'Nothing to show',
+        title: 'No accounts found',
     },
     noNextPayout: 'None',
-    notValued: 'Not valued',
+    notValued: 'Not calculated',
     readOnly: {
-        archivedCushion:
-            'An archived account is not reconstructed, so its cushion is not computed.',
-        badge: '{issue}. Read-only.',
+        archivedCushion: 'Not calculated for archived accounts.',
+        badge: '{issue}. View only.',
         closing:
-            'While it is read-only, the account cannot be edited here and gets no sizing advice. Archiving keeps its payouts and fees in your totals; deleting it removes its balances, payouts, fees and events for good.',
-        corruptPersonalRules:
-            'Its saved caps and limits cannot be read, and showing them as unset would hide rules you set. {repair}.',
+            'You cannot edit it now and it gets no advice. If you archive it, its money stays in your totals.',
+        corruptPersonalRules: 'Your own limits cannot be read. {repair}.',
         corruptTags:
-            'The saved tags of this account cannot be read, so they show as none. Saving the account with at least one tag replaces them.',
+            'The tags cannot be read. Save the account with new tags to repair it.',
         issue: '{issue}. {explanation}',
         plan: {
             'account-size-mismatch':
-                "The stored account size disagrees with the size of its plan, so the plan rules cannot be applied safely. {repair}, or archive it and add it again as a new account with the plan's account size.",
+                'The size does not fit the plan. {repair}, or archive it and add it again.',
             'corrupt-opt-ins':
-                'Its saved funded reset and early withdrawal choices cannot be read, and guessing them could change the plan rules. {repair}, or archive it and add it again as a new account with the right opt-ins.',
+                'The extra options of the plan cannot be read. {repair}, or archive it and add it again.',
             'opt-in-not-offered':
-                'The plan does not offer an opt-in this account took (the firm may have dropped it), so its rules with that opt-in are not known. {repair}, or archive it and add it again as a new account without that opt-in.',
-            'unknown-firm': 'This firm is no longer modeled.',
-            'unknown-plan-serial': 'This plan is no longer modeled.',
+                'The plan no longer has an option you chose. {repair}, or archive it and add it again.',
+            'unknown-firm': 'This firm is no longer known here.',
+            'unknown-plan-serial': 'This plan is no longer known here.',
         },
-        title: 'Read-only account: {account}',
+        title: 'View only: {account}',
     },
-    refreshFailed: 'The accounts could not be refreshed',
+    refreshFailed: 'Your accounts could not be refreshed',
     title: 'Accounts',
     toast: {
-        archived: '{account} archived',
-        deleted: '{account} deleted',
-        restored: '{account} restored',
+        archived: '{account} archived.',
+        deleted: '{account} deleted.',
+        restored: '{account} restored.',
     },
     unlistedFirmConsequence:
-        'Accounts at a firm you added show it as an unlisted firm until your firms load.',
+        'Until your own firms are loaded, they show as “Other firm”.',
 } as const;

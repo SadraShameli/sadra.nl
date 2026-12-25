@@ -4,17 +4,16 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchTradeChecklistOutcomeMessages: Translated<
     typeof tradeChecklistOutcomeMessages
 > = {
-    actualR: 'Werkelijke R (optioneel)',
-    actualRisk: 'Werkelijk genomen risico ($)',
+    actualR: 'Resultaat in R (optioneel)',
+    actualRisk: 'Risico dat je nam ($)',
     cancel: 'Annuleren',
-    description:
-        'Leg vast hoe het afliep, dan worden de statistieken achteraf beter.',
+    description: 'Leg vast hoe het afliep, om er later van te leren.',
     deviations: 'Afwijkingen',
     executionDetails: 'Details van de uitvoering (optioneel)',
-    followedAsWritten: 'Het plan gevolgd zoals het er staat',
-    notesPlaceholder: 'Wat er gebeurde, wat werkte en wat je wilt onthouden.',
+    followedAsWritten: 'Ik heb het plan gevolgd',
+    notesPlaceholder: 'Wat gebeurde er en wat wil je onthouden?',
     save: 'Resultaat opslaan',
     saveFailed:
         'Het resultaat kon niet worden opgeslagen. Je wijzigingen staan er nog.',
-    title: 'Resultaat van de trade vastleggen',
+    title: 'Resultaat vastleggen',
 };

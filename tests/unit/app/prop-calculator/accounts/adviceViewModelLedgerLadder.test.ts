@@ -141,16 +141,16 @@ describe('the ledger-recorded ladder is a row of the eval advice (PT-108 step 12
 
         expect(rest).toEqual([]);
         expect(row?.status).toBe(OptimumRowStatus.Ready);
-        expect(row?.label).toBe('Ledger-recorded ladder');
+        expect(row?.label).toBe('Ladder found earlier');
         expect(row?.ladder).toEqual(recordedRow().ladder);
         const text = row?.text ?? '';
-        expect(text).toContain('ladder $800, $200, $100, $800');
-        expect(text).toContain('Pass rate 40.8%');
-        expect(text).toContain('8.5 days to funded');
-        expect(text).toContain('cost per funded $1,535');
+        expect(text).toContain('Ladder found earlier: $800, $200, $100, $800.');
+        expect(text).toContain('41% chance to pass');
+        expect(text).toContain('8.5 days');
+        expect(text).toContain('$1,535 per funded account');
         expect(text).toContain(LEDGER_FILE);
         expect(text).toContain(LEDGER_SECTION);
-        expect(text).toContain(`row ${recordedRow().provenance.row}`);
+        expect(text).toContain(recordedRow().provenance.row);
     });
 
     it('puts the ledger row after the engine rows', () => {
@@ -171,7 +171,7 @@ describe('the ledger-recorded ladder is a row of the eval advice (PT-108 step 12
             stale: true,
         });
 
-        expect(row.text).toContain('stale');
+        expect(row.text).toContain('This result is out of date.');
     });
 
     it('says nothing about staleness for a current ledger row', () => {

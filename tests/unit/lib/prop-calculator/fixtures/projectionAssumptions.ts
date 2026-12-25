@@ -8,4 +8,4 @@ export const TEST_ASSUMPTIONS: ProjectionAssumptions = {
 };
 
 export const TEST_ASSUMPTIONS_TEXT =
-    'Assumes a 40.0% win rate, 2:1 reward to risk, $400 risk a trade in the evaluation and $250 funded, up to 3 trades a day, over 180 trading days.';
+    'With a win rate of 40%, a reward to risk of 2:1, $400 risk a trade in the eval and $250 when funded and up to 3 trades a day, for 180 trading days.';

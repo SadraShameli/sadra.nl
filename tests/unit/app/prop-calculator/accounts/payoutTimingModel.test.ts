@@ -82,11 +82,11 @@ describe('payoutTimingCardOf', () => {
         expect(card.rows).toHaveLength(1);
         const row = card.rows[0];
         expect(row?.plan).toBe('Plan A');
-        expect(row?.toFirstPayout.mean).toBe('25.0 days');
+        expect(row?.toFirstPayout.mean).toBe('25 days');
         expect(row?.toFirstPayout.value).toBe(25);
         expect(row?.toFirstPayout.n).toBe(2);
-        expect(row?.toFirstPayout.standardError).toBe('5.0 days');
-        expect(row?.betweenPayouts.mean).toBe('14.0 days');
+        expect(row?.toFirstPayout.standardError).toBe('5 days');
+        expect(row?.betweenPayouts.mean).toBe('14 days');
         expect(row?.betweenPayouts.value).toBe(14);
         expect(row?.betweenPayouts.n).toBe(1);
         expect(row?.betweenPayouts.standardError).toBe('n/a');
@@ -135,7 +135,7 @@ describe('payoutTimingCardOf', () => {
             payouts: rows.payouts,
         });
         expect(card.rows[0]?.unpaidNote).toBe(
-            '1 funded account has not paid yet (oldest 90 days), not in the mean',
+            '1 funded account has no payout yet (the oldest is 90 days old)',
         );
     });
 
@@ -147,7 +147,7 @@ describe('payoutTimingCardOf', () => {
             events: [...older.events, ...newer.events],
         });
         expect(card.rows[0]?.unpaidNote).toBe(
-            '2 funded accounts have not paid yet (oldest 31 days), not in the mean',
+            '2 funded accounts have no payout yet (the oldest is 31 days old)',
         );
         const single = fundedOn(EVAL_PLAN, '2026-05-31');
         const one = cardOf({
@@ -155,7 +155,7 @@ describe('payoutTimingCardOf', () => {
             events: single.events,
         });
         expect(one.rows[0]?.unpaidNote).toBe(
-            '1 funded account has not paid yet (oldest 1 day), not in the mean',
+            '1 funded account has no payout yet (the oldest is 1 day old)',
         );
     });
 
@@ -172,7 +172,7 @@ describe('payoutTimingCardOf', () => {
             ],
         });
         expect(bustedOnly.rows[0]?.unpaidNote).toBe(
-            '1 funded account ended without a payout, not in the mean',
+            '1 funded account ended without a payout',
         );
         const waiting = fundedOn(EVAL_PLAN, '2026-03-03');
         const closed = account(EVAL_PLAN, {
@@ -190,7 +190,7 @@ describe('payoutTimingCardOf', () => {
             ],
         });
         expect(both.rows[0]?.unpaidNote).toBe(
-            '1 funded account has not paid yet (oldest 90 days), not in the mean. 2 funded accounts ended without a payout, not in the mean',
+            '1 funded account has no payout yet (the oldest is 90 days old). 2 funded accounts ended without a payout',
         );
     });
 
@@ -205,7 +205,9 @@ describe('payoutTimingCardOf', () => {
     it('explains the two columns in one line without an em dash', () => {
         const { explanation } = cardOf(twoPaidAccountsRows());
         expect(explanation).toContain('first payout');
-        expect(explanation).toContain('later payouts');
+        expect(explanation).toContain(
+            'Days until the first payout and between later ones. Accounts without a payout are not in the average.',
+        );
         expect(explanation).not.toContain(EM_DASH);
         expect(explanation).not.toContain('\n');
     });

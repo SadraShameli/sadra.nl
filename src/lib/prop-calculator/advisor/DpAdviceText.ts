@@ -18,6 +18,7 @@ import {
     readCalendarWeekSessions,
     readDpGateResult,
     readDpIneligibility,
+    writtenCalendarWeek,
 } from './DpAdviceStoredText';
 
 export type DpAdviceOwnGapEntry = Exclude<
@@ -65,7 +66,7 @@ export function dpGateResultText(
         case DpGateResultKind.BelowFlat: {
             return t('advisor.dpAdvice.gateResult.belowFlat', {
                 metric: t(`advisor.dpAdvice.gateMetric.${result.metric}`),
-                ratio: format.fixed(result.ratio, 2),
+                ratio: format.number(result.ratio, 2),
             });
         }
         case DpGateResultKind.BelowFlatAmounts: {
@@ -189,12 +190,17 @@ export function isFundedDpModelGap(
 }
 
 export function storedDpGaps(
-    text: EngineText,
     gaps: readonly DpAdviceGapEntry[],
 ): DpAdviceGapEntry[] {
     return gaps.map((gap) =>
         gap.kind === FundedDpModelGapKind.CalendarWeekInactivityIgnored
-            ? { kind: gap.kind, message: fundedDpModelGapClause(text, gap) }
+            ? {
+                  kind: gap.kind,
+                  message:
+                      'message' in gap
+                          ? gap.message
+                          : writtenCalendarWeek(gap.sessionsPerWeek),
+              }
             : gap,
     );
 }

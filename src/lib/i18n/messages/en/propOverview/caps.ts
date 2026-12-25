@@ -1,34 +1,33 @@
 export const propOverviewCapsMessages = {
-    cap: 'Cap',
-    capScope: 'Cap scope',
+    cap: 'Allowed',
+    capScope: 'Counts for',
     disclosure: {
         perPlan:
-            'Caps are counted per plan. Firm-wide pooled caps are not modeled yet, so a firm can stop you sooner than these free slots suggest.',
+            'Counted per plan. A firm can also have one limit for all plans together.',
         pooledPartial:
-            'Pools are modeled only for firms whose policy a source confirms. A firm listed as cap scope unverified falls back to the per-plan cap, so it can stop you sooner than these free slots suggest.',
-        pooledVerified:
-            "Pools come from each firm's own verified policy; a plan outside any pool is counted per plan.",
+            'Not every firm says how it counts accounts, so it can allow fewer than shown.',
+        pooledVerified: 'Counted the way each firm says it does.',
         verifiedElsewhere:
-            'Caps are counted per plan. Firm-wide pools of firms with a verified source are shown in the pooled caps card, which can show fewer free slots than these.',
+            'Counted per plan. Limits for a whole firm are in the card below.',
     },
-    emptyTitle: 'No plan in use yet',
+    emptyTitle: 'No funded accounts yet',
     household:
-        "{firms} {count, plural, one {counts} other {count}} a household's accounts together; accounts held by others in your household are not in these figures.",
+        '{firms} {count, plural, one {counts} other {count}} all accounts in one home together. Accounts of others in your home are not shown here.',
     ledgerOnly:
-        "{count, plural, one {{count, number} ledger-only account is} other {{count, number} ledger-only accounts are}} not counted here; check {count, plural, one {it} other {them}} against the firm's own account cap yourself.",
-    overCap: 'Over the cap by {count}',
-    planCap: 'Plan cap',
+        '{count, plural, one {{count, number} account without a plan is} other {{count, number} accounts without a plan are}} not counted here. Check the limit of the firm for {count, plural, one {it} other {them}} yourself.',
+    overCap: '{count} too many',
+    planCap: 'Allowed per plan',
     poolCounting:
-        'Active and suspended funded accounts count toward a cap; accounts that moved live, ended or archived accounts and accounts held by others in a household do not.',
-    poolFreeSlots: 'Pool free slots',
+        'Funded accounts that are active or suspended count. Live, ended and archived accounts do not.',
+    poolFreeSlots: 'Still allowed',
     scope: {
-        'cap-scope-unverified': 'Cap scope unverified',
-        'per-plan': 'Per plan',
-        'shared-pool': 'Shared pool',
+        'cap-scope-unverified': 'Not known',
+        'per-plan': 'Each plan',
+        'shared-pool': 'All plans together',
     },
     suspended:
-        '{count, plural, one {{count, number} suspended account counts} other {{count, number} suspended accounts count}} toward the cap',
-    unverified: 'Unverified',
-    unverifiedFirm: '{firm}: cap scope unverified',
-    unverifiedFirmsLabel: 'Firms with an unverified cap scope',
+        '{count, plural, one {{count, number} suspended account counts} other {{count, number} suspended accounts count}} too',
+    unverified: 'Not known',
+    unverifiedFirm: '{firm}: not known how accounts are counted',
+    unverifiedFirmsLabel: 'Firms that do not say how they count',
 } as const;

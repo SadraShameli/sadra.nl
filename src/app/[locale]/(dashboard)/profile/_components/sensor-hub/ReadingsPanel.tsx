@@ -42,12 +42,11 @@ import {
     type ReadingCreateAdminInput,
     readingCreateAdminSchema,
 } from '~/lib/schemas/sensor-hub';
+import { useSensorText } from '~/lib/sensors/useSensorText';
 import { useTRPC } from '~/trpc/react';
 
 import { NewItemAction } from './NewItemAction';
 import { SensorHubScopeFilters, useSensorHubScope } from './SensorHubScope';
-
-const RAW_READING_FRACTION_DIGITS = 10;
 
 type SensorMapping = { device_id: number; sensor_id: number };
 type SensorOption = { id: number; name: string; unit: null | string };
@@ -64,6 +63,7 @@ export function ReadingsPanel() {
         value: number;
     };
     const { format, t } = useText('sensorHub');
+    const sensorText = useSensorText();
     const api = useTRPC();
     const queryClient = useQueryClient();
     const locations = useQuery(api.location.listAdmin.queryOptions());
@@ -132,11 +132,7 @@ export function ReadingsPanel() {
     const columns = useMemo<DataTableColumn<ReadingRow>[]>(() => {
         const valueWithUnit = (reading: ReadingRow): string => {
             const unit = sensorMap.get(reading.sensor_id)?.unit;
-            const value = format.decimal(
-                reading.value,
-                RAW_READING_FRACTION_DIGITS,
-            );
-            return unit ? `${value} ${unit}` : value;
+            return sensorText.valueOf(reading.value, unit);
         };
         const describeReading = (reading: ReadingRow): string =>
             t('readings.summary', {
@@ -173,9 +169,14 @@ export function ReadingsPanel() {
                 id: 'select',
             },
             {
-                accessorFn: (row) =>
-                    sensorMap.get(row.sensor_id)?.name ??
-                    t('scope.unknownSensor', { id: String(row.sensor_id) }),
+                accessorFn: (row) => {
+                    const name = sensorMap.get(row.sensor_id)?.name;
+                    return name === undefined
+                        ? t('scope.unknownSensor', {
+                              id: String(row.sensor_id),
+                          })
+                        : sensorText.nameOf(name);
+                },
                 cell: ({ getValue }) => (
                     <PrimaryCell>{String(getValue())}</PrimaryCell>
                 ),
@@ -225,7 +226,7 @@ export function ReadingsPanel() {
                 labelOf: describeReading,
             }),
         ];
-    }, [del, deviceMap, format, sensorMap, t]);
+    }, [del, deviceMap, format, sensorMap, sensorText, t]);
 
     return (
         <Dialog onOpenChange={setNewOpen} open={newOpen}>
@@ -329,8 +330,8 @@ export function ReadingsPanel() {
                     pending={readingCreateMutation.isPending}
                     sensors={(sensors.data ?? []).map((s) => ({
                         id: s.id,
-                        name: s.name,
-                        unit: s.unit,
+                        name: sensorText.nameOf(s.name),
+                        unit: sensorText.unitOf(s.unit),
                     }))}
                     sensorsQuery={sensors}
                 />

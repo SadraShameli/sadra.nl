@@ -6,19 +6,19 @@ export const dutchPropOverviewFirmReturnsMessages: Translated<
 > = {
     accountsWithPayout: 'Accounts met een payout',
     coverage: {
-        both: '{unresolved, plural, one {{unresolved, number} account met een plan dat niet meer is gemodelleerd} other {{unresolved, number} accounts met een plan dat niet meer is gemodelleerd}} en {ledgerOnly, plural, one {{ledgerOnly, number} kasboekaccount} other {{ledgerOnly, number} kasboekaccounts}} hebben geen tijdlijn in deze firmregel.',
+        both: '{unresolved, plural, one {{unresolved, number} account met een oud plan} other {{unresolved, number} accounts met een oud plan}} en {ledgerOnly, plural, one {{ledgerOnly, number} account} other {{ledgerOnly, number} accounts}} zonder plan tellen niet helemaal mee.',
         ledgerOnly:
-            '{count, plural, one {{count, number} kasboekaccount heeft} other {{count, number} kasboekaccounts hebben}} geen tijdlijn in deze firmregel.',
+            '{count, plural, one {{count, number} account zonder plan telt} other {{count, number} accounts zonder plan tellen}} niet helemaal mee.',
         unresolved:
-            '{count, plural, one {{count, number} account met een plan dat niet meer is gemodelleerd heeft} other {{count, number} accounts met een plan dat niet meer is gemodelleerd hebben}} geen tijdlijn in deze firmregel.',
+            '{count, plural, one {{count, number} account met een oud plan telt} other {{count, number} accounts met een oud plan tellen}} niet helemaal mee.',
     },
-    coverageLabel: 'Dekking per firm',
-    emptyTitle: 'Nog geen firm met vastgelegde kosten of payouts',
+    coverageLabel: 'Niet helemaal meegeteld',
+    emptyTitle: 'Nog geen kosten of payouts',
     lastPayout: 'Laatste payout',
     verdict: {
-        'beyond-noise': 'Buiten de ruis (wijkt af van de andere firms)',
-        unknown: 'Onbekend (te weinig data)',
-        'within-noise': 'Binnen de ruis',
+        'beyond-noise': 'Echt anders',
+        unknown: 'Te weinig resultaten',
+        'within-noise': 'Kan geluk zijn',
     },
-    verdictHeader: 'Oordeel over ruis',
+    verdictHeader: 'Vergeleken met andere firms',
 };

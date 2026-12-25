@@ -51,7 +51,7 @@ describe('CushionBoardCard', () => {
                 row({
                     account: 'Apex EOD B',
                     asOf: '2026-09-24',
-                    basis: 'Evaluation',
+                    basis: 'Eval',
                     cushion: '$2,500.00',
                     floor: '$48,000.00',
                     key: 'b',
@@ -70,7 +70,7 @@ describe('CushionBoardCard', () => {
                     account: 'TopStep C',
                     isAwaitingSnapshot: true,
                     key: 'c',
-                    reason: 'no snapshot yet',
+                    reason: 'it has no balance yet',
                 },
             ],
         };
@@ -94,7 +94,7 @@ describe('CushionBoardCard', () => {
             [
                 '2',
                 'Apex EOD B',
-                'Evaluation',
+                'Eval',
                 '$48,000.00',
                 '$2,500.00',
                 '5.0R',
@@ -103,10 +103,10 @@ describe('CushionBoardCard', () => {
             [
                 '',
                 'TopStep C',
-                '–Not available',
-                '–Not available',
-                '–Not available',
-                '–Not available',
+                '-Not availableIt has no balance yet.',
+                '-Not availableIt has no balance yet.',
+                '-Not availableIt has no balance yet.',
+                '-Not availableIt has no balance yet.',
                 '',
             ],
         ]);
@@ -115,8 +115,8 @@ describe('CushionBoardCard', () => {
         ].at(-1);
         expect(
             unavailable === undefined ? '' : withInfoTexts(unavailable),
-        ).toContain('No snapshot yet.');
-        expect(infoText(container, 'Cushion board')).toContain(
+        ).toContain('It has no balance yet.');
+        expect(infoText(container, 'Closest to the drawdown limit')).toContain(
             'Ranked by cushion in risk units.',
         );
         expect(container.textContent).not.toContain(
@@ -139,13 +139,11 @@ describe('CushionBoardCard', () => {
                     account: 'TopStep C',
                     isAwaitingSnapshot: true,
                     key: 'c',
-                    reason: 'it has no snapshot yet',
+                    reason: 'it has no balance yet',
                 },
             ],
         });
-        expect(container.textContent).toContain(
-            'Enter balances to see the cushion board',
-        );
+        expect(container.textContent).toContain('Enter balances first');
         expect(container.querySelector('table')).toBeNull();
     });
 
@@ -158,13 +156,13 @@ describe('CushionBoardCard', () => {
                     account: 'Hola',
                     isAwaitingSnapshot: false,
                     key: 'h',
-                    reason: 'it is a ledger-only account with no state to reconstruct',
+                    reason: 'you only keep track of the money here',
                 },
                 {
                     account: 'TopStep C',
                     isAwaitingSnapshot: true,
                     key: 'c',
-                    reason: 'it has no snapshot yet',
+                    reason: 'it has no balance yet',
                 },
             ],
         });
@@ -175,12 +173,12 @@ describe('CushionBoardCard', () => {
             'TopStep C',
         ]);
         expect(rows[0] === undefined ? '' : withInfoTexts(rows[0])).toContain(
-            'It is a ledger-only account with no state to reconstruct.',
+            'You only keep track of the money here.',
         );
         expect(rows[1] === undefined ? '' : withInfoTexts(rows[1])).toContain(
-            'It has no snapshot yet.',
+            'It has no balance yet.',
         );
-        expect(infoText(container, 'Cushion board')).toContain(
+        expect(infoText(container, 'Closest to the drawdown limit')).toContain(
             'Ranked by cushion in risk units.',
         );
     });

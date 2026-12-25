@@ -64,6 +64,7 @@ export function SwitchCard(properties: ToggleCardProperties) {
                 />
             }
             isChecked={properties.checked}
+            titleClassName="min-h-6"
         />
     );
 }
@@ -78,6 +79,7 @@ function ToggleCard({
     id,
     isChecked,
     label,
+    titleClassName,
 }: Pick<
     ToggleCardProperties,
     | 'className'
@@ -90,6 +92,7 @@ function ToggleCard({
 > & {
     readonly control: ReactNode;
     readonly isChecked: boolean;
+    readonly titleClassName?: string;
 }) {
     return (
         <FieldLabel
@@ -102,10 +105,17 @@ function ToggleCard({
             )}
             htmlFor={id}
         >
-            <Field data-disabled={disabled} orientation="horizontal">
+            <Field
+                className={cn(
+                    description === undefined &&
+                        'has-[>[data-slot=field-content]]:items-center',
+                )}
+                data-disabled={disabled}
+                orientation="horizontal"
+            >
                 {control}
                 <FieldContent>
-                    <FieldTitle>{label}</FieldTitle>
+                    <FieldTitle className={titleClassName}>{label}</FieldTitle>
                     {description !== undefined && (
                         <FieldDescription id={descriptionId}>
                             {description}

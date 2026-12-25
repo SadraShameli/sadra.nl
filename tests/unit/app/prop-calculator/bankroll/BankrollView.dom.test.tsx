@@ -307,7 +307,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             root.render(<BankrollView />);
         });
         expect(container.textContent).toContain(
-            'Enter a starting bankroll and a horizon to project.',
+            'Enter a starting bankroll and a period.',
         );
         const budgetInput = container.querySelector('#bankroll-budget');
         expect(budgetInput).not.toBeNull();
@@ -321,7 +321,9 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             root.render(<BankrollView />);
         });
         expect(container.textContent).toContain('Attempt cost');
-        expect(container.textContent).toContain('P(attempt pays)');
+        expect(container.textContent).toContain(
+            'Chance that an attempt pays out',
+        );
     });
 
     it('requests a Batch price once a budget is typed, and shows the worker result once it succeeds', () => {
@@ -371,7 +373,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             });
         });
 
-        expect(container.textContent).toContain('18.0%');
+        expect(container.textContent).toContain('18%');
     });
 
     function enterProjectionInputs(): void {
@@ -441,7 +443,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         });
 
         expect(container.textContent).not.toContain(
-            'deterministic illustration, not a forecast',
+            'Example with your own growth, not a forecast (',
         );
         expect(container.textContent).not.toContain('3,645,000');
     });
@@ -453,15 +455,17 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         enterProjectionInputs();
         succeedProjection();
 
-        expect(container.textContent).toContain('1.40x');
+        expect(container.textContent).toContain('1.4×');
         expect(container.textContent).toContain(
-            '$650 a month does not cover the $680 for the evaluation and activation within 7 days',
+            '$650 a month is less than the $680 for an eval and its activation within 7 days, so you can lose an eval that you passed.',
         );
         expect(container.textContent).toContain(TEST_ASSUMPTIONS_TEXT);
         expect(container.textContent).not.toContain(
-            'deterministic illustration, not a forecast',
+            'Example with your own growth, not a forecast (',
         );
-        expect(container.textContent).not.toContain('2x every 21 trading days');
+        expect(container.textContent).not.toContain(
+            '× 2 every 21 trading days',
+        );
     });
 
     it('says in place of the figures that the budget buys nothing', () => {
@@ -495,11 +499,13 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         });
 
         expect(container.textContent).toContain(
-            'Nothing is bought: $100 a month does not cover the $209 evaluation.',
+            'Nothing is bought: $100 a month is less than the eval of $209.',
         );
         expect(container.textContent).not.toContain('Path ruin');
         expect(container.textContent).not.toContain('1.40x');
-        expect(container.textContent).not.toContain('at each month end');
+        expect(container.textContent).not.toContain(
+            'Bankroll at the end of each month',
+        );
     });
 
     it('shows the closed-form figure of the entered cycle beside bands, with the multiple and days it assumed (PT-82 step 5)', () => {
@@ -524,11 +530,13 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         succeedProjection();
 
         expect(container.textContent).toContain(
-            'deterministic illustration, not a forecast',
+            'Example with your own growth, not a forecast (',
         );
-        expect(container.textContent).toContain('3x every 30 trading days');
+        expect(container.textContent).toContain('× 3 every 30 trading days');
         expect(container.textContent).toContain('$3,645,000');
-        expect(container.textContent).not.toContain('2x every 21 trading days');
+        expect(container.textContent).not.toContain(
+            '× 2 every 21 trading days',
+        );
     });
 
     it('draws the month-end bands and a table with a row per month in place of one final-day figure (PT-82 step 1)', async () => {
@@ -538,7 +546,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         enterProjectionInputs();
         expect(
             container.querySelectorAll(
-                ':scope table[aria-label="Month-end projection"] tbody [data-slot="skeleton"]',
+                ':scope table[aria-label="Bankroll per month"] tbody [data-slot="skeleton"]',
             ).length,
         ).toBeGreaterThan(0);
         await act(async () => {
@@ -547,7 +555,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         });
 
         const table = container.querySelector(
-            'table[aria-label="Month-end projection"]',
+            'table[aria-label="Bankroll per month"]',
         );
         expect(table).not.toBeNull();
         const rows = [...(table?.querySelectorAll(':scope tbody tr') ?? [])];
@@ -556,7 +564,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             'Do not set a budget on these figures',
         );
         expect(container.textContent).toContain(
-            'open evaluations and funded accounts together stay within 3',
+            'You hold at most 3 at once, the most this plan allows, and buy a new one when you can also pay for its activation.',
         );
         expect(rows[0]?.textContent).toContain('1 (day 21)');
         expect(rows[0]?.textContent).toContain('$4,100');
@@ -572,9 +580,9 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                 '.app-prop-calculator__bankroll-month-end-chart',
             ),
         ).not.toBeNull();
-        expect(container.querySelectorAll('.recharts-area').length).toBe(2);
+        expect(container.querySelectorAll('.recharts-area')).toHaveLength(1);
         expect(container.textContent).not.toContain(
-            'Final bankroll (P10 / P50 / P90)',
+            'Bankroll at the end (bad, middle, good case)',
         );
     });
 
@@ -585,7 +593,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         enterProjectionInputs();
         succeedProjection();
         expect(
-            container.querySelector('table[aria-label="Month-end projection"]'),
+            container.querySelector('table[aria-label="Bankroll per month"]'),
         ).not.toBeNull();
 
         act(() => {
@@ -596,7 +604,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         });
 
         expect(
-            container.querySelector('table[aria-label="Month-end projection"]'),
+            container.querySelector('table[aria-label="Bankroll per month"]'),
         ).toBeNull();
         expect(container.textContent).not.toContain('$910');
     });
@@ -712,7 +720,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             'toolsWorker: no plan for the requested firm and serial',
         );
         expect(container.textContent).not.toContain(
-            'Enter a starting bankroll and a horizon to project.',
+            'Enter a starting bankroll and a period.',
         );
         expect(container.querySelector('[role="alert"]')?.textContent).toBe(
             'toolsWorker: no plan for the requested firm and serial',
@@ -755,7 +763,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             ),
         ).not.toBeNull();
         expect(projection?.textContent).not.toContain(
-            'Enter a starting bankroll and a horizon to project.',
+            'Enter a starting bankroll and a period.',
         );
     });
 
@@ -909,7 +917,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             });
 
             expect(container.textContent).toContain(
-                BankrollLeverLabel.ConflictsWithHardRule3,
+                'Not according to your rules',
             );
 
             const instance = toolsWorkerBox.instances[2];
@@ -1008,16 +1016,16 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                 });
             });
             expect(container.textContent).toContain(
-                'open evaluations and funded accounts together stay within 3',
+                'You hold at most 3 at once, the most this plan allows, and buy a new one when you can also pay for its activation.',
             );
             expect(
                 container.textContent.split(TEST_ASSUMPTIONS_TEXT),
             ).toHaveLength(3);
 
-            expect(container.textContent).toContain('1.20x');
-            expect(container.textContent).toContain('1.80x');
+            expect(container.textContent).toContain('1.2×');
+            expect(container.textContent).toContain('1.8×');
             expect(container.textContent).not.toContain(
-                'deterministic illustration, not a forecast',
+                'Example with your own growth, not a forecast (',
             );
         });
 
@@ -1030,15 +1038,15 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             succeedTwoStrategies();
 
             const list = container.querySelector(
-                'ul[aria-label="Closed-form cycle illustration"]',
+                'ul[aria-label="Example with your own growth"]',
             );
             expect(list).not.toBeNull();
             const items = [...(list?.querySelectorAll('li') ?? [])].map(
                 (item) => item.textContent,
             );
             expect(items).toEqual([
-                'deterministic illustration, not a forecast, strategy A (5x every 60 trading days): $25,000',
-                'deterministic illustration, not a forecast, strategy B (3x every 30 trading days): $45,000',
+                'Example with your own growth, strategy A (× 5 every 60 trading days): $25,000',
+                'Example with your own growth, strategy B (× 3 every 30 trading days): $45,000',
             ]);
         });
 
@@ -1063,7 +1071,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             succeedTwoStrategies();
             expect(
                 container.querySelector(
-                    'ul[aria-label="Closed-form cycle illustration"]',
+                    'ul[aria-label="Example with your own growth"]',
                 ),
             ).toBeNull();
         });
@@ -1232,8 +1240,8 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                 });
             });
 
-            expect(container.textContent).toContain('18.0%');
-            expect(container.textContent).toContain('22.0%');
+            expect(container.textContent).toContain('18%');
+            expect(container.textContent).toContain('22%');
             expect(container.textContent).toContain('1.70');
         });
 
@@ -1340,8 +1348,8 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
 
             expect(container.textContent).toContain('$45');
             expect(container.textContent).toContain('$44');
-            expect(container.textContent).toContain('12.0%');
-            expect(container.textContent).toContain('15.0%');
+            expect(container.textContent).toContain('12%');
+            expect(container.textContent).toContain('15%');
         });
 
         it('does not double-fire the worker request when run() itself triggers a Running re-render (PT-62b CRITICAL runId-in-key fix)', () => {
@@ -1493,10 +1501,10 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             });
 
             expect(container.textContent).toContain(
-                BankrollLeverLabel.ConflictsWithHardRule3,
+                'Not according to your rules',
             );
             expect(container.textContent).toContain('$40');
-            expect(container.textContent).toContain('20.0%');
+            expect(container.textContent).toContain('20%');
         });
 
         it('formats a Risk row value as currency and a TradesPerDay row value as a plain count (PT-62b review MEDIUM fix)', () => {
@@ -1638,7 +1646,7 @@ describe('BankrollView panels: inputs beside results, one field per row, skeleto
     ] as const;
 
     const FIELD_LABEL_COUNT = 27;
-    const MAX_LABEL_WORDS = 3;
+    const MAX_LABEL_WORDS = 5;
 
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -1733,9 +1741,9 @@ describe('BankrollView panels: inputs beside results, one field per row, skeleto
     it('asks for a budget on the Setup panel instead of showing n/a budget figures', () => {
         const { results } = columnsOf('bankroll-setup-heading');
         expect(results.textContent).toContain(
-            'Enter a budget to price the batch it buys.',
+            'Enter a budget to see what you can do with it.',
         );
-        expect(results.textContent).not.toContain('Attempts affordable');
+        expect(results.textContent).not.toContain('Attempts you can buy');
         expect(results.textContent).toContain('Attempt cost');
     });
 

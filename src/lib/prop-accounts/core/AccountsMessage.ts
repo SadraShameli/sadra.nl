@@ -5,12 +5,7 @@ import {
     type Translator,
 } from '~/lib/i18n/Translator';
 
-import {
-    CentsDisplay,
-    type UsdCents,
-    usdCentsFromDollars,
-    usdCentsText,
-} from './UsdCents';
+import { type UsdCents, usdCentsFromDollars, usdCentsText } from './UsdCents';
 
 export enum AccountsPartKind {
     Cents = 'cents',
@@ -34,7 +29,6 @@ export type AccountsPart =
     | AccountsMessage
     | {
           readonly cents: UsdCents;
-          readonly display: CentsDisplay;
           readonly kind: AccountsPartKind.Cents;
       }
     | {
@@ -101,7 +95,7 @@ export function accountsPartText(
 ): string {
     switch (part.kind) {
         case AccountsPartKind.Cents: {
-            return usdCentsText(text.format, part.cents, part.display);
+            return usdCentsText(text.format, part.cents);
         }
         case AccountsPartKind.Conjunction: {
             return text.format.conjunctionList(
@@ -144,11 +138,8 @@ export function bothParts(parts: readonly AccountsPart[]): AccountsPart {
     );
 }
 
-export function centsPart(
-    cents: UsdCents,
-    display = CentsDisplay.WhenFractional,
-): AccountsPart {
-    return { cents, display, kind: AccountsPartKind.Cents };
+export function centsPart(cents: UsdCents): AccountsPart {
+    return { cents, kind: AccountsPartKind.Cents };
 }
 
 export function conjunctionPart(parts: readonly AccountsPart[]): AccountsPart {

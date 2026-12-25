@@ -370,7 +370,7 @@ function runOf(): WorkerRun {
             DEFAULT_RULEBOOK.live.cushionPercent,
         );
         if (account.kind === ReconstructedLiveKind.Live) {
-            throw new Error('expected an eval account');
+            throw new Error('expected an eval-account');
         }
         return requireValue(valueAtState(account, request.spec));
     };

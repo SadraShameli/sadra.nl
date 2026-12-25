@@ -22,6 +22,7 @@ import {
     type ReconstructedFundedOrEvalAccount,
 } from '~/lib/prop-calculator/advisor/ReconstructedAccount';
 import {
+    activationFee,
     CENTS_PER_DOLLAR,
     type FundedCycleTracker,
     minimumPayoutRequest,
@@ -361,6 +362,7 @@ export function requestNowValue(
                     hazard,
                 ),
             },
+            sharedError: undefined,
         }),
         traderReceives,
     };
@@ -377,6 +379,17 @@ export function requireValue<
         );
     }
     return outcome;
+}
+
+export function valueAfterPass(
+    plan: Plan,
+    spec: DocumentedPolicySpec,
+): ValueResult {
+    const funded = freshFundedAccount(plan);
+    return withCashAdded(
+        requireValue(valueAtState(funded, spec)),
+        0 - activationFee(plan.fees),
+    );
 }
 
 export function valueChain(

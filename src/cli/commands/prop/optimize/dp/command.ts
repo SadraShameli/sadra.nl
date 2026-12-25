@@ -653,7 +653,7 @@ export const dpArguments = {
     ...couponDiscountArguments,
     ...copyAccountsArgument,
     'action-step-multiple': {
-        description: `Funded and eval DP action-step grid size, as a multiple of the plan's own drawdown amount (default ${DEFAULT_ACTION_STEP_MULTIPLE}). At the defaults a TopStep No-fee Standard solve takes about 3.5 minutes; a finer action step (0.0625) took 2.3x longer with the same replayed monthly net, and a coarser one (0.25) replayed 18% lower (2026-10-15 measurement).`,
+        description: `Funded and eval DP action-step grid size, as a multiple of the plan's own drawdown amount (default ${DEFAULT_ACTION_STEP_MULTIPLE}). At the defaults a Topstep No-fee Standard solve takes about 3.5 minutes; a finer action step (0.0625) took 2.3x longer with the same replayed monthly net, and a coarser one (0.25) replayed 18% lower (2026-10-15 measurement).`,
         type: 'string',
     },
     'cushion-step-multiple': {
@@ -711,7 +711,7 @@ export const dpArguments = {
     },
     'start-rate': {
         description:
-            'Start the rate search at this rate per day instead of 0 (for example the rate a previous run or a coarser-grid run of the same plan printed). A seed within about 10 percent of the answer takes a smaller first step than the unseeded search and needs about 4 rate-search solves instead of about 9 (measured on recorded TopStep rate searches). A poor seed costs extra solves, but the search still stops only inside its own rate tolerance.',
+            'Start the rate search at this rate per day instead of 0 (for example the rate a previous run or a coarser-grid run of the same plan printed). A seed within about 10 percent of the answer takes a smaller first step than the unseeded search and needs about 4 rate-search solves instead of about 9 (measured on recorded Topstep rate searches). A poor seed costs extra solves, but the search still stops only inside its own rate tolerance.',
         type: 'string',
     },
     'stop-points': commonSimArguments['stop-points'],

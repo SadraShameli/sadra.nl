@@ -54,7 +54,9 @@ describe('UnresolvablePlanRule', () => {
         expect(alerts[0]?.kind).toBe(AlertKind.UnresolvablePlan);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.message).toContain('retired-plan');
-        expect(alerts[0]?.message).toContain('read-only');
+        expect(alerts[0]?.message).toContain(
+            '. Choose another plan to get advice again',
+        );
     });
 
     it('fires without throwing for an unknown firm, whatever the status', () => {
@@ -82,9 +84,13 @@ describe('UnresolvablePlanRule', () => {
         const alerts = alertsOf(rule, { accounts: [account] });
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
-        expect(alerts[0]?.message).toContain('opt-ins');
+        expect(alerts[0]?.message).toContain(
+            'The extra options of the plan “apex-50000-eod” are not valid',
+        );
         expect(alerts[0]?.message).toContain(account.planSerial);
-        expect(alerts[0]?.message).toContain('read-only');
+        expect(alerts[0]?.message).toContain(
+            '. Choose another plan to get advice again',
+        );
     });
 
     it('fires for a row read with placeholder opt-ins and a corrupt opt-ins issue', () => {
@@ -100,9 +106,13 @@ describe('UnresolvablePlanRule', () => {
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.kind).toBe(AlertKind.UnresolvablePlan);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
-        expect(alerts[0]?.message).toContain('opt-ins');
+        expect(alerts[0]?.message).toContain(
+            'The extra options of the plan “apex-50000-eod” are not valid',
+        );
         expect(alerts[0]?.message).toContain(account.planSerial);
-        expect(alerts[0]?.message).toContain('read-only');
+        expect(alerts[0]?.message).toContain(
+            '. Choose another plan to get advice again',
+        );
     });
 
     it('stays silent for a row whose only read issue is unreadable personal rules', () => {

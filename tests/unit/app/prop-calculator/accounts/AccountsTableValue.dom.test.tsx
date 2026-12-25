@@ -48,7 +48,7 @@ import {
 } from './AccountsTableWithData';
 import { openDisclosure } from './openDisclosure';
 
-const NOTE_DISCLOSURE = 'How this is estimated';
+const NOTE_DISCLOSURE = 'How this is calculated';
 
 interface FakeQuery {
     data: unknown;
@@ -524,7 +524,7 @@ describe('account list and detail header lead with value and next action (PT-68)
         it('shows different expected payouts for two accounts with the same balance at different stages (V-70)', () => {
             answerEverything(
                 [
-                    modeledAccount('eval', 'Eval account'),
+                    modeledAccount('eval', 'Eval-account'),
                     fundedAccount('funded', 'Funded account'),
                 ],
                 [snapshotOf('eval', 52_000), snapshotOf('funded', 52_000)],
@@ -539,13 +539,11 @@ describe('account list and detail header lead with value and next action (PT-68)
                 ]),
             );
             render(<AccountsTable userId={USER_ID} />);
-            expect(rowOf('Eval account').textContent).toContain(
-                '$1,200 (SE $70)',
-            );
+            expect(rowOf('Eval-account').textContent).toContain('$1,200 ± $70');
             expect(rowOf('Funded account').textContent).toContain(
-                '$2,500 (SE $70)',
+                '$2,500 ± $70',
             );
-            expect(rowOf('Eval account').textContent).not.toContain('$2,500');
+            expect(rowOf('Eval-account').textContent).not.toContain('$2,500');
         });
 
         it('orders the list by expected payouts, highest first, by default', () => {
@@ -597,11 +595,9 @@ describe('account list and detail header lead with value and next action (PT-68)
             render(<AccountsTable userId={USER_ID} />);
             expect(
                 rowOf('Soon').querySelector('[data-soon="true"]')?.textContent,
-            ).toBe('3.4 calendar days (SE 0.4)');
+            ).toBe('3.4 days ± 0.4');
             expect(rowOf('Later').querySelector('[data-soon]')).toBeNull();
-            expect(rowOf('Later').textContent).toContain(
-                '40.0 calendar days (SE 0.4)',
-            );
+            expect(rowOf('Later').textContent).toContain('40 days ± 0.4');
         });
 
         it('highlights a next payout by the window set in the rulebook, and names that window in the note (PT-68b)', () => {
@@ -634,21 +630,21 @@ describe('account list and detail header lead with value and next action (PT-68)
             render(<AccountsTable userId={USER_ID} />);
             expect(
                 rowOf('Soon').querySelector('[data-soon="true"]')?.textContent,
-            ).toBe('2.5 calendar days (SE 0.4)');
+            ).toBe('2.5 days ± 0.4');
             expect(rowOf('Mid').querySelector('[data-soon]')).toBeNull();
-            expect(rowOf('Mid').textContent).toContain('5.0 calendar days');
+            expect(rowOf('Mid').textContent).toContain('5 days ± 0.4');
             openDisclosure(rowOf('Soon'), NOTE_DISCLOSURE);
             expect(container.getHTML()).toContain(
-                'within 3 calendar days and at least 50.0% of the simulated trials reach one',
+                '“Soon” means within 3 days, in at least 50% of the simulations.',
             );
         });
 
         it('says what to do next with each account and never offers to retire one', () => {
             answerEverything(
                 [
-                    fundedAccount('fresh', 'Fresh funded'),
+                    fundedAccount('fresh', 'New funded account'),
                     fundedAccount('stale', 'Stale funded'),
-                    modeledAccount('bare', 'No snapshot'),
+                    modeledAccount('bare', 'Balance not known'),
                 ],
                 [
                     snapshotOf('fresh', 52_000),
@@ -664,29 +660,33 @@ describe('account list and detail header lead with value and next action (PT-68)
                 ]),
             );
             render(<AccountsTable userId={USER_ID} />);
-            expect(rowOf('Fresh funded').textContent).toContain(
-                'Trade at the documented rung',
+            expect(rowOf('New funded account').textContent).toContain(
+                'Trade according to your rules',
             );
             expect(rowOf('Stale funded').textContent).toContain(
-                "Enter today's balance",
+                'Enter today’s balance',
             );
-            expect(rowOf('No snapshot').textContent).toContain(
-                "Enter today's balance",
+            expect(rowOf('Balance not known').textContent).toContain(
+                'Enter today’s balance',
             );
-            expect(rowOf('No snapshot').textContent).toContain('Not available');
+            expect(rowOf('Balance not known').textContent).toContain(
+                'Not available',
+            );
             const enterLink = [
                 ...rowOf('Stale funded').querySelectorAll('a'),
-            ].find((link) => link.textContent === "Enter today's balance");
+            ].find((link) => link.textContent === 'Enter today’s balance');
             expect(enterLink?.getAttribute('href')).toBe(
                 '/profile/prop-calculator/accounts/review',
             );
             expect(
-                [...rowOf('Fresh funded').querySelectorAll('a')].some(
+                [...rowOf('New funded account').querySelectorAll('a')].some(
                     (link) =>
-                        link.textContent === 'Trade at the documented rung',
+                        link.textContent === 'Trade according to your rules',
                 ),
             ).toBe(false);
-            expect(container.textContent).not.toContain('Retire this account');
+            expect(container.textContent).not.toContain(
+                'Stop with this account',
+            );
         });
 
         it('shows a ledger-only account as not valued, with its reason, and as not modeled', () => {
@@ -706,9 +706,9 @@ describe('account list and detail header lead with value and next action (PT-68)
             const text = rowOf('Hola').textContent;
             expect(text).toContain('Not available');
             expect(withInfoTexts(rowOf('Hola'))).toContain(
-                'Ledger only: the engine does not model',
+                'You only keep track of the money here.',
             );
-            expect(text).toContain('Not modeled for this account');
+            expect(text).toContain('No advice');
         });
 
         it('shows a fresh eval at risk if busted for exactly its retry fee', () => {
@@ -726,7 +726,7 @@ describe('account list and detail header lead with value and next action (PT-68)
             );
             render(<AccountsTable userId={USER_ID} />);
             expect(rowOf('Fresh eval').textContent).toContain(
-                `At risk if busted: $${RETRY_FEE.toLocaleString('en-US')}`,
+                `Losing this account costs you $${RETRY_FEE.toLocaleString('en-US')}`,
             );
         });
 
@@ -742,7 +742,7 @@ describe('account list and detail header lead with value and next action (PT-68)
             );
             render(<AccountsTable userId={USER_ID} />);
             expect(rowOf('Progress eval').textContent).toContain(
-                `At risk if busted: $${(400 + RETRY_FEE).toLocaleString('en-US')}`,
+                `Losing this account costs you $${(400 + RETRY_FEE).toLocaleString('en-US')}`,
             );
         });
 
@@ -778,7 +778,7 @@ describe('account list and detail header lead with value and next action (PT-68)
             render(<AccountsTable userId={USER_ID} />);
             const text = rowOf('Paid fees eval').textContent;
             expect(text).toContain(
-                `At risk if busted: $${RETRY_FEE.toLocaleString('en-US')}`,
+                `Losing this account costs you $${RETRY_FEE.toLocaleString('en-US')}`,
             );
             expect(text).not.toContain(
                 `$${(paidTotal / 100).toLocaleString('en-US')}`,
@@ -792,7 +792,7 @@ describe('account list and detail header lead with value and next action (PT-68)
             );
             render(<AccountsTable userId={USER_ID} />);
             expect(rowOf('Slow eval').textContent).toContain(
-                `at least $${RETRY_FEE.toLocaleString('en-US')} (the retry fee; exact only at a fresh eval)`,
+                `Losing this account costs you at least $${RETRY_FEE.toLocaleString('en-US')}`,
             );
         });
 
@@ -811,9 +811,9 @@ describe('account list and detail header lead with value and next action (PT-68)
             );
             render(<AccountsTable userId={USER_ID} />);
             const text = rowOf('Fresh eval').textContent;
-            expect(text).toContain('EV per attempt: $55 (SE $5)');
-            expect(text).toContain('Pass rate: modeled');
-            expect(text).toContain('not the ranking objective');
+            expect(text).toContain('Expected per attempt: $55 ± $5');
+            expect(text).toContain('Chance to pass: from the simulation.');
+            expect(text).toContain('Does not count how long an attempt takes.');
         });
 
         it('uses the realized pass rate in the EV per attempt once its sample threshold is met, and labels it', () => {
@@ -869,9 +869,11 @@ describe('account list and detail header lead with value and next action (PT-68)
             );
             render(<AccountsTable userId={USER_ID} />);
             const text = rowOf('Live eval').textContent;
-            expect(text).toContain('EV per attempt: $105');
-            expect(text).toContain('Pass rate: realized, n = 4');
-            expect(text).toContain('Funded value: engine');
+            expect(text).toContain('Expected per attempt: $105');
+            expect(text).toContain(
+                'Chance to pass: from 4 of your own attempts.',
+            );
+            expect(text).toContain('Payouts: from the simulation.');
         });
 
         it('discloses the share of trials that reach a payout and withholds the highlight when most do not', () => {
@@ -901,17 +903,15 @@ describe('account list and detail header lead with value and next action (PT-68)
                 rowOf('Likely').querySelector('[data-soon="true"]'),
             ).not.toBeNull();
             expect(rowOf('Likely').textContent).toContain(
-                '1,600 of 2,000 trials reached a payout',
+                '1,600 of 2,000 simulations got a payout (80%)',
             );
             expect(rowOf('Unlikely').querySelector('[data-soon]')).toBeNull();
+            expect(rowOf('Unlikely').textContent).toContain('3.4 days ± 0.4');
             expect(rowOf('Unlikely').textContent).toContain(
-                '3.4 calendar days (SE 0.4)',
+                '600 of 2,000 simulations got a payout (30%)',
             );
             expect(rowOf('Unlikely').textContent).toContain(
-                '600 of 2,000 trials reached a payout',
-            );
-            expect(rowOf('Unlikely').textContent).toContain(
-                'Account lost before the first payout: 10.0% (SE 1.0%)',
+                'Chance to lose the account first: 10% ± 1%',
             );
         });
 
@@ -919,7 +919,7 @@ describe('account list and detail header lead with value and next action (PT-68)
             const requests: OverviewRequest[] = [];
             answerEverything(
                 [
-                    modeledAccount('personal', 'Personal rules', {
+                    modeledAccount('personal', 'Your own limits', {
                         firstFundedTradeOn: '2026-08-03',
                         fundedOn: '2026-08-03',
                         personalRules: {
@@ -1013,7 +1013,7 @@ describe('account list and detail header lead with value and next action (PT-68)
             render(<AccountsTable userId={USER_ID} />);
             const text = rowOf('Broken eval').textContent;
             expect(text).toContain(
-                'At risk if busted is not available: the worker crashed',
+                'What you lose with the account is not known: the worker crashed',
             );
             expect(text).not.toContain('at least');
         });
@@ -1032,7 +1032,7 @@ describe('account list and detail header lead with value and next action (PT-68)
                 ]),
             );
             render(<AccountsTable />);
-            expect(rowOf('Alpha').textContent).toContain('$2,500 (SE $70)');
+            expect(rowOf('Alpha').textContent).toContain('$2,500 ± $70');
         });
 
         it('says so when the accounts belong to more than one user', () => {
@@ -1047,7 +1047,7 @@ describe('account list and detail header lead with value and next action (PT-68)
                 [snapshotOf('alpha', 52_000)],
             );
             render(<AccountsTable />);
-            expect(container.textContent).toContain('more than one user');
+            expect(container.textContent).toContain('Not calculated.');
         });
     });
 
@@ -1071,12 +1071,12 @@ describe('account list and detail header lead with value and next action (PT-68)
             const text = container.textContent;
             expect(text).toContain('Next action');
             expect(text).toContain('Expected payouts');
-            expect(text).toContain('$1,400 (SE $70)');
+            expect(text).toContain('$1,400 ± $70');
             expect(text).toContain(
-                `At risk if busted: $${(400 + RETRY_FEE).toLocaleString('en-US')}`,
+                `Losing this account costs you $${(400 + RETRY_FEE).toLocaleString('en-US')}`,
             );
-            expect(text).toContain('EV per attempt: $55 (SE $5)');
-            expect(text).not.toContain('Retire this account');
+            expect(text).toContain('Expected per attempt: $55 ± $5');
+            expect(text).not.toContain('Stop with this account');
         });
 
         it('shows the next payout of a funded account, highlighted when it is near', () => {
@@ -1100,9 +1100,9 @@ describe('account list and detail header lead with value and next action (PT-68)
             );
             expect(
                 container.querySelector('[data-soon="true"]')?.textContent,
-            ).toBe('3.4 calendar days (SE 0.4)');
+            ).toBe('3.4 days ± 0.4');
             expect(container.textContent).toContain(
-                'Trade at the documented rung',
+                'Trade according to your rules',
             );
         });
 
@@ -1115,10 +1115,10 @@ describe('account list and detail header lead with value and next action (PT-68)
                 />,
             );
             expect(container.textContent).toContain('Not available');
-            expect(withInfoTexts(container)).toContain('Ledger only');
-            expect(container.textContent).toContain(
-                'Not modeled for this account',
+            expect(withInfoTexts(container)).toContain(
+                'You only keep track of the money here.',
             );
+            expect(container.textContent).toContain('No advice');
         });
 
         it('values only the account of the page, not every account', () => {
@@ -1168,17 +1168,17 @@ describe('account list and detail header lead with value and next action (PT-68)
 
         expect(requested).toEqual([]);
         expect(container.textContent).not.toContain(
-            'Trade at the documented rung',
+            'Trade according to your rules',
         );
         expect(container.textContent).toContain(
-            'Its saved caps and limits cannot be read',
+            'Your own limits cannot be read, so there is no advice.',
         );
     });
 
     describe('a suspended account is never sized on the detail page (PT-19i, F-118)', () => {
         const SUSPENDED_ACTION_TEXTS = [
-            'Trade at the documented rung',
-            'Request payout',
+            'Trade according to your rules',
+            'Ask for a payout',
             'Stop for today',
         ];
 
@@ -1202,7 +1202,7 @@ describe('account list and detail header lead with value and next action (PT-68)
                 expect(container.textContent).not.toContain(text);
             }
             expect(container.textContent).toContain(
-                'Suspended: no sizing until the account is Active again',
+                'No advice while suspended',
             );
         });
 
@@ -1223,10 +1223,10 @@ describe('account list and detail header lead with value and next action (PT-68)
             );
 
             expect(container.textContent).toContain(
-                'Suspended: no sizing until the account is Active again',
+                'No advice while suspended',
             );
             expect(container.textContent).not.toContain(
-                'Not modeled for this account',
+                'The live rules of this plan are not known.',
             );
         });
 
@@ -1265,7 +1265,7 @@ describe('account list and detail header lead with value and next action (PT-68)
                 requestsOfKind(requested, OverviewRequestKind.AccountFromState),
             ).toHaveLength(1);
             expect(container.textContent).toContain(
-                'Trade at the documented rung',
+                'Trade according to your rules',
             );
         });
     });

@@ -77,7 +77,7 @@ function countsOf(reconstructed: {
     readonly pendingPayoutCount?: number;
 }) {
     if (reconstructed.kind === ReconstructedLiveKind.Live) {
-        throw new Error('expected a funded or eval account');
+        throw new Error('expected a funded or eval-account');
     }
     return {
         other: reconstructed.otherAccountsPendingPayoutCount,
@@ -89,7 +89,7 @@ function entryOf(rows: AccountStatesRows) {
     const entry = accountStatesOf(USER_ID, ASOF, rows).find(
         (candidate) => candidate.accountId === ACCOUNT_ID,
     );
-    if (entry === undefined) throw new Error('no state for the account');
+    if (entry === undefined) throw new Error('no state for the-account');
     return entry;
 }
 

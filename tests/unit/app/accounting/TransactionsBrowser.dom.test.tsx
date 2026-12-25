@@ -111,7 +111,7 @@ describe('the transactions table', () => {
     it('writes amounts and fees with the currency symbol and separators', () => {
         render();
         const body = container.querySelector('tbody')?.textContent ?? '';
-        expect(body).toContain('$1,175.00');
+        expect(body).toContain('$1,175');
         expect(body).toContain('$0.50');
         expect(body).not.toContain('USD');
     });

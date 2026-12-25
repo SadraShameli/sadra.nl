@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AudioLines, Download, Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -52,6 +52,7 @@ import {
     type RecordingRenameInput,
     recordingRenameSchema,
 } from '~/lib/schemas/sensor-hub';
+import { recordingTitle } from '~/lib/sensors/recordingTitle';
 import { apiRoutes } from '~/lib/site/routes';
 import { useTRPC } from '~/trpc/react';
 
@@ -135,15 +136,25 @@ export function RecordingsPanel() {
         [locations.data],
     );
 
+    const titleOf = useCallback(
+        (recording: RecordingRow) =>
+            recordingTitle(
+                format,
+                recording,
+                deviceMap.get(recording.device_id),
+            ),
+        [deviceMap, format],
+    );
     const columns = useMemo<DataTableColumn<RecordingRow>[]>(
         () => [
             dataTableExpanderColumn<RecordingRow>(),
             {
-                accessorKey: 'file_name',
+                accessorFn: titleOf,
                 cell: ({ row }) => (
-                    <PrimaryCell>{row.original.file_name}</PrimaryCell>
+                    <PrimaryCell>{titleOf(row.original)}</PrimaryCell>
                 ),
                 header: t('recordings.file'),
+                id: 'file_name',
                 meta: { isRowHeader: true },
             },
             {
@@ -210,16 +221,16 @@ export function RecordingsPanel() {
                         description: t('recordings.deleteDescription'),
                         onDelete: () => del.mutate({ id: recording.id }),
                         title: t('recordings.deleteTitle', {
-                            name: recording.file_name,
+                            name: titleOf(recording),
                         }),
                     }),
                 ],
                 isPendingOf: (recording) =>
                     del.isPending && del.variables.id === recording.id,
-                labelOf: (recording) => recording.file_name,
+                labelOf: titleOf,
             }),
         ],
-        [del, deviceMap, format, locMap, t],
+        [del, deviceMap, format, locMap, t, titleOf],
     );
 
     return (
@@ -270,7 +281,7 @@ export function RecordingsPanel() {
                             renderExpanded={(row) => (
                                 <div className="py-3">
                                     <audio
-                                        aria-label={row.original.file_name}
+                                        aria-label={titleOf(row.original)}
                                         className="w-full"
                                         controls
                                         preload="none"

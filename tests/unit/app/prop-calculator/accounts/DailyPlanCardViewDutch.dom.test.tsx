@@ -15,7 +15,7 @@ const CARD: DailyPlanCardViewModel = {
     dailyLossCap: {
         amount: 1000.5,
         constraint: SizingConstraint.DailyLossCap,
-        text: 'Beperkt door de daily loss limit.',
+        text: 'Vanwege de limiet voor dagverlies.',
     },
     dailyLossRoom: null,
     dailyProfitCeiling: null,
@@ -42,11 +42,11 @@ const CARD: DailyPlanCardViewModel = {
         },
     ],
     stopCappedByText: [],
-    stopReasonText: 'Gestopt: elke rung van de ladder is gebruikt.',
+    stopReasonText: 'Alle stappen van de ladder zijn gebruikt.',
     valueAfterLoss: 800,
     valueAfterWin: 1900,
     valueNow: 1400,
-    windowRuleText: 'Handelsvenster: hoogstens één trade per handelsvenster',
+    windowRuleText: 'Hoogstens één trade per venster',
 };
 
 describe('the daily plan card in Dutch', () => {
@@ -75,25 +75,25 @@ describe('the daily plan card in Dutch', () => {
                     Locale.Dutch,
                     <DailyPlanCardView
                         card={CARD}
-                        stopText="Gestopt: de stopregel van vandaag is geactiveerd."
+                        stopText="Je regel zegt: stop voor vandaag."
                     />,
                 ),
             );
         });
         const text = container.textContent.replaceAll('\u{A0}', ' ');
 
-        expect(text).toContain('Rungs van het plan van vandaag');
+        expect(text).toContain('Je trades voor vandaag');
         expect(text).toContain(
-            'Dagelijkse verlieslimiet $ 1.000,50. Beperkt door de daily loss limit.',
+            'Je kunt vandaag hoogstens $ 1.000,50 verliezen. Vanwege de limiet voor dagverlies.',
         );
         expect(text).toContain(
-            'Stop voor vandaag: Gestopt: de stopregel van vandaag is geactiveerd.',
+            'Stop voor vandaag: Je regel zegt: stop voor vandaag.',
         );
         expect(text).toContain(
-            'Waarde nu $ 1.400; na een winst $ 1.900; na een verlies $ 800 (verwachte cash zonder credit, als de volgende trade op de eerste rung wordt genomen).',
+            'Het account is nu $ 1.400 waard, $ 1.900 na winst en $ 800 na verlies.',
         );
         expect(text).toContain(
-            'Trades 1 en 2 zijn niet te plaatsen: onder één contract bij deze stop, waarbij één contract $ 620,00 riskeert.',
+            'Trades 1 en 2: te klein voor één contract bij deze stop, dat $ 620 riskeert.',
         );
     });
 });

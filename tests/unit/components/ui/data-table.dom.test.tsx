@@ -52,7 +52,7 @@ describe('the shared table', () => {
         ].find(
             (entry) =>
                 entry.getAttribute('aria-label') === label ||
-                entry.textContent === label,
+                entry.textContent.trim() === label,
         );
         if (found === undefined) throw new Error(`No ${label} button`);
         return found;
@@ -107,23 +107,23 @@ describe('the shared table', () => {
     it('stays on its page when a row is edited, and starts over for another set of rows', () => {
         render(PAYMENTS);
         press('Page 2');
-        expect(footer()).toBe('26 to 30 of 30');
+        expect(footer()).toBe('26-30 of 30');
         render(
             PAYMENTS.map((row) =>
                 row.id === 'P-28' ? { ...row, ledger: 'Office' } : row,
             ),
         );
-        expect(footer()).toBe('26 to 30 of 30');
+        expect(footer()).toBe('26-30 of 30');
         expect(container.textContent).toContain('Office');
         render(PAYMENTS.slice(0, 28));
-        expect(footer()).toBe('1 to 25 of 28');
+        expect(footer()).toBe('1-25 of 28');
     });
 
     it('sorts all pages by the raw value, with a missing one last both ways', () => {
         render(PAYMENTS);
         press('Page 2');
         sortByAmount();
-        expect(footer()).toBe('1 to 25 of 30');
+        expect(footer()).toBe('1-25 of 30');
         expect(shown()[0]).toBe('P-2');
         press('Page 2');
         expect(shown().at(-1)).toBe('P-1');
@@ -138,17 +138,141 @@ describe('the shared table', () => {
         ).toBe('Amount');
     });
 
-    it('searches every page and goes back to all rows with Reset', () => {
-        render(PAYMENTS);
-        press('Page 2');
+    function searchField(): HTMLInputElement {
         const input = container.querySelector(':scope input[type="search"]');
         if (!(input instanceof HTMLInputElement)) throw new Error('No search');
-        typeInto(input, 'p-1');
-        expect(footer()).toBe('1 to 11 of 11');
-        press('Reset');
-        expect(footer()).toBe('1 to 25 of 30');
-        expect(input.value).toBe('');
-        expect(container.textContent).not.toContain('Reset');
+        return input;
+    }
+
+    it('searches every page, and Clear filters keeps its place and the order', () => {
+        act(() => {
+            root.render(
+                <DataTable
+                    columns={COLUMNS}
+                    data={PAYMENTS}
+                    headerActions={<button type="button">All ledgers</button>}
+                    rowId={(row) => row.id}
+                />,
+            );
+        });
+        expect(button('Clear filters').disabled).toBe(true);
+        sortByAmount();
+        expect(button('Clear filters').disabled).toBe(true);
+        typeInto(searchField(), 'p-1');
+        expect(footer()).toBe('1-11 of 11');
+        press('Clear filters');
+        expect(footer()).toBe('1-25 of 30');
+        expect(searchField().value).toBe('');
+        expect(document.activeElement).toBe(searchField());
+        expect(shown()[0]).toBe('P-2');
+    });
+
+    it('shows the bar from ten rows, and keeps it while a search is on', () => {
+        render(PAYMENTS.slice(0, 9));
+        expect(container.querySelector(':scope input')).toBeNull();
+        expect(footer()).toBe('');
+        render(PAYMENTS.slice(0, 10));
+        typeInto(searchField(), 'nothing like this');
+        expect(shown()).toEqual([]);
+        expect(searchField().value).toBe('nothing like this');
+        expect(
+            container.querySelectorAll(':scope [data-slot="empty"]'),
+        ).toHaveLength(1);
+        expect(footer()).toBe('');
+    });
+
+    it('keeps the bar when a server filter leaves few rows', () => {
+        act(() => {
+            root.render(
+                <DataTable
+                    columns={COLUMNS}
+                    data={PAYMENTS.slice(0, 2)}
+                    totalRows={30}
+                />,
+            );
+        });
+        expect(searchField()).toBeDefined();
+    });
+
+    function foldedLabels(): (string | undefined)[] {
+        return [
+            ...container.querySelectorAll<HTMLElement>(
+                ':scope tbody tr:first-child td',
+            ),
+        ]
+            .filter((cell) => cell.className.includes('table-cards:hidden!'))
+            .map((cell) => cell.dataset.label);
+    }
+
+    it('folds the values after the third behind a toggle on the phone', () => {
+        act(() => {
+            root.render(
+                <DataTable
+                    columns={[
+                        ...COLUMNS,
+                        { accessorKey: 'ledger', header: 'Bank', id: 'bank' },
+                        { accessorKey: 'ledger', header: 'Type', id: 'type' },
+                    ]}
+                    data={PAYMENTS.slice(0, 2)}
+                />,
+            );
+        });
+        expect(foldedLabels()).toEqual(['Bank', 'Type']);
+        press('Show details');
+        expect(foldedLabels()).toEqual([]);
+        press('Hide details');
+        expect(foldedLabels()).toEqual(['Bank', 'Type']);
+    });
+
+    it('opens a row by its name and by a click anywhere in the row', () => {
+        const onRowOpen = vi.fn();
+        act(() => {
+            root.render(
+                <DataTable
+                    columns={COLUMNS}
+                    data={PAYMENTS.slice(0, 2)}
+                    onRowOpen={onRowOpen}
+                />,
+            );
+        });
+        press('P-1');
+        expect(onRowOpen).toHaveBeenCalledTimes(1);
+        const cells =
+            container.querySelectorAll<HTMLElement>(':scope tbody td');
+        act(() => {
+            cells[0]?.click();
+        });
+        expect(onRowOpen).toHaveBeenCalledTimes(2);
+        expect(onRowOpen).toHaveBeenLastCalledWith(PAYMENTS[0]);
+    });
+
+    it('follows the link in the name when the row is clicked', () => {
+        const onFollow = vi.fn((event: Event) => event.preventDefault());
+        act(() => {
+            root.render(
+                <DataTable
+                    columns={[
+                        {
+                            accessorKey: 'id',
+                            cell: () => (
+                                <a href="https://example.com/payment">
+                                    Payment
+                                </a>
+                            ),
+                            header: 'Payment',
+                            meta: { isRowHeader: true },
+                        },
+                        { accessorKey: 'ledger', header: 'Ledger' },
+                    ]}
+                    data={PAYMENTS.slice(0, 1)}
+                />,
+            );
+        });
+        container.querySelector('a')?.addEventListener('click', onFollow);
+        act(() => {
+            container.querySelector<HTMLElement>(':scope tbody td')?.click();
+        });
+        expect(onFollow).toHaveBeenCalledOnce();
     });
 
     it('leaves the tools off a short comparison and the order of a sequence alone', () => {

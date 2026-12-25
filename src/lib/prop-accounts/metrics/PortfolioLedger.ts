@@ -18,6 +18,7 @@ import {
     AccountTracking,
     applyLifecycleEvent,
     compareText,
+    DEFAULT_MIN_RATE_SAMPLES,
     FeeKind,
     findStoredFirm,
     type FirmColumns,
@@ -496,6 +497,17 @@ export function modeledEntries(
     return ledger.accounts.filter(isModeledEntry);
 }
 
+export function paidAmountInterval(
+    estimate: SampledEstimate,
+): SampledEstimate['interval'] {
+    const { interval, n } = estimate;
+    return interval !== null &&
+        n >= DEFAULT_MIN_RATE_SAMPLES &&
+        interval.lower >= 0
+        ? interval
+        : null;
+}
+
 export function roundCents(value: number): UsdCents {
     if (!Number.isFinite(value)) {
         throw new RangeError(`Cannot round a non-finite cent amount: ${value}`);
@@ -554,7 +566,9 @@ export function sampledRate(
     };
 }
 
-export function signedFeeCents(fee: LedgerFeeRow): UsdCents {
+export function signedFeeCents(
+    fee: Pick<LedgerFeeRow, 'amountCents' | 'kind'>,
+): UsdCents {
     return fee.kind === FeeKind.Refund
         ? usdCents(0 - fee.amountCents)
         : fee.amountCents;

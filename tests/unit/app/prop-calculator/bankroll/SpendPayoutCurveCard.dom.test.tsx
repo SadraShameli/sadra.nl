@@ -297,12 +297,12 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
         expect(first).toContain('$1,200');
         expect(first).toContain('-$3,000');
         expect(first).toContain('$5,200');
-        expect(first).toContain('31.0% (SE 0.5%)');
-        expect(rows[1]?.textContent).toContain('20.0%');
+        expect(first).toContain('31% ± 0.5%');
+        expect(rows[1]?.textContent).toContain('20%');
         expect(rows[1]?.textContent).not.toContain('SE');
         expect(rows[2]?.textContent).toContain('$50');
         expect(rows[2]?.textContent).toContain(
-            'an input is missing, negative or out of range',
+            'a figure is missing or not possible',
         );
         expect(rows[2]?.textContent).not.toContain('n/a');
     });
@@ -374,14 +374,14 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
         const input = requireInput(
             container.querySelector('#bankroll-curve-budgets'),
         );
-        expect(input.placeholder).toBe('bijv. 5000; 10000; 20000');
+        expect(input.placeholder).toBe('Bijvoorbeeld 5000; 10000; 20000');
         act(() => {
             setInputValue(input, '1,2,3');
         });
         expect(toolsWorkerBox.instances[0]?.runSpy).not.toHaveBeenCalled();
         expect(input.getAttribute('aria-invalid')).toBe('true');
         expect(container.textContent).toContain(
-            'Vul getallen boven 0 in, gescheiden door puntkomma’s.',
+            'Vul getallen boven 0 in, met puntkomma’s ertussen.',
         );
     });
 });

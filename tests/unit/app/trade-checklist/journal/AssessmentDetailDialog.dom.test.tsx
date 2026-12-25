@@ -107,7 +107,7 @@ describe('the assessment detail dialog', () => {
         const row = mentalUnweighted();
         expect(row.recommendation).not.toBe('hard-skip');
         const text = renderRow(row);
-        expect(text).toContain('Mental stateNot weighted');
+        expect(text).toContain('State of mindDoes not count');
         expect(text).not.toContain('Skipped');
         expect(text).not.toContain('Not scored');
     });

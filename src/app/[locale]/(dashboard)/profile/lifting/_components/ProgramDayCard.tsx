@@ -9,6 +9,7 @@ import { Badge } from '~/components/ui/badge';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { type Translator } from '~/lib/i18n/Translator';
+import { programDayName } from '~/lib/lifting/programs/BuiltInProgramText';
 
 interface BlockRow {
     readonly detail: null | string;
@@ -53,7 +54,7 @@ export function ProgramDayCard({
             rows={rows}
             title={
                 <span className="flex items-center gap-2">
-                    {day.name || dayLabel}
+                    {programDayName(t, day.name) || dayLabel}
                     {day.isDeload && <Badge>{t('programs.deload')}</Badge>}
                 </span>
             }

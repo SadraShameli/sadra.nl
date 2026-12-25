@@ -3,14 +3,14 @@ export const resumeMessages = {
         body: 'Letter',
         bodyPlaceholder: 'Dear hiring team,',
         company: 'Company (optional)',
-        create: 'Create letter',
+        create: 'Add letter',
         editTitle: 'Edit cover letter ({language})',
         emptyTitle: 'No cover letters yet',
-        new: 'New letter',
-        newTitle: 'New cover letter',
+        new: 'Add letter',
+        newTitle: 'Add cover letter',
         noun: 'cover letters',
         save: 'Save letter',
-        saved: 'Cover letter saved',
+        saved: 'Cover letter saved.',
         title: 'Cover letters',
         titleField: 'Title',
         titlePlaceholder: 'General, or Acme: Backend developer',
@@ -18,9 +18,9 @@ export const resumeMessages = {
     cvs: {
         edit: 'Edit',
         emptyTitle: 'No CVs yet',
-        new: 'New CV',
+        new: 'Add CV',
         noun: 'CVs',
-        title: 'Curriculum vitae',
+        title: 'CVs',
     },
     documentLanguage: 'Document language',
     documents: {
@@ -28,7 +28,7 @@ export const resumeMessages = {
         addLanguageDescription:
             'It starts as a copy of the {language} version, ready to translate.',
         addLanguageTitle: 'Add a language to {title}',
-        copied: 'Made {title}',
+        copied: '{title} added.',
         copySuffix: '(copy)',
         delete: {
             'cover-letter': {
@@ -52,7 +52,7 @@ export const resumeMessages = {
         language: 'Language',
         loading: 'Loading…',
         missingVersion: 'No {language} version yet, showing {shown}',
-        unreadable: 'The stored text could not be read',
+        unreadable: 'The saved text could not be read',
         viewPdf: 'View PDF',
     },
     editor: {
@@ -87,7 +87,7 @@ export const resumeMessages = {
             title: 'Title',
             website: 'Website',
         },
-        invalid: 'Some fields need fixing',
+        invalid: 'Some fields need fixing.',
         languages: {
             add: 'Add language',
             language: 'Language',
@@ -109,7 +109,7 @@ export const resumeMessages = {
             toYear: 'To year',
         },
         save: 'Save CV',
-        saved: '{title} saved',
+        saved: '{title} saved.',
         saving: 'Saving…',
         sections: {
             add: 'Add section',
@@ -131,8 +131,8 @@ export const resumeMessages = {
         viewSavedPdf: 'View saved PDF',
     },
     page: {
-        lead: 'Formatted as a PDF, view inline or download.',
-        section: 'The resume',
-        title: 'Resumes',
+        lead: 'Your CVs and cover letters, as PDFs.',
+        section: 'Your resumes',
+        title: 'CVs',
     },
 } as const;

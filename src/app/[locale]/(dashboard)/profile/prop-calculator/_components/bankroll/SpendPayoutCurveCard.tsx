@@ -163,8 +163,8 @@ function CurveTable({
             columns={[
                 {
                     cell: ({ row: { original: row } }) => (
-                        <span className="font-mono">
-                            {format.wholeOrCentsCurrency(row.budget)}
+                        <span className="tabular-nums">
+                            {format.currency(row.budget)}
                         </span>
                     ),
                     header: t('budget'),
@@ -173,7 +173,7 @@ function CurveTable({
                 },
                 {
                     cell: ({ row: { original: row } }) => (
-                        <span className="font-mono">
+                        <span className="tabular-nums">
                             {row.figures?.attempts}
                         </span>
                     ),
@@ -182,12 +182,10 @@ function CurveTable({
                 },
                 {
                     cell: ({ row: { original: row } }) => (
-                        <span className="font-mono">
+                        <span className="tabular-nums">
                             {row.figures === null
                                 ? null
-                                : format.wholeOrCentsCurrency(
-                                      row.figures.expectedSpend,
-                                  )}
+                                : format.currency(row.figures.expectedSpend)}
                         </span>
                     ),
                     header: t('expectedSpend'),
@@ -195,12 +193,10 @@ function CurveTable({
                 },
                 {
                     cell: ({ row: { original: row } }) => (
-                        <span className="font-mono">
+                        <span className="tabular-nums">
                             {row.figures === null
                                 ? null
-                                : format.wholeOrCentsCurrency(
-                                      row.figures.expectedPayouts,
-                                  )}
+                                : format.currency(row.figures.expectedPayouts)}
                         </span>
                     ),
                     header: t('expectedPayouts'),
@@ -208,12 +204,10 @@ function CurveTable({
                 },
                 {
                     cell: ({ row: { original: row } }) => (
-                        <span className="font-mono">
+                        <span className="tabular-nums">
                             {row.figures === null
                                 ? null
-                                : format.wholeOrCentsCurrency(
-                                      row.figures.expectedNet,
-                                  )}
+                                : format.currency(row.figures.expectedNet)}
                         </span>
                     ),
                     header: t('expectedNet'),
@@ -221,12 +215,10 @@ function CurveTable({
                 },
                 {
                     cell: ({ row: { original: row } }) => (
-                        <span className="font-mono">
+                        <span className="tabular-nums">
                             {row.figures === null
                                 ? null
-                                : format.wholeOrCentsCurrency(
-                                      row.figures.netP10,
-                                  )}
+                                : format.currency(row.figures.netP10)}
                         </span>
                     ),
                     header: t('netP10'),
@@ -234,12 +226,10 @@ function CurveTable({
                 },
                 {
                     cell: ({ row: { original: row } }) => (
-                        <span className="font-mono">
+                        <span className="tabular-nums">
                             {row.figures === null
                                 ? null
-                                : format.wholeOrCentsCurrency(
-                                      row.figures.netP90,
-                                  )}
+                                : format.currency(row.figures.netP90)}
                         </span>
                     ),
                     header: t('netP90'),
@@ -247,7 +237,7 @@ function CurveTable({
                 },
                 {
                     cell: ({ row: { original: row } }) => (
-                        <span className="font-mono">
+                        <span className="tabular-nums">
                             {row.figures === null
                                 ? null
                                 : lossProbabilityText(text, row.figures)}

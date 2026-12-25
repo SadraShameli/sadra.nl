@@ -136,7 +136,7 @@ function caught(action: () => unknown): unknown {
 const labels: LadderGridLabels = {
     lo: 'Low',
     max: 'High',
-    slots: 'Count',
+    slots: 'Number',
     step: 'Gap',
 };
 
@@ -169,7 +169,7 @@ describe('the rung count is bounded before any sizing or building (N-50)', () =>
             expect(error).toBeInstanceOf(LadderGridFieldError);
             expect(error).toMatchObject({ field: 'slots', value: slots });
             expect(englishOf((error as LadderGridError).describe(labels))).toBe(
-                `Count must be <= 20, got "${String(slots)}"`,
+                `Number must be 20 or less, not "${String(slots)}"`,
             );
             expect(performance.now() - started).toBeLessThan(100);
         },
@@ -181,7 +181,7 @@ describe('the rung count is bounded before any sizing or building (N-50)', () =>
         );
         expect(error).toBeInstanceOf(LadderGridFieldError);
         expect(englishOf((error as Error).message)).toBe(
-            'ladder grid slots must be <= 20, got "100000"',
+            'ladder grid slots must be 20 or less, not "100000"',
         );
     });
 
@@ -236,7 +236,7 @@ describe('ladder grid errors are structured and name no front end control', () =
             validateLadderGrid({ ...valid, slots: 2.5 }),
         ) as LadderGridError;
         expect(englishOf(error.describe(labels))).toBe(
-            'Count must be a whole number, got "2.5"',
+            'Number must be a whole number, not "2.5"',
         );
     });
 
@@ -246,7 +246,7 @@ describe('ladder grid errors are structured and name no front end control', () =
         ) as LadderGridError;
         expect(error).toMatchObject({ field: 'max', value: 200 });
         expect(englishOf(error.describe(labels))).toBe(
-            'High must be >= Low, got "200"',
+            'High must be Low or more, not "200"',
         );
     });
 
@@ -266,10 +266,10 @@ describe('ladder grid errors are structured and name no front end control', () =
             buildLadderGrid({ lo: 100, max: 300, slots: 3, step: 100 }, 10),
         ) as LadderGridError;
         expect(englishOf(error.describe(labels))).toBe(
-            'ladder grid has 39 ladders, above the 10 limit: raise Gap, lower Count or narrow Low/High',
+            'ladder grid has 39 ladders, above the 10 limit: raise Gap, lower Number or narrow Low/High',
         );
-        expect(englishOf(error.describe({ ...labels, limit: 'Cap' }))).toBe(
-            'ladder grid has 39 ladders, above the 10 limit: raise Gap, lower Count, narrow Low/High or raise Cap',
+        expect(englishOf(error.describe({ ...labels, limit: 'Allowed' }))).toBe(
+            'ladder grid has 39 ladders, above the 10 limit: raise Gap, lower Number, narrow Low/High or raise Allowed',
         );
     });
 });
@@ -284,7 +284,7 @@ describe('describeLadderGridFailure words grid errors with the LadderLab field l
     it('names the Step field for a zero step', () => {
         expect(
             englishGridFailure(() => buildLadderGrid({ ...valid, step: 0 })),
-        ).toBe('Step must be > 0, got "0"');
+        ).toBe('Difference between risks ($) must be above 0, not "0"');
     });
 
     it('names Max rung and Min rung when max is below lo', () => {
@@ -297,7 +297,7 @@ describe('describeLadderGridFailure words grid errors with the LadderLab field l
                     step: 100,
                 }),
             ),
-        ).toBe('Max rung must be >= Min rung, got "200"');
+        ).toBe('Highest risk ($) must be Lowest risk ($) or more, not "200"');
     });
 
     it('suggests only web controls for an oversized grid', () => {
@@ -308,7 +308,7 @@ describe('describeLadderGridFailure words grid errors with the LadderLab field l
             ),
         );
         expect(englishOf(reason)).toBe(
-            'ladder grid has 41,478,480 ladders, above the 1,000,000 limit: raise Step, lower Rungs or narrow Min rung/Max rung',
+            'ladder grid has 41,478,480 ladders, above the 1,000,000 limit: raise Difference between risks ($), lower Trades in the ladder or narrow Lowest risk ($)/Highest risk ($)',
         );
         expect(englishOf(reason)).not.toContain('--');
     });
@@ -323,7 +323,7 @@ describe('describeLadderGridFailure words grid errors with the LadderLab field l
                     step: 100,
                 }),
             ),
-        ).toBe('Rungs must be <= 20, got "100000"');
+        ).toBe('Trades in the ladder must be 20 or less, not "100000"');
     });
 
     it('passes other errors through by message', () => {

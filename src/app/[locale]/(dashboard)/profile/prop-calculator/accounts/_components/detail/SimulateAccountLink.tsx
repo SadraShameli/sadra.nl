@@ -92,7 +92,7 @@ export function SimulateAccountLink({
                     </div>
                     <p className="text-xs text-muted-foreground">
                         {t('state.simulate.lag', {
-                            days: format.fixed(measuredRebuyLag.days, 1),
+                            days: format.number(measuredRebuyLag.days, 1),
                             samples: String(measuredRebuyLag.samples),
                         })}
                     </p>

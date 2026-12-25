@@ -3,18 +3,18 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchRuleMessages: Translated<typeof ruleMessages> = {
     backtest: {
-        checking: 'Controleren met de laatste {days} dagen',
+        checking: 'De laatste {days} dagen controleren',
         result: 'Zou <strong>{matched}</strong> van {total, plural, one {# transactie} other {# transacties}} in de laatste {days} dagen herkennen.',
         resultWithTotals:
             'Zou <strong>{matched}</strong> van {total, plural, one {# transactie} other {# transacties}} in de laatste {days} dagen herkennen, samen {totals}.',
     },
     banks: {
-        add: 'Rekening toevoegen',
+        add: 'Bankrekening toevoegen',
         allCurrencies: 'Alle valuta’s',
         allLedgers: 'Alle grootboekrekeningen',
         currency: 'Valuta',
         deleteDescription:
-            'Nieuwe runs slaan transacties in deze valuta over totdat die weer aan een grootboekrekening is gekoppeld.',
+            'Nieuwe imports slaan transacties in deze valuta over tot je die weer toevoegt.',
         deleteTitle: 'De {currency}-bankrekening verwijderen?',
         description:
             'Koppel elke bankrekening of valuta aan de grootboekrekening waarop die wordt geboekt.',
@@ -23,11 +23,11 @@ export const dutchRuleMessages: Translated<typeof ruleMessages> = {
             'Koppel een valuta van je bank aan een grootboekrekening om te beginnen met importeren.',
         emptyTitle: 'Geen bankrekeningen',
         ledger: 'Grootboekrekening',
-        newTitle: 'Nieuwe bankrekening',
+        newTitle: 'Bankrekening toevoegen',
         noMatches: 'Geen bankrekeningen voldoen aan deze filters.',
         noMatchesTitle: 'Geen resultaten',
         row: '{currency}-bankrekening',
-        search: 'Rekeningen zoeken…',
+        search: 'Bankrekeningen zoeken',
         title: 'Bankrekeningen',
     },
     form: {
@@ -40,14 +40,14 @@ export const dutchRuleMessages: Translated<typeof ruleMessages> = {
         direction: 'Richting',
         editTitle: 'Regel bewerken',
         ledger: 'Grootboekrekening',
-        match: 'Zoektekst (winkelier bevat)',
+        match: 'Winkelier bevat',
         matchPlaceholder: 'bijv. amazon',
-        matchType: 'Manier van zoeken',
+        matchType: 'Manier van vergelijken',
         maxAmount: 'Maximumbedrag (optioneel)',
         maxAmountPlaceholder: 'bijv. 500',
         minAmount: 'Minimumbedrag (optioneel)',
         minAmountPlaceholder: 'bijv. 10',
-        newTitle: 'Nieuwe regel',
+        newTitle: 'Regel toevoegen',
         vatCode: 'Btw-code',
     },
     list: {
@@ -57,7 +57,7 @@ export const dutchRuleMessages: Translated<typeof ruleMessages> = {
         allVatCodes: 'Alle btw-codes',
         counterpart: 'Tegenpartij',
         deleteDescription:
-            'Nieuwe runs tonen de transacties die deze regel herkende als onbekend, totdat een andere regel ze dekt.',
+            'Nieuwe imports tonen de transacties die deze regel herkende als onbekend.',
         deleteTitle: 'De regel voor “{match}” verwijderen?',
         description:
             'Koppel een tegenpartij aan een grootboekrekening, een richting en een btw-code.',
@@ -71,13 +71,13 @@ export const dutchRuleMessages: Translated<typeof ruleMessages> = {
         needsFix: 'Aanpassing nodig',
         noMatches: 'Geen regels voldoen aan deze filters.',
         noMatchesTitle: 'Geen resultaten',
-        search: 'Regels zoeken…',
+        search: 'Regels zoeken',
         title: 'Regels',
         vat: 'Btw',
     },
     matchTypes: {
         contains: 'Bevat',
         exact: 'Exact gelijk',
-        regex: 'Regex',
+        regex: 'Patroon (regex)',
     },
 };

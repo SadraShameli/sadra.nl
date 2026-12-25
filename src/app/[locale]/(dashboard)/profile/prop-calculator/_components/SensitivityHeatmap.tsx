@@ -12,12 +12,8 @@ import {
     DataTableNarrowLayout,
 } from '~/components/ui/data-table';
 import { HEAT_STEP_CLASSES, HeatScale } from '~/components/ui/heat-scale';
+import { HeatTip } from '~/components/ui/heat-tip';
 import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '~/components/ui/tooltip';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { useText } from '~/lib/i18n/useText';
 import { type SimInputs } from '~/lib/prop-calculator';
@@ -56,7 +52,7 @@ interface HeatmapRow {
 const WINRATES = [0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6] as const;
 const RR_RATIOS = [1, 1.5, 2, 2.5, 3, 3.5, 4] as const;
 const DEBOUNCE_MS = 700;
-const MAX_TRIALS = 300;
+const LOWEST_TILE_SHARE = 0.01;
 
 const HEATMAP_TABLE_CLASS = cn(
     'app-prop-calculator__sensitivity-table',
@@ -158,29 +154,15 @@ function buildCacheKey(inputs: Omit<SimInputs, 'riskPerTrade'>): string {
     });
 }
 
-function cellDisplay(
-    format: LocaleFormat,
-    cell: Cell,
-    metric: SensitivityMetric,
-): string {
-    return formatMetricValue(
-        format,
-        metricValue(cell, metric),
-        metric,
-        cell.trials,
-    );
-}
-
 function formatMetricValue(
     format: LocaleFormat,
     value: number,
     metric: SensitivityMetric,
-    trials: null | number,
 ): string {
     switch (metric) {
         case SensitivityMetric.EvalPass:
         case SensitivityMetric.FundedSurvival: {
-            return format.simulatedShare(value, trials, 0);
+            return format.percent(value, 0);
         }
         case SensitivityMetric.EvPerAttempt:
         case SensitivityMetric.MonthlyNet: {
@@ -237,17 +219,12 @@ function HeatmapCard({
                 <HeatLegend
                     high={
                         isScaleKnown
-                            ? formatMetricValue(
-                                  format,
-                                  scale.high,
-                                  metric,
-                                  null,
-                              )
+                            ? formatMetricValue(format, scale.high, metric)
                             : null
                     }
                     low={
                         isScaleKnown
-                            ? formatMetricValue(format, scale.low, metric, null)
+                            ? formatMetricValue(format, scale.low, metric)
                             : null
                     }
                 />
@@ -311,9 +288,7 @@ function HeatmapCells({
                     const isCurrent =
                         row.original.winrate === closestWinrate &&
                         rr === closestRR;
-                    const display = cell
-                        ? cellDisplay(format, cell, metric)
-                        : '';
+                    const display = cell ? tileText(format, cell, metric) : '';
                     const tooltip = cell
                         ? t('sensitivity.tooltip', {
                               ev: format.currency(cell.evPerAttempt),
@@ -334,27 +309,22 @@ function HeatmapCells({
                         return <Skeleton className="h-9 w-12 rounded-sm" />;
                     const value = metricValue(cell, metric);
                     return (
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <span
-                                    className={cn(
-                                        'flex h-9 w-12 items-center justify-center rounded-sm text-ink transition-colors',
-                                        scale.tileClassName(value),
-                                        isCurrent &&
-                                            'outline-2 -outline-offset-2 outline-ink',
-                                    )}
-                                    data-heat-step={scale.step(value)}
-                                >
-                                    {display}
-                                </span>
-                            </TooltipTrigger>
-                            <TooltipContent className="whitespace-pre-line">
-                                {tooltip}
-                            </TooltipContent>
-                        </Tooltip>
+                        <HeatTip text={tooltip}>
+                            <span
+                                className={cn(
+                                    'flex h-9 w-12 items-center justify-center rounded-sm transition-colors',
+                                    scale.tileClassName(value),
+                                    isCurrent &&
+                                        'outline-2 outline-offset-1 outline-ink',
+                                )}
+                                data-heat-step={scale.step(value)}
+                            >
+                                {display}
+                            </span>
+                        </HeatTip>
                     );
                 },
-                header: `${format.exact(rr)}:1`,
+                header: format.ratio(rr),
                 id: `rr-${rr}`,
                 meta: { align: DataTableAlign.Center },
             });
@@ -419,6 +389,29 @@ function nearest<T extends number>(target: number, options: readonly T[]): T {
     );
 }
 
+function tileText(
+    format: LocaleFormat,
+    cell: Cell,
+    metric: SensitivityMetric,
+): string {
+    const value = metricValue(cell, metric);
+    switch (metric) {
+        case SensitivityMetric.EvalPass:
+        case SensitivityMetric.FundedSurvival: {
+            if (value < LOWEST_TILE_SHARE / 2)
+                return `<${format.percent(LOWEST_TILE_SHARE, 0)}`;
+            if (value > 1 - LOWEST_TILE_SHARE / 2)
+                return `>${format.percent(1 - LOWEST_TILE_SHARE, 0)}`;
+            break;
+        }
+        case SensitivityMetric.EvPerAttempt:
+        case SensitivityMetric.MonthlyNet: {
+            break;
+        }
+    }
+    return formatMetricValue(format, value, metric);
+}
+
 function useSensitivityGrid(baseInputs: SimInputs): {
     cells: Cell[];
     error: null | string;
@@ -433,14 +426,12 @@ function useSensitivityGrid(baseInputs: SimInputs): {
         ComputationId.Sensitivity,
         key,
         DEBOUNCE_MS,
-        (signal) => {
-            const trials = Math.min(MAX_TRIALS, baseInputs.trials);
-            return runSimulation(signal, 'sensitivity', {
-                input: packInputs({ ...baseInputs, trials }),
+        (signal) =>
+            runSimulation(signal, 'sensitivity', {
+                input: packInputs(baseInputs),
                 ratios: RR_RATIOS,
                 winrates: WINRATES,
-            });
-        },
+            }),
         [],
         simInputsSizingIssue(baseInputs),
     );

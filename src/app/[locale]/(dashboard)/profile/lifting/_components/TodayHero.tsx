@@ -70,7 +70,7 @@ export function TodayHero() {
                             label: t('today.sessionsThisWeek'),
                             value:
                                 training &&
-                                format.decimal(
+                                format.number(
                                     streaks.sessionsPerWeek(
                                         training.sessions,
                                         1,

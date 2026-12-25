@@ -123,13 +123,13 @@ export function PrepChecklist({
                     <PanelSubheading>
                         {t('prep.disciplineScore')}
                     </PanelSubheading>
-                    <span className="font-mono text-sm">
+                    <span className="text-sm tabular-nums">
                         {isPagePending ? (
                             <SkeletonText className="w-20" />
                         ) : (
                             <>
                                 {completed} / {PREP_CHECK_KEYS.length} ·{' '}
-                                {format.decimal(score, 0)}%
+                                {format.score(score)}
                             </>
                         )}
                     </span>

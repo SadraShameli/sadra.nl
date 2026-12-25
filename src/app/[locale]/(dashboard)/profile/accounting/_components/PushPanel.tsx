@@ -253,7 +253,7 @@ export function PushPanel({
                                             isPosting={isPending}
                                             status={row.status}
                                         />
-                                        <span className="font-mono">
+                                        <span className="tabular-nums">
                                             {b.txnId}
                                         </span>
                                         <span className="truncate text-muted-foreground">

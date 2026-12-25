@@ -164,9 +164,7 @@ export class WiseClient {
             if (!resp.ok) {
                 throw new ExplainedError(
                     errorText('accounting.wiseUnavailable', {
-                        path,
                         status: String(resp.status),
-                        statusText: resp.statusText,
                     }),
                 );
             }

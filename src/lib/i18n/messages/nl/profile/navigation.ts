@@ -6,14 +6,14 @@ export const dutchProfileNavigationMessages: Translated<
 > = {
     groups: {
         admin: 'Beheer',
-        lifting: 'Krachttraining',
+        lifting: 'Fitness',
         trading: 'Trading',
         workspace: 'Werkruimte',
     },
     items: {
         account: 'Account',
         accounting: 'Boekhouding',
-        liftingTracker: 'Trainingstracker',
+        liftingTracker: 'Krachttraining',
         overview: 'Overzicht',
         propAccounts: 'Prop-accounts',
         propCalculator: 'Prop-calculator',

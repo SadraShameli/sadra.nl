@@ -281,7 +281,7 @@ describe('LiveTriggerNearRule: firm total', () => {
             AlertDisclosure.LiveTriggersNotChecked,
         ]);
         expect(alert?.message).toContain('cannot be read');
-        expect(alert?.message).toContain('cap 4');
+        expect(alert?.message).toContain('after 4 payouts');
         expect(alert?.message).toContain(CONFIRMED_QUOTE_TEXT);
         expect(alert?.subject).toMatchObject({
             accountIds: [sibling.id, active.id],

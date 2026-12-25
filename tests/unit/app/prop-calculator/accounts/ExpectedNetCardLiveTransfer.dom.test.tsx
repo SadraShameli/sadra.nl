@@ -83,8 +83,8 @@ describe('ExpectedNetCard live-transfer hazard lines (PT-73d)', () => {
             root.render(
                 <ExpectedNetCard
                     model={modelOf([
-                        'Documented policy. Live transfer: 30.0% per paid payout (your assumption, not a firm rule).',
-                        'Payout-size optimum. Live transfer: 30.0% per paid payout (your assumption, not a firm rule).',
+                        'Documented policy. Chance to go live after a payout: 30.0% (your own guess).',
+                        'Payout-size optimum. Chance to go live after a payout: 30.0% (your own guess).',
                     ])}
                 />,
             );
@@ -94,11 +94,13 @@ describe('ExpectedNetCard live-transfer hazard lines (PT-73d)', () => {
             ...infoContent(container, 'Expected net').querySelectorAll('li'),
         ].map((item) => item.textContent);
         expect(notes).toContainEqual(
-            expect.stringContaining('Plan A: Documented policy. Live transfer'),
+            expect.stringContaining(
+                'Plan A: Documented policy. Chance to go live',
+            ),
         );
         expect(notes).toContainEqual(
             expect.stringContaining(
-                'Plan A: Payout-size optimum. Live transfer',
+                'Plan A: Payout-size optimum. Chance to go live',
             ),
         );
     });

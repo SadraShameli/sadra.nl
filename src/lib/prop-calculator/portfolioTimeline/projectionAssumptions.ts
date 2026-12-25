@@ -61,7 +61,7 @@ export function projectionAssumptionsText(
                     count: evaluation.tradesPerDay,
                 }),
         ),
-        winrate: format.percent(winrate),
+        winrate: format.exactPercent(winrate),
     });
 }
 
@@ -97,7 +97,7 @@ function ratioText(
     { format }: EngineText,
     { rewardRisk }: PhaseAssumptions,
 ): string {
-    return `${format.exact(rewardRisk)}:1`;
+    return format.ratio(rewardRisk);
 }
 
 function riskAmountsText(

@@ -15,25 +15,22 @@ export const dutchLabelMessages: Translated<typeof labelMessages> = {
         unsupported: 'Niet-ondersteunde valuta {currency}',
     },
     dialogs: {
-        create: { pending: 'Aanmaken…', submit: 'Aanmaken' },
+        create: { pending: 'Toevoegen…', submit: 'Toevoegen' },
         edit: { pending: 'Opslaan…', submit: 'Wijzigingen opslaan' },
     },
     directions: { IN: 'In', OUT: 'Uit' },
     leads: {
-        connections:
-            'De bank-, kaart- en boekhoudrekeningen waaruit de import leest en waarin die boekt. De geheime sleutels worden versleuteld opgeslagen.',
+        connections: 'Je banken, kaarten en boekhoudpakket.',
         dashboard:
-            'Kies een startdatum en de bronnen, bekijk de boekingen vooraf en boek ze daarna in het boekhoudpakket.',
-        ledgers: 'De grootboekrekeningen in het gekoppelde boekhoudpakket.',
-        mutations: 'De boekingen die al in het boekhoudpakket staan.',
-        rules: 'Hoe elke tegenpartij wordt geboekt: de grootboekrekening, de richting en de btw-code.',
-        'run-detail':
-            'Eén importrun: de stappen, de boekingen en wat er is geboekt.',
-        runs: 'Elke importrun, met het voorbeeld en wat er is geboekt.',
+            'Lees je transacties in, controleer de boekingen en boek ze.',
+        ledgers: 'De grootboekrekeningen in je boekhoudpakket.',
+        mutations: 'Alles wat al in je boekhoudpakket is geboekt.',
+        rules: 'Hoe elke tegenpartij wordt geboekt.',
+        'run-detail': 'De boekingen van deze import.',
+        runs: 'Alle imports, de nieuwste eerst.',
         transactions:
-            'Wat elke bron teruggaf, voordat er een boekingsregel is toegepast.',
-        visualizations:
-            'Bekijk geregistreerde geldstromen, het rendement per grootboekrekening en de boekingsactiviteit over je hele boekhoudgeschiedenis.',
+            'Alle transacties van je banken en kaarten, nog niet geboekt.',
+        visualizations: 'Je inkomsten, uitgaven en boekingen in grafieken.',
     },
     ledgerCategories: {
         [LedgerCategory.Af]: 'Af te dragen btw',
@@ -51,7 +48,7 @@ export const dutchLabelMessages: Translated<typeof labelMessages> = {
     ledgerPicker: {
         empty: 'Geen grootboekrekening gevonden.',
         placeholder: 'Kies grootboekrekening…',
-        search: 'Grootboekrekeningen zoeken…',
+        search: 'Grootboekrekeningen zoeken',
     },
     loads: {
         bankAccounts: 'de bankrekeningen',
@@ -64,13 +61,13 @@ export const dutchLabelMessages: Translated<typeof labelMessages> = {
         postedBookings: 'wat er al is geboekt',
         rulePreview: 'het voorbeeld van de regel',
         rules: 'de boekingsregels',
-        run: 'deze run',
+        run: 'deze import',
         vatCodes: 'de btw-codes',
     },
     metadata: {
-        index: 'Boekhoudimport',
-        page: '{page} · Boekhoudimport',
-        run: 'Run · {id} · Boekhoudimport',
+        index: 'Boekhouding',
+        page: '{page} · Boekhouding',
+        run: 'Import {id} · Boekhouding',
     },
     mutationKinds: {
         [MutationKind.GeneralJournal]: 'Memoriaalboeking',
@@ -90,7 +87,7 @@ export const dutchLabelMessages: Translated<typeof labelMessages> = {
         posted: 'Geboekt',
         posting: 'Wordt geboekt',
     },
-    section: 'De boekhouding',
+    section: 'Boekhouding',
     vatCodes: {
         [VatCode.AfstVerk]: 'Afstandsverkopen',
         [VatCode.Afw]: 'Afwijkend',

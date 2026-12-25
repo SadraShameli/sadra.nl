@@ -57,7 +57,7 @@ describe('web fee previews price the eval like the engine (N-52 web half)', () =
 
         expect(initialEvalFee(plan.fees, discounts)).toBeCloseTo(140.4, 10);
         expect(describeEvalFee(TOOLS_TEXT, plan.fees, discounts)).toBe(
-            '$192 → $140',
+            '$192 → $140.40',
         );
     });
 
@@ -86,7 +86,7 @@ describe('web fee previews price the eval like the engine (N-52 web half)', () =
             plan.purchaseDiscounts(undefined, 5)?.bundlePercent,
         );
         expect(describeEvalFee(TOOLS_TEXT, plan.fees, discounts)).toBe(
-            '$200 → $194',
+            '$199.99 → $193.99',
         );
         expect(
             describeEvalFee(
@@ -94,7 +94,7 @@ describe('web fee previews price the eval like the engine (N-52 web half)', () =
                 plan.fees,
                 purchaseCouponDiscounts(plan, NO_COUPON, 1),
             ),
-        ).toBe('$200');
+        ).toBe('$199.99');
     });
 
     it('says so when the plan has no eval fee', () => {
@@ -105,7 +105,7 @@ describe('web fee previews price the eval like the engine (N-52 web half)', () =
             reset: dollars(0),
         };
         expect(describeEvalFee(TOOLS_TEXT, free, undefined)).toBe(
-            'no eval fee',
+            'No eval fee',
         );
     });
 });
@@ -151,7 +151,7 @@ describe('web activation preview uses the engine activation fee', () => {
                 { ...fees, activation: dollars(0) },
                 undefined,
             ),
-        ).toBe('no activation fee');
+        ).toBe('No activation fee');
     });
 });
 
@@ -206,7 +206,7 @@ describe('web monthly subscription preview uses the engine subscription fee', ()
         expect(monthlySubscriptionFee(fees, discounts)).toBeCloseTo(111.2, 10);
         expect(
             describeMonthlySubscriptionFee(TOOLS_TEXT, fees, discounts),
-        ).toBe('$139 → $111');
+        ).toBe('$139 → $111.20');
     });
 
     it('leaves the subscription out of the automatic bundle discount, as the engine does', () => {
@@ -235,6 +235,6 @@ describe('web monthly subscription preview uses the engine subscription fee', ()
                 { ...fees, monthlySubscription: dollars(0) },
                 undefined,
             ),
-        ).toBe('no monthly subscription');
+        ).toBe('No monthly fee');
     });
 });

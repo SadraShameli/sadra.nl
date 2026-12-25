@@ -79,7 +79,7 @@ describe('the Planner never shows a combined net above what the pooled per-user 
     }
 
     function combinedNetCellText(): string | undefined {
-        return statStripValue(container, 'Combined monthly net')?.textContent;
+        return statStripValue(container, 'Net per month together')?.textContent;
     }
 
     beforeEach(() => {

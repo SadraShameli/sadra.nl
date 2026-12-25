@@ -42,9 +42,7 @@ describe('ViolationsCard', () => {
             netCost: '$0',
             netCostShareOfNetCash: null,
         });
-        expect(container.textContent).toContain(
-            'No rule violations recorded yet',
-        );
+        expect(container.textContent).toContain('No violations yet');
     });
 
     it('shows the net cost, its share of net cash, the manual/detected split and each kind', () => {
@@ -67,21 +65,18 @@ describe('ViolationsCard', () => {
         expect(statStripValue(container, 'Total cost')?.textContent).toBe(
             '$150',
         );
-        expect(
-            statStripValue(container, 'Share of net cash')?.textContent,
-        ).toBe('10.0%');
-        expect(statStripValue(container, 'Logged by you')?.textContent).toBe(
+        expect(statStripValue(container, 'Part of your net')?.textContent).toBe(
+            '10.0%',
+        );
+        expect(statStripValue(container, 'Added by you')?.textContent).toBe(
             '2',
         );
         expect(
-            statStripValue(container, 'Detected from your journal')
-                ?.textContent,
+            statStripValue(container, 'Found in your journal')?.textContent,
         ).toBe('1');
-        expect(container.textContent).toContain(
-            'Position above the documented size',
-        );
+        expect(container.textContent).toContain('Position too large');
         expect(container.textContent).toContain('$100');
-        expect(infoText(container, 'Rule violations')).toContain(
+        expect(infoText(container, 'Violations')).toContain(
             'A disclosure line',
         );
     });
@@ -103,14 +98,13 @@ describe('ViolationsCard', () => {
             netCost: '$150',
             netCostShareOfNetCash: null,
         });
-        expect(statStripValue(container, 'Logged by you')?.textContent).toBe(
+        expect(statStripValue(container, 'Added by you')?.textContent).toBe(
             '3,400',
         );
         expect(
-            statStripValue(container, 'Detected from your journal')
-                ?.textContent,
+            statStripValue(container, 'Found in your journal')?.textContent,
         ).toBe('1,250');
-        expect(statStripValue(container, 'Share of net cash')).toBeUndefined();
+        expect(statStripValue(container, 'Part of your net')).toBeUndefined();
     });
 
     it('shows no share of net cash when it is null', () => {

@@ -130,7 +130,7 @@ describe('ChecklistShell history', () => {
         ]);
         selectFirst();
         act(() => {
-            buttonNamed('Record outcome').click();
+            buttonNamed('Record result').click();
         });
         const form = document.body.querySelector(':scope [role="dialog"] form');
         if (!(form instanceof HTMLFormElement)) {

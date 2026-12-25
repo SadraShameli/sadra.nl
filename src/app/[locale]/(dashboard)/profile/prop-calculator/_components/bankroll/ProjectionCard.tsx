@@ -323,7 +323,7 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                                                         )}
                                                     />
                                                 ) : (
-                                                    format.wholeOrCentsCurrency(
+                                                    format.currency(
                                                         illustration.quantity
                                                             .value,
                                                     )
@@ -379,10 +379,8 @@ function MonthEndBands({
                     },
                     {
                         cell: ({ row }) => (
-                            <span className="font-mono">
-                                {format.wholeOrCentsCurrency(
-                                    row.original.cashP10,
-                                )}
+                            <span className="tabular-nums">
+                                {format.currency(row.original.cashP10)}
                             </span>
                         ),
                         header: t('bankrollP10'),
@@ -390,10 +388,8 @@ function MonthEndBands({
                     },
                     {
                         cell: ({ row }) => (
-                            <span className="font-mono">
-                                {format.wholeOrCentsCurrency(
-                                    row.original.cashP50,
-                                )}
+                            <span className="tabular-nums">
+                                {format.currency(row.original.cashP50)}
                             </span>
                         ),
                         header: t('bankrollP50'),
@@ -401,10 +397,8 @@ function MonthEndBands({
                     },
                     {
                         cell: ({ row }) => (
-                            <span className="font-mono">
-                                {format.wholeOrCentsCurrency(
-                                    row.original.cashP90,
-                                )}
+                            <span className="tabular-nums">
+                                {format.currency(row.original.cashP90)}
                             </span>
                         ),
                         header: t('bankrollP90'),
@@ -412,10 +406,8 @@ function MonthEndBands({
                     },
                     {
                         cell: ({ row }) => (
-                            <span className="font-mono">
-                                {format.wholeOrCentsCurrency(
-                                    row.original.payoutsP50,
-                                )}
+                            <span className="tabular-nums">
+                                {format.currency(row.original.payoutsP50)}
                             </span>
                         ),
                         header: t('payoutsP50'),
@@ -423,10 +415,8 @@ function MonthEndBands({
                     },
                     {
                         cell: ({ row }) => (
-                            <span className="font-mono">
-                                {format.wholeOrCentsCurrency(
-                                    row.original.spendP50,
-                                )}
+                            <span className="tabular-nums">
+                                {format.currency(row.original.spendP50)}
                             </span>
                         ),
                         header: t('spendP50'),
@@ -467,7 +457,7 @@ function projectionItems(
             id: 'cards-bought',
             label: t('bankroll.projection.cardsBought'),
             value: readyValue(summary, (ready) =>
-                format.fixed(ready.cardsBoughtMedian, 1),
+                format.number(ready.cardsBoughtMedian, 1),
             ),
         },
         ...growthStatItems(text, summary),

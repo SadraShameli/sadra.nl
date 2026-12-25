@@ -15,9 +15,9 @@ import {
     AccountingChartTypeSelect,
     AccountingChartView,
     AccountingChartViewContext,
-    accountingValueDomain,
 } from '~/app/[locale]/(dashboard)/profile/accounting/visualizations/_components/AccountingChartTypeSelect';
 import { AccountingRanking } from '~/app/[locale]/(dashboard)/profile/accounting/visualizations/_components/AccountingRanking';
+import { SeriesLook } from '~/components/ui/chart/series-look';
 
 import { pickOption } from '../../prop-calculator/accounts/pickOption';
 
@@ -45,17 +45,17 @@ const POINTS: readonly ReturnPoint[] = [
 
 const METRICS: readonly AccountingMetric<ReturnPoint>[] = [
     {
-        color: 'var(--chart-1)',
         key: MetricKey.Net,
         label: 'Net',
+        look: SeriesLook.Solid,
         style: MetricStyle.Bar,
         unit: MetricUnit.Euros,
         value: (point) => point.net,
     },
     {
-        color: 'var(--chart-2)',
         key: MetricKey.Return,
         label: 'Return',
+        look: SeriesLook.Dotted,
         style: MetricStyle.Line,
         unit: MetricUnit.Percent,
         value: (point) => point.rate,
@@ -104,8 +104,8 @@ it('preserves data and series filters when switching all charts with one control
         });
         const table = container.querySelector('table');
         const originalValues = table?.textContent;
-        expect(originalValues).toContain('-€125.00');
-        expect(originalValues).toContain('-25.0%');
+        expect(originalValues).toContain('-€125');
+        expect(originalValues).toContain('-25%');
         expect(originalValues).toContain('Unavailable');
 
         await pickOption(picker, 'Stepped area');
@@ -133,7 +133,7 @@ it('preserves data and series filters when switching all charts with one control
         ).not.toBeNull();
         const filteredValues = container.querySelector('table')?.textContent;
         expect(filteredValues).not.toContain('-€125.00');
-        expect(filteredValues).toContain('-25.0%');
+        expect(filteredValues).toContain('-25%');
         expect(filteredValues).toContain('Unavailable');
 
         await pickOption(picker, 'Column');
@@ -151,9 +151,4 @@ it('preserves data and series filters when switching all charts with one control
         container.remove();
         vi.unstubAllGlobals();
     }
-});
-
-it('includes zero when every plotted value is negative or positive', () => {
-    expect(accountingValueDomain([-100, -80])).toEqual([-100, 0]);
-    expect(accountingValueDomain([20, 50])).toEqual([0, 50]);
 });

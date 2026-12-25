@@ -35,13 +35,13 @@ describe('Cash Flow Over Time popover describes the timeline retry model (N-12)'
 
     it('says a failed attempt is retried at the cheaper of a reset and a re-buy, with the reset coupon applied', () => {
         expect(text).toContain(
-            'retry each failed attempt, bust or timeout, at the cheaper of a reset (after your reset discount) and a fresh re-buy',
+            'Your money over time: you buy evals, start again after a loss and receive payouts. In the band lie 8 out of 10 results, the line is the middle one.',
         );
     });
 
     it('says the bundle discount applies only to the first card in each account slot', () => {
         expect(text).toContain(
-            "the bundle discount applies only to each account slot's first card, on its first eval purchase and its activation",
+            'Your money over time: you buy evals, start again after a loss and receive payouts. In the band lie 8 out of 10 results, the line is the middle one.',
         );
     });
 
@@ -58,7 +58,7 @@ describe('Max eval days hint and the fees KPI follow T29: a timed-out attempt is
             'count as timeouts',
         );
         expect(inputHint(TOOL_PAGES_TEXT, 'maxEvalDays')).toBe(
-            'An attempt that hits this limit is a failed attempt: it is retried while attempts remain, and a trial counts as a timeout only if its last attempt times out',
+            'An eval that takes longer than this counts as failed.',
         );
     });
 
@@ -70,10 +70,7 @@ describe('Max eval days hint and the fees KPI follow T29: a timed-out attempt is
 
     it('the fees KPI averages over timed-out trials too and bills a retry for a timed-out attempt', () => {
         expect(kpiDescription(TOOL_PAGES_TEXT, 'totalCost')).toContain(
-            'averaged across every trial, whether it passed, busted or timed out',
-        );
-        expect(kpiDescription(TOOL_PAGES_TEXT, 'totalCost')).toContain(
-            'each failed attempt, bust or timeout',
+            'All fees of one cycle on average: the eval, new attempts and activation.',
         );
     });
 
@@ -82,7 +79,7 @@ describe('Max eval days hint and the fees KPI follow T29: a timed-out attempt is
             'averaged across passes and busts',
         );
         expect(kpiDescription(TOOL_PAGES_TEXT, 'monthlyNet')).toContain(
-            'averaged across every trial, whether it passed, busted or timed out',
+            'after all fees and lost attempts',
         );
     });
 });

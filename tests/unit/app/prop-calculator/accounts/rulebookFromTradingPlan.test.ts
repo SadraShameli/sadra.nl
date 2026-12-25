@@ -201,7 +201,7 @@ describe('rulebookFromTradingPlan', () => {
             changeOf(result.changes, TradingPlanImportField.EvalRisk),
         );
         expect(text).toContain(
-            'ignored: Hard Rule 3 sizes evals to the maximum allowed',
+            'not used, because in the eval you risk the most that the plan allows',
         );
         expect(text).toContain('$900');
     });
@@ -273,7 +273,7 @@ describe('rulebookFromTradingPlan', () => {
         expect(row).not.toHaveProperty('importedValue');
         expect(result.rulebook.execution.maxTradesPerWindow).toBe(1);
         expect(describeTradingPlanImportChange(RULEBOOK_TEXT, row)).toMatch(
-            /^rejected: /,
+            /cannot be used/,
         );
     });
 
@@ -588,9 +588,7 @@ describe('describeTradingPlanImportChange', () => {
 
 describe('documentedRuleLabel', () => {
     it('labels a rulebook that matches the skill as the documented rule', () => {
-        expect(documentedRuleLabel(ENGINE_TEXT, [])).toBe(
-            'your documented rule',
-        );
+        expect(documentedRuleLabel(ENGINE_TEXT, [])).toBe('Your rule');
     });
 
     it('names every deviation in a custom rule label', () => {
@@ -600,7 +598,7 @@ describe('documentedRuleLabel', () => {
                 RuleSource.HardRule6,
             ]),
         ).toBe(
-            `your custom rule (differs from ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule5}`)}, ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule6}`)})`,
+            `Your own rule (differs in ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule5}`)}, ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule6}`)})`,
         );
     });
 });

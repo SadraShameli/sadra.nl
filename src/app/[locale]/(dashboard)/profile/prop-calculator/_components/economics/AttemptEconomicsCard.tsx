@@ -14,7 +14,7 @@ import { useText } from '~/lib/i18n/useText';
 import {
     fundedValueToAttemptCostLabel,
     NetBasis,
-    ratioToOneText,
+    perDollarText,
 } from '~/lib/prop-calculator/economics';
 
 import {
@@ -95,7 +95,7 @@ function PendingAttemptEconomics({
     const { format, t } = toolText;
     const sampleAmount = format.currency(SAMPLE_AMOUNT);
     const sampleCost = format.currency(SAMPLE_COUNT);
-    const sampleResult = `${format.currency(-SAMPLE_COUNT)} (± ${format.currency(SAMPLE_ERROR)})`;
+    const sampleResult = `${format.currency(-SAMPLE_COUNT)} ± ${format.currency(SAMPLE_ERROR)}`;
     const sampleShare = format.percent(SAMPLE_SHARE);
     return (
         <>
@@ -133,7 +133,7 @@ function PendingAttemptEconomics({
                 <SampledSentence
                     write={(sampled) =>
                         engineText.t('economics.attemptEv.fundedValueToCost', {
-                            ratio: sampled(ratioToOneText(engineText, 1.23)),
+                            ratio: sampled(perDollarText(engineText, 1.23)),
                         })
                     }
                 />

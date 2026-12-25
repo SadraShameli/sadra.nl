@@ -1,19 +1,19 @@
 export const propOverviewFirmReturnsMessages = {
     accountsWithPayout: 'Accounts with a payout',
     coverage: {
-        both: '{unresolved, plural, one {{unresolved, number} account with a plan that is no longer modeled} other {{unresolved, number} accounts with a plan that is no longer modeled}} and {ledgerOnly, plural, one {{ledgerOnly, number} ledger-only account} other {{ledgerOnly, number} ledger-only accounts}} have no timeline in this firm row.',
+        both: '{unresolved, plural, one {{unresolved, number} account with an old plan} other {{unresolved, number} accounts with an old plan}} and {ledgerOnly, plural, one {{ledgerOnly, number} account} other {{ledgerOnly, number} accounts}} without a plan are not fully counted.',
         ledgerOnly:
-            '{count, plural, one {{count, number} ledger-only account has} other {{count, number} ledger-only accounts have}} no timeline in this firm row.',
+            '{count, plural, one {{count, number} account without a plan is} other {{count, number} accounts without a plan are}} not fully counted.',
         unresolved:
-            '{count, plural, one {{count, number} account with a plan that is no longer modeled has} other {{count, number} accounts with a plan that is no longer modeled have}} no timeline in this firm row.',
+            '{count, plural, one {{count, number} account with an old plan is} other {{count, number} accounts with an old plan are}} not fully counted.',
     },
-    coverageLabel: 'Firm coverage',
-    emptyTitle: 'No firm with a fee or payout recorded yet',
+    coverageLabel: 'Not fully counted',
+    emptyTitle: 'No fees or payouts yet',
     lastPayout: 'Last payout',
     verdict: {
-        'beyond-noise': 'Beyond noise (differs from the other firms)',
-        unknown: 'Unknown (not enough data)',
-        'within-noise': 'Within noise',
+        'beyond-noise': 'Really different',
+        unknown: 'Too few results',
+        'within-noise': 'Can be luck',
     },
-    verdictHeader: 'Noise verdict',
+    verdictHeader: 'Compared with other firms',
 } as const;

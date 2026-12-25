@@ -55,7 +55,7 @@ function calculatorInputs(copyAccounts: number): SimInputs {
 }
 
 function copyTotalLine(result: SimOutputs, copyAccounts: number): string {
-    return `Total over ${copyAccounts} copy-traded accounts: gross ${formatCurrency(result.expectedGrossPayout)} − cost ${formatCurrency(result.expectedTotalCost)} = net ${formatCurrency(result.expectedNet)}`;
+    return `All ${copyAccounts} copied accounts together: gross ${formatCurrency(result.expectedGrossPayout)} − cost ${formatCurrency(result.expectedTotalCost)} = net ${formatCurrency(result.expectedNet)}`;
 }
 
 function plainLine(result: SimOutputs): string {
@@ -80,10 +80,10 @@ describe('ResultsPanel monthly net breakdown line reads the copy-account count f
             );
         });
         const info = container.querySelector(
-            '[data-info-title="Monthly net (est)"]',
+            '[data-info-title="Net per month"]',
         );
         if (!info) throw new Error('monthly net info body missing');
-        const line = info.querySelector(':scope p.font-mono');
+        const line = info.querySelector(':scope p.tabular-nums');
         if (!line) throw new Error('monthly net breakdown line missing');
         return line.textContent;
     }
@@ -220,8 +220,8 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
             );
         });
         const labels = statStripLabels(container);
-        const netIndex = labels.indexOf('Monthly net (est)');
-        const evIndex = labels.indexOf('EV per attempt');
+        const netIndex = labels.indexOf('Net per month');
+        const evIndex = labels.indexOf('Expected per attempt');
         expect(netIndex).toBeGreaterThanOrEqual(0);
         expect(evIndex).toBe(netIndex + 1);
     });
@@ -240,7 +240,7 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
                 />,
             );
         });
-        expect(container.textContent).not.toContain('EV per attempt');
+        expect(container.textContent).not.toContain('Expected per attempt');
     });
 
     it('shows the funded value to attempt cost ratio in the attempt economics card', () => {
@@ -262,7 +262,7 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
             '[data-testid="attempt-economics-card"]',
         );
         if (!card) throw new Error('attempt economics card missing');
-        expect(card.textContent).toContain('funded value / attempt cost');
+        expect(card.textContent).toContain('for each $1 of cost;');
     });
 
     it('lists the attempt economics rows through DetailList, one label and value per row', () => {
@@ -287,8 +287,8 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
         const labels = [...list.querySelectorAll('dt')].map(
             (term) => term.textContent,
         );
-        expect(labels[0]).toBe('Attempt price');
-        expect(labels).toContain('Per-attempt pass');
+        expect(labels[0]).toBe('Cost per attempt');
+        expect(labels).toContain('Chance to pass');
         expect(list.querySelectorAll('dd')).toHaveLength(labels.length);
     });
 
@@ -336,7 +336,7 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
                 />,
             );
         });
-        const value = statStripValue(container, 'EV per attempt');
+        const value = statStripValue(container, 'Expected per attempt');
         expect(value?.className).toContain('text-ink');
         expect(value?.className).not.toMatch(COLOUR_CODING_CLASS);
         expect(value?.textContent.startsWith('-$')).toBe(true);
@@ -360,7 +360,7 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
                 />,
             );
         });
-        const value = statStripValue(container, 'EV per attempt');
+        const value = statStripValue(container, 'Expected per attempt');
         expect(value?.className).toContain('text-ink');
         expect(value?.className).not.toMatch(COLOUR_CODING_CLASS);
     });
@@ -385,12 +385,14 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
                 />,
             );
         });
-        const evalPassCaption = statStripCaption(container, 'Eval pass');
-        const costCaption = statStripCaption(container, 'Total cost (avg)');
+        const evalPassCaption = statStripCaption(container, 'Eval passed');
+        const costCaption = statStripCaption(container, 'Average total cost');
         expect(evalPassCaption?.textContent).toContain(
-            '+10.0pp vs pinned, better',
+            '+10 points compared with pinned, better',
         );
-        expect(costCaption?.textContent).toContain('+$100 vs pinned, worse');
+        expect(costCaption?.textContent).toContain(
+            '+$100 compared with pinned, worse',
+        );
         for (const caption of [evalPassCaption, costCaption]) {
             expect(caption?.outerHTML).not.toMatch(COLOUR_CODING_CLASS);
         }
@@ -419,12 +421,12 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
             );
         });
         for (const label of [
-            'Eval pass',
-            'Funded survive',
-            'Monthly net (est)',
-            'Bust before passing',
-            'Risk of 5+ losses',
-            'ROI on cost',
+            'Eval passed',
+            'Stays funded',
+            'Net per month',
+            'Lost before passing',
+            'Chance of 5 losses in a row',
+            'Return on cost',
         ]) {
             expect(statStripValue(container, label)?.className).toContain(
                 'text-ink',
@@ -478,7 +480,7 @@ describe('ResultsPanel places the payouts-per-funded-account distribution (F-V8,
             '.app-prop-calculator__accounts-passed-chart',
         );
         expect(chart).not.toBeNull();
-        expect(container.textContent).toContain('payouts per funded account');
+        expect(container.textContent).toContain('Payouts per funded account');
     });
 
     it('omits the chart when no trial ever reached funded', () => {
@@ -525,10 +527,10 @@ describe('ResultsPanel never shows a combined gross payout above the pooled per-
             );
         });
         const info = container.querySelector(
-            '[data-info-title="Monthly net (est)"]',
+            '[data-info-title="Net per month"]',
         );
         if (!info) throw new Error('monthly net info body missing');
-        const line = info.querySelector(':scope p.font-mono');
+        const line = info.querySelector(':scope p.tabular-nums');
         if (!line) throw new Error('monthly net breakdown line missing');
         return line.textContent;
     }

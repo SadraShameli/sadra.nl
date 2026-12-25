@@ -4,33 +4,33 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchFundedOptimizerMessages: Translated<
     typeof fundedOptimizerMessages
 > = {
-    basis: 'Cushion: {cushion} · Payout-aanvraag: {payoutRequest} · Limiet op payouts in totaal: {lifetimeCap}',
-    heading: 'Kandidaten, gerangschikt op {objective}',
+    basis: 'Buffer die je houdt: {cushion} · Payout: {payoutRequest} · Meeste payouts in totaal: {lifetimeCap}',
+    heading:
+        'Manieren om een funded account te handelen, gesorteerd op {objective}',
     lifetimeCapBasis: {
         'live-triggers-not-checked': 'nog niet gecontroleerd',
         'verified-count-trigger':
-            'een geverifieerde trigger op het aantal payouts',
+            'gecontroleerd: de firm gaat live na een aantal payouts',
         'verified-no-count-trigger':
-            'geverifieerd dat er geen trigger op het aantal payouts is',
+            'gecontroleerd: geen limiet op het aantal payouts',
     },
     percentNeedsStop:
-        'kandidaten met een percentage van de cushion zijn weggelaten: kies een instrument en een stop om ze in hele contracten te plaatsen',
+        'Kies een instrument en een stop om ook risico’s te vergelijken die met je buffer meebewegen',
     policyBasis: {
-        'calculator-override': 'jouw instelling',
-        'rulebook-default': 'standaard uit het regelboek',
+        'calculator-override': 'je eigen instelling',
+        'rulebook-default': 'uit het regelboek',
     },
-    progress: '{completed} van {total} varianten',
+    progress: '{completed} van {total} vergeleken',
     refusal: {
-        'invalid-lists': 'Ongeldige funded kandidaten: {issues}',
+        'invalid-lists': 'Deze keuzes kunnen niet worden vergeleken: {issues}',
         'ladder-rung-below-one-contract':
-            'Elke rung van de funded ladder is minder dan één contract bij deze stop.',
+            'Elk risico in de ladder is kleiner dan één contract bij deze stop.',
         'no-candidates':
-            'Geen funded beleid om te testen bij dit risico en deze stop.',
-        'percent-needs-stop':
-            'Kandidaten met een percentage van de cushion hebben een instrument en een stop nodig.',
+            'Bij dit risico en deze stop is er niets te vergelijken.',
+        'percent-needs-stop': 'Kies eerst een instrument en een stop.',
     },
-    standardError: '{value} (SE {standardError})',
-    toolbar: 'Rangschikking van de funded-optimizer',
+    standardError: '{value} ± {standardError}',
+    toolbar: 'Sorteren',
     trialsReduced:
-        'simulaties verlaagd van {requested} naar {max}: de vergelijking draait hoogstens {max} simulaties per beleid, dus de standaardfouten horen bij {max} simulaties',
+        'Gebruikt {max} simulaties per rij in plaats van {requested}',
 };

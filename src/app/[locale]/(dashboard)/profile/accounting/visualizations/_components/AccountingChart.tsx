@@ -1,17 +1,8 @@
 'use client';
 
-import { ChevronDown } from 'lucide-react';
+import { ChartNoAxesColumn, ChevronDown } from 'lucide-react';
 import { type ReactNode, useContext, useId, useState } from 'react';
-import {
-    Area,
-    Bar,
-    CartesianGrid,
-    ComposedChart,
-    Line,
-    ReferenceLine,
-    XAxis,
-    YAxis,
-} from 'recharts';
+import { ComposedChart } from 'recharts';
 
 import type { TitleTag } from '~/components/ui/title-tag';
 import type { AccountingChartPeriod } from '~/lib/accounting/visualization';
@@ -20,17 +11,36 @@ import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { useIsPagePending } from '~/components/PendingPage';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
+import { type ChartConfig, ChartContainer } from '~/components/ui/chart';
 import {
-    CHART_BAR_PROPS,
-    CHART_REFERENCE_LINE_PROPS,
-    CHART_STROKE_WIDTH,
-    CHART_X_AXIS_PROPS,
-    CHART_Y_AXIS_PROPS,
-    type ChartConfig,
-    ChartContainer,
-    ChartTooltip,
-    ChartTooltipContent,
-} from '~/components/ui/chart';
+    CHART_MARGIN,
+    ChartPeriodAxis,
+    ChartValueAxis,
+} from '~/components/ui/chart/chart-axes';
+import { ChartEmpty } from '~/components/ui/chart/chart-empty';
+import {
+    ChartArea,
+    ChartBar,
+    ChartLine,
+    isDotted,
+} from '~/components/ui/chart/chart-series';
+import { ChartTooltip } from '~/components/ui/chart/chart-tooltip';
+import {
+    type SeriesLook,
+    SeriesPatterns,
+    SeriesShape,
+    SeriesSwatch,
+} from '~/components/ui/chart/series-look';
+import {
+    euroTicks,
+    percentTicks,
+    type TickText,
+} from '~/components/ui/chart/tick-text';
+import {
+    alignedValueScales,
+    type ValueScale,
+    valueScaleOf,
+} from '~/components/ui/chart/value-scale';
 import {
     Collapsible,
     CollapsibleContent,
@@ -53,7 +63,6 @@ import { useText } from '~/lib/i18n/useText';
 import {
     AccountingChartView,
     AccountingChartViewContext,
-    accountingValueDomain,
     type BreakdownOnlyChartView,
     isBreakdownOnlyChartView,
 } from './AccountingChartTypeSelect';
@@ -88,30 +97,34 @@ export enum MetricUnit {
 }
 
 export interface AccountingMetric<T extends AccountingChartPeriod> {
-    readonly color: string;
     readonly key: MetricKey;
     readonly label: string;
+    readonly look: SeriesLook;
     readonly style: MetricStyle;
     readonly unit: MetricUnit;
     readonly value: (point: T) => null | number;
 }
 
-type ChartRow = AccountingChartPeriod &
-    Partial<Record<`${MetricKey}`, null | number>>;
-
 type ChartText = TextContext<'accounting.visualizations.chart'>;
+
+type SeriesView = Exclude<TrendChartView, AccountingChartView.Default>;
 
 type TrendChartView = Exclude<AccountingChartView, BreakdownOnlyChartView>;
 
 const PRIMARY_AXIS_UNITS = [MetricUnit.Euros, MetricUnit.Count] as const;
 const PERIOD_LABEL: keyof AccountingChartPeriod = 'label';
-const AREA_FILL_OPACITY = 0.14;
-const SERIES_DOT_RADIUS = 3;
-const DEFAULT_SERIES_TYPE: Readonly<
-    Record<MetricStyle, Exclude<TrendChartView, AccountingChartView.Default>>
-> = {
+const DEFAULT_SERIES_TYPE: Readonly<Record<MetricStyle, SeriesView>> = {
     [MetricStyle.Bar]: AccountingChartView.Column,
     [MetricStyle.Line]: AccountingChartView.Line,
+};
+
+const SERIES_SHAPE: Readonly<Record<SeriesView, SeriesShape>> = {
+    [AccountingChartView.Area]: SeriesShape.Line,
+    [AccountingChartView.Column]: SeriesShape.Bar,
+    [AccountingChartView.Dots]: SeriesShape.Dots,
+    [AccountingChartView.Line]: SeriesShape.Line,
+    [AccountingChartView.StepArea]: SeriesShape.Line,
+    [AccountingChartView.StepLine]: SeriesShape.Line,
 };
 
 export function AccountingChart<T extends AccountingChartPeriod>({
@@ -131,6 +144,8 @@ export function AccountingChart<T extends AccountingChartPeriod>({
     readonly title: string;
     readonly titleAs?: TitleTag;
 }) {
+    type ChartRow = AccountingChartPeriod &
+        Partial<Record<`${MetricKey}`, null | number>>;
     const text = useText('accounting.visualizations.chart');
     const { format, t } = text;
     const isPending = useIsPagePending();
@@ -156,14 +171,42 @@ export function AccountingChart<T extends AccountingChartPeriod>({
             points.some((point) => metric.value(point) !== null),
     );
     const hasChart = primaryUnit !== undefined || isPercentHasData;
+    const patternPrefix = useId();
+    const shapeOf = (metric: AccountingMetric<T>) =>
+        SERIES_SHAPE[seriesViewOf(metric, chartType)];
     const config: ChartConfig = Object.fromEntries(
-        metrics.map(({ color, key, label }) => [key, { color, label }]),
+        visible.map((metric) => [
+            metric.key,
+            {
+                label: metric.label,
+                look: metric.look,
+                shape: shapeOf(metric),
+            },
+        ]),
     );
     const chartRows = points.map((point) =>
         visible.reduce<ChartRow>(
             (row, metric) => ({ ...row, [metric.key]: metric.value(point) }),
             { from: point.from, label: point.label, to: point.to },
         ),
+    );
+    const valuesOf = (isPercent: boolean) =>
+        visible
+            .filter(({ unit }) => (unit === MetricUnit.Percent) === isPercent)
+            .flatMap((metric) => points.map((point) => metric.value(point)));
+    const isMixed = primaryUnit !== undefined && isPercentHasData;
+    const [primaryScale, percentScale] = isMixed
+        ? alignedValueScales(valuesOf(false), valuesOf(true))
+        : [
+              valueScaleOf(valuesOf(false), {
+                  hasZero: true,
+                  isWhole: primaryUnit === MetricUnit.Count,
+              }),
+              valueScaleOf(valuesOf(true), { hasZero: true }),
+          ];
+    const areaKey = visible[0]?.key;
+    const unitOf = new Map<string, MetricUnit>(
+        visible.map(({ key, unit }) => [key, unit]),
     );
 
     return (
@@ -177,7 +220,7 @@ export function AccountingChart<T extends AccountingChartPeriod>({
             {metrics.length > 1 && (
                 <ToggleGroup
                     aria-label={t('seriesOf', { title })}
-                    className="flex-wrap justify-start"
+                    className="relative flex-wrap justify-start"
                     onValueChange={(next) => {
                         if (next.length > 0) setShown(next);
                     }}
@@ -186,14 +229,15 @@ export function AccountingChart<T extends AccountingChartPeriod>({
                     value={[...shown]}
                     variant="outline"
                 >
-                    {metrics.map(({ color, key, label }) => (
-                        <ToggleGroupItem key={key} value={key}>
-                            <span
-                                aria-hidden
-                                className="size-2 rounded-full"
-                                style={{ backgroundColor: color }}
+                    <SeriesPatterns prefix={patternPrefix} />
+                    {metrics.map((metric) => (
+                        <ToggleGroupItem key={metric.key} value={metric.key}>
+                            <SeriesSwatch
+                                look={metric.look}
+                                patternPrefix={patternPrefix}
+                                shape={shapeOf(metric)}
                             />
-                            {label}
+                            {metric.label}
                         </ToggleGroupItem>
                     ))}
                 </ToggleGroup>
@@ -204,95 +248,66 @@ export function AccountingChart<T extends AccountingChartPeriod>({
                 <ChartContainer
                     aria-describedby={descriptionId}
                     aria-labelledby={headingId}
-                    className="border-0 px-1 sm:px-3"
                     config={config}
                     data-chart-type={chartType}
+                    hasLegend={false}
                     role="group"
                     size={size}
                 >
-                    <ComposedChart accessibilityLayer data={chartRows}>
-                        <CartesianGrid
-                            stroke="var(--line-strong)"
-                            vertical={false}
-                        />
-                        <XAxis
-                            {...CHART_X_AXIS_PROPS}
-                            dataKey={PERIOD_LABEL}
-                            minTickGap={20}
-                        />
+                    <ComposedChart data={chartRows} margin={CHART_MARGIN}>
                         {primaryUnit !== undefined && (
-                            <YAxis
-                                {...CHART_Y_AXIS_PROPS}
-                                allowDecimals={primaryUnit === MetricUnit.Euros}
-                                domain={accountingValueDomain}
-                                tickFormatter={
-                                    primaryUnit === MetricUnit.Euros
-                                        ? (value: number) =>
-                                              Number.isSafeInteger(value)
-                                                  ? format.wholeEuros(value)
-                                                  : format.euros(value)
-                                        : format.count
-                                }
-                                yAxisId={primaryUnit}
+                            <ChartValueAxis
+                                axisId={primaryUnit}
+                                scale={primaryScale}
+                                text={tickTextOf(
+                                    text,
+                                    primaryUnit,
+                                    primaryScale,
+                                )}
                             />
                         )}
                         {hasPercent && (
-                            <YAxis
-                                {...CHART_Y_AXIS_PROPS}
-                                domain={accountingValueDomain}
-                                hide={!isPercentHasData}
-                                orientation={
-                                    primaryUnit === undefined ? 'left' : 'right'
-                                }
-                                tickFormatter={(value: number) =>
-                                    format.percent(value, 0)
-                                }
-                                yAxisId={MetricUnit.Percent}
+                            <ChartValueAxis
+                                axisId={MetricUnit.Percent}
+                                hasGrid={primaryUnit === undefined}
+                                scale={percentScale}
+                                text={tickTextOf(
+                                    text,
+                                    MetricUnit.Percent,
+                                    percentScale,
+                                )}
                             />
                         )}
-                        <ReferenceLine
-                            {...CHART_REFERENCE_LINE_PROPS}
-                            y={0}
-                            yAxisId={primaryUnit ?? MetricUnit.Percent}
-                        />
-                        <ChartTooltip
-                            content={
-                                <ChartTooltipContent
-                                    formatter={(
-                                        value: unknown,
-                                        name: unknown,
-                                    ) => {
-                                        const metric = visible.find(
-                                            ({ label }) => label === name,
-                                        );
-                                        return metric === undefined ? null : (
-                                            <span className="flex w-full justify-between gap-3">
-                                                <span>{metric.label}</span>
-                                                <span className="font-mono tabular-nums">
-                                                    {formatMetric(
-                                                        text,
-                                                        metric.unit,
-                                                        typeof value ===
-                                                            'number'
-                                                            ? value
-                                                            : null,
-                                                    )}
-                                                </span>
-                                            </span>
-                                        );
-                                    }}
-                                />
+                        <ChartPeriodAxis dataKey={PERIOD_LABEL} />
+                        <ChartTooltip<ChartRow>
+                            axisId={primaryUnit ?? MetricUnit.Percent}
+                            labelOf={({ from, to }) =>
+                                format.dateRange(from, to)
+                            }
+                            valueText={(value, key) =>
+                                formatMetric(
+                                    text,
+                                    unitOf.get(key) ?? MetricUnit.Euros,
+                                    value,
+                                )
                             }
                         />
                         {visible.map((metric) =>
-                            renderSeries(metric, chartType, chartRows),
+                            renderSeries(
+                                metric,
+                                seriesViewOf(metric, chartType),
+                                points.length,
+                                metric.key === areaKey,
+                            ),
                         )}
                     </ComposedChart>
                 </ChartContainer>
             ) : (
-                <p className="text-sm text-muted-foreground">
-                    {t('returnUnavailable')}
-                </p>
+                <ChartEmpty
+                    icon={ChartNoAxesColumn}
+                    size={size}
+                    title={t('returnUnavailable')}
+                />
             )}
             <Collapsible>
                 <CollapsibleTrigger asChild>
@@ -377,74 +392,79 @@ export function formatMetric(
 }
 
 function renderSeries<T extends AccountingChartPeriod>(
-    { color, key, label, style, unit }: AccountingMetric<T>,
-    selected: TrendChartView,
-    rows: readonly ChartRow[],
+    { key, unit }: AccountingMetric<T>,
+    view: SeriesView,
+    pointCount: number,
+    isFilled: boolean,
 ) {
-    const chartType =
-        selected === AccountingChartView.Default
-            ? DEFAULT_SERIES_TYPE[style]
-            : selected;
-    const props = { dataKey: key, name: label, yAxisId: unit };
-    if (chartType === AccountingChartView.Column) {
-        return (
-            <Bar<ChartRow, null | number | undefined>
-                {...CHART_BAR_PROPS}
-                {...props}
-                fill={color}
-                key={key}
-            />
-        );
+    const props = { axisId: unit, dataKey: key };
+    const hasDots = isDotted(pointCount);
+    switch (view) {
+        case AccountingChartView.Area:
+        case AccountingChartView.StepArea: {
+            const type =
+                view === AccountingChartView.Area ? 'linear' : 'stepAfter';
+            return isFilled ? (
+                <ChartArea
+                    {...props}
+                    baseValue={0}
+                    hasDots={hasDots}
+                    key={key}
+                    type={type}
+                />
+            ) : (
+                <ChartLine {...props} hasDots={hasDots} key={key} type={type} />
+            );
+        }
+        case AccountingChartView.Column: {
+            return <ChartBar {...props} key={key} />;
+        }
+        case AccountingChartView.Dots: {
+            return <ChartLine {...props} hasDots hasStroke={false} key={key} />;
+        }
+        case AccountingChartView.Line: {
+            return <ChartLine {...props} hasDots={hasDots} key={key} />;
+        }
+        case AccountingChartView.StepLine: {
+            return (
+                <ChartLine
+                    {...props}
+                    hasDots={hasDots}
+                    key={key}
+                    type="stepAfter"
+                />
+            );
+        }
     }
+}
 
-    const dot =
-        chartType === AccountingChartView.Dots ||
-        unit === MetricUnit.Percent ||
-        rows.length === 1 ||
-        rows.some((row) => row[key] === null)
-            ? { fill: color, r: SERIES_DOT_RADIUS }
-            : false;
-    const curveProps = {
-        ...props,
-        connectNulls: false,
-        dot,
-        isAnimationActive: false,
-        stroke: color,
-        strokeDasharray: unit === MetricUnit.Percent ? '5 4' : undefined,
-        strokeWidth: CHART_STROKE_WIDTH,
-    };
-    if (
-        chartType === AccountingChartView.Area ||
-        chartType === AccountingChartView.StepArea
-    ) {
-        return (
-            <Area<ChartRow, null | number | undefined>
-                {...curveProps}
-                baseValue={0}
-                fill={color}
-                fillOpacity={AREA_FILL_OPACITY}
-                key={key}
-                type={
-                    chartType === AccountingChartView.StepArea
-                        ? 'stepAfter'
-                        : 'linear'
-                }
-            />
-        );
+function seriesViewOf<T extends AccountingChartPeriod>(
+    { style, unit }: AccountingMetric<T>,
+    selected: TrendChartView,
+): SeriesView {
+    if (selected === AccountingChartView.Default) {
+        return DEFAULT_SERIES_TYPE[style];
     }
+    return selected === AccountingChartView.Column &&
+        unit === MetricUnit.Percent
+        ? AccountingChartView.Line
+        : selected;
+}
 
-    return (
-        <Line<ChartRow, null | number | undefined>
-            {...curveProps}
-            key={key}
-            strokeWidth={
-                chartType === AccountingChartView.Dots ? 0 : CHART_STROKE_WIDTH
-            }
-            type={
-                chartType === AccountingChartView.StepLine
-                    ? 'stepAfter'
-                    : 'linear'
-            }
-        />
-    );
+function tickTextOf(
+    { format }: ChartText,
+    unit: MetricUnit,
+    scale: ValueScale,
+): TickText {
+    switch (unit) {
+        case MetricUnit.Count: {
+            return format.count;
+        }
+        case MetricUnit.Euros: {
+            return euroTicks(format, scale);
+        }
+        case MetricUnit.Percent: {
+            return percentTicks(format, scale);
+        }
+    }
 }

@@ -112,7 +112,7 @@ describe('prop advise prints the from-state funded winner in dollars at the cush
         );
 
         expect(line).toContain(
-            'from-state funded sweep: 7.5% cushion = $127.50 at your cushion of $1,700.00, from-state expected cash',
+            'from-state funded sweep: 7.5% of the cushion = $127.50 at your cushion of $1,700, from-state expected cash',
         );
     });
 
@@ -124,9 +124,9 @@ describe('prop advise prints the from-state funded winner in dollars at the cush
         );
 
         expect(line).toContain(
-            'from-state funded sweep: flat $250, from-state expected cash',
+            'from-state funded sweep: Fixed $250, from-state expected cash',
         );
-        expect(line).not.toContain('at your cushion');
+        expect(line).not.toContain('with a cushion of');
     });
 
     it('never prints a made-up dollar figure for a percent winner when the cushion is unknown', () => {
@@ -137,8 +137,8 @@ describe('prop advise prints the from-state funded winner in dollars at the cush
         );
 
         expect(line).toContain(
-            'from-state funded sweep: 7.5% cushion, from-state expected cash',
+            'from-state funded sweep: 7.5% of the cushion, from-state expected cash',
         );
-        expect(line).not.toContain('at your cushion');
+        expect(line).not.toContain('with a cushion of');
     });
 });

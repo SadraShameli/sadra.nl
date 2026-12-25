@@ -59,8 +59,6 @@ import {
     type DpAdviceGapEntry,
     type DpAdviceRow,
     dpGateFailureText,
-    dpGateResultText,
-    dpIneligibilityText,
     dpMoney,
     dpOwnGapText,
     type DpRiskSample,
@@ -77,6 +75,8 @@ import {
     type SizingAdvisorCreateOptions,
     SizingObjective,
     storedDpGaps,
+    writtenDpGateResult,
+    writtenDpIneligibility,
 } from '~/lib/prop-calculator/advisor';
 import {
     buildDpSolverCall,
@@ -1285,10 +1285,7 @@ async function outcomeFor(
             storage: await storeRow(target, sink, {
                 advice,
                 config,
-                ineligibleReason: dpIneligibilityText(
-                    ENGINE_TEXT,
-                    eligibility.reason,
-                ),
+                ineligibleReason: writtenDpIneligibility(eligibility.reason),
                 runtimeMs: 0,
                 values: null,
             }),
@@ -1539,15 +1536,13 @@ async function storeRow(
             assumedStopPoints: assumedSizing?.stopPoints ?? null,
             configKey: advice.configKey,
             eligible: input.ineligibleReason === null,
-            gaps: storedDpGaps(ENGINE_TEXT, advice.gaps),
+            gaps: storedDpGaps(advice.gaps),
             gateFailure:
                 advice.notValidated === null
                     ? null
                     : advice.notValidated.failure,
             gateResult:
-                gateResult === null
-                    ? null
-                    : dpGateResultText(ENGINE_TEXT, gateResult),
+                gateResult === null ? null : writtenDpGateResult(gateResult),
             ineligibleReason: input.ineligibleReason,
             objective: advice.objective,
             planRulesFingerprint: config.planRulesFingerprint,

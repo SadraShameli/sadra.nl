@@ -48,7 +48,7 @@ describe('LEDGER_ONLY_SNAPSHOT_FIELDS', () => {
     it('names every field of the set in its list, in the set order', () => {
         const list = ledgerOnlySnapshotFieldNames(ACCOUNTS_TEXT);
         expect(list).toBe(
-            'the snapshot date, the balance, the dashboard floor, the payouts taken and the cumulative payouts',
+            'the date of the balance, the balance, the drawdown limit, the number of payouts and the total payouts',
         );
         const positions = LEDGER_ONLY_SNAPSHOT_FIELDS.map((field) =>
             list.indexOf(ledgerOnlySnapshotFieldName(ACCOUNTS_TEXT, field)),
@@ -118,8 +118,8 @@ describe('describeLedgerOnlyLifecycleRejection', () => {
             LifecycleRejection.FundedResetNotOffered,
             AccountStage.Funded,
         );
-        expect(text).toMatch(/ledger-only/);
-        expect(text).toMatch(/bust reversal/);
+        expect(text).toMatch(/no plan with a funded reset/);
+        expect(text).toMatch(/the firm restored it/);
         expect(text).not.toMatch(/This plan/);
         expect(text).not.toContain(EM_DASH);
     });

@@ -4,6 +4,7 @@ import { ChartColumn, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
+import { ChartSize } from '~/components/ChartSkeleton';
 import { InfoNote } from '~/components/InfoNote';
 import { MissingValue } from '~/components/MissingValue';
 import {
@@ -11,19 +12,18 @@ import {
     RowActionKind,
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
-import { SampledText } from '~/components/SampledText';
 import { StatStrip, StatStripSize } from '~/components/StatStrip';
-import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
+import { ChartEmpty } from '~/components/ui/chart/chart-empty';
+import { PERCENT_SCALE } from '~/components/ui/chart/value-scale';
 import {
     DataTable,
     type DataTableColumn,
     DataTableKind,
 } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { useErrorText, useLocaleFormat, useText } from '~/lib/i18n/useText';
 import {
@@ -49,9 +49,10 @@ import { cn } from '~/lib/utilities';
 import { nextLabScenario } from './calculatorReducer';
 import { DeferredDistributionChart } from './DeferredDistributionChart';
 import { DayStopRuleStyle, describeDayStopRule } from './describeDayStopRule';
+import { labVerdictOf } from './lab/labVerdict';
+import { LabVerdictLines } from './lab/LabVerdictLines';
 import { LabScenarioDialog } from './LabScenarioDialog';
 import { labScenarioLabel } from './labScenarioLabel';
-import { SAMPLE_AMOUNT, SAMPLE_SHARE } from './pendingSamples';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
 import { type ToolsText } from './ToolsText';
 import { type LabLinkOutcome, LabLinkStatus, type LabScenario } from './types';
@@ -116,7 +117,7 @@ export default function StrategyLabPanel({
     seed,
 }: StrategyLabPanelProperties) {
     const toolsText = useText('propTools');
-    const { format, t } = toolsText;
+    const { t } = toolsText;
     const writeError = useErrorText();
     const engineText = useText('propEngine');
     const { error, pending, refused, results } = useLabSimulation({
@@ -142,41 +143,10 @@ export default function StrategyLabPanel({
     const isAwaitingResult = (id: string) =>
         error === null && !refusedIds.has(id) && !results.has(id);
 
-    const verdict = useMemo(() => {
-        if (results.size === 0) return null;
-        let best: null | { id: string; monthly: number; score: number } = null;
-        for (const sc of scenarios) {
-            const r = results.get(sc.id);
-            if (!r || r.pAtLeastFundedSurvival.kHalf < 0.5) continue;
-            if (!best || r.expectedMonthlyNet > best.monthly) {
-                best = {
-                    id: sc.id,
-                    monthly: r.expectedMonthlyNet,
-                    score: r.expectedMonthlyNet,
-                };
-            }
-        }
-        if (best) return best;
-        let fallback: null | { id: string; monthly: number; score: number } =
-            null;
-        for (const sc of scenarios) {
-            const r = results.get(sc.id);
-            if (!r) continue;
-            if (!fallback || r.expectedMonthlyNet > fallback.monthly) {
-                fallback = {
-                    id: sc.id,
-                    monthly: r.expectedMonthlyNet,
-                    score: r.expectedMonthlyNet,
-                };
-            }
-        }
-        return fallback;
-    }, [results, scenarios]);
-
-    const verdictScenario = verdict
-        ? scenarios.find((s) => s.id === verdict.id)
-        : null;
-    const verdictResult = verdict ? results.get(verdict.id) : null;
+    const verdict = useMemo(
+        () => labVerdictOf(scenarios, results),
+        [results, scenarios],
+    );
     const [editing, setEditing] = useState<LabScenarioEdit | null>(null);
 
     return (
@@ -295,6 +265,15 @@ export default function StrategyLabPanel({
                         })}
                     </InfoNote>
                 )}
+                {(verdict !== null || pending) && (
+                    <LabVerdictLines
+                        label={labScenarioLabel(
+                            toolsText,
+                            (verdict?.scenario ?? scenarios[0])?.label ?? '',
+                        )}
+                        verdict={verdict}
+                    />
+                )}
                 <StrategyLabTable
                     isHazardPriced={isHazardPriced}
                     onEdit={(scenario) =>
@@ -303,83 +282,13 @@ export default function StrategyLabPanel({
                     onRemove={onRemove}
                     rows={scenarios.map((sc) => ({
                         isComputing: isAwaitingResult(sc.id),
-                        isVerdict: verdict?.id === sc.id,
+                        isVerdict: verdict?.scenario.id === sc.id,
                         onlyOne: scenarios.length <= 1,
                         result: results.get(sc.id),
                         scenario: sc,
                     }))}
                 />
 
-                {verdict === null && pending && (
-                    <StatusRow
-                        detail={
-                            <SampledText>
-                                {t('lab.verdictWarning', {
-                                    percent: format.percent(SAMPLE_SHARE),
-                                })}
-                            </SampledText>
-                        }
-                        title={
-                            <SampledText>
-                                {t.rich('lab.verdict', {
-                                    amount: format.currency(SAMPLE_AMOUNT),
-                                    label: labScenarioLabel(
-                                        toolsText,
-                                        scenarios[0]?.label ?? '',
-                                    ),
-                                    strong: (chunks) => (
-                                        <strong>{chunks}</strong>
-                                    ),
-                                })}
-                            </SampledText>
-                        }
-                        tone={StatusTone.Neutral}
-                    />
-                )}
-                {verdict && verdictScenario && verdictResult && (
-                    <StatusRow
-                        detail={
-                            verdictResult.pAtLeastFundedSurvival.kHalf >= 0.5
-                                ? t('lab.verdictPass', {
-                                      accounts: String(
-                                          verdictScenario.accounts,
-                                      ),
-                                      half: String(
-                                          Math.ceil(
-                                              verdictScenario.accounts / 2,
-                                          ),
-                                      ),
-                                      percent: format.simulatedShare(
-                                          verdictResult.pAtLeastFundedSurvival
-                                              .kHalf,
-                                          verdictResult.trials,
-                                      ),
-                                  })
-                                : t('lab.verdictWarning', {
-                                      percent: format.simulatedShare(
-                                          verdictResult.pAtLeastFundedSurvival
-                                              .kHalf,
-                                          verdictResult.trials,
-                                      ),
-                                  })
-                        }
-                        title={t.rich('lab.verdict', {
-                            amount: format.currency(
-                                verdictResult.expectedMonthlyNet,
-                            ),
-                            label: labScenarioLabel(
-                                toolsText,
-                                verdictScenario.label,
-                            ),
-                            strong: strongText,
-                        })}
-                        tone={
-                            verdictResult.pAtLeastFundedSurvival.kHalf >= 0.5
-                                ? StatusTone.Pass
-                                : StatusTone.Warn
-                        }
-                    />
-                )}
                 <Dialog
                     onOpenChange={(isOpen) => {
                         if (!isOpen) setEditing(null);
@@ -437,7 +346,7 @@ function hazardColumns({
                         row.original.result?.noTransferMonthlyNet ?? undefined
                     }
                 >
-                    {(v) => format.compactCurrency(v)}
+                    {(v) => format.currency(v)}
                 </ResultCell>
             ),
             header: t('lab.column.expectedMonthlyNoTransfer'),
@@ -517,10 +426,10 @@ function LabScenarioChartPanel({
             titleAs="h3"
         >
             {result === undefined && !isComputing ? (
-                <EmptyState
+                <ChartEmpty
                     description={t('lab.notSimulated')}
                     icon={ChartColumn}
-                    size={EmptyStateSize.Compact}
+                    size={ChartSize.Compact}
                     title={t('lab.noChart')}
                 />
             ) : (
@@ -535,6 +444,7 @@ function LabScenarioChartPanel({
                     )}
                     <DeferredDistributionChart
                         distribution={result?.accountsPassDistribution ?? null}
+                        scale={PERCENT_SCALE}
                     />
                     <StatStrip
                         isLoading={result === undefined}
@@ -544,7 +454,7 @@ function LabScenarioChartPanel({
                                 label: t('lab.expectedMaxLossStreak'),
                                 value:
                                     result &&
-                                    format.fixed(
+                                    format.number(
                                         result.expectedMaxLossStreak,
                                         1,
                                     ),
@@ -554,7 +464,7 @@ function LabScenarioChartPanel({
                                 label: t('lab.actualTradesPerDay'),
                                 value:
                                     result &&
-                                    format.fixed(result.meanTradesPerDay, 2),
+                                    format.number(result.meanTradesPerDay, 2),
                             },
                         ]}
                         size={StatStripSize.Compact}
@@ -572,7 +482,7 @@ function MonoCell({
     children: React.ReactNode;
     className?: string;
 }) {
-    return <span className={cn('font-mono', className)}>{children}</span>;
+    return <span className={cn('tabular-nums', className)}>{children}</span>;
 }
 
 function ResultCell({
@@ -639,7 +549,7 @@ function StrategyLabTable({
                 accessorFn: (r) => r.scenario.winrate,
                 cell: ({ row }) => (
                     <MonoCell>
-                        {format.percent(row.original.scenario.winrate)}
+                        {format.exactPercent(row.original.scenario.winrate)}
                     </MonoCell>
                 ),
                 header: t('lab.column.winRate'),
@@ -899,7 +809,7 @@ function StrategyLabTable({
                         isComputing={row.original.isComputing}
                         value={row.original.result?.expectedAccountsPass}
                     >
-                        {(v) => format.fixed(v, 1)}
+                        {(v) => format.number(v, 1)}
                     </ResultCell>
                 ),
                 header: t('lab.column.expectedPass'),
@@ -912,7 +822,7 @@ function StrategyLabTable({
                         isComputing={row.original.isComputing}
                         value={row.original.result?.expectedMonthlyNet}
                     >
-                        {(v) => format.compactCurrency(v)}
+                        {(v) => format.currency(v)}
                     </ResultCell>
                 ),
                 header: t('lab.column.expectedMonthly'),

@@ -9,7 +9,7 @@ export const dutchLiftingExercisesMessages: Translated<
     builtIn: 'Ingebouwd',
     customOnly: 'Alleen eigen',
     equipment: 'Materiaal',
-    estimatedOneRepMax: 'Gesch. 1RM',
+    estimatedOneRepMax: 'Geschatte 1RM',
     library: 'Bibliotheek',
     muscle: 'Spier',
     name: 'Naam',
@@ -17,14 +17,14 @@ export const dutchLiftingExercisesMessages: Translated<
     openNamed: '{name} openen',
     personalRecords: 'Persoonlijke records',
     prsEmptyDescription:
-        'Log een paar sets van deze oefening en je PR’s verschijnen hier.',
+        'Log een paar sets van deze oefening en je records verschijnen hier.',
     search: 'Oefeningen zoeken',
     searchForOthers: 'Zoek om de andere te vinden.',
     source: 'Bron',
     total: 'Totaal',
     trendEmptyDescription:
-        'Log een paar sets van deze oefening om de grafiek van je geschatte 1RM te zien.',
+        'Log een paar sets van deze oefening om je geschatte 1RM te zien.',
     trendPeriod: 'Periode van de trend',
-    trendTitle: 'Trend van je geschatte 1RM',
+    trendTitle: 'Geschatte 1RM',
     watchDemo: 'Demo bekijken',
 };

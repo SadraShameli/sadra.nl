@@ -8,6 +8,7 @@ import { InputsSummary } from '~/app/[locale]/(dashboard)/profile/prop-calculato
 import { CalculatorObjectiveNotes } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ObjectiveChip';
 import OptimalRiskTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/OptimalRiskTable';
 import { riskDollarsToPercent } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/riskConversion';
+import { RulebookHold } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/RulebookHold';
 import SensitivityHeatmap from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SensitivityHeatmap';
 import TakeProfitWhatIf from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/TakeProfitWhatIf';
 import { ToolId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
@@ -74,7 +75,9 @@ export function SizingView() {
                 </ToolSection>
 
                 <DeferredPanel>
-                    <TakeProfitWhatIf />
+                    <RulebookHold>
+                        <TakeProfitWhatIf />
+                    </RulebookHold>
                 </DeferredPanel>
                 <CalculatorObjectiveNotes />
             </div>

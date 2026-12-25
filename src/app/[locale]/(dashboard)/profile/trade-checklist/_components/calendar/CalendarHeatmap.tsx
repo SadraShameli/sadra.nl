@@ -78,7 +78,7 @@ export function CalendarHeatmap({
                                     <div className="flex items-start justify-between gap-1">
                                         <span
                                             className={cn(
-                                                'font-mono text-xs tabular-nums',
+                                                'text-xs tabular-nums',
                                                 isTraded
                                                     ? 'text-foreground'
                                                     : 'text-muted-foreground',
@@ -102,7 +102,7 @@ export function CalendarHeatmap({
                                                     grade={cell.bestGrade}
                                                 />
                                             )}
-                                            <span className="hidden font-mono text-xs text-muted-foreground tabular-nums md:inline">
+                                            <span className="hidden text-xs text-muted-foreground tabular-nums md:inline">
                                                 {tally(t, cell)}
                                             </span>
                                         </div>

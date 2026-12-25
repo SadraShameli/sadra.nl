@@ -1,23 +1,20 @@
 export const propOverviewRunMessages = {
-    computing: 'The engine is computing these figures off the main thread.',
+    computing: 'Being calculated.',
     lifetimeCap: {
-        'live-triggers-not-checked':
-            'Lifetime cap: live triggers not checked (optimistic)',
+        'live-triggers-not-checked': 'Rules for going live not checked',
         'verified-count-trigger':
-            'Lifetime payout cap of {payouts} payouts (verified count trigger)',
-        'verified-no-count-trigger':
-            'Lifetime cap: no count trigger (verified)',
+            'At most {payouts, select, 1 {1 payout} other {{payouts} payouts}}',
+        'verified-no-count-trigger': 'No limit on the number of payouts',
     },
     noInstrument:
-        'No instrument or stop is set, so risk runs as dollars, not whole contracts.',
-    noOptIns: 'no opt-ins',
+        'Without an instrument and a stop, risks are not rounded to whole contracts.',
+    noOptIns: 'no extra options',
     payoutPolicy: {
-        request: 'Full request only, {amount} request',
-        unresolved:
-            'Full request only, request size not resolved because the plan is not modeled',
+        request: 'Payouts of {amount}',
+        unresolved: 'Payout amount not known',
     },
     retainedCushion: {
-        requested: 'Retained cushion {amount} (requested)',
-        resolved: 'Retained cushion {amount} (engine-resolved)',
+        requested: 'Keeps {amount} in the account',
+        resolved: 'Keeps {amount} in the account',
     },
 } as const;

@@ -47,7 +47,7 @@ function deltaText(
         ? t('advicePanel.swing.delta', { amount })
         : t('advicePanel.swing.deltaWithSpread', {
               amount,
-              spread: format.wholeOrCentsCurrency(delta.standardError),
+              spread: format.currency(delta.standardError),
           });
 }
 

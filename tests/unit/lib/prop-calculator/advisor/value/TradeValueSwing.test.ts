@@ -177,7 +177,7 @@ function topStepEval(
         DEFAULT_RULEBOOK.live.cushionPercent,
     );
     if (account.kind !== TradingPhase.Eval)
-        throw new Error('expected an eval account');
+        throw new Error('expected an eval-account');
     return account;
 }
 
@@ -323,7 +323,7 @@ describe('tradeValueSwing (F-V17, PT-65a step 3)', () => {
         if (outcome.kind !== ValueResultKind.Swing)
             throw new Error('expected a swing result');
         expect(ENGINE_TEXT.t('advisor.value.tradeSwing')).toBe(
-            'valued at the next session start, as if you stop after this trade',
+            'As if you stop for the day after this trade',
         );
     });
 

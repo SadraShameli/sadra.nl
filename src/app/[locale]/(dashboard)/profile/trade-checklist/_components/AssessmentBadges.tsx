@@ -76,9 +76,7 @@ export function OutcomeBadge({
         <Badge className="gap-1.5">
             {t(`labels.outcomes.${outcome}`)}
             {outcomeR !== null && (
-                <span className="font-mono tabular-nums">
-                    {format.r(outcomeR, 1)}
-                </span>
+                <span className="tabular-nums">{format.r(outcomeR, 1)}</span>
             )}
         </Badge>
     );

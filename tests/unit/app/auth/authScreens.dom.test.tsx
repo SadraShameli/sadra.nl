@@ -140,7 +140,7 @@ describe('callbackUrl between the account screens', () => {
         expect(hrefOf('Forgot password?')).toBe(
             withCallback(routes.auth.forgotPassword),
         );
-        expect(hrefOf('Email me a sign-in link')).toBe(
+        expect(hrefOf('Email me a login link')).toBe(
             withCallback(routes.auth.emailLink),
         );
         await unmountAll();
@@ -313,7 +313,9 @@ describe('screens whose address is still loading', () => {
             <LinkSent link={new Promise(() => undefined)} />,
         );
         expect(objectState('data-state')).toBe('sealed');
-        expect(pageText()).toContain("We've sent you a sign-in link.");
+        expect(pageText()).toContain(
+            'We’ve sent you a login link. Open it to continue.',
+        );
         expect(pageText()).toContain(EMAIL);
         expect(countOf('time')).toBe(1);
     });
@@ -473,10 +475,10 @@ describe('sent link screen', () => {
             <LinkSent link={Promise.resolve(EmailLink.Verification)} />,
         );
         expect(pageText()).toContain(
-            "Enter your email and we'll send you a new verification link.",
+            'Enter your email and we’ll send you a new verification link.',
         );
         expect(pageText()).not.toContain("We've sent you");
-        expect(pageText()).not.toContain('enter a code');
+        expect(pageText()).not.toContain('Didn’t get it? Check spam or');
         await typeInto('email', EMAIL);
         await submitForm();
         await vi.waitFor(() => {
@@ -671,7 +673,7 @@ describe('sign in and sign up screens', () => {
         const errorId = name.getAttribute('aria-describedby') ?? '';
         expect(
             document.querySelector(`#${CSS.escape(errorId)}`)?.textContent,
-        ).toBe('Name cannot be empty');
+        ).toBe('Enter a name.');
     });
 
     it('puts a taken address on the email field', async () => {
@@ -724,9 +726,7 @@ describe('sign in and sign up screens', () => {
             await unmountAll();
             await render(<LoginForm providers={providers} />);
             expect(countOf('.app-auth__providers button')).toBe(buttons);
-            expect(hrefOf('Email me a sign-in link')).toBe(
-                routes.auth.emailLink,
-            );
+            expect(hrefOf('Email me a login link')).toBe(routes.auth.emailLink);
         },
     );
 });

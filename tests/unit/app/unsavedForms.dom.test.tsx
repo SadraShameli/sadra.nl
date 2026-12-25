@@ -246,7 +246,7 @@ describe('leaving a form with unsaved changes', () => {
         });
         expect(
             document.querySelector('[role="alertdialog"]')?.textContent,
-        ).toContain('Leave without saving?');
+        ).toContain('Discard your changes?');
     });
 
     it('is free again once the prep was saved', async () => {

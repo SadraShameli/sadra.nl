@@ -113,7 +113,7 @@ describe('sorting the overview cards', () => {
         );
     }
 
-    it('lists the timeline newest first with search, and sorts its cash by amount with entries without cash last both ways', () => {
+    it('lists the timeline newest first, and sorts its cash by amount with entries without cash last both ways', () => {
         render(
             <TimelineCard
                 model={{
@@ -127,12 +127,32 @@ describe('sorting the overview cards', () => {
             />,
         );
         expect(column(1)).toEqual(['Newest', 'Thousand', 'Two hundred', 'Fee']);
-        sortBy('Cash');
+        sortBy('Amount');
         expect(column(1)).toEqual(['Fee', 'Two hundred', 'Thousand', 'Newest']);
-        sortBy('Cash');
+        sortBy('Amount');
         expect(column(1)).toEqual(['Thousand', 'Two hundred', 'Fee', 'Newest']);
         sortBy('Date');
         expect(column(1)[0]).toBe('Fee');
+    });
+
+    it('searches a timeline of ten entries or more', () => {
+        render(
+            <TimelineCard
+                model={{
+                    entries: [
+                        entry('Thousand', '2026-09-12', '+$1,000', 100_000),
+                        ...Array.from({ length: 9 }, (_, index) =>
+                            entry(
+                                `Other ${String(index)}`,
+                                `2026-09-0${String(index + 1)}`,
+                                null,
+                                null,
+                            ),
+                        ),
+                    ],
+                }}
+            />,
+        );
         search('thousand');
         expect(column(1)).toEqual(['Thousand']);
     });
@@ -151,7 +171,7 @@ describe('sorting the overview cards', () => {
                             account: 'Unread',
                             isAwaitingSnapshot: true,
                             key: 'unread',
-                            reason: 'it has no snapshot yet',
+                            reason: 'it has no balance yet',
                         },
                     ],
                 }}
@@ -247,7 +267,7 @@ describe('sorting the overview cards', () => {
                 }}
             />,
         );
-        sortBy('Free slots');
+        sortBy('Still allowed');
         expect(column(0)).toEqual(['Plan 9', 'Plan 10']);
     });
 

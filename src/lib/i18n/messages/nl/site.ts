@@ -9,7 +9,7 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
             before: 'Neem',
             emphasis: 'contact op.',
         },
-        lead: 'Stuur een berichtje voor een samenwerking, een vraag of gewoon om hallo te zeggen.',
+        lead: 'Stuur een bericht over een project, een vraag of gewoon om hallo te zeggen.',
         leaveEmpty: 'Laat dit leeg',
         message: 'Bericht',
         messagePlaceholder: 'Waar gaat het over?',
@@ -42,10 +42,10 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
         closing: { before: 'Laten we', emphasis: 'praten.' },
         portfolio: { before: 'Uitgelichte', emphasis: 'projecten.' },
         readings: { before: 'Live', emphasis: 'metingen' },
-        record: { before: 'Op', emphasis: 'repeat.' },
+        record: { before: 'Nu op', emphasis: 'herhaling.' },
         recordings: { before: 'Opgenomen', emphasis: 'geluid.' },
         sensorHub: { before: 'Sensor', emphasis: 'Hub.' },
-        tools: { before: 'De', emphasis: 'toolkit' },
+        tools: { before: 'Mijn', emphasis: 'gereedschap' },
     },
     home: {
         gallery: 'Persoonlijke fotogalerij',
@@ -55,8 +55,8 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
         },
         metaTitle: '{name} | Trader & Engineer',
         metrics: {
-            humidity: 'Vochtigheid',
-            loudness: 'Geluid',
+            humidity: 'Luchtvochtigheid',
+            loudness: 'Geluidssterkte',
             temperature: 'Temperatuur',
         },
         photos: {
@@ -111,19 +111,18 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
                 role: 'Zelfrijdende robot',
             },
             'sensor-hub': {
-                alt: 'Sensor Hub-apparaten voor omgevingsmetingen in hun eigen behuizing',
-                role: 'IoT-systeem voor omgevingsmonitoring',
+                alt: 'Sensor Hub-apparaten in hun eigen behuizing',
+                role: 'Sensoren voor klimaat en geluid',
             },
             'trading-bot': {
-                alt: 'Illustratie van TradingBot die marktdata, een strategie-engine en uitvoering met risicobeheer verbindt',
+                alt: 'Illustratie van TradingBot met marktdata, een strategie en orders met een risicogrens',
                 role: 'Geautomatiseerd tradingplatform',
             },
         },
-        readingsBody:
-            'Ooit benieuwd geweest naar de temperatuur, vochtigheid en geluidssterkte op verschillende plekken, realtime gemeten door Sensor Hub?',
+        readingsBody: 'Bekijk de metingen van nu.',
         sensorHubBody:
-            'Door mij gemaakte apparaten, ontworpen om klimaatgegevens en geluidsoverlast te meten en vast te leggen.',
-        songOnRepeat: 'Het nummer op repeat, op Spotify',
+            'Apparaten die ik zelf heb gebouwd en die het klimaat en het geluid om zich heen meten.',
+        songOnRepeat: 'Het nummer dat ik nu veel draai, op Spotify',
         watch: {
             closed: 'DICHT',
             open: 'OPEN',
@@ -146,7 +145,7 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
         collect: {
             account: {
                 name: 'Accountgegevens',
-                text: 'E-mailadres, weergavenaam en een gehasht wachtwoord als je een account met wachtwoord aanmaakt.',
+                text: 'Je e-mailadres, je naam en, als je er een kiest, een versleuteld opgeslagen wachtwoord.',
             },
             analytics: {
                 name: 'Statistieken',
@@ -182,11 +181,11 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
             },
             session: {
                 name: 'Sessiegegevens',
-                text: 'Een ondoorzichtig sessietoken, je IP-adres en je user-agent, gebruikt om je ingelogd te houden en om je je actieve sessies te laten bekijken en intrekken.',
+                text: 'Een code die je ingelogd houdt, je IP-adres en je browser. Zo zie je ook waar je bent ingelogd.',
             },
             title: 'Wat we verzamelen',
             tradingJournal: {
-                name: 'Tradingjournal',
+                name: 'Trades en plannen',
                 text: 'De tradingplannen, beoordelingen en pre-marketchecklists die je maakt.',
             },
         },
@@ -195,7 +194,7 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
             title: 'Contact',
         },
         dataLocation: {
-            body: 'De applicatie wordt gehost op Vercel. De database draait bij Neon en wordt gehost in de EU (Frankfurt).',
+            body: 'De site draait op Vercel. De database staat bij Neon in de EU (Frankfurt).',
             title: 'Locatie van de gegevens',
         },
         heading: {
@@ -218,7 +217,7 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
             title: 'Hoelang het bewaard blijft',
         },
         rights: {
-            body: 'Je kunt op elk moment via de contactpagina een kopie van je gegevens of de verwijdering ervan aanvragen. Je account verwijderen kan ook vanaf je profielpagina; dat is definitief en verwijdert je account, sessies, tradingjournal, prop-accounts en trainingslog.',
+            body: 'Je kunt op elk moment via de contactpagina een kopie van je gegevens of de verwijdering ervan aanvragen. Je account verwijderen kan ook vanaf je profielpagina; dat is definitief en verwijdert je account, sessies, trades en plannen, prop-accounts en trainingslog.',
             notRemoved:
                 'Al verstuurde e-mails, ongebruikte inloglinks, foutmeldingen, serverlogs en tellingen van verzoeken worden daarmee niet verwijderd.',
             title: 'Je rechten (AVG)',
@@ -232,21 +231,21 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
     },
     terms: {
         acceptableUse: {
-            body: 'Doe geen pogingen om de authenticatie te omzeilen, gegevens te scrapen die niet van jou zijn of content te uploaden waarvan je de rechten niet hebt.',
+            body: 'Probeer niet om het inloggen heen te werken, kopieer geen gegevens die niet van jou zijn en upload niets waarvan je de rechten niet hebt.',
             title: 'Toegestaan gebruik',
         },
         disclaimer: {
-            body: 'De site wordt aangeboden “zoals deze is”, zonder garantie. Er wordt geen aansprakelijkheid aanvaard voor tradingverliezen, gemiste metingen of downtime.',
+            body: 'De site wordt aangeboden “zoals deze is”, zonder garantie. Ik ben niet aansprakelijk voor verlies bij het traden, gemiste metingen of tijd dat de site niet werkt.',
             title: 'Disclaimer',
         },
         heading: { before: 'Onze', emphasis: 'voorwaarden.' },
         metaDescription: 'Gebruiksvoorwaarden van {site}.',
         personalUse: {
-            body: '{site} is een persoonlijke site. De Trade-checklist en de Prop-calculator worden aangeboden als analysetools voor persoonlijk onderzoek; ze zijn geen financieel advies. Elke beslissing die je neemt op basis van de uitkomst van deze tools is je eigen beslissing.',
+            body: '{site} is een persoonlijke site. De trade-checklist en de prop-calculator zijn hulpmiddelen voor je eigen onderzoek, geen financieel advies. Wat je ermee beslist, is aan jou.',
             title: 'Persoonlijk gebruik',
         },
         sensorHub: {
-            body: 'Apparaten die gegevens naar de Sensor Hub-backend sturen, moeten een token gebruiken dat in de beheerinterface is uitgegeven. Anoniem insturen wordt niet ondersteund.',
+            body: 'Apparaten mogen alleen gegevens versturen met een token dat ik heb uitgegeven.',
             title: 'Sensor Hub',
         },
         title: 'Gebruiksvoorwaarden',

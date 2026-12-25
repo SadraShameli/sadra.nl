@@ -153,7 +153,9 @@ describe('the copy-group simulation says it does not price the trigger (PT-36r, 
             () => copyGroupUnpricedTriggerNoteOf(TOOLS_TEXT, request),
         );
         expect(note).toContain('$100,000');
-        expect(note).toContain('does not price');
+        expect(note).toContain(
+            'The firm moves an account to live after a total amount of payouts. The simulation goes on after that point, so its payouts are too high there.',
+        );
         expect(note).toContain(CONFIRMED_SOURCE.url);
     });
 

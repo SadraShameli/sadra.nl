@@ -43,7 +43,7 @@ import { useText } from '~/lib/i18n/useText';
 import {
     type AccountStage,
     hasUnreadablePersonalRules,
-    isEndedStatus,
+    isEndedAccountRow,
     isModeledAccount,
     latestTwoSnapshots,
     PlanKeyResolutionKind,
@@ -617,7 +617,7 @@ function buildAdvisorInput(
     if (account === undefined || rulebook === undefined) {
         return { kind: BuiltKind.Loading };
     }
-    if (isEndedStatus(account.status) || account.archivedAt !== null) {
+    if (isEndedAccountRow(account)) {
         return { kind: BuiltKind.Inactive };
     }
     if (!isModeledAccount(account)) {

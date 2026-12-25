@@ -412,7 +412,7 @@ describe('copyGroupWorkerMessages (PT-42b)', () => {
             const result = simulatedGroup([capped, memberFor('free')], 300);
             const [cappedOutcome, freeOutcome] = result.memberOutcomes;
             if (cappedOutcome === undefined || freeOutcome === undefined) {
-                throw new Error('expected two member outcomes');
+                throw new Error('expected two member results');
             }
             const cappedCount = cappedOutcome.expectedPayoutCount.value;
             expect(cappedCount).toBeLessThanOrEqual(1);
@@ -432,7 +432,7 @@ describe('copyGroupWorkerMessages (PT-42b)', () => {
             );
             expect(outcome.kind).toBe(CopyGroupWorkerOutcomeKind.Failed);
             if (outcome.kind !== CopyGroupWorkerOutcomeKind.Failed) return;
-            expect(englishOf(outcome.reason)).toMatch(/win rate/i);
+            expect(englishOf(outcome.reason)).toMatch(/winrate/i);
         });
 
         it('fails loud when members disagree on the funded horizon', () => {

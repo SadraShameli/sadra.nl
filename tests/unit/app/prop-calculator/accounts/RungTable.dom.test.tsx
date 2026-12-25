@@ -42,10 +42,10 @@ describe('the shared rung table (PT-101)', () => {
         act(() => {
             root.render(
                 <RungTable
-                    label="Documented ladder for Main copy"
+                    label="Risk per trade for Main copy"
                     rungs={[
                         {
-                            cappedByText: ['Capped by the daily loss limit.'],
+                            cappedByText: ['Because of the daily loss limit.'],
                             risk: 250,
                             runningLossAfter: 250,
                             takeProfit: 500,
@@ -62,7 +62,7 @@ describe('the shared rung table (PT-101)', () => {
         });
 
         expect(container.querySelector('caption')?.textContent).toBe(
-            'Documented ladder for Main copy',
+            'Risk per trade for Main copy',
         );
         expect(
             [...container.querySelectorAll(':scope thead th')].map(
@@ -72,8 +72,8 @@ describe('the shared rung table (PT-101)', () => {
             'Trade',
             'Risk',
             'Take profit',
-            'Running loss after',
-            'Capped by',
+            'Lost in total after this',
+            'Why not more',
         ]);
         expect(
             [...container.querySelectorAll(':scope tbody tr')].map((row) =>
@@ -82,14 +82,8 @@ describe('the shared rung table (PT-101)', () => {
                 ),
             ),
         ).toEqual([
-            [
-                '1',
-                '$250.00',
-                '$500.00',
-                '$250.00',
-                'Capped by the daily loss limit.',
-            ],
-            ['2', '$100.00', '$200.00', '$350.00', ''],
+            ['1', '$250', '$500', '$250', 'Because of the daily loss limit.'],
+            ['2', '$100', '$200', '$350', ''],
         ]);
     });
 

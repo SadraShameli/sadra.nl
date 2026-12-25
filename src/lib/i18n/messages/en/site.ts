@@ -6,7 +6,7 @@ export const siteMessages = {
             before: 'Get in',
             emphasis: 'touch.',
         },
-        lead: 'Drop a line for collaborations, questions or just a hello.',
+        lead: 'Send a message about a project, a question or just to say hello.',
         leaveEmpty: 'Leave this empty',
         message: 'Message',
         messagePlaceholder: 'What is it about?',
@@ -17,7 +17,7 @@ export const siteMessages = {
         namePlaceholder: 'Your name',
         send: 'Send',
         sending: 'Sending…',
-        sent: "Thanks, I'll reply soon.",
+        sent: 'Thanks, I’ll reply soon.',
         sentHeading: {
             before: 'Message',
             emphasis: 'sent.',
@@ -108,18 +108,17 @@ export const siteMessages = {
                 role: 'Self-driving robot',
             },
             'sensor-hub': {
-                alt: 'Sensor Hub environmental telemetry devices in their custom enclosures',
-                role: 'IoT environmental monitoring system',
+                alt: 'Sensor Hub devices in their own cases',
+                role: 'Sensors for climate and noise',
             },
             'trading-bot': {
-                alt: 'TradingBot illustration connecting market data, a strategy engine and risk-controlled execution',
+                alt: 'Illustration of TradingBot with market data, a strategy and orders with a risk limit',
                 role: 'Automated trading platform',
             },
         },
-        readingsBody:
-            'Ever been curious about the temperature, humidity and loudness at different spots measured by Sensor Hub in real time?',
+        readingsBody: 'See the readings of this moment.',
         sensorHubBody:
-            'Devices made by me, designed to record and register climate telemetry and noise pollution data.',
+            'Devices I built that measure the climate and the noise around them.',
         songOnRepeat: 'The song on repeat, on Spotify',
         watch: {
             closed: 'CLOSED',
@@ -137,13 +136,13 @@ export const siteMessages = {
             before: 'Page',
             emphasis: 'not found.',
         },
-        lead: "This address doesn't exist, or the page has moved. Check the address, or go back to the home page.",
+        lead: 'This address doesn’t exist, or the page has moved. Check the address, or go back to the home page.',
     },
     privacy: {
         collect: {
             account: {
                 name: 'Account data',
-                text: 'Email address, display name, and a hashed password if you sign up with credentials.',
+                text: 'Your email address, name and, if you choose one, a password stored in encrypted form.',
             },
             analytics: {
                 name: 'Analytics',
@@ -155,15 +154,15 @@ export const siteMessages = {
             },
             errorReports: {
                 name: 'Error reports and logs',
-                text: 'When something breaks, a report goes to Sentry with the error, the page, your browser, and possibly your IP address and account ID. Sentry also gets timings of a sample of visits. Our server logs note errors, sign-ins and account changes with your account ID.',
+                text: 'When something breaks, a report goes to Sentry with the error, the page, your browser, and possibly your IP address and account ID. Sentry also gets timings of a sample of visits. Our server logs note errors, logins and account changes with your account ID.',
             },
             lifting: {
                 name: 'Lifting log',
                 text: 'The workouts, routines, programs, records, goals and body measurements, such as weight and body fat, you save in the lifting tracker.',
             },
             oauth: {
-                name: 'Google and GitHub sign-in',
-                text: 'If you use one of these, we store the name, email address, profile picture link, account ID and sign-in tokens they give us.',
+                name: 'Google and GitHub login',
+                text: 'If you use one of these, we store the name, email address, profile picture link, account ID and login tokens they give us.',
             },
             propAccounts: {
                 name: 'Prop accounts',
@@ -179,7 +178,7 @@ export const siteMessages = {
             },
             session: {
                 name: 'Session data',
-                text: 'An opaque session token, your IP address and user-agent, used to keep you signed in and to let you see and revoke your active sessions.',
+                text: 'A code that keeps you logged in, your IP address and your browser. You also see there where you are logged in.',
             },
             title: 'What we collect',
             tradingJournal: {
@@ -192,7 +191,7 @@ export const siteMessages = {
             title: 'Contact',
         },
         dataLocation: {
-            body: 'The application is hosted on Vercel. The database is provisioned on Neon, hosted in the EU (Frankfurt).',
+            body: 'The site runs on Vercel. The database is hosted by Neon in the EU (Frankfurt).',
             title: 'Data location',
         },
         heading: {
@@ -202,26 +201,26 @@ export const siteMessages = {
         metaDescription: 'How {site} handles personal data.',
         notCollected: {
             body: 'No cross-site advertising trackers. No fingerprinting scripts of our own. No sale of personal data.',
-            title: "What we don't collect",
+            title: 'What we don’t collect',
         },
         recipients: {
-            body: 'Vercel hosts the site and measures visits, Neon hosts the database, and Sentry receives error reports. Lettermint sends our emails, and Resend takes over when Lettermint fails. Google or GitHub is involved only if you sign in with it.',
+            body: 'Vercel hosts the site and measures visits, Neon hosts the database, and Sentry receives error reports. Lettermint sends our emails, and Resend takes over when Lettermint fails. Google or GitHub is involved only if you log in with it.',
             spotify:
-                "The homepage has a Spotify player. It loads from Spotify when you scroll towards it, so Spotify sees your IP address and browser even if you don't press play.",
+                'The homepage has a Spotify player. It loads from Spotify when you scroll towards it, so Spotify sees your IP address and browser even if you don’t press play.',
             title: 'Who receives data',
         },
         retention: {
-            body: 'A session lasts 30 days and is extended while you use the site. A sign-in link works for {signInLink}; links to verify your email, reset your password or delete your account work for {otherLinks}. What you save in your account stays until you delete it.',
+            body: 'A session lasts 30 days and is extended while you use the site. A login link works for {signInLink}; links to verify your email, reset your password or delete your account work for {otherLinks}. What you save in your account stays until you delete it.',
             title: 'How long it lasts',
         },
         rights: {
             body: 'You can request a copy of your data or its deletion at any time through the contact page. Account deletion is also available from your profile page; that action is permanent and removes your account, sessions, trading journal, prop accounts and lifting log.',
             notRemoved:
-                'Emails already sent, unused sign-in links, error reports, server logs and request counts are not removed by it.',
+                'Emails already sent, unused login links, error reports, server logs and request counts are not removed by it.',
             title: 'Your rights (GDPR)',
         },
         storage: {
-            body: 'Signing in sets cookies that keep you signed in and protect the sign-in itself. A cookie remembers your language for a year. Your browser also remembers your colour theme, menu layout, recent tools and saved scenarios. Until you close the tab, it keeps your last calculation and the email address you asked a link for.',
+            body: 'Logging in sets cookies that keep you logged in and protect the login itself. A cookie remembers your language for a year. Your browser also remembers your color theme, menu layout, recent tools and saved scenarios. Until you close the tab, it keeps your last calculation and the email address you asked a link for.',
             title: 'Cookies and browser storage',
         },
         title: 'Privacy policy',
@@ -229,21 +228,21 @@ export const siteMessages = {
     },
     terms: {
         acceptableUse: {
-            body: "Don't attempt to circumvent authentication, scrape data you don't own, or upload content you don't have the rights to.",
+            body: 'Don’t try to get around the login, copy data that is not yours, or upload content you don’t have the rights to.',
             title: 'Acceptable use',
         },
         disclaimer: {
-            body: 'The site is provided “as is” without warranty. No liability is accepted for trading losses, missed readings, or downtime.',
+            body: 'The site is provided “as is”, without warranty. I am not liable for trading losses, missed readings or time that the site is down.',
             title: 'Disclaimer',
         },
         heading: { before: 'Terms of', emphasis: 'use.' },
         metaDescription: 'Terms of use for {site}.',
         personalUse: {
-            body: '{site} is a personal site. The Trade Checklist and Prop Calculator are offered as analytical tools for personal research; they are not financial advice. Any decision you make from the output of these tools is your own.',
+            body: '{site} is a personal site. The trade checklist and prop calculator are tools for your own research, not financial advice. What you decide with them is up to you.',
             title: 'Personal use',
         },
         sensorHub: {
-            body: 'Devices that ingest into the Sensor Hub backend must use a token issued from the admin UI. Anonymous ingest is not supported.',
+            body: 'Devices may only send data with a token I have issued.',
             title: 'Sensor Hub',
         },
         title: 'Terms of use',

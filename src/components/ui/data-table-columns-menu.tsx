@@ -27,9 +27,17 @@ export function DataTableColumnsMenu<TData extends RowData>({
 }: DataTableColumnsMenuProperties<TData>) {
     const t = useTranslations('common.table');
     const fields = hideableColumnsOf(table);
-    const visibleCount = fields.filter(({ column }) =>
-        column.getIsVisible(),
-    ).length;
+    const fixedFields = table
+        .getAllLeafColumns()
+        .flatMap(({ columnDef, id }) => {
+            const name = columnNameOf(columnDef);
+            return name !== undefined && columnDef.meta?.isRowHeader === true
+                ? { id, name }
+                : [];
+        });
+    const isLastVisible =
+        fixedFields.length === 0 &&
+        fields.filter(({ column }) => column.getIsVisible()).length === 1;
 
     return (
         <DropdownMenu>
@@ -47,10 +55,15 @@ export function DataTableColumnsMenu<TData extends RowData>({
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" aria-label={t('columns')}>
+                {fixedFields.map(({ id, name }) => (
+                    <DropdownMenuCheckboxItem checked disabled key={id}>
+                        {name}
+                    </DropdownMenuCheckboxItem>
+                ))}
                 {fields.map(({ column, name }) => (
                     <DropdownMenuCheckboxItem
                         checked={column.getIsVisible()}
-                        disabled={column.getIsVisible() && visibleCount === 1}
+                        disabled={column.getIsVisible() && isLastVisible}
                         key={column.id}
                         onCheckedChange={(isChecked) =>
                             column.toggleVisibility(isChecked)

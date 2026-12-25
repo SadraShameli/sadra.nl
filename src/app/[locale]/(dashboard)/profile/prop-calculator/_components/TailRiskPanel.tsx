@@ -71,25 +71,25 @@ export default function TailRiskPanel({ result }: TailRiskPanelProperties) {
                         ...knownCaption(t('tailRisk.var95Caption')),
                         id: 'var-95',
                         label: t('tailRisk.var95'),
-                        value: show((m) => format.compactCurrency(m.var95)),
+                        value: show((m) => format.currency(m.var95)),
                     },
                     {
                         ...knownCaption(t('tailRisk.cvar95Caption')),
                         id: 'cvar-95',
                         label: t('tailRisk.cvar95'),
-                        value: show((m) => format.compactCurrency(m.cvar95)),
+                        value: show((m) => format.currency(m.cvar95)),
                     },
                     {
                         ...knownCaption(t('tailRisk.var99Caption')),
                         id: 'var-99',
                         label: t('tailRisk.var99'),
-                        value: show((m) => format.compactCurrency(m.var99)),
+                        value: show((m) => format.currency(m.var99)),
                     },
                     {
                         ...knownCaption(t('tailRisk.cvar99Caption')),
                         id: 'cvar-99',
                         label: t('tailRisk.cvar99'),
-                        value: show((m) => format.compactCurrency(m.cvar99)),
+                        value: show((m) => format.currency(m.cvar99)),
                     },
                     {
                         caption: show((m) =>
@@ -116,7 +116,7 @@ export default function TailRiskPanel({ result }: TailRiskPanelProperties) {
                         ),
                         value: show((m) =>
                             Number.isFinite(m.tailRatio)
-                                ? format.fixed(m.tailRatio, 2)
+                                ? format.number(m.tailRatio, 2)
                                 : '∞',
                         ),
                     },
@@ -231,7 +231,7 @@ function TailRiskTable({ rows }: { rows: null | TailRiskRow[] }) {
                 accessorFn: (r) => r.threshold,
                 cell: ({ row }) => (
                     <span className="text-muted-foreground">
-                        {format.compactCurrency(row.original.threshold)}
+                        {format.currency(row.original.threshold)}
                     </span>
                 ),
                 header: t('tailRisk.threshold'),

@@ -449,7 +449,7 @@ function FirmStatusCell({
         <div className="flex flex-wrap items-center gap-2">
             <Badge>{firmEngagementStatusLabel(accountsText, status)}</Badge>
             {sinceOn !== null && (
-                <span className="font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                     {t('cells.since', { date: format.date(sinceOn) })}
                 </span>
             )}

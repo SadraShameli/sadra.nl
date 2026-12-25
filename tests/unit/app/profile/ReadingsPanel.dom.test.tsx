@@ -133,7 +133,7 @@ describe('the new reading form', () => {
             ),
         );
         const open = [...document.querySelectorAll('button')].find((button) =>
-            /new reading/i.test(button.textContent),
+            /add reading/i.test(button.textContent),
         );
         act(() => open?.click());
     });

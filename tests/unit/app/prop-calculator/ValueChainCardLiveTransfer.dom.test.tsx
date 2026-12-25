@@ -136,16 +136,16 @@ const PRICED_TRIGGER: CumulativePayoutTriggerAssumption = {
 };
 
 const FUNDED_TRIGGER_LIST =
-    'ul[aria-label="Cumulative payout trigger behind the Fresh funded value"]';
+    'ul[aria-label="When the firm moves the account to live: New funded account"]';
 const EVAL_TRIGGER_LIST =
-    'ul[aria-label="Cumulative payout trigger behind the Eval start value"]';
+    'ul[aria-label="When the firm moves the account to live: New eval"]';
 
 const FUNDED_STEP_LIST =
-    'ul[aria-label="Live-transfer and payout-trigger assumptions behind the Fresh funded value"]';
+    'ul[aria-label="How the value of “New funded account” is calculated"]';
 const POST_PAYOUT_STEP_LIST =
-    'ul[aria-label="Live-transfer and payout-trigger assumptions behind the Post first payout value"]';
+    'ul[aria-label="How the value of “After the first payout” is calculated"]';
 const EVAL_STEP_LIST =
-    'ul[aria-label="Live-transfer and payout-trigger assumptions behind the Eval start value"]';
+    'ul[aria-label="How the value of “New eval” is calculated"]';
 
 function chainSteps(
     hazardSteps: readonly ValueChainStepKind[],
@@ -206,7 +206,7 @@ describe('ValueChainCard prints the live-transfer hazard behind each step (PT-73
     });
 
     function valueChainInfo(): HTMLElement {
-        return infoContent(container, 'Value chain');
+        return infoContent(container, 'Value per step');
     }
 
     function succeedWith(
@@ -214,7 +214,12 @@ describe('ValueChainCard prints the live-transfer hazard behind each step (PT-73
         triggerSteps: readonly ValueChainStepKind[] = [],
     ) {
         act(() => {
-            root.render(<ValueChainCard cards={ready(fakeCards())} />);
+            root.render(
+                <ValueChainCard
+                    cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
+                />,
+            );
         });
         const instance = toolsWorkerBox.instances[0];
         const [request] = instance?.runSpy.mock.calls[0] as [{ runId: number }];
@@ -245,9 +250,9 @@ describe('ValueChainCard prints the live-transfer hazard behind each step (PT-73
             expect(list).not.toBeNull();
             const text = list?.textContent ?? '';
             expect(text).toContain(
-                'Live transfer: 30.0% per paid payout (your assumption, not a firm rule).',
+                'Chance to go live after a payout: 30% (your own guess).',
             );
-            expect(text).toContain('41.0% of runs are sent live');
+            expect(text).toContain('41% of the accounts go live');
             expect(text).toContain(
                 ENGINE_TEXT.t('simulator.liveTransfer.unfollowedSettings'),
             );
@@ -266,7 +271,7 @@ describe('ValueChainCard prints the live-transfer hazard behind each step (PT-73
     it('prints no live-transfer line when no step priced a hazard', () => {
         succeedWith([]);
 
-        expect(container.textContent).toContain('Fresh funded');
+        expect(container.textContent).toContain('New funded account');
         expect(container.textContent).not.toContain('Live transfer');
         expect(valueChainInfo().textContent).not.toContain('Live transfer');
     });

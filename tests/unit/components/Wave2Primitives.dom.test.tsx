@@ -48,7 +48,7 @@ describe('the shared explainer, heading, toolbar and badge pieces', () => {
             root.render(
                 <InfoNote
                     info="Drift needs two standard errors."
-                    infoTitle="How drift is flagged"
+                    infoTitle="When it counts as different"
                 >
                     Read only: journal numbers never change your rulebook.
                 </InfoNote>,
@@ -59,7 +59,7 @@ describe('the shared explainer, heading, toolbar and badge pieces', () => {
         );
         expect(
             container.querySelector(
-                ':scope button[aria-label="About How drift is flagged"]',
+                ':scope button[aria-label="About When it counts as different"]',
             ),
         ).not.toBeNull();
     });
@@ -92,7 +92,7 @@ describe('the shared explainer, heading, toolbar and badge pieces', () => {
             root.render(<Badge>Unverified</Badge>);
         });
         expect(container.querySelector(':scope span')?.className).toContain(
-            'border-line-strong',
+            'border-line-hover',
         );
     });
 });

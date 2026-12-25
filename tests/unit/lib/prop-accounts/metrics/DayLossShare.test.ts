@@ -740,11 +740,11 @@ describe('an eval day loss names the basis each entry used (PT-90, F-V29)', () =
         expect(dayLossBasisNotes(day).map(englishPart)).toEqual([
             DAY_LOSS_EVAL_FROM_STATE_NOTE,
         ]);
-        expect(DAY_LOSS_EVAL_FROM_STATE_NOTE).toContain('from-state');
-        expect(DAY_LOSS_EVAL_FROM_STATE_NOTE).not.toContain('retry fee');
-        expect(englishPart(dayLossBreakdown(day))).toContain(
-            '$42.50 of eval value lost between the two snapshots',
+        expect(DAY_LOSS_EVAL_FROM_STATE_NOTE).toContain(
+            'the loss on an eval is how much less it is worth than at the previous balance',
         );
+        expect(DAY_LOSS_EVAL_FROM_STATE_NOTE).not.toContain('retry fee');
+        expect(englishPart(dayLossBreakdown(day))).toContain('$42.50 on evals');
         expect(englishPart(dayLossBreakdown(day))).not.toContain('estimated');
     });
 
@@ -753,9 +753,7 @@ describe('an eval day loss names the basis each entry used (PT-90, F-V29)', () =
         expect(dayLossBasisNotes(day).map(englishPart)).toEqual([
             DAY_LOSS_EVAL_NOTE,
         ]);
-        expect(englishPart(dayLossBreakdown(day))).toContain(
-            'of estimated eval value',
-        );
+        expect(englishPart(dayLossBreakdown(day))).toContain('on evals');
         expect(englishPart(dayLossBreakdown(day))).not.toContain(
             'between the two',
         );
@@ -774,8 +772,8 @@ describe('an eval day loss names the basis each entry used (PT-90, F-V29)', () =
             DAY_LOSS_EVAL_FROM_STATE_NOTE,
         ]);
         const text = englishPart(dayLossBreakdown(day));
-        expect(text).toContain('of eval value lost between the two snapshots');
-        expect(text).toContain('of estimated eval value');
+        expect(text).toContain('on evals');
+        expect(text).toContain('on evals');
     });
 
     it('lets a funded entry and a from-state eval entry share one day with their own notes', () => {

@@ -157,7 +157,7 @@ function firstModeledPlan() {
     const [first] = ALL_FIRMS;
     const [firstPlan] = first?.plans ?? [];
     if (first === undefined || firstPlan === undefined) {
-        throw new Error('no modeled plan');
+        throw new Error('not counted.');
     }
     return { firm: first, plan: firstPlan };
 }
@@ -287,7 +287,7 @@ describe('HubAccountsTeaser', () => {
     it('signed out shows the sign-in call to action and runs no account query', async () => {
         await render();
         const link = container.querySelector('a');
-        expect(link?.textContent).toBe('Sign in');
+        expect(link?.textContent).toBe('Log in');
         expect(link?.getAttribute('href')).toBe(
             loginRedirectFor(routes.propCalculator.accounts.index),
         );
@@ -416,7 +416,7 @@ describe('HubAccountsTeaser', () => {
 
         it.each([
             ['account.list', 'Your account totals could not be loaded'],
-            ['event.list', 'The alert count could not be checked'],
+            ['event.list', 'The alerts could not be checked:'],
         ])('offers another try when %s fails', async (list, text) => {
             harness.queries.set(list, {
                 data: undefined,
@@ -463,7 +463,7 @@ describe('HubAccountsTeaser', () => {
         it('discloses paid payouts counted at gross because they have no net amount', async () => {
             await render();
             expect(container.textContent).toContain(
-                '1 paid payout has no net amount, so the gross amount is counted as received.',
+                '1 payout is counted gross.',
             );
         });
 
@@ -629,18 +629,16 @@ describe('HubAccountsTeaser', () => {
             const checklist = container.querySelector(
                 '[aria-labelledby="setup-checklist-compact"]',
             );
-            expect(checklist?.textContent).toContain('Finish the setup');
+            expect(checklist?.textContent).toContain('Finish the first steps');
             expect(checklist?.textContent).toContain('1 of 4 steps done');
             expect(
-                checklist?.querySelector('[aria-label="Setup progress"]'),
+                checklist?.querySelector('[aria-label="Progress"]'),
             ).not.toBeNull();
             expect(checklist?.textContent).toContain('Missing: Budget set');
             expect(checklist?.textContent).toContain(
-                'Waiting for the engine: Expected value computed',
+                'Being calculated: Expected net calculated',
             );
-            expect(checklist?.textContent).toContain(
-                'not counted in the done total',
-            );
+            expect(checklist?.textContent).toContain('Being calculated.');
         });
 
         it('gives each open setup step one action to its fix and links each missing item (PT-89, F-V28)', async () => {
@@ -654,7 +652,7 @@ describe('HubAccountsTeaser', () => {
                 routes.propCalculator.accounts.ledger,
             );
             const evLink = anchors.find(
-                (anchor) => anchor.textContent === 'See expected net',
+                (anchor) => anchor.textContent === 'Show expected net',
             );
             expect(evLink?.getAttribute('href')).toContain(
                 routes.propCalculator.accounts.index,
@@ -667,7 +665,9 @@ describe('HubAccountsTeaser', () => {
 
         it('shows no setup checklist until the events are loaded, and still shows the totals', async () => {
             await render();
-            expect(container.textContent).not.toContain('Finish the setup');
+            expect(container.textContent).not.toContain(
+                'Finish the first steps',
+            );
             expect(statValue('Spend')).toBe(formatUsdCents(usdCents(20_000)));
         });
 
@@ -708,7 +708,7 @@ describe('HubAccountsTeaser', () => {
             expect(statValue('Spend')).toBe(formatUsdCents(usdCents(20_000)));
             expect(statValue('Alerts')).toBe(missingValueText());
             expect(container.textContent).toContain(
-                'The alert count could not be checked: transfers down',
+                'The alerts could not be checked: transfers down',
             );
         });
 
@@ -731,7 +731,7 @@ describe('HubAccountsTeaser', () => {
             expect(statValue('Net')).toBe(formatUsdCents(usdCents(120_000)));
             expect(statValue('Alerts')).toBe(missingValueText());
             expect(container.textContent).toContain(
-                'The alert count could not be checked: Your stored rulebook is not valid: x',
+                'The alerts could not be checked: Your stored rulebook is not valid: x',
             );
             expect(container.textContent).not.toContain(
                 'Your account totals could not be loaded',
@@ -748,7 +748,7 @@ describe('HubAccountsTeaser', () => {
             expect(statValue('Spend')).toBe(formatUsdCents(usdCents(20_000)));
             expect(statValue('Alerts')).toBe(missingValueText());
             expect(container.textContent).toContain(
-                'The alert count could not be checked: Your events could not be loaded: x',
+                'The alerts could not be checked: Your events could not be loaded: x',
             );
         });
 

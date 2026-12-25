@@ -11,6 +11,7 @@ import { BOOKING_DIRECTIONS } from '~/lib/accounting/core/types';
 import { CredentialRegistry } from '~/lib/accounting/credentials/index';
 import { CredentialKind } from '~/lib/accounting/credentials/registry';
 import { errorText } from '~/lib/i18n/ErrorText';
+import { formNameSchema } from '~/lib/schemas/formText';
 
 function hasValidAmountRange(v: {
     maxAmount?: null | number;
@@ -83,7 +84,7 @@ function refuseMetaProblems(
 export const credentialCreateSchema = z
     .object({
         kind: credentialKindSchema,
-        label: z.string().min(1).max(64),
+        label: formNameSchema(64),
         meta: credentialMetaSchema.optional().default({}),
         secret: z.string().optional(),
     })
@@ -106,7 +107,7 @@ export type CredentialCreateInput = z.infer<typeof credentialCreateSchema>;
 
 export const credentialUpdateSchema = z.object({
     id: z.uuid(),
-    label: z.string().min(1).max(64).optional(),
+    label: formNameSchema(64).optional(),
     meta: credentialMetaSchema.optional(),
     secret: z
         .string()

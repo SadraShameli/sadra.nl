@@ -15,18 +15,20 @@ interface Properties {
 
 export function ClearFiltersButton({ active, className, onReset }: Properties) {
     const t = useTranslations('common.table');
-    return active ? (
+    return (
         <Button
             className={cn(
                 FILTER_CONTROL_CLASS,
-                'w-fit gap-1.5 px-4',
+                'w-fit gap-1.5 px-3 font-normal',
                 className,
+                !active && 'invisible -mt-2 h-0! min-h-0! border-0 py-0!',
             )}
+            disabled={!active}
             onClick={onReset}
             type="button"
             variant="ghost"
         >
             <X className="size-3.5" /> {t('clearFilters')}
         </Button>
-    ) : null;
+    );
 }

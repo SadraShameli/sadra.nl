@@ -4,6 +4,7 @@ import {
     type AccountsPart,
     bothParts,
     centsPart,
+    datePart,
     hasUnreadablePersonalRules,
     joinedParts,
     modeledFirmName,
@@ -219,7 +220,7 @@ function sentencesOf(
                 firm.withdrawableShare === null
                     ? 'none'
                     : percentPart(firm.withdrawableShare),
-            since: since.since ?? 'never',
+            since: since.since === null ? 'never' : datePart(since.since),
             sinceAmount: centsPart(usdCents(since.cents)),
             sinceCount: since.count,
             withdrawable: centsPart(firm.withdrawableCents),

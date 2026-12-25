@@ -1,6 +1,8 @@
 'use client';
 
-import { ChartSize } from '~/components/ChartSkeleton';
+import { useMemo } from 'react';
+
+import { currencyTicks } from '~/components/ui/chart/tick-text';
 import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
 
@@ -10,28 +12,32 @@ interface Properties {
     result: SimOutputs;
 }
 
-const BIN_COUNT = 30;
+const MAX_BALANCE_BINS = 30;
 
 export default function FinalBalanceHistogramView({ result }: Properties) {
     const { format, t } = useText('propToolPages.chart');
-    const startingBalance = result.accountSize;
-    const targetBalance = result.accountSize + result.profitTarget;
-
+    const { accountSize, profitTarget } = result;
+    const marks = useMemo(
+        () => [
+            { at: accountSize, id: 'start', label: t('line.start') },
+            {
+                at: accountSize + profitTarget,
+                id: 'target',
+                label: t('line.target'),
+            },
+        ],
+        [accountSize, profitTarget, t],
+    );
     return (
         <HistogramChartView
-            barColor="var(--chart-1)"
-            barLabel={t('series.trials')}
-            binCount={BIN_COUNT}
+            className="app-prop-calculator__final-balance-histogram"
+            countLabel={t('series.trials')}
             emptyMessage={t('empty.noData')}
-            referenceLines={[
-                { id: 'start', label: t('line.start'), x: startingBalance },
-                { id: 'target', label: t('line.target'), x: targetBalance },
-            ]}
-            size={ChartSize.Tall}
+            marks={marks}
+            maxBins={MAX_BALANCE_BINS}
+            tickTextOf={(scale) => currencyTicks(format, scale)}
             values={result.finalBalances}
-            wrapperClassName="app-prop-calculator__final-balance-histogram"
             xAxisLabel={t('axis.finalBalance')}
-            xAxisTickFormatter={format.compactCurrency}
         />
     );
 }

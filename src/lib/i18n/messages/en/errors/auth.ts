@@ -5,12 +5,13 @@ export const authErrorMessages = {
         BANNED_USER:
             'You have been banned from this application. Please contact support if you believe this is an error.',
         CREDENTIAL_ACCOUNT_NOT_FOUND: 'Credential account not found',
-        EMAIL_CAN_NOT_BE_UPDATED: 'Email can not be updated',
+        EMAIL_CAN_NOT_BE_UPDATED:
+            'This email address cannot be used. Try another one.',
         EMAIL_NOT_VERIFIED: 'Email not verified',
-        INVALID_EMAIL: 'Invalid email',
+        INVALID_EMAIL: 'Enter a valid email address',
         INVALID_EMAIL_OR_PASSWORD: 'Invalid email or password',
         INVALID_PASSWORD: 'Invalid password',
-        INVALID_TOKEN: 'Invalid token',
+        INVALID_TOKEN: 'This link no longer works. Ask for a new one.',
         PASSWORD_TOO_LONG: 'Password too long',
         PASSWORD_TOO_SHORT: 'Password too short',
         ROOT_USER_PROTECTED:
@@ -18,8 +19,8 @@ export const authErrorMessages = {
         SERVER_UNREACHABLE: 'Could not reach the server. Please try again.',
         SESSION_EXPIRED:
             'Session expired. Re-authenticate to perform this action.',
-        SESSION_NOT_FRESH: 'Session is not fresh',
-        TOKEN_EXPIRED: 'Token expired',
+        SESSION_NOT_FRESH: 'You logged in too long ago. Log in again.',
+        TOKEN_EXPIRED: 'This link has expired. Ask for a new one.',
         TOO_MANY_CODES: 'Too many codes tried. Use the link in the email.',
         USER_ALREADY_EXISTS: 'User already exists.',
         USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL:
@@ -34,15 +35,14 @@ export const authErrorMessages = {
         YOU_ARE_NOT_ALLOWED_TO_LIST_USERS: 'You are not allowed to list users',
         YOU_CANNOT_REMOVE_YOURSELF: 'You cannot remove yourself',
     },
-    currentPasswordRequired: 'Current password is required',
-    nameEmpty: 'Name cannot be empty',
+    currentPasswordRequired: 'Enter your current password',
     passwordDigit: 'Must contain a digit',
     passwordLowercase: 'Must contain a lowercase letter',
-    passwordRequired: 'Password is required',
+    passwordRequired: 'Enter your password',
     passwordsDiffer: 'Passwords do not match',
     passwordTooShort: 'Password must be at least {min, number} characters',
     passwordUppercase: 'Must contain an uppercase letter',
     passwordWeak: 'Password is too weak or too common',
-    resetTokenRequired: 'Reset token is required',
+    resetTokenRequired: 'This link no longer works. Ask for a new one.',
     tooManyRequests: 'Too many requests. Please try again later.',
 } as const;

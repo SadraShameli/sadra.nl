@@ -33,6 +33,7 @@ import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-
 import SensitivityHeatmap from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SensitivityHeatmap';
 import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 
+const TEST_TRIALS = 300;
 const COMPACT_MULTIPLIER: Readonly<Record<string, number>> = {
     '': 1,
     K: 1000,
@@ -50,7 +51,7 @@ function parseCompactCurrency(text: string): number {
 
 function parseTileValue(text: string): number {
     return text.endsWith('%')
-        ? Number(text.slice(0, -1))
+        ? Number(text.replace(/^[<>]/, '').slice(0, -1))
         : parseCompactCurrency(text);
 }
 
@@ -67,7 +68,10 @@ describe('SensitivityHeatmap shows an EV-per-attempt metric (F-V9, PT-61b)', () 
     }
 
     function renderHeatmap(): void {
-        const baseInputs = buildSimInputs(defaultCalculatorState());
+        const baseInputs = buildSimInputs({
+            ...defaultCalculatorState(),
+            trials: TEST_TRIALS,
+        });
         act(() => {
             root.render(
                 <SensitivityHeatmap
@@ -102,7 +106,10 @@ describe('SensitivityHeatmap shows an EV-per-attempt metric (F-V9, PT-61b)', () 
     });
 
     it('renders a fourth card titled with EV per attempt, labelled per attempt', () => {
-        const baseInputs = buildSimInputs(defaultCalculatorState());
+        const baseInputs = buildSimInputs({
+            ...defaultCalculatorState(),
+            trials: TEST_TRIALS,
+        });
         act(() => {
             root.render(
                 <SensitivityHeatmap
@@ -112,7 +119,7 @@ describe('SensitivityHeatmap shows an EV-per-attempt metric (F-V9, PT-61b)', () 
                 />,
             );
         });
-        expect(container.textContent).toContain('EV per attempt sensitivity');
+        expect(container.textContent).toContain('Expected per attempt');
         expect(container.textContent).toContain('per attempt');
     });
 
@@ -155,11 +162,23 @@ describe('SensitivityHeatmap shows an EV-per-attempt metric (F-V9, PT-61b)', () 
         }
     });
 
-    it('draws every tile in the default ink on a camel step, never a status colour', () => {
+    it('keeps a tile that no simulation reached short enough for its square', () => {
+        renderHeatmap();
+        const texts = tilesOf('eval-pass').map((tile) => tile.textContent);
+        expect(texts).toContain('<1%');
+        expect(texts).not.toContain('0%');
+        expect(texts.every((text) => text.length <= 4)).toBe(true);
+    });
+
+    it('draws every tile in the ink that reads on its camel step, never a status colour', () => {
         renderHeatmap();
         expect(tilesOf('net')).toHaveLength(49);
         for (const tile of tilesOf('net')) {
-            expect(tile.className).toContain('text-ink');
+            expect(tile.className).toContain(
+                Number(tile.dataset.heatStep) < 4
+                    ? 'text-ink'
+                    : 'text-on-camel',
+            );
             expect(tile.className).toContain('var(--camel)');
             expect(tile.className).not.toMatch(
                 /success|warning|destructive|danger/,
@@ -168,7 +187,10 @@ describe('SensitivityHeatmap shows an EV-per-attempt metric (F-V9, PT-61b)', () 
     });
 
     it('keeps each heatmap a scrolling winrate by RR grid on phone, never stacked cards', () => {
-        const baseInputs = buildSimInputs(defaultCalculatorState());
+        const baseInputs = buildSimInputs({
+            ...defaultCalculatorState(),
+            trials: TEST_TRIALS,
+        });
         act(() => {
             root.render(
                 <SensitivityHeatmap
@@ -185,7 +207,7 @@ describe('SensitivityHeatmap shows an EV-per-attempt metric (F-V9, PT-61b)', () 
                 (header) => header.textContent,
             ),
         ).toEqual([
-            'WR ↓ RR →',
+            'Win rate ↓ Reward to risk →',
             '1:1',
             '1.5:1',
             '2:1',
@@ -200,7 +222,10 @@ describe('SensitivityHeatmap shows an EV-per-attempt metric (F-V9, PT-61b)', () 
     });
 
     it('pins a narrow winrate column on phone so the RR columns scroll beside it', () => {
-        const baseInputs = buildSimInputs(defaultCalculatorState());
+        const baseInputs = buildSimInputs({
+            ...defaultCalculatorState(),
+            trials: TEST_TRIALS,
+        });
         act(() => {
             root.render(
                 <SensitivityHeatmap

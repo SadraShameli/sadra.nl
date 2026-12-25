@@ -152,7 +152,7 @@ describe.each(ALL_PLANS)(
 );
 
 describe.each(ALL_PLANS)(
-    '$label: fees are causally inert to trading outcomes',
+    '$label: fees are causally inert to trading results',
     (plan) => {
         it('overriding the entire fee schedule leaves every trading-outcome field byte-identical', () => {
             const base = simulate(baseInputs(plan));

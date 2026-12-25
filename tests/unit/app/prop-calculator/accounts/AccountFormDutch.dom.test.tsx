@@ -98,8 +98,8 @@ describe('the account form in Dutch', () => {
     it('labels its fields and personal rules in Dutch', () => {
         const text = container.textContent;
         expect(text).toContain('Firm en plan');
-        expect(text).toContain('Saldo op het dashboard');
-        expect(text).toContain('Maximaal risico per trade');
+        expect(text).toContain('Hoe je firm het saldo toont');
+        expect(text).toContain('Risico per trade, hoogstens');
         expect(text).toContain('(optioneel)');
         expect(text).toContain('Account toevoegen');
     });
@@ -118,7 +118,7 @@ describe('the account form in Dutch', () => {
         );
         expect(container.textContent).not.toContain('error-text:');
         expect(toast.error).toHaveBeenCalledWith(
-            'Herstel de gemarkeerde velden voordat je opslaat',
+            'Verbeter eerst de gemarkeerde velden.',
         );
         expect(create).not.toHaveBeenCalled();
     });

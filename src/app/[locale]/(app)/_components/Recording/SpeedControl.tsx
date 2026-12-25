@@ -28,11 +28,11 @@ export function SpeedControl({
                 aria-label={t('speed')}
                 className={cn(
                     'app-recording__speed',
-                    'inline-flex h-11 min-w-14 items-center justify-center rounded-full border border-line-strong bg-transparent px-3.5 font-mono text-sm lg:h-9 lg:text-xs font-medium text-ink tabular-nums focus-camel transition hover:border-line-hover hover:bg-surface-high disabled:cursor-not-allowed disabled:opacity-40',
+                    'inline-flex h-11 min-w-14 items-center justify-center rounded-full border border-line-strong bg-transparent px-3.5 text-sm lg:h-9 lg:text-xs font-medium text-ink tabular-nums focus-camel transition hover:border-line-hover hover:bg-surface-high disabled:cursor-not-allowed disabled:opacity-40',
                 )}
                 disabled={!hasRecordings}
             >
-                {format.decimal(speed)}×
+                {format.multiple(speed)}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="rounded-xl">
                 <DropdownMenuRadioGroup
@@ -43,7 +43,7 @@ export function SpeedControl({
                 >
                     {PLAYBACK_SPEEDS.map((s) => (
                         <DropdownMenuRadioItem key={s} value={String(s)}>
-                            {format.decimal(s)}×
+                            {format.multiple(s)}
                         </DropdownMenuRadioItem>
                     ))}
                 </DropdownMenuRadioGroup>

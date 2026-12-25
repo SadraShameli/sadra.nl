@@ -75,6 +75,6 @@ describe('buildHubMetadata', () => {
         expect(metadata.alternates?.canonical).toBe(
             routes.propCalculator.index,
         );
-        expect(metadata.title).toBe('Prop Firm Calculator');
+        expect(metadata.title).toBe('Prop calculator');
     });
 });

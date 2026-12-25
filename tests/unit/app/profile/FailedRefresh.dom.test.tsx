@@ -238,15 +238,15 @@ const LISTS: readonly {
     { List: LocationsPanel, nouns: ['locations'], rows: ['Attic room'] },
     {
         List: ProgramsManager,
-        nouns: ['enrollments', 'custom programs'],
-        related: ['the official programs'],
+        nouns: ['enrollments', 'your own programs'],
+        related: ['the built-in programs'],
         rows: ['Week 2, day 1', '4 weeks, 3 days'],
     },
     {
         List: ReadingsPanel,
         nouns: ['readings'],
         related: ['locations', 'devices', 'sensors'],
-        rows: ['4321'],
+        rows: ['4,321 dB'],
     },
     {
         List: RecordingsPanel,
@@ -264,7 +264,7 @@ const LISTS: readonly {
     {
         List: SubscriptionsPanel,
         nouns: ['email subscriptions'],
-        rows: ['When any sensor reading is recorded.'],
+        rows: ['When a device sends a reading.'],
     },
     { List: WorkoutsManager, nouns: ['workouts'], rows: ['Leg day'] },
 ];

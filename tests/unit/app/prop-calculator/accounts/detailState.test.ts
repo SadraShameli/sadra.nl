@@ -583,10 +583,10 @@ describe('assumptionKindText for the reconstruction assumptions', () => {
                 ENGINE_TEXT,
                 AssumptionKind.LiveModelApproximation,
             ),
-        ).toContain('approximation');
+        ).toContain('The live rules are the general ones of the firm.');
         expect(
             assumptionKindText(ENGINE_TEXT, AssumptionKind.LiveNotModeled),
-        ).toContain('No live stage');
+        ).toContain('The live rules of this plan are not known.');
     });
 });
 

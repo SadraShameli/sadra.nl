@@ -67,6 +67,7 @@ import {
     type RetireComparisonResult,
     startStateOf,
     VALUE_CHAIN_STEP_ORDER,
+    valueAfterPass,
     type ValueAssumption,
     valueAtState,
     valueChain,
@@ -294,6 +295,7 @@ export type ValueChainStepOutcome =
       };
 
 interface AccountMilestoneFigures {
+    readonly breachesFloor?: boolean;
     readonly debited: null | number;
     readonly kind: MilestoneKind.Eval | MilestoneKind.Funded;
     readonly received: null | number;
@@ -337,7 +339,7 @@ const DOCUMENTED_ENGINE_KINDS: readonly OverviewRequestKind[] = [
     OverviewRequestKind.PayoutSizeOptimum,
 ];
 
-const OVERVIEW_RUN: DocumentedPolicyRun = {
+export const ACCOUNT_VALUE_RUN: DocumentedPolicyRun = {
     maxEvalDays: DEFAULT_MAX_EVAL_DAYS,
     seed: 42,
     trials: 2000,
@@ -807,7 +809,7 @@ function documentedSpecFor(
     plan: Plan,
     input: OverviewPlanInput,
     rulebook: RulebookParameters,
-    run: DocumentedPolicyRun = OVERVIEW_RUN,
+    run: DocumentedPolicyRun = ACCOUNT_VALUE_RUN,
 ): DocumentedPolicySpec {
     return buildDocumentedSpec({
         accountPolicy: findFirm(input.firmId)?.accountPolicy,
@@ -832,6 +834,7 @@ function evalMilestoneValueOf(
     spec: DocumentedPolicySpec,
 ): ValueResult {
     const { state } = milestone;
+    if (account.plan.isPassed(state)) return valueAfterPass(account.plan, spec);
     return requireValue(
         valueAtState(
             {
@@ -894,6 +897,10 @@ function milestoneFiguresOf(
         }
         case MilestoneKind.Funded: {
             return {
+                breachesFloor: milestone.plan.isBust(
+                    milestone.state,
+                    TradingPhase.Funded,
+                ),
                 debited: milestone.debited,
                 kind: MilestoneKind.Funded,
                 received: milestone.traderReceives,

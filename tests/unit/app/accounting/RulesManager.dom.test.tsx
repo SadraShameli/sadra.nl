@@ -263,8 +263,22 @@ describe('the rules manager rows', () => {
     });
 
     it('locks reordering while the rules are filtered', () => {
+        const [first] = backend.rules;
+        if (first === undefined) throw new Error('no rule');
+        for (let index = backend.rules.length; index < 10; index++) {
+            backend.rules.push({
+                ...first,
+                id: `rule-${String(index)}`,
+                match: `other ${String(index)}`,
+                sortOrder: index,
+            });
+        }
+        act(() => {
+            root.render(<RulesManager key="ten" />);
+        });
+        backend.rules.splice(2);
         const search = container.querySelector<HTMLInputElement>(
-            ':scope input[aria-label="Search rules…"]',
+            ':scope input[aria-label="Search rules"]',
         );
         if (search === null) throw new TypeError('no rules search');
         typeInto(search, 'amazon');
@@ -332,7 +346,7 @@ describe('the rules manager rows', () => {
             ':scope [role="status"][aria-busy="true"]',
         );
         expect(status?.getAttribute('aria-label')).toBe(
-            'Checking against the last 90 days',
+            'Checking the last 90 days',
         );
     });
 

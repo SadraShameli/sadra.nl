@@ -155,10 +155,10 @@ function stubTrigger() {
 }
 
 const NO_TRIGGER_TEXT = 'confirmed trigger';
-const TRIGGER_HEADING =
-    'The simulation sends an account live once the payouts it receives';
+const TRIGGER_HEADING = 'An account goes live once it has paid out';
 const HAZARD = ['--live-transfer-hazard', '0.3', '--stop-points', '10'];
-const HAZARD_HEADING = 'Live transfer: 30.0% per paid payout';
+const HAZARD_HEADING =
+    'Chance to go live after a payout: 30% (your own guess).';
 const MODELED_CONTINUATION = liveTransferContinuationText(
     ENGINE_TEXT,
     LiveTransferContinuationKind.Modeled,

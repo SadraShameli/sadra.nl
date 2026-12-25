@@ -688,7 +688,7 @@ describe('EngineOptimum.policy names the winner as a typed policy (PT-104, F-121
     it('names a flat winner by its dollars and keeps the label', () => {
         const optimum = winnerOf({ flat: [250], isStopEntered: false });
 
-        expect(labelText(optimum.label)).toBe('flat $250');
+        expect(labelText(optimum.label)).toBe('Fixed $250');
         expect(optimum.policy).toStrictEqual({
             dollars: 250,
             kind: FundedWinnerPolicyKind.Flat,
@@ -703,7 +703,7 @@ describe('EngineOptimum.policy names the winner as a typed policy (PT-104, F-121
             percent: [10],
         });
 
-        expect(labelText(optimum.label)).toBe('10% cushion');
+        expect(labelText(optimum.label)).toBe('10% of the cushion');
         expect(optimum.policy).toStrictEqual({
             kind: FundedWinnerPolicyKind.PercentOfCushion,
             percent: 10,

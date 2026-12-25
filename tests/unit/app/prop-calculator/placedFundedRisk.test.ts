@@ -112,7 +112,7 @@ describe('placedFundedRisk (PT-11f)', () => {
                 ? ''
                 : describePlacedFundedRisk(TOOLS_TEXT, ENGINE_TEXT, placed),
         ).toBe(
-            'Funded risk placed in whole contracts: 7 MNQ at a 10 point stop, $140 per trade.',
+            'Funded trade: 7 MNQ with a stop of 10 points is $140 per trade.',
         );
     });
 });

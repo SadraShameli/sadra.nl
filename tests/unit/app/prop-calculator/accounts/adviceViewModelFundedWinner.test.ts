@@ -137,8 +137,10 @@ describe('the funded sweep row shows its winner at the current cushion (PT-108 s
             }),
         );
 
-        expect(row.text).toContain('= $170 at your cushion of $1,700');
-        expect(row.label).toContain('10% cushion');
+        expect(row.text).toContain(
+            'Best: 10% of the cushion, $170 with a cushion of $1,700.',
+        );
+        expect(row.label).toContain('10% of the cushion');
     });
 
     it('reads a flat $250 winner as $250 whatever the cushion', () => {
@@ -149,7 +151,9 @@ describe('the funded sweep row shows its winner at the current cushion (PT-108 s
             }),
         );
 
-        expect(row.text).toContain('= $250 at your cushion of $1,700');
+        expect(row.text).toContain(
+            'Best: Fixed $250, $250 with a cushion of $1,700.',
+        );
     });
 
     it('reads a ladder winner as its first rung', () => {
@@ -160,7 +164,9 @@ describe('the funded sweep row shows its winner at the current cushion (PT-108 s
             }),
         );
 
-        expect(row.text).toContain('= $400 at your cushion of $1,700');
+        expect(row.text).toContain(
+            'Best: Ladder 400/600, $400 with a cushion of $1,700.',
+        );
     });
 
     it('keeps cents when the winner is not a whole dollar', () => {
@@ -171,7 +177,9 @@ describe('the funded sweep row shows its winner at the current cushion (PT-108 s
             }),
         );
 
-        expect(row.text).toContain('= $127.50 at your cushion of $1,700');
+        expect(row.text).toContain(
+            'Best: 7.5% of the cushion, $127.50 with a cushion of $1,700.',
+        );
     });
 
     it('states whole contracts at the entered stop', () => {
@@ -193,7 +201,7 @@ describe('the funded sweep row shows its winner at the current cushion (PT-108 s
         );
 
         expect(row.text).toContain(
-            '= $170 at your cushion of $1,700, which is 1 NQ contract ($100) at your 5-point stop',
+            '$170 with a cushion of $1,700. That is 1 NQ contract ($100) with a stop of 5 points.',
         );
     });
 
@@ -216,7 +224,7 @@ describe('the funded sweep row shows its winner at the current cushion (PT-108 s
         );
 
         expect(row.text).toContain(
-            'below one NQ contract at your 20-point stop',
+            'That is too small for one NQ contract with a stop of 20 points.',
         );
     });
 });

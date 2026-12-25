@@ -114,7 +114,7 @@ const LIST_CASES: readonly ListCase[] = [
     },
     {
         call: (repo) => repo.listViolations(VIDEO_IDS.account),
-        name: 'listViolations for one account',
+        name: 'listViolations for one-account',
         quota: PropQuota.Violations,
         record: PropRecord.Violation,
         row: violationRow,

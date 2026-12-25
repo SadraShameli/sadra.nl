@@ -45,9 +45,9 @@ describe('one scale gate label map and no badge variant map (PT-68b)', () => {
             Object.values(ScaleGateStatus).toSorted(byName),
         );
         expect(SCALE_GATE_STATUS_TEXT[ScaleGateStatus.Ready]).toBe(
-            'Ready to scale',
+            'Ready for larger accounts',
         );
-        expect(filesMatching(/'Not positive after cost'/)).toEqual([TEXT_HOME]);
+        expect(filesMatching(/'No profit after cost'/)).toEqual([TEXT_HOME]);
     });
 
     it('lets the status word carry the meaning, with no badge variant map anywhere', () => {

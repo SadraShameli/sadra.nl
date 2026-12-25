@@ -1,68 +1,63 @@
 export const firmsPageMessages = {
     cells: {
-        since: 'since {date}',
+        since: 'Since {date}',
     },
     columns: {
         active: 'Active',
         firm: 'Firm',
         firstPurchase: 'First purchase',
         lastActivity: 'Last activity',
-        lifetime: 'Lifetime',
+        lifetime: 'In total',
         movedLive: 'Moved live',
         status: 'Status',
-        transferRate: 'Live-transfer rate',
+        transferRate: 'Chance to go live',
     },
     emptyDescription: 'A firm appears here once you add an account at it.',
     emptyTitle: 'No firms yet',
     form: {
         changeStatus: 'Change status',
         couldNotSave: 'Could not save',
-        description:
-            'Whether you are still buying accounts at this firm, and since when.',
+        description: 'Whether you still buy accounts at this firm.',
         reason: 'Reason',
         save: 'Save',
-        saved: '{status} saved',
-        sentLiveOn: 'Sent live on',
+        saved: '{status} saved.',
+        sentLiveOn: 'Moved to live on',
         since: 'Since',
         status: 'Status',
     },
-    lead: 'Your firm roster with status, measured live-transfer rates and scale readiness.',
-    loadFailed: 'The firms page could not be loaded',
+    lead: 'Your firms, and whether you are ready for larger accounts.',
+    loadFailed: 'Your firms could not be loaded',
     metaDescription:
-        'Your firm roster with status, measured live-transfer rates and scale readiness.',
+        'Your firms, and whether you are ready for larger accounts.',
     metaTitle: 'Firms',
     missing: {
-        firstPurchase: 'No account was bought at this firm yet.',
-        lastActivity: 'No dated activity is recorded at this firm yet.',
+        firstPurchase: 'You have not bought an account here yet.',
+        lastActivity: 'Nothing has happened here yet.',
     },
-    rosterTitle: 'Firm roster',
+    rosterTitle: 'Your firms',
     scaleGate: {
-        allMet: 'Every scale-gate condition is met.',
+        allMet: 'You are ready for larger accounts.',
         thresholdsNotSet:
-            'Set your sample thresholds on the rulebook to see whether you are ready to scale.',
-        title: 'Scale gate',
+            'Fill in your rulebook how many results you want to see before you move to larger accounts.',
+        title: 'Ready for larger accounts?',
         unmet: {
             'cohort-multiple-not-above-one':
-                'Purchase-cohort multiple is not above 1',
-            'cohort-sample-below-threshold':
-                'Ended-account sample is below your threshold',
-            'eval-attempts-below-threshold':
-                'Eval attempts are below your threshold',
-            'funded-accounts-below-threshold':
-                'Funded accounts are below your threshold',
-            'pooled-net-not-beyond-noise':
-                'Pooled net per slot is not beyond noise',
-            'trades-below-threshold': 'Journal trades are below your threshold',
+                'Your ended accounts have not paid back more than they cost',
+            'cohort-sample-below-threshold': 'Too few ended accounts',
+            'eval-attempts-below-threshold': 'Too few eval attempts',
+            'funded-accounts-below-threshold': 'Too few funded accounts',
+            'pooled-net-not-beyond-noise': 'Your profit can still be luck',
+            'trades-below-threshold': 'Too few trades in your journal',
         },
     },
     statusesOutdated:
-        'Your firm statuses may be out of date, so saving is disabled until they load again.',
+        'Your firms could not be refreshed, so you cannot save now.',
     title: 'Firms',
     transferRate: {
-        estimate: '{rate}, n = {sampleSize}',
+        estimate: '{rate}, from {sampleSize}',
         estimateWithInterval:
-            '{rate} (95% CI {lower} to {upper}), n = {sampleSize}',
-        perFundedAccountMonth: '{estimate} per funded account-month',
-        perPaidPayout: '{estimate} per paid payout',
+            '{rate} (between {lower} and {upper}), from {sampleSize}',
+        perFundedAccountMonth: 'Per funded month: {estimate}',
+        perPaidPayout: 'Per payout: {estimate}',
     },
 } as const;

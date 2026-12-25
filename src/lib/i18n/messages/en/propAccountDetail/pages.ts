@@ -1,17 +1,16 @@
 export const accountDetailPagesMessages = {
     detail: {
-        description:
-            'One prop firm account: its plan rules, balance history, payouts, fees, lifecycle events and alerts.',
+        description: 'The rules, balances, payouts and costs of this account.',
         title: 'Prop account',
     },
     edit: {
-        description: 'Edit a prop firm account.',
-        lead: "Change this account's plan, details and personal rules.",
+        description: 'Change the plan, details and limits of this account.',
+        lead: 'Change the plan, details and limits of this account.',
         title: 'Edit account',
     },
     new: {
-        description: 'Add a prop firm account.',
-        lead: 'Pick the firm and plan, then enter what the firm dashboard shows today.',
+        description: 'Add an account of a prop firm.',
+        lead: 'Choose the firm and the plan, then enter your balance of today.',
         title: 'Add account',
     },
 } as const;

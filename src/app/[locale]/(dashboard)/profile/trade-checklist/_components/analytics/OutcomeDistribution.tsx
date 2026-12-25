@@ -52,7 +52,7 @@ export function OutcomeDistribution({
                     <li className="flex flex-col gap-1.5" key={d.outcome}>
                         <div className="flex items-baseline justify-between gap-3 text-sm">
                             <span className="text-ink">{label}</span>
-                            <span className="font-mono text-ink tabular-nums">
+                            <span className="text-ink tabular-nums">
                                 {d.count} · {share}
                             </span>
                         </div>

@@ -100,7 +100,9 @@ describe('tRPC error messages', () => {
         async (session) => {
             const body = await bodyOf('raw', session);
             expect(body).not.toContain('token_hash');
-            expect(body).toContain('Internal server error');
+            expect(body).toContain(
+                'Something went wrong on our side. Try again.',
+            );
         },
     );
 
@@ -114,7 +116,9 @@ describe('tRPC error messages', () => {
         'hide a storage failure (%s) even from root',
         async (path) => {
             const message = await messageOf(path, sessionOf('root'));
-            expect(message).toBe('Internal server error');
+            expect(message).toBe(
+                'Something went wrong on our side. Try again.',
+            );
             expect(await bodyOf(path, sessionOf('root'))).not.toContain(
                 'token_hash',
             );

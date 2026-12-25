@@ -110,7 +110,7 @@ describe('describeAppliedEvalLadder', () => {
             { dollars: 750, kind: DayStopRuleKind.AfterTarget },
             `at ${formatCurrency(750)} of profit`,
         ],
-        [{ kind: DayStopRuleKind.DayGreen }, 'once the day is green'],
+        [{ kind: DayStopRuleKind.DayGreen }, 'stops once the day is in profit'],
         [{ kind: DayStopRuleKind.FirstWin }, 'after the first win'],
         [{ kind: DayStopRuleKind.None }, 'no day stop'],
     ])('names the stop rule it was applied with (%o)', (stopRule, words) => {
@@ -158,7 +158,7 @@ describe('describeAppliedEvalLadder', () => {
 
 function rungSizingRow(state: CalculatorState) {
     return inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, state).find(
-        (row) => row.label === 'Unaffordable rung',
+        (row) => row.label === 'When a risk is too large',
     );
 }
 
@@ -178,8 +178,8 @@ describe('the unaffordable rung summary row', () => {
                 ),
             ).toEqual({
                 field: InputsSummaryField.RungSizing,
-                label: 'Unaffordable rung',
-                value: 'Skip trade, eval and funded',
+                label: 'When a risk is too large',
+                value: 'Skip the trade, eval and funded',
             });
         },
     );
@@ -218,7 +218,7 @@ describe('InputsSummary', () => {
 
     function clearButton(): HTMLButtonElement | undefined {
         return [...container.querySelectorAll('button')].find(
-            (button) => button.textContent === 'Clear',
+            (button) => button.textContent === 'Remove',
         );
     }
 
@@ -252,7 +252,7 @@ describe('InputsSummary', () => {
         const clear = clearButton();
         expect(clear).toBeDefined();
         expect(clear?.getAttribute('aria-label')).toBe(
-            'Clear the applied eval ladder',
+            'Remove the eval ladder',
         );
         act(() => {
             clear?.click();
@@ -270,8 +270,10 @@ describe('InputsSummary', () => {
 
         render(stateWith(null, RungSizing.SkipIfUnaffordable));
         expect(clearButton()).toBeUndefined();
-        expect(container.textContent).toContain('Unaffordable rung');
-        expect(container.textContent).toContain('Skip trade, eval and funded');
+        expect(container.textContent).toContain('When a risk is too large');
+        expect(container.textContent).toContain(
+            'Skip the trade, eval and funded',
+        );
     });
 
     it('shows no ladder line and no Clear action when none is applied', () => {

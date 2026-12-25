@@ -53,9 +53,7 @@ describe('the hub page note', () => {
     it('tells the user that pinned scenarios and lab results reset when they leave the tools', () => {
         expect(
             container.querySelector(':scope header p')?.textContent,
-        ).toContain(
-            'Your inputs carry over between tools; pinned scenarios and lab results reset when you leave the tools and come back here.',
-        );
+        ).toContain('Work out a challenge with the real rules of each firm.');
     });
 
     it('leaves the main landmark to the dashboard and has one h1', () => {

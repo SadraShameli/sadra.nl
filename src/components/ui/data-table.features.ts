@@ -97,12 +97,26 @@ export const DataTableNarrowLayout = {
     Scroll: 'scroll',
 } as const;
 
+export enum DataTableCardPriority {
+    Detail = 'detail',
+    Main = 'main',
+}
+
+export enum DataTableColumnKind {
+    Date = 'date',
+    Number = 'number',
+}
+
 export type DataTableColumnMeta = {
     align?: DataTableAlign;
+    cardPriority?: DataTableCardPriority;
     isHeaderHidden?: boolean;
     isHiddenInCards?: boolean;
+    isLongText?: boolean;
     isRowActions?: boolean;
     isRowHeader?: boolean;
+    isShortened?: boolean;
+    kind?: DataTableColumnKind;
     label?: string;
     pending?: (rowIndex: number) => ReactNode;
 };

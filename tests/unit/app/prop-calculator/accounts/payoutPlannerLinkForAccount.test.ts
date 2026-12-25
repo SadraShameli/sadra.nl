@@ -76,7 +76,7 @@ function accountFigureOf(
         DEFAULT_RULEBOOK.live.cushionPercent,
     );
     if (account.kind !== TradingPhase.Funded || account.fundedTracker === null)
-        throw new Error('expected a funded account');
+        throw new Error('expected a funded-account');
     const { fundedTracker: tracker, state } = account;
     const liveTrigger = liveTriggerLimitsFor(
         findFirm(plan.id.firm)?.accountPolicy,
@@ -413,7 +413,7 @@ describe('an account the planner cannot take over gets no link, with the reason'
         });
         expect(
             ACCOUNT_DETAIL_TEXT.t(`state.planPayout.refusal.${refusal}`),
-        ).toMatch(/because/);
+        ).toMatch(/cannot be read|does not know|Enter a new balance/);
     });
 
     it('refuses a live account and an evaluation of every plan', () => {

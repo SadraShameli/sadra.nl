@@ -3,19 +3,25 @@
 import { type ReactNode } from 'react';
 
 import { ToolPanel } from '~/components/ToolPanel';
-import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '~/components/ui/tooltip';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
+import { spreadPositions } from './spreadPositions';
 import { ValueOrMissing } from './ValueOrMissing';
 
 const MEDIAN = 'p50';
-const PERCENTILES = ['p5', 'p25', MEDIAN, 'p75', 'p95'] as const;
+const LABELS_ABOVE = ['p25', 'p75'] as const;
+const LABELS_BELOW = ['p5', MEDIAN, 'p95'] as const;
+const LABEL_GAP = 20;
+const LEADER_HEIGHT = 8;
+const PENDING_FIGURES: PercentileFigures = {
+    p5: 0,
+    p25: 25,
+    p50: 50,
+    p75: 75,
+    p95: 100,
+};
 
 interface PercentileBarProperties {
     description: string;
@@ -34,6 +40,15 @@ interface PercentileFigures {
     readonly p95: number;
 }
 
+type PercentileName = keyof PercentileFigures;
+
+interface PercentileRowProperties {
+    readonly names: readonly PercentileName[];
+    readonly pointOf: (name: PercentileName) => number;
+    readonly side: 'above' | 'below';
+    readonly valueOf: (name: PercentileName) => ReactNode;
+}
+
 export default function PercentileBar({
     description,
     emptyState,
@@ -43,118 +58,153 @@ export default function PercentileBar({
     referenceLine,
 }: PercentileBarProperties) {
     const { t } = useText('propTools');
+    const figures = percentiles ?? PENDING_FIGURES;
+    const reference = percentiles === null ? undefined : referenceLine?.value;
+    const start = Math.min(figures.p5, reference ?? figures.p5);
+    const span = Math.max(
+        1,
+        Math.max(figures.p95, reference ?? figures.p95) - start,
+    );
+    const positionOf = (value: number) => ((value - start) / span) * 100;
+    const pointOf = (name: PercentileName) => positionOf(figures[name]);
+    const valueOf = (name: PercentileName) =>
+        percentiles === null ? (
+            <SkeletonText className="w-10" />
+        ) : (
+            <ValueOrMissing
+                reason={t('missingReason.simulatedFinite')}
+                value={formatValue(percentiles[name])}
+            />
+        );
     return (
         <ToolPanel
             className="app-prop-calculator__percentile-bar"
-            contentClassName="gap-2"
+            contentClassName="gap-3"
             info={description}
             title={label}
             titleAs="h3"
         >
             {emptyState ?? (
                 <>
-                    {percentiles === null ? (
-                        <div className="flex h-8 items-center">
-                            <Skeleton className="h-4 w-full" />
-                        </div>
-                    ) : (
-                        <PercentileRange
-                            formatValue={formatValue}
-                            percentiles={percentiles}
-                            referenceLine={referenceLine}
+                    <div className="px-8 text-xs tabular-nums">
+                        <PercentileLabels
+                            names={LABELS_ABOVE}
+                            pointOf={pointOf}
+                            side="above"
+                            valueOf={valueOf}
                         />
-                    )}
-
-                    <div className="grid grid-cols-5 gap-1 font-mono text-xs text-muted-foreground tabular-nums">
-                        {PERCENTILES.map((percentile) => (
-                            <div key={percentile}>
-                                <div className="type-micro">
-                                    {percentile.toUpperCase()}
-                                </div>
+                        <div className="relative h-6">
+                            <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
+                            <div
+                                className={cn(
+                                    'absolute inset-y-1 rounded-sm bg-primary/30',
+                                    percentiles === null && 'animate-pulse',
+                                )}
+                                style={{
+                                    left: `${pointOf('p25')}%`,
+                                    width: `${pointOf('p75') - pointOf('p25')}%`,
+                                }}
+                            />
+                            {(['p5', 'p95'] as const).map((name) => (
                                 <div
-                                    className={cn(
-                                        'text-foreground',
-                                        percentile === MEDIAN &&
-                                            'font-semibold',
-                                    )}
-                                >
-                                    {percentiles === null ? (
-                                        <SkeletonText className="w-10" />
-                                    ) : (
-                                        <ValueOrMissing
-                                            reason={t(
-                                                'missingReason.simulatedFinite',
-                                            )}
-                                            value={formatValue(
-                                                percentiles[percentile],
-                                            )}
-                                        />
-                                    )}
-                                </div>
-                            </div>
-                        ))}
+                                    className="absolute inset-y-1 w-px -translate-x-1/2 bg-ink-muted"
+                                    data-percentile={name}
+                                    key={name}
+                                    style={{ left: `${pointOf(name)}%` }}
+                                />
+                            ))}
+                            <div
+                                className="absolute inset-y-0 w-0.5 -translate-x-1/2 rounded-full bg-primary"
+                                data-percentile={MEDIAN}
+                                style={{ left: `${pointOf(MEDIAN)}%` }}
+                            />
+                            {reference === undefined ? null : (
+                                <div
+                                    className="absolute inset-y-0 border-l border-dashed border-ink-muted"
+                                    data-reference-line
+                                    style={{
+                                        left: `${positionOf(reference)}%`,
+                                    }}
+                                />
+                            )}
+                        </div>
+                        <PercentileLabels
+                            names={LABELS_BELOW}
+                            pointOf={pointOf}
+                            side="below"
+                            valueOf={valueOf}
+                        />
                     </div>
+                    {referenceLine === undefined ? null : (
+                        <p className="m-0 flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
+                            <span
+                                aria-hidden
+                                className="h-4 border-l border-dashed border-ink-muted"
+                            />
+                            {`${referenceLine.label}: ${formatValue(referenceLine.value)}`}
+                        </p>
+                    )}
                 </>
             )}
         </ToolPanel>
     );
 }
 
-function PercentileRange({
-    formatValue,
-    percentiles: { p5, p25, p50, p75, p95 },
-    referenceLine,
-}: Pick<PercentileBarProperties, 'formatValue' | 'referenceLine'> & {
-    percentiles: PercentileFigures;
-}) {
-    const rangeMin = Math.min(p5, referenceLine?.value ?? p5);
-    const rangeMax = Math.max(p95, referenceLine?.value ?? p95);
-    const span = Math.max(1, rangeMax - rangeMin);
-    const pct = (v: number) => ((v - rangeMin) / span) * 100;
-
-    return (
-        <div className="relative h-8">
-            <div
-                className="absolute top-1/2 h-px -translate-y-1/2 bg-border"
-                style={{
-                    left: `${pct(p5)}%`,
-                    width: `${pct(p95) - pct(p5)}%`,
-                }}
-            />
-            {[p5, p95].map((v, index) => (
-                <div
-                    className="absolute top-1/4 h-1/2 w-px bg-border"
-                    key={index}
-                    style={{ left: `${pct(v)}%` }}
+function PercentileLabels({
+    names,
+    pointOf,
+    side,
+    valueOf,
+}: PercentileRowProperties) {
+    const points = names.map((name) => pointOf(name));
+    const places = spreadPositions(points, LABEL_GAP);
+    const leaders = (
+        <svg
+            aria-hidden
+            className="block w-full overflow-visible text-ink-muted"
+            height={LEADER_HEIGHT}
+            preserveAspectRatio="none"
+            viewBox={`0 0 100 ${LEADER_HEIGHT}`}
+        >
+            {names.map((name, index) => (
+                <line
+                    key={name}
+                    stroke="currentColor"
+                    vectorEffect="non-scaling-stroke"
+                    x1={side === 'above' ? places[index] : points[index]}
+                    x2={side === 'above' ? points[index] : places[index]}
+                    y1={0}
+                    y2={LEADER_HEIGHT}
                 />
             ))}
-            <div
-                className="absolute top-1/4 h-1/2 rounded-sm bg-primary/30"
-                style={{
-                    left: `${pct(p25)}%`,
-                    width: `${pct(p75) - pct(p25)}%`,
-                }}
-            />
-            <div
-                className="absolute top-1/4 h-1/2 w-0.5 rounded-full bg-primary"
-                style={{ left: `${pct(p50)}%` }}
-            />
-            {referenceLine && (
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <div
-                            className="absolute top-0 h-full w-px border-l border-dashed border-ink-muted"
-                            style={{
-                                left: `${pct(referenceLine.value)}%`,
-                            }}
-                        />
-                    </TooltipTrigger>
-                    <TooltipContent>
-                        {referenceLine.label}:{' '}
-                        {formatValue(referenceLine.value)}
-                    </TooltipContent>
-                </Tooltip>
-            )}
-        </div>
+        </svg>
+    );
+    return (
+        <>
+            {side === 'below' && leaders}
+            <div className="relative h-9">
+                {names.map((name, index) => (
+                    <div
+                        className="absolute top-0 flex -translate-x-1/2 flex-col items-center whitespace-nowrap"
+                        data-percentile-label={name}
+                        key={name}
+                        style={{ left: `${places[index] ?? 0}%` }}
+                    >
+                        <span className="text-muted-foreground">
+                            {name.toUpperCase()}
+                        </span>
+                        <span
+                            className={cn(
+                                'text-foreground',
+                                name === MEDIAN && 'font-semibold',
+                            )}
+                        >
+                            {valueOf(name)}
+                        </span>
+                    </div>
+                ))}
+            </div>
+            {side === 'above' && leaders}
+        </>
     );
 }

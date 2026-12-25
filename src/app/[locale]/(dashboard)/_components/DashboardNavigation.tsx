@@ -2,7 +2,7 @@
 
 import { ChevronDown, ChevronRight, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Suspense, use, useState } from 'react';
+import { Suspense, use, useRef, useState } from 'react';
 
 import { BlockableLink } from '~/components/NavigationBlocker';
 import { Button } from '~/components/ui/button';
@@ -25,19 +25,29 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from '~/components/ui/sidebar';
+import {
+    MORE_BELOW_CLASS,
+    useHasMoreBelow,
+} from '~/components/useHasMoreBelow';
 import { type Role, ROLE } from '~/lib/auth/roles';
 import { usePathname } from '~/lib/i18n/navigation';
 import { routes } from '~/lib/site/routes';
 import { SITE_NAME } from '~/lib/site/siteName';
+import { cn } from '~/lib/utilities';
 
 import {
     DashboardAccountMenu,
     DashboardAccountMenuSkeleton,
 } from './DashboardAccountMenu';
 import { DashboardCommandPalette } from './DashboardCommandPalette';
+import { FOLDED_BEFORE_START_CLASS } from './DashboardFrame';
 import { DashboardMenuDialog } from './DashboardMenuDialog';
-import { DashboardToolPages } from './DashboardToolPages';
+import {
+    DashboardToolPages,
+    NAVIGATION_TEXT_CLASS,
+} from './DashboardToolPages';
 import { type DashboardUser } from './DashboardUser';
+import { FoldedTool } from './FoldedTool';
 import {
     type DashboardGroup,
     DashboardGroupId,
@@ -57,6 +67,8 @@ export function DashboardNavigation({ user }: SignedInProperties) {
     const t = useTranslations('profile');
     const { isMobile } = useSidebar();
     const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+    const list = useRef<HTMLDivElement>(null);
+    const hasMoreBelow = useHasMoreBelow(list, !isMobile);
     return (
         <>
             <Suspense fallback={null}>
@@ -76,28 +88,47 @@ export function DashboardNavigation({ user }: SignedInProperties) {
                 >
                     <SidebarHeader className="gap-1">
                         <BlockableLink
-                            className="flex h-10 items-center px-2.5 type-dashboard-section text-ink focus-camel group-data-[collapsible=icon]:hidden"
+                            className={cn(
+                                'flex h-10 items-center rounded-md px-2 type-dashboard-section text-ink group-data-[collapsible=icon]:hidden',
+                                FOLDED_BEFORE_START_CLASS,
+                            )}
                             href={routes.home}
                         >
                             {SITE_NAME}
                         </BlockableLink>
                         <Button
                             aria-label={t('search.placeholder')}
-                            className="mb-1 h-8.5 w-full justify-start px-3! font-normal text-ink-muted group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0!"
+                            className="mb-1 h-8.5 w-full justify-start px-3! font-normal text-ink-muted group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0! max-[1200px]:in-data-[starting=true]:justify-center max-[1200px]:in-data-[starting=true]:px-0!"
                             onClick={() => setIsPaletteOpen(true)}
                             type="button"
                             variant="outline"
                         >
                             <Search aria-hidden />
-                            <span className="group-data-[collapsible=icon]:hidden">
+                            <span
+                                className={cn(
+                                    'group-data-[collapsible=icon]:hidden',
+                                    FOLDED_BEFORE_START_CLASS,
+                                )}
+                            >
                                 {t('search.title')}
                             </span>
-                            <Kbd className="ml-auto bg-transparent group-data-[collapsible=icon]:hidden">
+                            <Kbd
+                                className={cn(
+                                    'ml-auto bg-transparent group-data-[collapsible=icon]:hidden',
+                                    FOLDED_BEFORE_START_CLASS,
+                                )}
+                            >
                                 ⌘ K
                             </Kbd>
                         </Button>
                     </SidebarHeader>
-                    <SidebarContent className="scrollbar-none px-2">
+                    <SidebarContent
+                        className={cn(
+                            'scrollbar-none px-2 pb-1 group-data-[collapsible=icon]:overflow-auto',
+                            hasMoreBelow && MORE_BELOW_CLASS,
+                        )}
+                        ref={list}
+                    >
                         <Suspense
                             fallback={<NavigationGroups location={null} />}
                         >
@@ -134,7 +165,10 @@ function NavigationDialogs({
                 isOpen={isPaletteOpen}
                 onOpenChange={onPaletteOpenChange}
             />
-            <DashboardMenuDialog groups={groups} />
+            <DashboardMenuDialog
+                groups={groups}
+                onSearch={() => onPaletteOpenChange(true)}
+            />
         </>
     );
 }
@@ -171,7 +205,10 @@ function NavigationGroup({
             <SidebarGroup className="px-0 py-1.5">
                 <SidebarGroupLabel
                     asChild
-                    className="h-7.5 px-2.5 text-ink-muted group-data-[collapsible=icon]:invisible"
+                    className={cn(
+                        'h-7.5 pr-1.75 pl-2 text-ink-muted transition-colors group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:-mt-7.5 hover:text-ink',
+                        FOLDED_BEFORE_START_CLASS,
+                    )}
                 >
                     <CollapsibleTrigger>
                         {t(group.id)}
@@ -235,7 +272,7 @@ function NavigationItemLink({
     return (
         <SidebarMenuButton
             asChild
-            className="gap-2.5 px-2.5 text-ink-nav data-[active=true]:font-medium"
+            className={cn('gap-2.5 px-2', NAVIGATION_TEXT_CLASS)}
             isActive={isActive}
             tooltip={label}
         >
@@ -263,6 +300,10 @@ function NavigationTool({
     const t = useTranslations('profile');
     const { state } = useSidebar();
     const [choice, setChoice] = useState<boolean | null>(null);
+    if (state === 'collapsed')
+        return (
+            <FoldedTool activePage={activePage} entry={entry} isHere={isHere} />
+        );
     return (
         <Collapsible
             asChild
@@ -273,9 +314,7 @@ function NavigationTool({
             <SidebarMenuItem>
                 <NavigationItemLink
                     entry={entry}
-                    isActive={
-                        isHere && (activePage === null || state === 'collapsed')
-                    }
+                    isActive={isHere && activePage === null}
                     onClick={() => setChoice(null)}
                 />
                 <CollapsibleTrigger asChild>
@@ -283,7 +322,10 @@ function NavigationTool({
                         aria-label={t('shell.pagesOf', {
                             tool: t(`navigation.items.${entry.label}`),
                         })}
-                        className="text-ink-muted"
+                        className={cn(
+                            'text-ink-muted',
+                            FOLDED_BEFORE_START_CLASS,
+                        )}
                     >
                         <ChevronRight
                             aria-hidden
@@ -292,7 +334,11 @@ function NavigationTool({
                     </SidebarMenuAction>
                 </CollapsibleTrigger>
                 <CollapsibleContent>
-                    <DashboardToolPages activeHref={activePage} tool={entry} />
+                    <DashboardToolPages
+                        activeHref={activePage}
+                        className={FOLDED_BEFORE_START_CLASS}
+                        tool={entry}
+                    />
                 </CollapsibleContent>
             </SidebarMenuItem>
         </Collapsible>

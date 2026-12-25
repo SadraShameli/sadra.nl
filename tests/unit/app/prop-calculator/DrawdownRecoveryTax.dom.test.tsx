@@ -60,12 +60,12 @@ describe('the recovery tax table', () => {
                 ),
             ),
         ).toStrictEqual([
-            ['5.3% gain required', 'light'],
-            ['11.1% gain required', 'light'],
-            ['17.6% gain required', 'moderate'],
-            ['25.0% gain required', 'heavy'],
-            ['33.3% gain required', 'heavy'],
-            ['49.3% gain required', 'heavy'],
+            ['Needs a gain of 5.3%', 'Light'],
+            ['Needs a gain of 11%', 'Light'],
+            ['Needs a gain of 18%', 'Moderate'],
+            ['Needs a gain of 25%', 'Heavy'],
+            ['Needs a gain of 33%', 'Heavy'],
+            ['Needs a gain of 49%', 'Heavy'],
         ]);
     });
 });

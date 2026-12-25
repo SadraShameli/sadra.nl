@@ -55,7 +55,6 @@ import { ValueOrMissing } from './ValueOrMissing';
 
 const RISK_LEVELS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 4, 5] as const;
 const DEBOUNCE_MS = 500;
-const MAX_TRIALS = 500;
 
 export interface Row {
     accountSize: number;
@@ -104,9 +103,8 @@ export default function OptimalRiskTable({
         ComputationId.OptimalRisk,
         key,
         DEBOUNCE_MS,
-        (signal) => {
-            const trials = Math.min(MAX_TRIALS, baseInputs.trials);
-            return runSimulation(signal, 'optimal', {
+        (signal) =>
+            runSimulation(signal, 'optimal', {
                 accountSize,
                 bankroll,
                 levels: levels.accepted.map((riskPct) => ({
@@ -117,12 +115,10 @@ export default function OptimalRiskTable({
                             riskPct,
                             accountSize,
                         ),
-                        trials,
                     }),
                     riskPct,
                 })),
-            });
-        },
+            }),
         [],
     );
 
@@ -365,7 +361,7 @@ function describeRefusedLevels(
 ): null | string {
     if (riskPercents.length === 0) return null;
     const levels = riskPercents
-        .map((riskPct) => `${format.exact(riskPct)}%`)
+        .map((riskPct) => format.exactPercent(riskPct / 100))
         .join(', ');
     return t('optimalRisk.refused', { levels });
 }

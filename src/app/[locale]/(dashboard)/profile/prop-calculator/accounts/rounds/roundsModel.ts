@@ -484,7 +484,7 @@ function formatCycleDays(
 }
 
 function formatMultiple(format: LocaleFormat, value: null | number): string {
-    return value === null ? format.notApplicable : `${format.fixed(value, 2)}x`;
+    return value === null ? format.notApplicable : format.multiple(value);
 }
 
 function formatSharePositive(
@@ -667,7 +667,7 @@ function rebuyLagNoteOf(
     return measuredRebuyLag === null
         ? t('nextRound.rebuyLagAssumed')
         : t('nextRound.rebuyLagMeasured', {
-              days: format.fixed(measuredRebuyLag.days, 1),
+              days: format.number(measuredRebuyLag.days, 1),
               samples: String(measuredRebuyLag.samples),
           });
 }

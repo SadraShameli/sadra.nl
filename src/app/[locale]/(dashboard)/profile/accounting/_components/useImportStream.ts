@@ -54,7 +54,6 @@ export function useImportStream<TEvent>(): StreamHandle<TEvent> {
                     throw new Error(
                         errorText('accounting.streamOpenFailed', {
                             status: String(response.status),
-                            statusText: response.statusText,
                         }),
                     );
                 }

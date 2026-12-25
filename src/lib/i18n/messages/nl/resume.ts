@@ -6,14 +6,14 @@ export const dutchResumeMessages: Translated<typeof resumeMessages> = {
         body: 'Brief',
         bodyPlaceholder: 'Beste lezer,',
         company: 'Bedrijf (optioneel)',
-        create: 'Brief aanmaken',
+        create: 'Brief toevoegen',
         editTitle: 'Motivatiebrief bewerken ({language})',
         emptyTitle: 'Nog geen motivatiebrieven',
-        new: 'Nieuwe brief',
-        newTitle: 'Nieuwe motivatiebrief',
+        new: 'Brief toevoegen',
+        newTitle: 'Motivatiebrief toevoegen',
         noun: 'motivatiebrieven',
         save: 'Brief opslaan',
-        saved: 'Motivatiebrief opgeslagen',
+        saved: 'Motivatiebrief opgeslagen.',
         title: 'Motivatiebrieven',
         titleField: 'Titel',
         titlePlaceholder: 'Algemeen, of Acme: Backend developer',
@@ -21,9 +21,9 @@ export const dutchResumeMessages: Translated<typeof resumeMessages> = {
     cvs: {
         edit: 'Bewerken',
         emptyTitle: 'Nog geen cv’s',
-        new: 'Nieuw cv',
+        new: 'Cv toevoegen',
         noun: 'cv’s',
-        title: 'Curriculum vitae',
+        title: 'Cv’s',
     },
     documentLanguage: 'Taal van het document',
     documents: {
@@ -31,7 +31,7 @@ export const dutchResumeMessages: Translated<typeof resumeMessages> = {
         addLanguageDescription:
             'Je begint met een kopie van de versie in het {language}, klaar om te vertalen.',
         addLanguageTitle: 'Taal toevoegen aan {title}',
-        copied: '{title} gemaakt',
+        copied: '{title} toegevoegd.',
         copySuffix: '(kopie)',
         delete: {
             'cover-letter': {
@@ -92,7 +92,7 @@ export const dutchResumeMessages: Translated<typeof resumeMessages> = {
             title: 'Titel',
             website: 'Website',
         },
-        invalid: 'Sommige velden kloppen nog niet',
+        invalid: 'Sommige velden kloppen nog niet.',
         languages: {
             add: 'Taal toevoegen',
             language: 'Taal',
@@ -114,7 +114,7 @@ export const dutchResumeMessages: Translated<typeof resumeMessages> = {
             toYear: 'Tot (jaar)',
         },
         save: 'Cv opslaan',
-        saved: '{title} opgeslagen',
+        saved: '{title} opgeslagen.',
         saving: 'Opslaan…',
         sections: {
             add: 'Sectie toevoegen',
@@ -136,8 +136,8 @@ export const dutchResumeMessages: Translated<typeof resumeMessages> = {
         viewSavedPdf: 'Opgeslagen pdf bekijken',
     },
     page: {
-        lead: 'Opgemaakt als pdf, om direct te bekijken of te downloaden.',
-        section: 'Het cv',
+        lead: 'Je cv’s en motivatiebrieven, als pdf.',
+        section: 'Je cv’s',
         title: 'Cv’s',
     },
 };

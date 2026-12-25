@@ -1,66 +1,82 @@
 'use client';
 
-import { Line, LineChart, XAxis, YAxis } from 'recharts';
+import { LineChart } from 'recharts';
 
 import { ChartSize } from '~/components/ChartSkeleton';
+import { type ChartConfig, ChartContainer } from '~/components/ui/chart';
 import {
-    CHART_STROKE_WIDTH,
-    CHART_X_AXIS_PROPS,
-    CHART_Y_AXIS_PROPS,
-    type ChartConfig,
-    ChartContainer,
-} from '~/components/ui/chart';
+    CHART_MARGIN,
+    ChartNumberAxis,
+    ChartValueAxis,
+} from '~/components/ui/chart/chart-axes';
+import { ChartLine } from '~/components/ui/chart/chart-series';
+import { ChartTooltip } from '~/components/ui/chart/chart-tooltip';
+import { SeriesLook } from '~/components/ui/chart/series-look';
+import { currencyTicks } from '~/components/ui/chart/tick-text';
+import { numberAxisOf, valueScaleOf } from '~/components/ui/chart/value-scale';
 import { useText } from '~/lib/i18n/useText';
 import { type LadderScore } from '~/lib/prop-calculator';
 
 import { ChartEmptyState } from './ChartEmptyState';
 
+interface ChartRow {
+    readonly cost: number;
+    readonly days: number;
+    readonly label: string;
+}
+
 interface Properties {
-    frontier: readonly LadderScore[];
+    readonly frontier: readonly LadderScore[];
 }
 
 export default function LadderFrontierChartView({ frontier }: Properties) {
     const { format, t } = useText('propToolPages.chart');
     const chartConfig: ChartConfig = {
-        frontier: { color: 'var(--chart-1)', label: t('series.frontier') },
+        cost: { label: t('axis.costPerFunded'), look: SeriesLook.Solid },
     };
-    const data = frontier.map((score) => ({
-        cost: +score.costPerFunded.toFixed(0),
-        days: +score.expectedDaysToFunded.toFixed(1),
+    const data = frontier.map((score): ChartRow => ({
+        cost: score.costPerFunded,
+        days: score.expectedDaysToFunded,
         label: score.ladder.join(' / '),
     }));
-
-    return data.length === 0 ? (
-        <ChartEmptyState title={t('empty.noFrontier')} />
-    ) : (
+    if (data.length === 0) {
+        return (
+            <ChartEmptyState
+                size={ChartSize.Compact}
+                title={t('empty.noFrontier')}
+            />
+        );
+    }
+    const scale = valueScaleOf(data.map(({ cost }) => cost));
+    return (
         <ChartContainer
             className="app-prop-calculator__ladder-frontier"
             config={chartConfig}
             size={ChartSize.Compact}
+            xAxisLabel={t('axis.daysToFunded')}
+            yAxisLabel={t('axis.costPerFunded')}
         >
-            <LineChart accessibilityLayer data={data}>
-                <XAxis
-                    {...CHART_X_AXIS_PROPS}
+            <LineChart data={data} margin={CHART_MARGIN}>
+                <ChartValueAxis
+                    scale={scale}
+                    text={currencyTicks(format, scale)}
+                />
+                <ChartNumberAxis
                     dataKey="days"
-                    label={{
-                        offset: -4,
-                        position: 'insideBottom',
-                        value: t('axis.daysToFunded'),
-                    }}
-                    tickFormatter={(value: number) => format.exact(value)}
-                    type="number"
+                    scale={numberAxisOf(data.map(({ days }) => days))}
+                    text={format.exact}
                 />
-                <YAxis
-                    {...CHART_Y_AXIS_PROPS}
-                    tickFormatter={(value: number) => format.currency(value)}
+                <ChartTooltip<ChartRow>
+                    labelOf={({ label }) => label}
+                    notesOf={({ days }) => [
+                        {
+                            label: t('axis.daysToFunded'),
+                            value: format.number(days, 1),
+                        },
+                    ]}
+                    valueText={(value) => format.currency(value)}
                 />
-                <Line
-                    dataKey="cost"
-                    dot={{ r: 3 }}
-                    stroke="var(--color-frontier)"
-                    strokeWidth={CHART_STROKE_WIDTH}
-                    type="stepAfter"
-                />
+                <ChartLine dataKey="cost" hasDots type="stepAfter" />
             </LineChart>
         </ChartContainer>
     );

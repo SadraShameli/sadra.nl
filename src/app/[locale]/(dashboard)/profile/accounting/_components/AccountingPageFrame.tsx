@@ -14,14 +14,12 @@ export function AccountingPageFrame({
     actions,
     children,
     className,
-    compact = false,
     pending,
     section,
 }: {
     readonly actions?: ReactNode;
     readonly children: ReactNode;
     readonly className: string;
-    readonly compact?: boolean;
     readonly pending: ReactNode;
     readonly section: AccountingSection;
 }) {
@@ -39,8 +37,7 @@ export function AccountingPageFrame({
                             label: t(page.backLink.labelKey),
                         }
                     }
-                    className={compact ? 'mb-4' : undefined}
-                    lead={compact ? undefined : leadOf(section)}
+                    lead={leadOf(section)}
                     title={t(page.titleKey)}
                 />
                 <Suspense fallback={<PendingPage>{pending}</PendingPage>}>

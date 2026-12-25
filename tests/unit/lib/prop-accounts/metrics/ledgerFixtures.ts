@@ -60,6 +60,12 @@ export const OTHER_FIRM_EVAL_PLAN = firstEntry(
         !entry.plan.isInstantFunded && entry.firm.id !== EVAL_PLAN.firm.id,
 );
 export const INSTANT_PLAN = firstEntry((entry) => entry.plan.isInstantFunded);
+export const SUBSCRIPTION_PLAN = firstEntry(
+    ({ plan }) =>
+        !plan.isInstantFunded &&
+        plan.fees.oneTimeEval === 0 &&
+        plan.fees.monthlySubscription > 0,
+);
 export const FUNDED_RESET_PLAN = firstEntry(
     (entry) => !entry.plan.isInstantFunded && entry.plan.fundedReset !== null,
 );

@@ -331,7 +331,7 @@ export default function LadderLabPanel({
             {
                 accessorFn: (r) => ladderLabel(r.ladder),
                 cell: ({ row }) => (
-                    <span className="font-mono">
+                    <span className="tabular-nums">
                         {ladderLabel(row.original.ladder)}
                         {row.original.ladder.join(',') === starKey && (
                             <span className="ml-1">★</span>
@@ -374,11 +374,11 @@ export default function LadderLabPanel({
                 accessorFn: (r) => r.expectedDaysToFunded,
                 cell: ({ row }) => (
                     <WithStandardError
-                        standardError={format.fixed(
+                        standardError={format.number(
                             row.original.expectedDaysToFundedStandardError,
                             2,
                         )}
-                        value={format.fixed(
+                        value={format.number(
                             row.original.expectedDaysToFunded,
                             1,
                         )}
@@ -682,7 +682,7 @@ export default function LadderLabPanel({
                                 ),
                                 grid: String(scored.result.gridSize),
                                 scored: String(scored.result.laddersScored),
-                                seconds: format.fixed(
+                                seconds: format.number(
                                     scored.slot.result.progress.elapsedMs /
                                         1000,
                                     1,
@@ -707,6 +707,9 @@ export default function LadderLabPanel({
                                         size={ChartSize.Compact}
                                         xAxisLabel={chartText.t(
                                             'axis.daysToFunded',
+                                        )}
+                                        yAxisLabel={chartText.t(
+                                            'axis.costPerFunded',
                                         )}
                                     />
                                 }
@@ -801,14 +804,14 @@ function ladderElapsedText(
 ): string {
     const elapsed = {
         completed: String(completed),
-        seconds: format.fixed(elapsedMs / 1000, 0),
+        seconds: format.number(elapsedMs / 1000, 0),
         total: String(total),
     };
     return etaMs === null
         ? t('ladderLab.elapsed', elapsed)
         : t('ladderLab.elapsedWithRemaining', {
               ...elapsed,
-              remaining: format.fixed(etaMs / 1000, 0),
+              remaining: format.number(etaMs / 1000, 0),
           });
 }
 
@@ -901,7 +904,7 @@ function minStopColumn(
                             stop === null
                                 ? null
                                 : t('ladderLab.points', {
-                                      points: format.fixed(stop, 1),
+                                      points: format.number(stop, 1),
                                   })
                         }
                     />

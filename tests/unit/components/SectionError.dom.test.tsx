@@ -65,7 +65,7 @@ describe('SectionError', () => {
             render(scope, retry);
 
             expect(container.textContent).toContain(
-                'The resume could not load.',
+                'The resume could not load',
             );
             expect(container.querySelectorAll('h1')).toHaveLength(headings);
             expect(container.querySelectorAll('main')).toHaveLength(mains);

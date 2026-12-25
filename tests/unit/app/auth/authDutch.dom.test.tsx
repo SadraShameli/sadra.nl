@@ -57,7 +57,7 @@ describe('account screens in Dutch', () => {
     it.each([
         {
             screen: <LoginForm providers={[OAuthProvider.Google]} />,
-            texts: ['Log in.', 'Doorgaan met Google', 'Maak er een aan'],
+            texts: ['Log in.', 'Doorgaan met Google', 'Geen account?'],
         },
         {
             screen: <SignupForm providers={[]} />,

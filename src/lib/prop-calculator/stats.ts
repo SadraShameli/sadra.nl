@@ -9,13 +9,6 @@ export interface Estimate {
     value: number;
 }
 
-export interface HistogramBin {
-    binCenter: number;
-    binEnd: number;
-    binStart: number;
-    count: number;
-}
-
 export type NoiseComparison =
     | {
           readonly differenceStandardError: null | number;
@@ -51,50 +44,6 @@ export function binomialStandardError(p: number, n: number): number {
 
 export function clamp(x: number, lo: number, hi: number): number {
     return Math.max(lo, Math.min(hi, x));
-}
-
-export function histogram(
-    values: readonly number[],
-    binCount: number,
-): HistogramBin[] {
-    if (values.length === 0 || binCount <= 0) return [];
-    let min = Infinity;
-    let max = -Infinity;
-    for (const v of values) {
-        if (v < min) min = v;
-        if (v > max) max = v;
-    }
-    if (min === max) {
-        return [
-            {
-                binCenter: min,
-                binEnd: min,
-                binStart: min,
-                count: values.length,
-            },
-        ];
-    }
-    const span = max - min;
-    const binWidth = span / binCount;
-    const bins: HistogramBin[] = [];
-    for (let index = 0; index < binCount; index++) {
-        const start = min + index * binWidth;
-        const end = index === binCount - 1 ? max : start + binWidth;
-        bins.push({
-            binCenter: (start + end) / 2,
-            binEnd: end,
-            binStart: start,
-            count: 0,
-        });
-    }
-    for (const v of values) {
-        let index = Math.floor((v - min) / binWidth);
-        if (index >= binCount) index = binCount - 1;
-        if (index < 0) index = 0;
-        const bin = bins[index];
-        if (bin) bin.count += 1;
-    }
-    return bins;
 }
 
 export function isBeyondNoise(

@@ -1,37 +1,37 @@
 export const bankrollTransferKindMessages = {
     deposit: 'Deposit',
-    withdrawal: 'Personal withdrawal',
+    withdrawal: 'Withdrawal',
 } as const;
 
 export const bustCauseMessages = {
     'consistency-breach': 'Consistency rule',
     'daily-loss-limit': 'Daily loss limit',
     'firm-rule-violation': 'Another firm rule',
-    inactivity: 'Inactivity',
-    'max-drawdown': 'Maximum drawdown',
+    inactivity: 'Not traded',
+    'max-drawdown': 'Drawdown',
     unknown: 'Unknown',
 } as const;
 
 export const firmEngagementReasonMessages = {
-    capacity: 'At your account capacity',
-    'live-cooldown': 'Cooling off after a live transfer',
-    'low-expected-value': 'Low expected value',
+    capacity: 'I have enough accounts',
+    'live-cooldown': 'Waiting after going live',
+    'low-expected-value': 'It earns too little',
     other: 'Other',
     'payout-issue': 'Payout problem',
     'rules-changed': 'Rules changed',
-    'sent-live': 'Sent live',
+    'sent-live': 'Moved to live',
 } as const;
 
 export const firmEngagementStatusMessages = {
     active: 'Active',
     paused: 'Paused',
-    retired: 'Retired',
+    retired: 'Stopped',
 } as const;
 
 export const firmMessages = {
     recordedAtLive:
-        'includes {count, plural, one {{count, number} account} other {{count, number} accounts}} recorded straight at Live',
-    unlisted: 'Unlisted firm',
+        '{count, plural, one {{count, number} account} other {{count, number} accounts}} added as live',
+    unlisted: 'Other firm',
 } as const;
 
 export const listMessages = {
@@ -49,57 +49,49 @@ export const roundStatusMessages = {
 } as const;
 
 export const snapshotHintMessages = {
-    balanceCents:
-        'As the firm dashboard shows it, in this account’s dashboard convention.',
-    cumulativePayoutCents:
-        'What you were paid, after the profit split, not the gross amount debited.',
-    cycleBestDayProfitCents:
-        'For consistency rules in the current payout cycle.',
+    balanceCents: 'As your firm shows it.',
+    cumulativePayoutCents: 'What you received, after the split.',
+    cycleBestDayProfitCents: 'For the consistency rule.',
     dashboardFloorCents:
-        'The max loss level the firm dashboard shows. When you enter it, it decides the floor instead of the peak.',
-    evalBestDayProfitCents: 'For evaluation consistency rules.',
-    floorAtLastPayoutCents:
-        'Settles where the floor locked if the plan locks it on a payout.',
-    highestEodBalanceCents: 'The highest end-of-day balance so far.',
-    highestIntradayBalanceCents:
-        'The highest balance reached during any session, including open profit.',
-    ledgerOnlyDashboardFloor:
-        'The max loss level the firm dashboard shows, stored as you enter it.',
+        'At this balance the account is lost. If you fill it in, it is used instead of the highest balance.',
+    evalBestDayProfitCents: 'For the consistency rule.',
+    floorAtLastPayoutCents: 'Only if the limit changed because of the payout.',
+    highestEodBalanceCents: 'Up to now.',
+    highestIntradayBalanceCents: 'With open profit included.',
+    ledgerOnlyDashboardFloor: 'At this balance the account is lost.',
 } as const;
 
 export const stageCountMessages = {
-    eval: '{count} Evaluation',
-    funded: '{count} Funded',
-    live: '{count} Live',
+    eval: '{count} eval',
+    funded: '{count} funded',
+    live: '{count} live',
 } as const;
 
 export const storedAccountMessages = {
-    corruptPersonalRules:
-        'The stored personal rules of this account are not valid',
-    noPlanToResolve: 'This ledger-only account has no plan to resolve',
-    ownerRepair:
-        'Ask the site owner to repair the stored data, which loses nothing',
+    corruptPersonalRules: 'Your own limits for this account are not valid',
+    noPlanToResolve: 'This account has no plan',
+    ownerRepair: 'Contact me and I will repair it. Nothing gets lost',
     unknownPersonalCushion:
-        'the rulebook cushion is used where the saved limits of an account cannot be read, so the withdrawable may be too high',
+        'your own limits of an account cannot be read, so the amount may be too high',
     unreadablePersonalRules:
-        'Its saved caps and limits cannot be read, so it is not sized: the size could break a limit you set.',
+        'Your own limits cannot be read, so there is no advice.',
 } as const;
 
 export const violationSourceMessages = {
-    detected: 'Detected from your journal',
-    manual: 'Logged by you',
+    detected: 'Found in your journal',
+    manual: 'Added by you',
 } as const;
 
 export const accountEventKindMessages = {
-    'bust-reversed': 'Bust reversed',
-    busted: 'Busted',
+    'bust-reversed': 'Restored by the firm',
+    busted: 'Lost',
     closed: 'Closed',
-    'closed-inactivity': 'Closed for inactivity',
-    concluded: 'Concluded',
+    'closed-inactivity': 'Closed because you did not trade',
+    concluded: 'Finished',
     edited: 'Edited',
     'eval-passed': 'Eval passed',
     'funded-reset': 'Funded reset',
-    'moved-live': 'Moved live',
+    'moved-live': 'Moved to live',
     purchased: 'Purchased',
     refunded: 'Refunded',
     reopened: 'Reopened',
@@ -108,10 +100,10 @@ export const accountEventKindMessages = {
 } as const;
 
 export const feeKindMessages = {
-    activation: 'Activation fee',
-    'eval-purchase': 'Evaluation purchase',
+    activation: 'Activation',
+    'eval-purchase': 'Eval bought',
     'funded-reset': 'Funded reset',
-    other: 'Other fee',
+    other: 'Other',
     rebuy: 'Rebuy',
     refund: 'Refund',
     reset: 'Reset',
@@ -119,14 +111,14 @@ export const feeKindMessages = {
 } as const;
 
 export const payoutStatusMessages = {
-    cancelled: 'Payout cancelled',
+    cancelled: 'Payout canceled',
     denied: 'Payout denied',
     paid: 'Payout paid',
     requested: 'Payout requested',
 } as const;
 
 export const sampleLevelMessages = {
-    adequate: 'Adequate sample',
-    low: 'Low sample',
-    none: 'No sample',
+    adequate: 'Enough results',
+    low: 'Few results',
+    none: 'No results',
 } as const;

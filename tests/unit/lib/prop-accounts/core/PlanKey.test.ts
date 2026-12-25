@@ -457,7 +457,7 @@ describe('describeUnresolvedPlan', () => {
                 key,
                 UnresolvedPlanReason.UnknownPlanSerial,
             ),
-        ).toContain('"nope"');
+        ).toContain('“nope”');
     });
 });
 
@@ -533,7 +533,7 @@ describe('describeAccountReadIssue', () => {
         const text = describeAccountReadIssue(ACCOUNTS_TEXT, key, {
             kind: AccountReadIssueKind.CorruptPersonalRules,
         });
-        expect(text).toMatch(/personal rules/i);
+        expect(text).toMatch(/your own limits/i);
         expect(text).not.toContain(EM_DASH);
     });
 });

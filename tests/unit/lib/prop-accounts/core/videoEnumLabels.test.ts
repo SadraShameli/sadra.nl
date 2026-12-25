@@ -111,8 +111,8 @@ const CASES: readonly EnumCase[] = [
             'ConsistencyBreach',
             'DailyLossLimit',
             'FirmRuleViolation',
-            'Inactivity',
             'MaxDrawdown',
+            'Inactivity',
             'Unknown',
         ],
         values: BustCause,
@@ -190,7 +190,7 @@ describe('rule violation labels', () => {
                 ACCOUNTS_TEXT,
                 RuleViolationKind.ForcedRecovery,
             ),
-        ).toBe('Risk above the documented rung to recover a loss');
+        ).toBe('Took more risk to win back a loss');
     });
 
     it('reads TradedWhenPayoutReady as risk above the documented rung while payout-eligible', () => {
@@ -199,7 +199,7 @@ describe('rule violation labels', () => {
                 ACCOUNTS_TEXT,
                 RuleViolationKind.TradedWhenPayoutReady,
             ),
-        ).toBe('Risk above the documented rung while payout-eligible');
+        ).toBe('Too much risk while a payout was ready');
     });
 
     it('reads BrokeDailyStop as trading after the documented day stop fired', () => {
@@ -208,7 +208,7 @@ describe('rule violation labels', () => {
                 ACCOUNTS_TEXT,
                 RuleViolationKind.BrokeDailyStop,
             ),
-        ).toBe('Traded after the documented day stop fired');
+        ).toBe('Kept trading after the stop for the day');
     });
 });
 
@@ -219,7 +219,7 @@ describe('the other pinned labels', () => {
                 ACCOUNTS_TEXT,
                 BankrollTransferKind.Withdrawal,
             ),
-        ).toBe('Personal withdrawal');
+        ).toBe('Withdrawal');
         expect(
             bankrollTransferKindLabel(
                 ACCOUNTS_TEXT,
@@ -243,18 +243,18 @@ describe('the other pinned labels', () => {
                 ACCOUNTS_TEXT,
                 FirmEngagementStatus.Retired,
             ),
-        ).toBe('Retired');
+        ).toBe('Stopped');
         expect(
             firmEngagementReasonLabel(
                 ACCOUNTS_TEXT,
                 FirmEngagementReason.SentLive,
             ),
-        ).toBe('Sent live');
+        ).toBe('Moved to live');
     });
 
     it('labels a bust by its cause and an unknown cause as unknown', () => {
         expect(bustCauseLabel(ACCOUNTS_TEXT, BustCause.MaxDrawdown)).toBe(
-            'Maximum drawdown',
+            'Drawdown',
         );
         expect(bustCauseLabel(ACCOUNTS_TEXT, BustCause.DailyLossLimit)).toBe(
             'Daily loss limit',
@@ -271,9 +271,9 @@ describe('the other pinned labels', () => {
         );
         expect(
             violationSourceLabel(ACCOUNTS_TEXT, ViolationSource.Manual),
-        ).toBe('Logged by you');
+        ).toBe('Added by you');
         expect(
             violationSourceLabel(ACCOUNTS_TEXT, ViolationSource.Detected),
-        ).toBe('Detected from your journal');
+        ).toBe('Found in your journal');
     });
 });

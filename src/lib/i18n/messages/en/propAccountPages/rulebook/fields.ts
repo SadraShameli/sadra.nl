@@ -1,207 +1,207 @@
 export const rulebookFieldMessages = {
     alerts: {
         dayLossBankrollFraction: {
-            hint: 'Warn when one day loses more than this share of your available bankroll.',
-            label: 'Large day loss warning',
+            hint: 'Warns when you lose more than this part of your bankroll in one day.',
+            label: 'Large loss in a day',
         },
         evalDaysRemainingWarning: {
-            hint: 'Warn when an eval has this many days or fewer left.',
-            label: 'Eval days remaining warning',
+            hint: 'Warns when an eval has this many days left or fewer.',
+            label: 'Few eval days left (days)',
         },
         evalNearFloorDrawdownFraction: {
-            hint: 'Warn when the eval cushion is below this share of the drawdown.',
-            label: 'Eval near-floor warning',
+            hint: 'Warns when less than this part of the eval drawdown is left.',
+            label: 'Eval almost lost',
         },
         firmProfitConcentrationCount: {
-            hint: 'Warn when this many funded accounts in profit sit at one firm. No firm publishes a threshold.',
-            label: 'Firm concentration warning (accounts)',
+            hint: 'Warns when this many funded accounts with profit are at one firm.',
+            label: 'Many accounts at one firm',
         },
         firmProfitConcentrationShare: {
-            hint: 'Warn when one firm holds this share of your withdrawable profit. No firm publishes a threshold.',
-            label: 'Firm concentration warning (share)',
+            hint: 'Warns when one firm holds this part of the profit you can take out.',
+            label: 'Much profit at one firm',
         },
         fundedNearFloorRiskMultiple: {
-            hint: 'Warn when the funded cushion is below this many funded risks.',
-            label: 'Funded near-floor warning (x risk)',
+            hint: 'Warns when a funded account survives fewer losses than this.',
+            label: 'Funded account almost lost (losses)',
         },
         payoutReadyLossFraction: {
-            hint: 'Critical alert when a payout-ready account loses more than this share of its withdrawable.',
-            label: 'Payout-ready drop alert',
+            hint: 'Warns when an account that is ready for a payout loses more than this part of it.',
+            label: 'Losing a payout that was ready',
         },
         payoutReadyRiskAboveRungCents: {
-            hint: 'Warn when a payout-ready account risks more than its documented rung by over this amount.',
-            label: 'Payout-ready risk above rung warning',
+            hint: 'Warns when you risk this much more than your rules on an account that is ready for a payout.',
+            label: 'Too much risk before a payout',
         },
     },
     bankroll: {
         accountsPerSession: {
-            hint: 'Accounts you trade side by side in one session, for net per screen hour.',
-            label: 'Accounts per session',
+            hint: 'Used for the net per screen hour.',
+            label: 'Accounts at the same time',
         },
         dailyAccountCapacity: {
-            hint: 'Most accounts you can trade in a day. A copy group counts once.',
+            hint: 'A copy group counts once.',
             label: 'Accounts you can trade per day',
         },
         defaultRoundBudgetCents: {
-            hint: 'The budget a new round of purchases starts with.',
-            label: 'Default round budget',
+            hint: 'A new round starts with this budget.',
+            label: 'Budget per round',
         },
         lossRiskThreshold: {
-            hint: "Highest chance you accept that a batch of attempts pays back less than it cost. The video author uses 0.5% (the video author's choice, not a default).",
-            label: 'Loss-risk threshold',
+            hint: 'The highest chance you accept that your attempts pay back less than they cost. Example: 0.5%.',
+            label: 'Accepted loss risk',
         },
         objectiveSwitchCents: {
-            hint: 'Below this available bankroll, the plan to buy next is ranked by the lowest loss risk. Eval rungs, funded risk and advice headlines never change.',
-            label: 'Rank by loss risk below',
+            hint: 'Below this bankroll, plans with the lowest chance of a loss come first.',
+            label: 'Safest plans first below',
         },
         roundGapDays: {
-            hint: 'Purchases this many days apart are suggested as separate rounds.',
+            hint: 'Accounts bought this many days apart belong to different rounds.',
             label: 'Days between rounds',
         },
         sessionHoursPerDay: {
-            hint: 'Hours you spend trading in a day, for net per screen hour.',
+            hint: 'Used for the net per screen hour.',
             label: 'Screen hours per day',
         },
     },
     display: {
         nextPayoutHighlightDays: {
-            hint: 'A funded account whose next payout is expected within this many calendar days is marked soon on the account list. It also needs most simulated trials to reach a payout.',
-            label: 'Mark a next payout as soon within (days)',
+            hint: 'Accounts with a payout expected within this many days get the mark “soon”.',
+            label: 'Payout “soon” within (days)',
         },
     },
     eval: {
         generalDerivation: {
             escalation: {
-                hint: 'Each next rung is this multiple of the previous one.',
-                label: 'Rung escalation (x)',
+                hint: 'Each next risk is this many times the one before it.',
+                label: 'Increase per step (×)',
             },
             firstRungFraction: {
-                hint: 'Rung 1 risks this share of the day-start cushion.',
-                label: 'First rung',
+                hint: 'The first trade of the day risks this part of the cushion.',
+                label: 'First step',
             },
         },
         maxRiskDailyCapMultiple: {
-            hint: 'Max-risk mode only: the daily cap is this multiple of the risk. Must be at least the rr.',
-            label: 'Daily cap multiple (x risk)',
+            hint: 'You stop for the day at this many times your risk. At least your reward to risk.',
+            label: 'Stop for the day at a profit of (× risk)',
         },
         mffSearchFractions: {
-            hint: 'MFF search ladder only: rung fractions of the cushion, separated by commas, summing to 1.',
-            label: 'MFF search rung fractions',
+            hint: 'Parts of the cushion with commas between them, together 1.',
+            label: 'Risk per step (MFF Rapid)',
         },
         roundingStepCents: {
-            hint: 'Rungs are rounded down to this step.',
-            label: 'Rung rounding step',
+            hint: 'Risks are rounded down to a multiple of this amount.',
+            label: 'Round to',
         },
     },
     execution: {
         maxTradesPerWindow: {
-            hint: 'Trades per trading window per account.',
-            label: 'Max trades per window',
+            hint: 'For each account.',
+            label: 'Trades per window, at most',
         },
     },
     funded: {
         riskCents: {
-            hint: 'Fixed risk per funded trade, not a percentage of the cushion.',
-            label: 'Funded risk per trade',
+            hint: 'A fixed amount, not a part of the cushion.',
+            label: 'Risk per trade',
         },
         stopRule: {
             k: {
-                hint: 'Stop the funded day after this many losses.',
+                hint: 'You stop for the day after this many losses.',
                 label: 'Losses before stopping',
             },
             targetCents: {
-                hint: 'Stop the funded day once it is up this much.',
-                label: 'Day profit target',
+                hint: 'You stop for the day at this profit.',
+                label: 'Profit to stop at',
             },
         },
         takeProfitCents: {
-            hint: 'Take profit per funded trade.',
-            label: 'Funded take profit',
+            hint: 'What you win on a winning trade.',
+            label: 'Take profit per trade',
         },
         tradesPerDayMax: {
-            hint: 'Most funded trades in one day.',
-            label: 'Funded trades per day',
+            hint: 'The most trades in one day.',
+            label: 'Trades per day',
         },
     },
     live: {
         cushionPercent: {
             postLock: {
-                hint: 'Live risk as a share of the cushion once the drawdown has locked.',
-                label: 'Live risk after lock',
+                hint: 'Part of the cushion per trade, once the drawdown limit stays where it is.',
+                label: 'Risk with a fixed drawdown',
             },
             preLock: {
-                hint: 'Live risk as a share of the cushion before the drawdown locks.',
-                label: 'Live risk before lock',
+                hint: 'Part of the cushion per trade, while the drawdown limit still moves up.',
+                label: 'Risk with a moving drawdown',
             },
         },
     },
     payout: {
         requestCents: {
-            hint: 'The payout you request. A firm minimum above it wins.',
-            label: 'Payout request',
+            hint: 'If the minimum of the firm is higher, that amount is used.',
+            label: 'Amount per payout',
         },
         retainedCushionCents: {
-            hint: 'Cushion left after every payout. At least {minimum} unless the override below is on.',
-            label: 'Retained cushion',
+            hint: 'What stays in the account after a payout. At least {minimum}, unless you allow less below.',
+            label: 'Cushion you keep',
         },
     },
     plausibility: {
         strongMaxExpectancyR: {
-            hint: 'Expectancy per trade up to this is called strong; above it, implausible. 70% at 1:1 is 0.4R.',
-            label: 'Strong edge up to (R per trade)',
+            hint: 'Up to this result per trade is strong, above it is too good to be true. Winning 70% at 1:1 is 0.4R.',
+            label: 'Strong up to (R per trade)',
         },
         typicalMaxExpectancyR: {
-            hint: 'Expectancy per trade up to this is called typical. 40% at 1:2 is 0.2R.',
-            label: 'Typical edge up to (R per trade)',
+            hint: 'Up to this result per trade is normal. Winning 40% at 2:1 is 0.2R.',
+            label: 'Normal up to (R per trade)',
         },
     },
     review: {
         fundedStaleDays: {
-            hint: 'Funded advice is stale after this many days without a snapshot.',
-            label: 'Funded snapshot stale after (days)',
+            hint: 'After this many days you need a new balance for advice.',
+            label: 'Balance too old after (days)',
         },
         monthlyPayoutTargetCents: {
-            hint: 'Drawn as a target line on the monthly statement.',
-            label: 'Monthly payout target',
+            hint: 'Shown as a line in the monthly chart.',
+            label: 'Payouts per month',
         },
         targetMonthlyMultiple: {
-            hint: 'Monthly payouts divided by monthly spend that you aim for.',
-            label: 'Target monthly multiple (x spend)',
+            hint: 'Payouts divided by spend. 3 means that you get back three times what you spend.',
+            label: 'Return per month (× spend)',
         },
     },
     samples: {
         minClosedRounds: {
-            hint: 'Closed purchase rounds before round results are called adequate.',
-            label: 'Closed rounds before a rate is adequate',
+            hint: 'With fewer rounds the result can be luck.',
+            label: 'Closed rounds',
         },
         minEndedAccounts: {
-            hint: 'Ended accounts before a purchase-cohort multiple is called adequate. Blank falls back to the funded-accounts threshold.',
-            label: 'Ended accounts before a rate is adequate',
+            hint: 'With fewer accounts the result can be luck. Empty uses the number of funded accounts.',
+            label: 'Ended accounts',
         },
         minEvalAttempts: {
-            hint: "Ended eval attempts before the pass rate is called adequate. The video author uses 50 (the video author's choice, not a default).",
-            label: 'Eval attempts before a rate is adequate',
+            hint: 'With fewer evals your pass rate can be luck. Example: 50.',
+            label: 'Eval attempts',
         },
         minFundedAccounts: {
-            hint: "Funded accounts before the payout rate is called adequate. The video author uses 50 (the video author's choice, not a default).",
-            label: 'Funded accounts before a rate is adequate',
+            hint: 'With fewer accounts your payouts can be luck. Example: 50.',
+            label: 'Funded accounts',
         },
         minTrades: {
-            hint: 'Journal trades before the measured win rate is called adequate.',
-            label: 'Trades before a rate is adequate',
+            hint: 'With fewer trades your win rate can be luck.',
+            label: 'Trades in your journal',
         },
     },
     strategy: {
         rr: {
-            hint: 'Reward to risk of every trade.',
-            label: 'Reward to risk (rr)',
+            hint: 'With 2 you win twice as much as you risk.',
+            label: 'Reward to risk',
         },
         tradesPerDayMax: {
-            hint: 'Most trades in one day, and the most eval ladder rungs.',
+            hint: 'The most trades in one day, and the most steps of a ladder.',
             label: 'Trades per day',
         },
         winrate: {
-            hint: 'Your win rate.',
+            hint: 'How many of your trades you win.',
             label: 'Win rate',
         },
     },

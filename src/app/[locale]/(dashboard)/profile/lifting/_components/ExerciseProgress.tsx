@@ -12,6 +12,9 @@ import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { FilterToolbar } from '~/components/FilterToolbar';
 import { LoadedContent, LoadNotice } from '~/components/LoadedContent';
 import { ToolPanel } from '~/components/ToolPanel';
+import { ChartEmpty } from '~/components/ui/chart/chart-empty';
+import { unitTicks } from '~/components/ui/chart/tick-text';
+import { dayTime } from '~/components/ui/chart/time-axis';
 import { DataTable } from '~/components/ui/data-table';
 import { EmptyState, NoMatchesState } from '~/components/ui/empty-state';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
@@ -121,12 +124,12 @@ function E1rmTrendChart({
     const chartData = useMemo(
         () =>
             bestE1rmByLocalDay(trend.data ?? []).map((d) => ({
-                date: format.date(d.date),
-                e1rm:
+                at: dayTime(d.date),
+                value:
                     Math.round(WeightUnit.toDisplay(d.e1rm, unitWeight) * 10) /
                     10,
             })),
-        [format, trend.data, unitWeight],
+        [trend.data, unitWeight],
     );
 
     return (
@@ -149,27 +152,21 @@ function E1rmTrendChart({
                 {!isClient || trend.isPending ? (
                     <ChartSkeleton />
                 ) : chartData.length === 0 ? (
-                    <EmptyState
+                    <ChartEmpty
                         description={t('exercises.trendEmptyDescription')}
                         icon={TrendingUp}
                         title={t('shared.noDataYet')}
                     />
                 ) : (
                     <TrendChart
-                        area={{ dataKey: 'e1rm' }}
-                        config={{
-                            e1rm: {
-                                color: 'var(--chart-1)',
-                                label: t('exercises.estimatedOneRepMax'),
-                            },
-                        }}
-                        data={chartData}
-                        tooltip={{ labelKey: 'date', nameKey: 'e1rm' }}
-                        xAxis={{ dataKey: 'date' }}
-                        yAxis={{
-                            tickFormatter: (v: number) =>
-                                `${format.decimal(v)} ${unitWeight}`,
-                        }}
+                        label={t('exercises.estimatedOneRepMax')}
+                        points={chartData}
+                        tickTextOf={(scale) =>
+                            unitTicks(format, scale, unitWeight)
+                        }
+                        valueText={(value) =>
+                            `${format.number(value, 1)} ${unitWeight}`
+                        }
                     />
                 )}
             </LoadedContent>

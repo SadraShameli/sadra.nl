@@ -37,6 +37,7 @@ import { toast } from 'sonner';
 
 import {
     DayHeatmap,
+    EmptyDayHeatmap,
     type HeatmapDays,
     heatmapDays,
     PendingDayHeatmap,
@@ -63,7 +64,7 @@ import {
 } from '~/components/ui/data-table';
 import { DataTableDateRange } from '~/components/ui/data-table-date-range';
 import { DataTableFacetSelect } from '~/components/ui/data-table-facet-select';
-import { DatePicker } from '~/components/ui/date-picker';
+import { DatePicker, DateSpan } from '~/components/ui/date-picker';
 import { EmptyState, NoMatchesState } from '~/components/ui/empty-state';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
@@ -126,7 +127,7 @@ function formatGoalTarget(
     if (WEIGHT_KIND.has(kind)) {
         return WeightUnit.format(format, value, unitWeight);
     }
-    const written = format.decimal(value);
+    const written = format.number(value);
     if (kind === 'rep_pr') return t('goals.targetReps', { value: written });
     if (kind === 'weekly_frequency') {
         return t('goals.targetWeekly', { value: written });
@@ -272,9 +273,7 @@ export function GoalsView() {
                     t(`labels.goalKinds.${goal.kind}`),
                 ),
                 cell: ({ row }) => (
-                    <Badge className="capitalize">
-                        {t(`labels.goalKinds.${row.original.kind}`)}
-                    </Badge>
+                    <Badge>{t(`labels.goalKinds.${row.original.kind}`)}</Badge>
                 ),
                 filterFn: DataTableFilterFunction.Equals,
                 header: t('shared.kind'),
@@ -647,6 +646,7 @@ export function GoalsView() {
                                         column={table.getColumn('targetDate')}
                                         label={t('goals.targetDate')}
                                         placeholder={t('goals.anyTargetDate')}
+                                        span={DateSpan.Any}
                                     />
                                 </>
                             )}
@@ -731,11 +731,13 @@ function AchievementHeatmap({
             weekStart={weekStart}
         />
     ) : (
-        <EmptyState
-            description={t('goals.heatmapEmptyDescription')}
-            icon={CalendarRange}
-            title={t('goals.heatmapEmptyTitle')}
-        />
+        <EmptyDayHeatmap weekCount={HEATMAP_WEEKS} weekStart={weekStart}>
+            <EmptyState
+                description={t('goals.heatmapEmptyDescription')}
+                icon={CalendarRange}
+                title={t('goals.heatmapEmptyTitle')}
+            />
+        </EmptyDayHeatmap>
     );
 }
 

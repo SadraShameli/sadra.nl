@@ -6,6 +6,9 @@ import * as PopoverPrimitive from '@radix-ui/react-popover';
 
 import { cn } from '~/lib/utilities';
 
+export const CALENDAR_POPOVER_CLASS =
+    'max-h-(--radix-popover-content-available-height) w-auto max-w-(--radix-popover-content-available-width) overflow-y-auto p-0';
+
 function Popover({
     ...properties
 }: React.ComponentProps<typeof PopoverPrimitive.Root>) {

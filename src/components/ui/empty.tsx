@@ -8,7 +8,7 @@ function Empty({ className, ...properties }: React.ComponentProps<'div'>) {
     return (
         <div
             className={cn(
-                'flex min-w-0 flex-1 animate-in flex-col items-center justify-center gap-6 rounded-lg border-dashed p-6 text-center text-balance duration-300 fade-in-0 md:p-12',
+                'flex min-w-0 flex-1 animate-in flex-col items-center justify-center gap-3 rounded-lg text-center text-balance duration-300 fade-in-0',
                 className,
             )}
             data-slot="empty"
@@ -39,7 +39,10 @@ function EmptyDescription({
 }: React.ComponentProps<'p'>) {
     return (
         <p
-            className={cn('max-w-sm text-sm text-muted-foreground', className)}
+            className={cn(
+                'm-0 max-w-sm text-sm text-muted-foreground',
+                className,
+            )}
             data-slot="empty-description"
             {...properties}
         />
@@ -53,7 +56,7 @@ function EmptyHeader({
     return (
         <div
             className={cn(
-                'flex max-w-sm flex-col items-center gap-2 text-center',
+                'flex max-w-sm flex-col items-center gap-1 text-center',
                 className,
             )}
             data-slot="empty-header"
@@ -75,9 +78,9 @@ function EmptyMedia({
     return (
         <Comp
             className={cn(
-                'mb-2 flex shrink-0 items-center justify-center',
+                'mb-1.5 flex shrink-0 items-center justify-center',
                 variant === 'icon' &&
-                    "size-10 rounded-full bg-muted/40 text-muted-foreground [&_svg:not([class*='size-'])]:size-5",
+                    "size-9 rounded-full bg-surface-high text-ink-muted [&_svg:not([class*='size-'])]:size-4.5",
                 className,
             )}
             data-slot="empty-icon"

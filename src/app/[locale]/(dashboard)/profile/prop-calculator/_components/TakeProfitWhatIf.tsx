@@ -87,8 +87,8 @@ export default function TakeProfitWhatIf() {
                         columns={[
                             {
                                 cell: ({ row: { original: row } }) => (
-                                    <span className="font-mono">
-                                        {format.fixed(row.rrRatio, 2)}
+                                    <span className="tabular-nums">
+                                        {format.number(row.rrRatio, 2)}
                                     </span>
                                 ),
                                 header: t('takeProfit.rr'),
@@ -97,8 +97,8 @@ export default function TakeProfitWhatIf() {
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
-                                    <span className="font-mono">
-                                        {format.percent(row.winrate)}
+                                    <span className="tabular-nums">
+                                        {format.exactPercent(row.winrate)}
                                     </span>
                                 ),
                                 header: t('takeProfit.winRate'),
@@ -106,7 +106,7 @@ export default function TakeProfitWhatIf() {
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
-                                    <span className="font-mono">
+                                    <span className="tabular-nums">
                                         {format.simulatedShare(
                                             row.attemptPassProbability,
                                             row.trials,
@@ -118,8 +118,8 @@ export default function TakeProfitWhatIf() {
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
-                                    <span className="font-mono">
-                                        {format.fixed(row.daysToPassP50, 0)}
+                                    <span className="tabular-nums">
+                                        {format.number(row.daysToPassP50, 0)}
                                     </span>
                                 ),
                                 header: t('takeProfit.daysToPass'),
@@ -127,8 +127,8 @@ export default function TakeProfitWhatIf() {
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
-                                    <span className="font-mono">
-                                        {format.wholeOrCentsCurrency(
+                                    <span className="tabular-nums">
+                                        {format.currency(
                                             row.expectedMonthlyNet,
                                         )}
                                     </span>
@@ -138,10 +138,8 @@ export default function TakeProfitWhatIf() {
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
-                                    <span className="font-mono">
-                                        {format.wholeOrCentsCurrency(
-                                            row.expectedNet,
-                                        )}
+                                    <span className="tabular-nums">
+                                        {format.currency(row.expectedNet)}
                                     </span>
                                 ),
                                 header: t('takeProfit.cycleNet'),

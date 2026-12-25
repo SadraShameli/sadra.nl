@@ -91,10 +91,10 @@ describe('the overview cards in Dutch', () => {
             />,
         );
         expect(text).toContain('Rendement per firm');
-        expect(text).toContain('Oordeel over ruis');
-        expect(text).toContain('Binnen de ruis');
-        expect(text).toContain('Weinig data');
-        expect(text).toContain('15 aug. 2026');
+        expect(text).toContain('Vergeleken met andere firms');
+        expect(text).toContain('Kan geluk zijn');
+        expect(text).toContain('Weinig resultaten');
+        expect(text).toContain('15 aug 2026');
         expect(text).not.toContain('n.v.t.');
         const header = [...container.querySelectorAll('button')].find(
             (button) => button.textContent === 'Netto',
@@ -151,11 +151,11 @@ describe('the overview cards in Dutch', () => {
             unverifiedFirms: ['Firm B'],
         };
         const text = render(<PooledCapCard model={model} />);
-        expect(text).toContain('Gezamenlijke limieten');
-        expect(text).toContain('Bereik van de limiet niet geverifieerd');
-        expect(text).toContain('1 opgeschort account telt mee voor de limiet');
+        expect(text).toContain('Toegestane accounts per firm');
+        expect(text).toContain('Niet bekend');
+        expect(text).toContain('1 opgeschort account telt ook mee');
         expect(text).toContain(
-            'Firm B: bereik van de limiet niet geverifieerd',
+            'Firm B: niet bekend hoe accounts worden geteld',
         );
         expect(text).not.toMatch(/scope|unverified|slots/iu);
     });

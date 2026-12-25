@@ -130,7 +130,7 @@ describe('AccountPlanPicker', () => {
         expect(optionValues(container)).toContain(
             serializePlanId(DISCONTINUED.plan.id),
         );
-        expect(container.textContent).toContain('no longer sold');
+        expect(container.textContent).toContain('No longer sold');
     });
 
     it('offers a discontinued plan with no explicit intent, keeping the existing default', () => {

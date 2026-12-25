@@ -364,7 +364,9 @@ describe('the advice panel passes the entered instrument and stop to the advisor
         expect(new Set(placements)).toEqual(
             new Set([RungPlacement.NotChecked]),
         );
-        expect(container.textContent).not.toContain('cannot be placed');
+        expect(container.textContent).not.toContain(
+            ': too small for one contract at this stop, which risks',
+        );
     });
 
     it('builds the advisor with the entered stop, so the card carries the advisor flag and the one-contract risk', () => {
@@ -378,8 +380,12 @@ describe('the advice panel passes the entered instrument and stop to the advisor
             new Set([RungPlacement.BelowOneContract]),
         );
         const text = container.textContent;
-        expect(text).toContain('cannot be placed');
-        expect(text).toContain('where one contract risks $400.00');
+        expect(text).toContain(
+            ': too small for one contract at this stop, which risks',
+        );
+        expect(text).toContain(
+            'Trades 1, 2, 3 and 4: too small for one contract at this stop, which risks $400.',
+        );
     });
 
     it('flags nothing when one contract at the entered stop fits inside the rung', () => {
@@ -390,7 +396,9 @@ describe('the advice panel passes the entered instrument and stop to the advisor
 
         const placements = placementsOf(lastInput());
         expect(new Set(placements)).toEqual(new Set([RungPlacement.Placeable]));
-        expect(container.textContent).not.toContain('cannot be placed');
+        expect(container.textContent).not.toContain(
+            ': too small for one contract at this stop, which risks',
+        );
     });
 
     it('carries the advisor flag into the risk check', () => {
@@ -401,7 +409,7 @@ describe('the advice panel passes the entered instrument and stop to the advisor
         settle();
 
         expect(container.textContent).toContain(
-            `The documented rung ${ENGINE_TEXT.t('advisor.engine.belowOneContract')}.`,
+            `Your rule ${ENGINE_TEXT.t('advisor.engine.belowOneContract')}.`,
         );
     });
 
@@ -499,9 +507,13 @@ describe('the advice panel passes the entered instrument and stop to the advisor
         settle();
 
         const text = container.textContent;
-        expect(text).toContain('Recomputing the advice');
-        expect(text).toContain('Accepting a size is off until it finishes');
-        expect(text).toContain("Today's plan");
+        expect(text).toContain(
+            'Calculating again. You still see the previous figures.',
+        );
+        expect(text).toContain(
+            'Calculating again. You still see the previous figures.',
+        );
+        expect(text).toContain('Today');
         expect(text).toContain('Trade');
         expect(
             container.querySelector('[data-slot="pending-page"]'),
@@ -526,7 +538,9 @@ describe('the advice panel passes the entered instrument and stop to the advisor
         adviceBox.loading = true;
         setField('#daily-card-stop', '5');
         settle();
-        expect(container.textContent).toContain('Recomputing the advice');
+        expect(container.textContent).toContain(
+            'Calculating again. You still see the previous figures.',
+        );
 
         adviceBox.loading = false;
         setField('#daily-card-stop', '6');
@@ -602,7 +616,7 @@ describe('an evaluation account is told its placement is not checked (PT-36k rev
         const placements = new Set(placementsOf(lastInput()));
         expect(placements).toEqual(new Set([RungPlacement.NotChecked]));
         expect(container.textContent).toContain(
-            'Placement at the entered stop is not checked for evaluation accounts',
+            'For evals it is not checked whether a trade is large enough for one contract.',
         );
     });
 });

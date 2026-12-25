@@ -80,7 +80,7 @@ describe('AccountingRanking', () => {
             '-€100.25',
         );
         expect(container.querySelector('figcaption')?.textContent).toContain(
-            'Share of absolute values',
+            'Share of the categories shown.',
         );
         expect(expand.getAttribute('aria-expanded')).toBe('true');
     });
@@ -91,12 +91,8 @@ describe('AccountingRanking', () => {
             AccountingChartView.Pie,
         );
 
-        expect(container.textContent).toContain(
-            'All displayed values are zero.',
-        );
-        expect(container.querySelector('tbody')?.textContent).toContain(
-            '€0.00',
-        );
+        expect(container.textContent).toContain('Everything shown is zero.');
+        expect(container.querySelector('tbody')?.textContent).toContain('€0');
         expect(container.querySelector('[data-slot="chart"]')).toBeNull();
     });
 });

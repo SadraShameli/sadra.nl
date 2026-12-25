@@ -1,8 +1,7 @@
 'use client';
 
-import { ChevronsUpDown, LogIn, LogOut, Moon, Sun, User } from 'lucide-react';
+import { ChevronsUpDown, LogIn, LogOut, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useTheme } from 'next-themes';
 import { type ReactNode } from 'react';
 
 import { BlockableLink } from '~/components/NavigationBlocker';
@@ -18,13 +17,12 @@ import { SkeletonText } from '~/components/ui/skeleton';
 import { accountLabel } from '~/lib/auth/accountName';
 import { useSignOut } from '~/lib/auth/useSignOut';
 import { routes } from '~/lib/site/routes';
-import { oppositeColorMode, parseColorMode } from '~/lib/theme';
 import { cn } from '~/lib/utilities';
 
 import { type DashboardUser } from './DashboardUser';
 
 const ACCOUNT_ROW_CLASS =
-    'h-auto gap-2.5 rounded-md p-2 group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:p-0!';
+    'h-auto gap-2.5 rounded-md p-2 max-[1200px]:in-data-[starting=true]:p-0 group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:p-0!';
 
 export function DashboardAccountMenu({
     user,
@@ -33,7 +31,6 @@ export function DashboardAccountMenu({
 }) {
     const t = useTranslations('profile.shell');
     const { isPending, label: signOutLabel, signOut } = useSignOut();
-    const { resolvedTheme, setTheme } = useTheme();
     const accountText = useTranslations('navigation.account');
     if (user === null) {
         return (
@@ -74,20 +71,6 @@ export function DashboardAccountMenu({
                         <User aria-hidden />
                         {t('account')}
                     </BlockableLink>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                    onSelect={() =>
-                        setTheme(
-                            oppositeColorMode(parseColorMode(resolvedTheme)),
-                        )
-                    }
-                >
-                    <Sun aria-hidden className="hidden dark:block" />
-                    <Moon aria-hidden className="dark:hidden" />
-                    <span className="dark:hidden">{t('switchToNight')}</span>
-                    <span className="hidden dark:inline">
-                        {t('switchToDay')}
-                    </span>
                 </DropdownMenuItem>
                 <DropdownMenuItem disabled={isPending} onSelect={signOut}>
                     <LogOut aria-hidden />

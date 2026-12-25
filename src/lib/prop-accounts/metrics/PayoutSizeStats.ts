@@ -11,15 +11,9 @@ import {
     paidPayoutCash,
     payoutsDebitedGrossBetween,
     type UsdCents,
-    usdCents,
 } from '~/lib/prop-accounts/core';
 import { payoutDebitDayOf } from '~/lib/prop-calculator/firms';
-import {
-    histogram,
-    type HistogramBin,
-    median,
-    percentile,
-} from '~/lib/prop-calculator/stats';
+import { median, percentile } from '~/lib/prop-calculator/stats';
 
 import {
     type CopyGroupKey,
@@ -35,8 +29,6 @@ import {
     type SampledEstimate,
     sampledMean,
 } from './PortfolioLedger';
-
-export const DEFAULT_PAYOUT_HISTOGRAM_BUCKET_CENTS = usdCents(50_000);
 
 enum BalanceBand {
     AboveCushion = 'above-cushion',
@@ -75,23 +67,21 @@ export interface PayoutSizeSnapshotBalance {
 }
 
 export interface PayoutSizeStats {
-    readonly bucketWidthCents: number;
     readonly byAccountSize: readonly PayoutsByAccountSize[];
     readonly byBalance: PayoutsByBalance;
     readonly byFirm: readonly PayoutsByFirm[];
     readonly byStage: readonly PayoutsByStage[];
     readonly count: number;
     readonly grossOnlyPayouts: number;
-    readonly histogram: readonly HistogramBin[];
     readonly lowBalanceCount: number;
     readonly mean: null | SampledEstimate;
     readonly median: UsdCents;
     readonly p10: UsdCents;
     readonly p90: UsdCents;
+    readonly sizesCents: readonly UsdCents[];
 }
 
 export interface PayoutSizeStatsOptions {
-    readonly bucketWidthCents?: UsdCents;
     readonly latestBalanceOnOrBefore?: (
         accountId: string,
         asOf: string,
@@ -118,22 +108,17 @@ export function payoutSizeStats(
     ledger: PortfolioLedger,
     options: PayoutSizeStatsOptions = {},
 ): PayoutSizeStats {
-    const bucketWidthCents =
-        options.bucketWidthCents ?? DEFAULT_PAYOUT_HISTOGRAM_BUCKET_CENTS;
     const samples = ledger.resolvedAccounts.flatMap((entry) =>
         samplesOf(entry, options),
     );
     const cents = samples.map((sample) => sample.cents);
-    const bins = histogramOf(cents, bucketWidthCents);
     return {
-        bucketWidthCents: realBucketWidth(bins),
         byAccountSize: byAccountSize(samples),
         byBalance: byBalance(samples),
         byFirm: byFirm(samples),
         byStage: byStage(samples),
         count: samples.length,
         grossOnlyPayouts: samples.filter((sample) => sample.grossOnly).length,
-        histogram: bins,
         lowBalanceCount: samples.filter(
             (sample) => sample.balanceBand === BalanceBand.LowBalance,
         ).length,
@@ -141,6 +126,7 @@ export function payoutSizeStats(
         median: roundCents(median(cents)),
         p10: roundCents(percentile(cents, 10)),
         p90: roundCents(percentile(cents, 90)),
+        sizesCents: cents,
     };
 }
 
@@ -252,19 +238,6 @@ function byStage(
     });
 }
 
-function histogramOf(
-    cents: readonly number[],
-    bucketWidthCents: number,
-): readonly HistogramBin[] {
-    if (cents.length === 0) return [];
-    const min = Math.min(...cents);
-    const max = Math.max(...cents);
-    const span = max - min;
-    const binCount =
-        span <= 0 ? 1 : Math.max(1, Math.ceil(span / bucketWidthCents));
-    return histogram(cents, binCount);
-}
-
 function latestOn(
     entry: ModeledLedgerAccount,
     kind: AccountEventKind,
@@ -286,14 +259,6 @@ function meanSizeOf(
             samples.map((sample) => ({ ...sample, value: sample.cents })),
         ),
     );
-}
-
-function realBucketWidth(bins: readonly HistogramBin[]): number {
-    const first = bins[0];
-    const last = bins.at(-1);
-    return first === undefined || last === undefined
-        ? 0
-        : (last.binEnd - first.binStart) / bins.length;
 }
 
 function sampleOf(

@@ -1,12 +1,11 @@
 export const propEngineAdvisorValueMessages = {
-    riskCandidates: 'one-step comparison, documented sizing afterwards',
-    sampleRange: 'what your own n accounts could show by chance',
+    riskCandidates: 'compared for one trade',
+    sampleRange: 'What you can see with this many accounts',
     step: {
-        'eval-start': 'Eval start',
-        'first-payout-eligible': 'First payout eligible',
-        'fresh-funded': 'Fresh funded',
-        'post-first-payout': 'Post first payout',
+        'eval-start': 'New eval',
+        'first-payout-eligible': 'First payout ready',
+        'fresh-funded': 'New funded account',
+        'post-first-payout': 'After the first payout',
     },
-    tradeSwing:
-        'valued at the next session start, as if you stop after this trade',
+    tradeSwing: 'As if you stop for the day after this trade',
 } as const;

@@ -506,7 +506,7 @@ describe('propAccounts.review', () => {
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.MissingSnapshotField),
         );
-        expect(shape.message).toContain('Highest end-of-day balance');
+        expect(shape.message).toContain('Highest balance at the end of a day');
         expect(propWrites(fundedEra.queries)).toHaveLength(0);
     });
 

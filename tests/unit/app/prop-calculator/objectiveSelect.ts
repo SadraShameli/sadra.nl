@@ -5,7 +5,7 @@ import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { pickOption } from './accounts/pickOption';
 import { labelledSelect, optionTexts, selectedText } from './labelledControl';
 
-const OBJECTIVE_SELECT_LABEL = 'Ranking objective';
+const OBJECTIVE_SELECT_LABEL = 'Goal';
 
 export function chosenObjective(scope: ParentNode): SizingObjective {
     const text = selectedText(objectiveSelect(scope));

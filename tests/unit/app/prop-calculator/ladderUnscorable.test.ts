@@ -24,7 +24,7 @@ describe('describeUnscorableLadderRun (Ladder Lab explains empty or thinned rank
             unscorableCount: 12,
         });
         expect(note).toBe(
-            `All 12 ladders passed the eval in under ${floor} of trials, below the eval pass floor the search needs to rank a ladder, so there is nothing to rank. Check the win rate, the R:R, the stop and the rung range.`,
+            `All 12 ladders pass the eval in fewer than ${floor} of the simulations. Check your win rate, reward to risk, stop and risks.`,
         );
         expect(note).not.toContain('--');
     });
@@ -36,7 +36,7 @@ describe('describeUnscorableLadderRun (Ladder Lab explains empty or thinned rank
                 unscorableCount: 5,
             }),
         ).toBe(
-            `5 of 12 ladders passed the eval in under ${floor} of trials and are left out of every ranking.`,
+            `5 of 12 ladders pass the eval in fewer than ${floor} of the simulations and are left out.`,
         );
     });
 });

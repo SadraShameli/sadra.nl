@@ -77,6 +77,7 @@ import {
     firmPayoutCounts,
     hasUnreadablePersonalRules,
     isActiveAccount,
+    isEndedAccountRow,
     isLedgerOnlyAccount,
     latestTwoSnapshots,
     measuredRebuyLagFromStats,
@@ -718,7 +719,8 @@ function preparationOf(
     for (const row of accounts) {
         if (accountId !== undefined && row.id !== accountId) continue;
         const isActive = isActiveAccount(row);
-        if (!isActive && !includeFromStateDetail) continue;
+        if (isEndedAccountRow(row) || (!isActive && !includeFromStateDetail))
+            continue;
         const tracked = trackedAccountOf({
             ...row,
             personalRules: row.personalRules ?? undefined,

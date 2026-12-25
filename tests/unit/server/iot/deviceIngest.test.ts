@@ -80,7 +80,9 @@ const SENSORS: FakeRow[] = [
     { id: 2, name: 'Humidity', unit: '%' },
 ];
 const AUTHORIZED = { authorization: 'Bearer shdev_test' };
-const INTERNAL_ERROR = { error: 'Internal server error' };
+const INTERNAL_ERROR = {
+    error: 'Something went wrong on our side. Try again.',
+};
 
 function oversizedStream(): { body: ReadableStream; pulled: () => number } {
     const chunk = new Uint8Array(1024 * 1024);

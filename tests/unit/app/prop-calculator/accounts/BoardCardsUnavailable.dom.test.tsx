@@ -13,10 +13,9 @@ import { withInfoTexts } from '../infoPopover';
 
 type UnavailableRow = ExposureCardModel['unavailable'][number];
 
-const LEDGER_ONLY_REASON =
-    'it is a ledger-only account with no state to reconstruct';
+const LEDGER_ONLY_REASON = 'you only keep track of the money here';
 
-const NO_SNAPSHOT_REASON = 'it has no snapshot yet';
+const NO_SNAPSHOT_REASON = 'it has no balance yet';
 
 function exposure(unavailable: readonly UnavailableRow[]): ExposureCardModel {
     return {
@@ -94,19 +93,15 @@ describe('board cards whose every account is unavailable', () => {
         });
         expect(container.textContent).not.toContain('Enter balances');
         expect(bodyRows()).toHaveLength(2);
-        expect(rowText(0)).toContain(
-            'It is a ledger-only account with no state to reconstruct.',
-        );
-        expect(rowText(1)).toContain('It has no snapshot yet.');
+        expect(rowText(0)).toContain('You only keep track of the money here.');
+        expect(rowText(1)).toContain('It has no balance yet.');
     });
 
     it('asks for balances on the exposure card when every account only lacks a snapshot', () => {
         act(() => {
             root.render(<ExposureCard model={exposure([unsnapshotted()])} />);
         });
-        expect(container.textContent).toContain(
-            'Enter balances to see your exposure',
-        );
+        expect(container.textContent).toContain('Enter balances first');
         expect(container.querySelector('table')).toBeNull();
     });
 
@@ -119,9 +114,7 @@ describe('board cards whose every account is unavailable', () => {
         expect(container.textContent).not.toContain('Enter balances');
         expect(bodyRows()).toHaveLength(1);
         expect(rowText(0)).toContain('Hola');
-        expect(rowText(0)).toContain(
-            'It is a ledger-only account with no state to reconstruct.',
-        );
+        expect(rowText(0)).toContain('You only keep track of the money here.');
     });
 
     it('asks for balances on payout readiness when every funded account only lacks a snapshot, and says no funded account when there is none', () => {
@@ -130,16 +123,12 @@ describe('board cards whose every account is unavailable', () => {
                 <ReadinessBoardCard model={readiness([unsnapshotted()])} />,
             );
         });
-        expect(container.textContent).toContain(
-            'Enter balances to see payout readiness',
-        );
+        expect(container.textContent).toContain('Enter balances first');
         expect(container.querySelector('table')).toBeNull();
         act(() => {
             root.render(<ReadinessBoardCard model={readiness([])} />);
         });
-        expect(container.textContent).toContain(
-            'No funded account to check yet',
-        );
+        expect(container.textContent).toContain('No funded accounts yet');
         expect(container.textContent).not.toContain('Enter balances');
     });
 });

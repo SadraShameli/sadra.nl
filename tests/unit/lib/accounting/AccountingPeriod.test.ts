@@ -167,7 +167,7 @@ describe('accountingChartPeriods', () => {
             accountingChartPeriods(dutch, range, AccountingGrouping.Month).map(
                 ({ label }) => label,
             ),
-        ).toEqual(['mrt. 2024', 'apr. 2024', 'mei 2024']);
+        ).toEqual(['mrt 2024', 'apr 2024', 'mei 2024']);
         expect(
             accountingChartPeriods(dutch, range, AccountingGrouping.Quarter),
         ).toEqual([

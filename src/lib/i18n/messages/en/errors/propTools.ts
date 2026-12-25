@@ -1,7 +1,7 @@
 export const propToolsErrorMessages = {
     copyGroup: {
         mixedBasis:
-            'Copy-group members must share one {basis, select, commission {commission per round trip} fundedHorizonDays {funded horizon} intradayPathStepsPerR {intraday path resolution} rrRatio {reward to risk ratio} other {win rate}} to trade one outcome stream, but they differ: {values}.',
+            'Copy-group members must share one {basis, select, commission {commission per round trip} fundedHorizonDays {funded horizon} intradayPathStepsPerR {intraday path resolution} rrRatio {reward to risk ratio} other {winrate}} to trade one outcome stream, but they differ: {values}.',
         noMembers: 'a copy group needs at least one member',
         planNotFound: 'Plan "{plan}" not found for firm "{firm}".',
     },

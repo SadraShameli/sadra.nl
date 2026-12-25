@@ -45,6 +45,7 @@ import {
     feePrefillDefaultKind,
     type FeePrefillPlan,
     parseMoneyText,
+    signedFeeCents,
     usdCentsText,
     usdCentsToText,
 } from '~/lib/prop-accounts';
@@ -147,9 +148,9 @@ export function FeesSection({
                             id: FeesSectionColumn.Kind,
                         },
                         {
-                            accessorFn: (row) => row.amountCents,
+                            accessorFn: signedFeeCents,
                             cell: ({ row: { original: row } }) => (
-                                <>{usdCentsText(format, row.amountCents)}</>
+                                <>{usdCentsText(format, signedFeeCents(row))}</>
                             ),
                             header: t('ledgerRecords.fees.amount'),
                             id: FeesSectionColumn.Amount,

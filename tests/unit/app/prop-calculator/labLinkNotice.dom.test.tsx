@@ -31,7 +31,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const ISSUE = 'scenario 2: trades per day must be a whole number from 1 to 50';
-const NOTICE = 'lab scenarios in this link or saved scenario were rejected';
+const NOTICE = 'The scenarios in this link could not be used (';
 
 function loadSavedScenario(
     params: string,
@@ -111,7 +111,7 @@ describe('StrategyLabPanel says when the lab scenarios of a link or saved scenar
         render({ issue: ISSUE, status: LabLinkStatus.Rejected });
         const notice = alerts().find((text) => text.includes(NOTICE));
         expect(notice).toContain(ISSUE);
-        expect(notice).toMatch(/scenarios shown did not come from it/);
+        expect(notice).toMatch(/You see your own scenarios\.$/);
     });
 
     it('does not blame a shared link when a saved scenario with a stop the lab now refuses is loaded', () => {

@@ -84,7 +84,12 @@ const SCREENS: readonly {
     {
         name: 'today',
         screen: <TodayHero />,
-        texts: ['Current streak', 'Get started', 'From routine', 'Recent PRs'],
+        texts: [
+            'Weeks in a row',
+            'Get started',
+            'Start from a routine',
+            'Recent records',
+        ],
     },
     {
         name: 'log',
@@ -116,7 +121,7 @@ const SCREENS: readonly {
                 <PendingScheduleTabs />
             </>
         ),
-        texts: ['Programs', 'Enroll', 'Clone to custom', 'Week 1', 'Day 1'],
+        texts: ['Programs', 'Enroll', 'Copy to my programs', 'Week 1', 'Day 1'],
     },
     { name: 'routines', screen: <RoutinesView />, texts: ['Start'] },
     {
@@ -129,12 +134,12 @@ const SCREENS: readonly {
         screen: (
             <ExerciseProgress initialTrend={{ exerciseId: '', ...RANGE }} />
         ),
-        texts: ['Estimated 1RM trend', 'Last 90 days', 'Personal records'],
+        texts: ['Estimated 1RM', 'Last 90 days', 'Personal records'],
     },
     {
         name: 'analytics',
         screen: <AnalyticsDashboard range={RANGE} />,
-        texts: ['Longest streak', 'chest', 'Frequency heatmap', 'Mon', 'Less'],
+        texts: ['Most weeks in a row', 'Chest', 'Training days', 'Mon', 'Less'],
     },
     {
         name: 'body',
@@ -144,12 +149,12 @@ const SCREENS: readonly {
     {
         name: 'goals',
         screen: <GoalsView />,
-        texts: ['New goal', 'Achievement heatmap', 'Target calendar', 'Mo'],
+        texts: ['Add goal', 'Achieved goals', 'Target calendar', 'Mo'],
     },
     {
         name: 'a workout',
         screen: <WorkoutDetailView initial={PENDING_WORKOUT} />,
-        texts: ['History', 'Save as routine', 'Volume', 'Reps'],
+        texts: ['History', 'Save as routine', 'Weight lifted', 'Reps'],
     },
     {
         name: 'workouts on the profile',
@@ -159,7 +164,7 @@ const SCREENS: readonly {
     {
         name: 'programs on the profile',
         screen: <ProgramsManager />,
-        texts: ['Enrollments', 'Custom programs'],
+        texts: ['Enrollments', 'Your own programs'],
     },
     {
         name: 'exercises on the profile',

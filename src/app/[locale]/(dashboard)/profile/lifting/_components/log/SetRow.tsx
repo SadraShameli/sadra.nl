@@ -331,7 +331,7 @@ export function SetRow({
                                 placeholder={
                                     unitDistance === 'm'
                                         ? '500'
-                                        : format.decimal(1, 1, 1)
+                                        : format.number(1, 1)
                                 }
                                 step="any"
                                 type="number"

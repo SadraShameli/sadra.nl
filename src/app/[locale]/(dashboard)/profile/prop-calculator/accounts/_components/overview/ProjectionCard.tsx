@@ -1,7 +1,9 @@
 import { TrendingUp } from 'lucide-react';
 import { memo } from 'react';
 
-import CashFlowBandChartView from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/charts/CashFlowBandChartView';
+import CashFlowBandChartView, {
+    cashFlowScaleOf,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/charts/CashFlowBandChartView';
 import { SimulationFailureNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SimulationFailureNotice';
 import { figureColumns } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
 import { isPendingFigure } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
@@ -9,6 +11,7 @@ import { PendingSentence } from '~/app/[locale]/(dashboard)/profile/prop-calcula
 import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
+import { type ValueScale } from '~/components/ui/chart/value-scale';
 import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
@@ -59,6 +62,9 @@ export const ProjectionCard = memo(function ProjectionCard({
             />
         );
     }
+    const scale = cashFlowScaleOf(
+        model.rows.flatMap(({ result }) => (result === null ? [] : [result])),
+    );
     return (
         <OverviewPanel
             info={
@@ -177,10 +183,12 @@ export const ProjectionCard = memo(function ProjectionCard({
                 kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
             />
-            {model.rows.length === 0 && <PendingProjectionDetail />}
-            {model.rows.map((row) => (
-                <ProjectionDetail key={row.key} row={row} />
-            ))}
+            <div className="grid gap-6 lg:grid-cols-2">
+                {model.rows.length === 0 && <PendingProjectionDetail />}
+                {model.rows.map((row) => (
+                    <ProjectionDetail key={row.key} row={row} scale={scale} />
+                ))}
+            </div>
             {model.refused.map((refusal) => (
                 <SimulationFailureNotice
                     key={refusal.key}
@@ -204,7 +212,7 @@ function PendingAssumptions() {
 function PendingProjectionDetail() {
     const { t } = useText('propOverview');
     return (
-        <div className="flex flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-2">
             <PanelSubheading>
                 <PendingSentence
                     className="w-40"
@@ -212,22 +220,28 @@ function PendingProjectionDetail() {
                 />
             </PanelSubheading>
             <PendingAssumptions />
-            <ChartSkeleton size={ChartSize.Tall} />
+            <ChartSkeleton />
         </div>
     );
 }
 
-function ProjectionDetail({ row }: { readonly row: ProjectionRow }) {
+function ProjectionDetail({
+    row,
+    scale,
+}: {
+    readonly row: ProjectionRow;
+    readonly scale: ValueScale;
+}) {
     const { t } = useText('propOverview');
     return (
-        <div className="flex flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-2">
             {row.result === null && isPendingFigure(row.finalNet.p50) && (
                 <>
                     <PanelSubheading>
                         {t('projection.chartTitle', { plan: row.plan })}
                     </PanelSubheading>
                     <PendingAssumptions />
-                    <ChartSkeleton size={ChartSize.Tall} />
+                    <ChartSkeleton />
                 </>
             )}
             {row.result !== null && (
@@ -240,7 +254,11 @@ function ProjectionDetail({ row }: { readonly row: ProjectionRow }) {
                             {row.assumptions}
                         </p>
                     )}
-                    <CashFlowBandChartView result={row.result} />
+                    <CashFlowBandChartView
+                        result={row.result}
+                        scale={scale}
+                        size={ChartSize.Standard}
+                    />
                 </>
             )}
             {row.notHonoured.length > 0 && (

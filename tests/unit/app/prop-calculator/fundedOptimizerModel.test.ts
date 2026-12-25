@@ -294,7 +294,7 @@ describe('fundedOptimizerSweep', () => {
             formatCurrency(345.6),
             formatCurrency(78.9),
             formatPercent(0.025),
-            '10.0',
+            '10',
         ]);
     });
 
@@ -417,7 +417,9 @@ describe('fundedOptimizerRanking makes the shared objective the sort (PT-83, F-V
             SizingObjective.MonthlyNet,
         );
         expect(ranking.sort).toBe(FundedSortKey.Monthly);
-        expect(ranking.heading).toBe('Candidates, ranked by monthly net');
+        expect(ranking.heading).toBe(
+            'Ways to trade a funded account, sorted by Net per month',
+        );
     });
 
     it('maps CycleCash to the cycle sort and names it in the heading', () => {
@@ -428,7 +430,9 @@ describe('fundedOptimizerRanking makes the shared objective the sort (PT-83, F-V
             SizingObjective.CycleCash,
         );
         expect(ranking.sort).toBe(FundedSortKey.Cycle);
-        expect(ranking.heading).toBe('Candidates, ranked by cycle cash');
+        expect(ranking.heading).toBe(
+            'Ways to trade a funded account, sorted by Net per cycle',
+        );
     });
 
     it('keeps RuinFirst on the monthly sort and names monthly net, never ruin first (Hard Rule 3)', () => {
@@ -439,7 +443,9 @@ describe('fundedOptimizerRanking makes the shared objective the sort (PT-83, F-V
             SizingObjective.RuinFirst,
         );
         expect(ranking.sort).toBe(FundedSortKey.Monthly);
-        expect(ranking.heading).toBe('Candidates, ranked by monthly net');
+        expect(ranking.heading).toBe(
+            'Ways to trade a funded account, sorted by Net per month',
+        );
     });
 
     it('sorts the swept rows by cycle net under CycleCash and by monthly net under MonthlyNet', () => {
@@ -461,19 +467,19 @@ describe('fundedOptimizerRanking makes the shared objective the sort (PT-83, F-V
                 SORT_ROW_TRIALS,
             ).map((row) => row.cells[0]);
         expect(labelsOf(SizingObjective.CycleCash)).toStrictEqual([
-            'flat $103',
-            'flat $202',
-            'flat $301',
+            'Fixed $103',
+            'Fixed $202',
+            'Fixed $301',
         ]);
         expect(labelsOf(SizingObjective.MonthlyNet)).toStrictEqual([
-            'flat $301',
-            'flat $202',
-            'flat $103',
+            'Fixed $301',
+            'Fixed $202',
+            'Fixed $103',
         ]);
         expect(labelsOf(SizingObjective.RuinFirst)).toStrictEqual([
-            'flat $301',
-            'flat $202',
-            'flat $103',
+            'Fixed $301',
+            'Fixed $202',
+            'Fixed $103',
         ]);
     });
 });
@@ -523,7 +529,7 @@ describe('fundedOptimizerLiveTransferLines (F-27 (5))', () => {
             rows,
         );
         expect(first).toContain('25');
-        expect(first).toContain('your assumption, not a firm rule');
+        expect(first).toContain('Chance to go live after a payout:');
         expect(rest.join(' ')).toContain(
             liveTransferContinuationText(
                 ENGINE_TEXT,

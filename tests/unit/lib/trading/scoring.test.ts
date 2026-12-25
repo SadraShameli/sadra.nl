@@ -105,7 +105,9 @@ describe('scoreAssessment knockouts', () => {
             makeAnswers({ mental: { ...cleanMental, revengeOrFomo: true } }),
         );
         expect(
-            inEnglish(result.redFlags).some((f) => /revenge|fomo/i.test(f)),
+            inEnglish(result.redFlags).some((f) =>
+                /win back|miss|revenge/i.test(f),
+            ),
         ).toBe(true);
     });
 
@@ -115,7 +117,7 @@ describe('scoreAssessment knockouts', () => {
             makeAnswers({ dol: { ...cleanDol, bothSided: true } }),
         );
         expect(
-            inEnglish(result.redFlags).some((f) => /both-sided/i.test(f)),
+            inEnglish(result.redFlags).some((f) => /both sides/i.test(f)),
         ).toBe(true);
     });
 });
@@ -163,7 +165,7 @@ describe('scoreAssessment risk / reward minimum', () => {
             ),
         ).toBe(false);
         expect(inEnglish(result.weaknesses)).toContain(
-            'Expected 3.0R is below plan minimum of 4R.',
+            'Expected 3.0R is below the minimum of your plan, 4R.',
         );
     });
 

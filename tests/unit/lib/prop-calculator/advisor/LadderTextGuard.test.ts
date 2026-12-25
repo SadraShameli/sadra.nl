@@ -15,11 +15,10 @@ const REFUSAL_FILE = path.join(ADVISOR_MESSAGES, 'engine.ts');
 const ASSUMPTION_FILE = path.join(ADVISOR_MESSAGES, 'assumption.ts');
 const SOURCE_FILE = /\.tsx?$/;
 const SHARED_WORDING: readonly (readonly [RegExp, readonly string[]])[] = [
-    [/ladder search not run/, [REFUSAL_FILE]],
-    [/grid too large/, [REFUSAL_FILE]],
-    [/The grid step is/, [ASSUMPTION_FILE]],
+    [/too many ladders/, [REFUSAL_FILE]],
+    [/The risks differ by/, [ASSUMPTION_FILE]],
     [/It searched in/, []],
-    [/coarser risk step/, [ASSUMPTION_FILE]],
+    [/Fewer ladders are compared/, [ASSUMPTION_FILE]],
     [/ladderStepOf/, []],
 ];
 

@@ -24,9 +24,8 @@ function AlertDialogAction({
 }: Pick<React.ComponentProps<typeof Button>, 'size' | 'variant'> &
     React.ComponentProps<typeof AlertDialogPrimitive.Action>) {
     return (
-        <Button asChild size={size} variant={variant}>
+        <Button asChild className={className} size={size} variant={variant}>
             <AlertDialogPrimitive.Action
-                className={cn(className)}
                 data-slot="alert-dialog-action"
                 {...properties}
             />
@@ -42,9 +41,8 @@ function AlertDialogCancel({
 }: Pick<React.ComponentProps<typeof Button>, 'size' | 'variant'> &
     React.ComponentProps<typeof AlertDialogPrimitive.Cancel>) {
     return (
-        <Button asChild size={size} variant={variant}>
+        <Button asChild className={className} size={size} variant={variant}>
             <AlertDialogPrimitive.Cancel
-                className={cn(className)}
                 data-slot="alert-dialog-cancel"
                 {...properties}
             />
@@ -99,7 +97,7 @@ function AlertDialogFooter({
     return (
         <div
             className={cn(
-                'flex flex-col-reverse gap-2 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end',
+                'flex flex-wrap items-center justify-end gap-2 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2',
                 className,
             )}
             data-slot="alert-dialog-footer"

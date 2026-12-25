@@ -1,48 +1,48 @@
 export const propEnginePortfolioMessages = {
     assumptions: {
-        bothPhases: '{evaluation} in the evaluation and {funded} funded',
+        bothPhases: '{evaluation} in the eval and {funded} when funded',
         replayed:
-            'Assumes the results and trade count of your replayed trades, {risk}, over {days} trading days.',
-        rewardRisk: '{ratio} reward to risk',
+            'Uses your own trades again, {risk}, for {days} trading days.',
+        rewardRisk: 'a reward to risk of {ratio}',
         risk: '{risk} risk a trade',
-        roomRisk: 'a risk that follows the room left',
+        roomRisk: 'a risk that moves with your cushion',
         simulated:
-            'Assumes a {winrate} win rate, {rewardRisk}, {risk}, up to {trades}, over {days} trading days.',
+            'With a win rate of {winrate}, {rewardRisk}, {risk} and up to {trades}, for {days} trading days.',
         thenRisk: '{first}, then {second}',
         tradesPerDay:
             '{count, plural, one {# trade a day} other {# trades a day}}',
     },
     buyingPolicy: {
         liveTransfer:
-            'Each paid payout has a {hazard} chance to send the account live, which ends it here; money of a live account is not counted.',
+            'After each payout the chance to go live is {hazard}. Money from live accounts is not counted.',
         ownLimit:
-            'Buying policy: open evaluations and funded accounts together stay within {limit}, the capacity you set. A purchase needs the evaluation fee plus the activation fee of every open evaluation, in cash and inside your budgets.',
+            'You hold at most {limit} at once, evals included, and buy a new one when you can also pay for its activation.',
         planLimit:
-            'Buying policy: no capacity is set, so open evaluations and funded accounts together stay within {limit}, the number of funded accounts the plan allows. A purchase needs the evaluation fee plus the activation fee of every open evaluation, in cash and inside your budgets.',
+            'You hold at most {limit} at once, the most this plan allows, and buy a new one when you can also pay for its activation.',
     },
     purchaseOutlook: {
-        atRisk: '{budget} a month does not cover the {needed} for the evaluation and activation within {days} days, so a pass is lost unless its window reaches into the next month.',
+        atRisk: '{budget} a month is less than the {needed} for an eval and its activation within {days} days, so you can lose an eval that you passed.',
         limit: {
-            bankroll: 'the {available} bankroll',
+            bankroll: 'your bankroll of {available}',
             'monthly-budget': '{available} a month',
-            'round-budget': 'the {available} round budget',
+            'round-budget': 'the budget of {available}',
         },
         nothing: {
             activation:
-                'Nothing is bought: {limit} does not cover the {needed} activation, so a pass could never be activated.',
+                'Nothing is bought: {limit} is less than the activation of {needed}.',
             evaluation:
-                'Nothing is bought: {limit} does not cover the {needed} evaluation.',
+                'Nothing is bought: {limit} is less than the eval of {needed}.',
             'evaluation-and-activation':
-                'Nothing is bought: {limit} does not cover the {needed} for the evaluation and activation.',
+                'Nothing is bought: {limit} is less than the {needed} for the eval and its activation.',
         },
     },
     waitingLimit: {
         activation:
-            'A passed account that is not activated within {sessions} sessions of the pass, the activation window of the firm, is lost with its fee.',
+            'After you pass, you have {sessions} trading days to activate the account.',
         'at-least':
-            "A passed account can wait at least {days} days, from the firm's example. The firm names no limit, so it counts as lost with its fee after those {sessions} sessions.",
-        idle: 'A passed account that waits {sessions} sessions, the idle limit of the firm, for a place or its activation money is lost with its fee.',
-        kept: 'The firm lets you keep a passed account, so it waits without a limit for a place or its activation money.',
-        none: 'The firm writes no activation window and no idle limit, so a passed account keeps waiting for a place or its activation money.',
+            'After you pass, you can wait at least {days} days ({sessions} trading days) with the activation.',
+        idle: 'After you pass, you lose the account when it is not used for {sessions} trading days.',
+        kept: 'You can keep an eval that you passed as long as you want.',
+        none: 'The firm does not say how long you can wait with the activation.',
     },
 } as const;

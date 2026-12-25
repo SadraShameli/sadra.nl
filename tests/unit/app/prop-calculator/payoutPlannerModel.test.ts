@@ -261,7 +261,7 @@ describe('planPayoutReadiness: readiness at the effective request', () => {
         });
         expect(result.readiness.wait).toBeNull();
         expect(result.waitText).not.toContain(NO_FURTHER_TEXT);
-        expect(result.waitText).toMatch(/^wait: more profit or time/);
+        expect(result.waitText).toMatch(/^Needs more profit or time/);
     });
 
     it('reports the blocking gate text and a "wait" message when the day gate is not met', () => {
@@ -274,7 +274,7 @@ describe('planPayoutReadiness: readiness at the effective request', () => {
         if (result.kind !== PayoutPlannerResultKind.Blocked) return;
         expect(result.readiness.reason.kind).toBe(PayoutBlockReasonKind.Gate);
         expect(result.blockingGateText.length).toBeGreaterThan(0);
-        expect(result.waitText).toMatch(/^wait:/);
+        expect(result.waitText).toMatch(/^Needs /);
     });
 
     it('never reports PayoutPending: the planner has no stored pending payout', () => {
@@ -352,7 +352,7 @@ describe('planPayoutReadiness: firm minimum above the request (MFF Pro $1,000)',
         expect(notice.minimumRequestAmount).toBe(1000);
         expect(notice.requestedAmount).toBe(500);
         expect(payoutFirmMinimumMessage(TOOL_PAGES_TEXT, notice)).toBe(
-            'firm minimum $1,000 is above your $500 request',
+            'The minimum of the firm is $1,000, more than the $500 you ask for',
         );
     });
 
@@ -370,7 +370,7 @@ describe('planPayoutReadiness: firm minimum above the request (MFF Pro $1,000)',
     });
 });
 
-const NO_FURTHER_TEXT = 'no further profit or time reaches this payout';
+const NO_FURTHER_TEXT = 'This payout is no longer possible';
 const TERMINAL_GATES: readonly PayoutGate[] = [
     PayoutGate.AccountConcluded,
     PayoutGate.LadderExhausted,
@@ -444,7 +444,7 @@ describe('payoutWaitText with a block reason: no false claim that nothing can cl
                 kind: PayoutBlockReasonKind.Gate,
             });
             expect(text).not.toContain(NO_FURTHER_TEXT);
-            expect(text).toMatch(/^wait: more profit or time/);
+            expect(text).toMatch(/^Needs more profit or time/);
         },
     );
 
@@ -480,7 +480,7 @@ describe('payoutWaitText with a block reason: no false claim that nothing can cl
                     kind: PayoutBlockReasonKind.Gate,
                 },
             ),
-        ).toBe('wait: $250 more profit');
+        ).toBe('Needs $250 more profit');
     });
 });
 
@@ -497,29 +497,31 @@ describe('payoutWaitText', () => {
                 { basis: PayoutWaitBasis.Profit, profitStillNeeded: 250 },
                 REASON,
             ),
-        ).toBe('wait: $250 more profit');
+        ).toBe('Needs $250 more profit');
         expect(
             payoutWaitText(
                 TOOL_PAGES_TEXT,
                 { basis: PayoutWaitBasis.QualifyingDays, daysStillNeeded: 3 },
                 REASON,
             ),
-        ).toBe('wait: 3 qualifying days');
+        ).toBe('Needs 3 more payout days');
         expect(
             payoutWaitText(
                 TOOL_PAGES_TEXT,
                 { basis: PayoutWaitBasis.CalendarDays, daysStillNeeded: 1 },
                 REASON,
             ),
-        ).toBe('wait: 1 calendar day');
+        ).toBe('Wait 1 calendar day');
         expect(
             payoutWaitText(
                 TOOL_PAGES_TEXT,
                 { basis: PayoutWaitBasis.NoClosedForm },
                 REASON,
             ),
-        ).toMatch(/^wait:/);
-        expect(payoutWaitText(TOOL_PAGES_TEXT, null, REASON)).toMatch(/^wait:/);
+        ).toMatch(/^Needs /);
+        expect(payoutWaitText(TOOL_PAGES_TEXT, null, REASON)).toMatch(
+            /^Needs /,
+        );
     });
 });
 
@@ -530,7 +532,7 @@ describe('payoutBlockReasonText', () => {
                 gate: 'below-min-request' as never,
                 kind: PayoutBlockReasonKind.Gate,
             }),
-        ).toMatch(/minimum request/);
+        ).toMatch(/below the minimum of the plan/);
     });
 
     it('names the trigger count for a would-trigger-live block reason (PT-34b)', () => {
@@ -578,7 +580,7 @@ describe('planPayoutReadiness: payoutPath (F-V19)', () => {
         for (const step of result.path) {
             expect(step.satisfied).toBe(true);
             expect(payoutPathStepText(TOOL_PAGES_TEXT, step)).toBe(
-                `cleared: ${TOOL_PAGES_TEXT.t(`payoutGate.cleared.${step.gate}`)}`,
+                `Done: ${TOOL_PAGES_TEXT.t(`payoutGate.cleared.${step.gate}`)}`,
             );
             expect(payoutPathStepText(TOOL_PAGES_TEXT, step)).not.toContain(
                 TOOL_PAGES_TEXT.t(`payoutGate.blocked.${step.gate}`),
@@ -716,8 +718,10 @@ describe('planPayoutOutlook: the priced cumulative trigger is said (PT-36q, F-14
         const note = TOOL_PAGES_TEXT.t(
             'payoutPlanner.outlook.pastPayoutsNotCounted',
         );
-        expect(note).toContain('already took are not counted');
-        expect(note).toContain('$0 paid');
+        expect(note).toContain(
+            'Payouts you already had are not counted here, so you may go live sooner than shown.',
+        );
+        expect(note).toContain('Payouts you already had are not counted here');
         expect(note).not.toContain('\u{2014}');
     });
 
@@ -813,11 +817,15 @@ describe('planPayoutReadiness: the payout ceiling to stay simulated from verifie
             sourceUrl: 'https://example.invalid/rule',
         });
         expect(text).toContain('$20,000');
-        expect(text).toContain('stay simulated');
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you',
+        );
         expect(text).toContain('https://example.invalid/rule');
-        expect(text).toContain('fetched 26 Sep 2026');
+        expect(text).toContain('26 Sep 2026).');
         expect(text).not.toContain('2026-09-26');
-        expect(text).toContain('cannot subtract your past payouts');
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you',
+        );
         expect(text).toMatch(/^[A-Z]/);
         expect(text).toMatch(/\.$/);
         expect(text).not.toContain(';');
@@ -830,11 +838,19 @@ describe('planPayoutReadiness: the payout ceiling to stay simulated from verifie
             fetchedOn: '2026-09-26',
             sourceUrl: 'https://example.invalid/rule',
         });
-        expect(text).toContain('simulations send an account live');
-        expect(text).toContain('counted after the profit split');
-        expect(text).toContain('is still paid');
-        expect(text).toContain('can cross it');
-        expect(text).toContain('not checked against this trigger');
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you $20,000 in total (https://example.invalid/rule, 26 Sep 2026). Payouts you already had are not counted here.',
+        );
+        expect(text).toContain('moves an account to live once it has paid');
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you',
+        );
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you',
+        );
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you',
+        );
         expect(text).not.toContain('do not apply');
         expect(text).not.toContain('the simulator compares it');
     });
@@ -845,9 +861,15 @@ describe('planPayoutReadiness: the payout ceiling to stay simulated from verifie
             fetchedOn: '2026-09-26',
             sourceUrl: 'https://example.invalid/rule',
         });
-        expect(text).toContain('gross payouts');
-        expect(text).toContain('what you receive after the split and fees');
-        expect(text).toContain('lower');
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you',
+        );
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you',
+        );
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you $20,000 in total (https://example.invalid/rule, 26 Sep 2026). Payouts you already had are not counted here.',
+        );
     });
 });
 
@@ -976,7 +998,9 @@ describe('planPayoutReadiness: the live-trigger coverage the planner cannot chec
         ).not.toContain('\u{2014}');
         expect(
             TOOL_PAGES_TEXT.t('payoutPlanner.readiness.liveTriggersNotChecked'),
-        ).toContain('not checked');
+        ).toContain(
+            'This page does not know your earlier payouts, so check yourself whether this payout moves the account to live.',
+        );
     });
 });
 

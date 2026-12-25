@@ -358,8 +358,8 @@ describe('LadderLabPanel', () => {
         render(baseInputs, null);
 
         openRowActions('200 / 300 / 400');
-        expect(isRowActionDisabled('Apply')).toBe(false);
-        const apply = rowActionItem('Apply');
+        expect(isRowActionDisabled('Use')).toBe(false);
+        const apply = rowActionItem('Use');
         act(() => {
             apply.click();
         });
@@ -384,7 +384,7 @@ describe('LadderLabPanel', () => {
         [
             'Apply again when the calculator rung sizing changed after Apply',
             RungSizing.CapToCushion,
-            'Apply',
+            'Use',
         ],
     ])('offers %s on the applied row', (_name, calculatorRungSizing, label) => {
         const scoredInputs = searchInputsFor(
@@ -410,8 +410,8 @@ describe('LadderLabPanel', () => {
 
     it('says Apply also sets the unaffordable rung choice for every trade, funded included', () => {
         render(baseInputsWith(RungSizing.CapToCushion), null);
-        expect(infoText(container, 'What Apply sets')).toContain(
-            'Apply also sets the unaffordable rung choice for every trade in the simulation, eval and funded, not only for this ladder.',
+        expect(infoText(container, 'What this changes')).toContain(
+            'Your choice for a risk that is too large then also counts for funded trades.',
         );
     });
 
@@ -527,12 +527,12 @@ describe('LadderLabPanel objective and contracts at the stop (PT-63, F-V15, F-V2
         const headers = [...container.querySelectorAll('th')].map(
             (header) => header.textContent,
         );
-        expect(headers).toContain('Contracts at stop');
+        expect(headers).toContain('Contracts');
         expect(rowFor([200, 300, 400]).textContent).toContain(
             '1 / 1 / 2 contracts',
         );
         expect(rowFor([200, 300, 400]).textContent).toContain(
-            '$200 / $200 / $400 placed',
+            '$200 / $200 / $400',
         );
         expect(rowFor([150, 150]).textContent).toContain('0 / 0 contracts');
     });
@@ -548,7 +548,7 @@ describe('LadderLabPanel objective and contracts at the stop (PT-63, F-V15, F-V2
         const headers = [...container.querySelectorAll('th')].map(
             (header) => header.textContent,
         );
-        expect(headers).not.toContain('Contracts at stop');
+        expect(headers).not.toContain('Contracts');
     });
 
     it('leaves the contracts column out without an instrument', () => {
@@ -556,7 +556,7 @@ describe('LadderLabPanel objective and contracts at the stop (PT-63, F-V15, F-V2
         const headers = [...container.querySelectorAll('th')].map(
             (header) => header.textContent,
         );
-        expect(headers).not.toContain('Contracts at stop');
+        expect(headers).not.toContain('Contracts');
     });
 
     it('stars the fastest ladder under MonthlyNet, an eval-stage proxy', () => {
@@ -566,7 +566,9 @@ describe('LadderLabPanel objective and contracts at the stop (PT-63, F-V15, F-V2
         );
         expect(rowFor([200, 300, 400]).textContent).toContain('★');
         expect(rowFor([150, 150]).textContent).not.toContain('★');
-        expect(container.textContent).toContain('eval-stage proxy');
+        expect(container.textContent).toContain(
+            'The star marks the fastest ladder to a funded account.',
+        );
     });
 
     it('stars the cheapest per funded ladder under CycleCash', () => {
@@ -587,7 +589,7 @@ describe('LadderLabPanel objective and contracts at the stop (PT-63, F-V15, F-V2
         );
         expect(rowFor([200, 300, 400]).textContent).toContain('★');
         expect(container.textContent).toContain(
-            "Ruin first ranks which plan to buy; risk sizing stays on monthly net, because evals risk the most the plan's limits allow",
+            '“Survive first” only sorts the plans to buy. The risk per trade still aims for net per month.',
         );
     });
 
@@ -598,7 +600,7 @@ describe('LadderLabPanel objective and contracts at the stop (PT-63, F-V15, F-V2
             InstrumentSymbol.NQ,
         );
         expect(rowFor([200, 300, 400]).textContent).toContain('$900');
-        expect(rowFor([200, 300, 400]).textContent).toContain('5.0');
+        expect(rowFor([200, 300, 400]).textContent).toContain('5 ± 0.5');
         expect(rowFor([150, 150]).textContent).toContain('$400');
     });
 
@@ -632,6 +634,6 @@ describe('LadderLabPanel objective and contracts at the stop (PT-63, F-V15, F-V2
         expect(
             container.querySelector('.app-prop-calculator__objective-chip')
                 ?.textContent,
-        ).toContain('cycle cash');
+        ).toContain('Net per cycle');
     });
 });

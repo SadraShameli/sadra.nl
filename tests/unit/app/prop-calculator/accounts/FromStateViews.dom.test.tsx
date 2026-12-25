@@ -112,9 +112,14 @@ function nextPayoutCardModel(): NextPayoutCardModel {
         ],
         DEFAULT_RULEBOOK,
     );
-    if (request === undefined) throw new Error('no request');
+    if (request === undefined)
+        throw new Error(
+            'This counts all accounts that are ready for a payout as asking together.',
+        );
     return {
-        disclosures: ['never merged into the fresh-start projection'],
+        disclosures: [
+            'Calculated from the latest balance of each account, with your rulebook.',
+        ],
         rows: [
             {
                 accountId: 'a',
@@ -269,7 +274,7 @@ describe('from-state views', () => {
                 ),
             );
             expect(container.querySelector('a')?.textContent).toBe(
-                'Een payout plannen voor dit account',
+                'Payout plannen',
             );
         });
 
@@ -287,7 +292,7 @@ describe('from-state views', () => {
             );
             expect(container.querySelector('a')).toBeNull();
             expect(container.textContent).toContain(
-                'its personal rules could not be read',
+                'Your own limits for this account cannot be read.',
             );
         });
     });
@@ -304,16 +309,18 @@ describe('from-state views', () => {
                 />,
             );
             const anchor = container.querySelector('a');
-            expect(anchor?.textContent).toBe('Simulate this account');
+            expect(anchor?.textContent).toBe('Open in simulator');
             expect(
                 anchor
                     ?.getAttribute('href')
                     ?.startsWith(`${routes.propCalculator.simulator}?`),
             ).toBe(true);
             expect(container.textContent.toLowerCase()).toContain(
-                'fresh start',
+                'with a new account',
             );
-            expect(container.textContent).toContain('without whole contracts');
+            expect(container.textContent).toContain(
+                'Without an instrument and a stop, risks are not rounded to whole contracts.',
+            );
         });
 
         it('says the rulebook could not be loaded, with the error, and links nothing', () => {
@@ -346,7 +353,7 @@ describe('from-state views', () => {
                 />,
             );
             expect(container.querySelector('a')).toBeNull();
-            expect(container.textContent).toContain('rulebook has not loaded');
+            expect(container.textContent).toContain('our rulebook is');
             render(
                 <SimulateAccountLink
                     personalMaxRiskPerTrade={null}
@@ -357,7 +364,7 @@ describe('from-state views', () => {
                 />,
             );
             expect(container.querySelector('a')).toBeNull();
-            expect(container.textContent).toContain('live account');
+            expect(container.textContent).toContain('live accounts');
         });
     });
 
@@ -373,7 +380,7 @@ describe('from-state views', () => {
             render(<LiveTransitionPreviewCard account={account} plan={PLAN} />);
             expect(container.textContent).toContain('$10,000');
             expect(container.textContent).toContain(
-                'Between $1,000 and $10,000, depending on the reserve balance carried into the live account.',
+                'Between $1,000 and $10,000, depending on your reserve balance.',
             );
         });
     });
@@ -485,17 +492,15 @@ describe('from-state views', () => {
                 );
                 await settle();
                 const text = container.textContent;
-                expect(text).toContain('Value from this state, credit-free');
-                expect(text).toContain(
-                    'From the account state as of 2 Mar 2026, not a fresh start',
+                expect(text).toContain('Value now');
+                expect(text).toContain('From the balance of 2 Mar 2026');
+                expect(text).toContain('Next payout expected in');
+                expect(text).toContain('Next payout');
+                expect(text).toContain('Compared with a new account');
+                expect(text).toContain('Keep it or start again');
+                expect(withInfoTexts(container)).toContain(
+                    '. This is information, not advice.',
                 );
-                expect(text).toContain('Expected time to the next payout');
-                expect(text).toContain('Path to the next payout');
-                expect(text).toContain(
-                    'Position in the value chain of the plan',
-                );
-                expect(text).toContain('Keep or start a fresh account');
-                expect(withInfoTexts(container)).toContain('Information only');
                 const kinds = posted.flatMap((request) =>
                     request.requests.map((candidate) => candidate.kind),
                 );
@@ -536,14 +541,14 @@ describe('from-state views', () => {
                 await settle();
                 const list = infoContent(
                     container,
-                    'Position in the value chain of the plan',
+                    'Compared with a new account',
                 ).querySelector(
-                    'ul[aria-label="First payout eligible assumptions"]',
+                    'ul[aria-label="How this is calculated: First payout ready"]',
                 );
                 expect(list).not.toBeNull();
                 expect(list?.querySelectorAll('li').length).toBeGreaterThan(1);
                 expect(withInfoTexts(container)).toContain(
-                    'First payout eligible assumptions',
+                    'How this is calculated: First payout ready',
                 );
             },
             HEAVY_TEST_TIMEOUT_MS,
@@ -675,10 +680,10 @@ describe('from-state views', () => {
                 );
                 await settle();
                 const text = container.textContent;
-                expect(text).toContain('Value from this state, credit-free');
-                expect(text).toContain('Expected time to the next payout');
-                expect(text).toContain('Keep or start a fresh account');
-                expect(text).toContain('Value chain: the chain worker crashed');
+                expect(text).toContain('Value now');
+                expect(text).toContain('Next payout expected in');
+                expect(text).toContain('Keep it or start again');
+                expect(text).toContain('the chain worker crashed');
             },
             HEAVY_TEST_TIMEOUT_MS,
         );
@@ -712,14 +717,13 @@ describe('from-state views', () => {
                 );
                 await settle();
                 const text = container.textContent;
-                expect(text).toContain('Value from this state, credit-free');
-                expect(text).toContain('Expected time to the next payout');
+                expect(text).toContain('Value now');
+                expect(text).toContain('Next payout expected in');
                 expect(text).toContain(
-                    'The account cannot be valued after the next payout request',
+                    'Not possible now: taking out $500 would put the balance below the drawdown limit, and you would lose the account.',
                 );
-                expect(text).not.toContain(
-                    'Credit-free gain from the milestone',
-                );
+                expect(text).not.toContain('already busted');
+                expect(text).not.toContain('What it adds');
             },
             HEAVY_TEST_TIMEOUT_MS,
         );
@@ -748,15 +752,14 @@ describe('from-state views', () => {
             ).toBe('Loading');
             expect(
                 [...container.querySelectorAll('[role="status"]')].some(
-                    ({ textContent }) =>
-                        textContent.includes('Comparing with a fresh account'),
+                    ({ textContent }) => textContent.includes('Calculating…'),
                 ),
             ).toBe(true);
             for (const heading of [
-                'Path to the next payout',
-                'Position in the value chain of the plan',
-                'Keep or start a fresh account',
-                'Days left to earn',
+                'Next payout',
+                'Compared with a new account',
+                'Keep it or start again',
+                'Days counted',
             ]) {
                 expect(container.textContent).toContain(heading);
             }
@@ -813,9 +816,9 @@ describe('from-state views', () => {
                     rulebookError={null}
                 />,
             );
-            expect(container.textContent).not.toContain('live account');
+            expect(container.textContent).not.toContain('live accounts');
             expect(container.textContent).toContain(
-                'plan of this account is not modeled',
+                'This plan cannot be calculated.',
             );
             expect(posted).toHaveLength(0);
         });
@@ -839,7 +842,7 @@ describe('from-state views', () => {
                     rulebookError={null}
                 />,
             );
-            expect(container.textContent).toContain('rulebook has not loaded');
+            expect(container.textContent).toContain('our rulebook is');
             expect(posted).toHaveLength(0);
         });
 
@@ -864,7 +867,7 @@ describe('from-state views', () => {
                 />,
             );
             expect(container.textContent).toContain(
-                'live account has no from-state value model',
+                'Not calculated for live accounts.',
             );
             expect(posted).toHaveLength(0);
         });
@@ -898,14 +901,14 @@ describe('from-state views', () => {
         it('lists a ready account, a pending account and a refused account, each in its own state', () => {
             render(<NextPayoutCard model={nextPayoutCardModel()} />);
             const text = container.textContent;
-            expect(text).toContain('$1,800 (SE $70)');
+            expect(text).toContain('$1,800 ± $70');
             expect(text).toContain('Not funded yet');
             expect(text).toContain('Computing');
             expect(text).toContain('Not available');
             expect(text).toContain('Charlie: the stop is too wide');
-            expect(
-                infoText(container, "Next payout and value from today's state"),
-            ).toContain('never merged');
+            expect(infoText(container, 'Next payout')).toContain(
+                'Calculated from the latest balance of each account, with your rulebook.',
+            );
             expect(container.querySelectorAll(':scope tbody tr')).toHaveLength(
                 3,
             );
@@ -920,7 +923,7 @@ describe('from-state views', () => {
             ].find(
                 (candidate) =>
                     candidate.textContent.trim() ===
-                    'Alpha: figures from its own state',
+                    'Alpha: from its own balance',
             );
             if (trigger === undefined) throw new Error('no Alpha figures');
             act(() => {
@@ -928,19 +931,16 @@ describe('from-state views', () => {
             });
             const entries = detailListEntries(container);
             expect(entries.slice(0, 2)).toStrictEqual([
-                ['Value from this state, credit-free', '$1,800 (SE $70)'],
-                [
-                    'Value from this state, with end-of-horizon credit',
-                    '$1,950 (SE $70)',
-                ],
+                ['Value now', '$1,800 ± $70'],
+                ['Value now, with the last open payout', '$1,950 ± $70'],
             ]);
             expect(entries.map(([label]) => label).slice(3)).toStrictEqual([
-                'Credit-free gain from the milestone',
-                'Payout requested at the milestone',
-                'Cash you receive from that payout',
+                'What it adds',
+                'Payout you ask for',
+                'You receive',
             ]);
             expect(entries[2]?.[1]).toMatch(
-                /^\$[\d,]+ \(SE \$[\d,]+\) credit-free; \$[\d,]+ \(SE \$[\d,]+\) with credit$/u,
+                /^\$[\d,]+ ± \$[\d,]+, or \$[\d,]+ ± \$[\d,]+ with the last open payout$/u,
             );
         });
 

@@ -1,6 +1,7 @@
 import { CircleAlert, CircleCheck, CircleDashed, CircleX } from 'lucide-react';
 import { memo } from 'react';
 
+import { StepList, StepRow } from '~/components/dashboard';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
 import { Badge } from '~/components/ui/badge';
@@ -63,13 +64,7 @@ function SetupBar({ model }: { readonly model: SetupChecklistCardModel }) {
     const { t } = useText('propOverview');
     const percent =
         model.totalSteps === 0 ? 0 : (model.doneCount / model.totalSteps) * 100;
-    return (
-        <Progress
-            aria-label={t('setup.progressLabel')}
-            className="h-1.5"
-            value={percent}
-        />
-    );
+    return <Progress aria-label={t('setup.progressLabel')} value={percent} />;
 }
 
 function SetupCount({ model }: { readonly model: SetupChecklistCardModel }) {
@@ -106,45 +101,28 @@ function SetupProgress({ model }: { readonly model: SetupChecklistCardModel }) {
     );
 }
 
+function SetupStepDetail({ step }: { readonly step: SetupStepModel }) {
+    const isPending = useIsPagePending();
+    if (isPending) return <SkeletonText className="w-56" />;
+    return (
+        <>
+            {step.detail !== null && <p className="m-0">{step.detail}</p>}
+            {step.status === SetupRowStatus.NotApplicable && (
+                <p className="m-0">{step.statusLabel}</p>
+            )}
+        </>
+    );
+}
+
 function SetupStepItem({ step }: { readonly step: SetupStepModel }) {
     const isPending = useIsPagePending();
     const isOpen = !isPending && OPEN_STATUSES.has(step.status);
     return (
-        <li className="flex flex-col gap-3 p-3">
-            <div className="flex items-start gap-3">
-                <StepIcon
-                    status={isPending ? SetupRowStatus.NotChecked : step.status}
-                />
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <p className="text-sm font-medium text-foreground">
-                        {!isPending && (
-                            <span className="sr-only">
-                                {step.statusLabel}:{' '}
-                            </span>
-                        )}
-                        {step.label}
-                    </p>
-                    {isPending && (
-                        <p className="text-xs">
-                            <SkeletonText className="w-56" />
-                        </p>
-                    )}
-                    {!isPending && step.detail !== null && (
-                        <p className="text-xs text-muted-foreground">
-                            {step.detail}
-                        </p>
-                    )}
-                    {!isPending &&
-                        step.status === SetupRowStatus.NotApplicable && (
-                            <p className="text-xs text-muted-foreground">
-                                {step.statusLabel}
-                            </p>
-                        )}
-                </div>
-                {isOpen && (
+        <StepRow
+            action={
+                isOpen ? (
                     <Button
                         asChild
-                        className="shrink-0"
                         size="sm"
                         variant={
                             step.status === SetupRowStatus.Missing
@@ -154,8 +132,23 @@ function SetupStepItem({ step }: { readonly step: SetupStepModel }) {
                     >
                         <Link href={step.href}>{step.actionLabel}</Link>
                     </Button>
-                )}
-            </div>
+                ) : undefined
+            }
+            detail={<SetupStepDetail step={step} />}
+            icon={
+                <StepIcon
+                    status={isPending ? SetupRowStatus.NotChecked : step.status}
+                />
+            }
+            title={
+                <>
+                    {!isPending && (
+                        <span className="sr-only">{step.statusLabel}: </span>
+                    )}
+                    {step.label}
+                </>
+            }
+        >
             {step.accounts.length > 0 && (
                 <SetupAccountsTable accounts={step.accounts} />
             )}
@@ -173,7 +166,7 @@ function SetupStepItem({ step }: { readonly step: SetupStepModel }) {
                     ))}
                 </ul>
             )}
-        </li>
+        </StepRow>
     );
 }
 
@@ -183,16 +176,16 @@ function SetupStepList({
     readonly steps: readonly SetupStepModel[];
 }) {
     return (
-        <ul className="divide-y divide-border rounded-lg border border-border">
+        <StepList>
             {steps.map((step) => (
                 <SetupStepItem key={step.key} step={step} />
             ))}
-        </ul>
+        </StepList>
     );
 }
 
 function StepIcon({ status }: { readonly status: SetupRowStatus }) {
-    const className = 'mt-0.5 size-4 shrink-0';
+    const className = 'size-4 shrink-0';
     switch (status) {
         case SetupRowStatus.Done: {
             return <CircleCheck aria-hidden className={className} />;

@@ -5,13 +5,13 @@ export const dutchAccountDetailSharedMessages: Translated<
     typeof accountDetailSharedMessages
 > = {
     accountAction: {
-        'enter-snapshot': 'Voer het saldo van vandaag in',
-        'not-modeled': 'Niet gemodelleerd voor dit account',
+        'enter-snapshot': 'Vul het saldo van vandaag in',
+        'not-modeled': 'Geen advies',
         'request-payout': 'Payout aanvragen',
         retire: 'Stop met dit account',
         'stop-for-today': 'Stop voor vandaag',
-        suspended: 'Opgeschort: geen sizing tot het account weer Actief is',
-        trade: 'Trade op de gedocumenteerde rung',
+        suspended: 'Geen advies zolang het is opgeschort',
+        trade: 'Handel volgens je regels',
     },
     accountStatus: {
         active: 'Actief',
@@ -20,22 +20,21 @@ export const dutchAccountDetailSharedMessages: Translated<
         concluded: 'Afgerond',
         suspended: 'Opgeschort',
     },
-    enterBalances: 'Saldo’s invoeren',
+    enterBalances: 'Saldo’s invullen',
     grossOnlyPayouts:
-        '{count, plural, one {{count, number} uitbetaalde payout heeft} other {{count, number} uitbetaalde payouts hebben}} geen nettobedrag, dus het brutobedrag telt als ontvangen.',
-    leftOut: 'Weggelaten: {reason}',
+        '{count, plural, one {{count, number} payout telt} other {{count, number} payouts tellen}} bruto mee.',
+    leftOut: 'Niet berekend: {reason}',
     notice: {
         engagements: {
-            consequence: 'Elke firm telt als actief tot ze zijn geladen.',
-            title: 'De statussen van je firms konden niet worden geladen',
+            consequence: 'Tot dan telt elke firm als actief.',
+            title: 'Je firms konden niet worden geladen',
         },
         journal: {
             consequence:
-                'De check om op te schalen rekent met nul trades tot je journal is geladen.',
+                'Tot dan tellen je trades niet mee voor grotere accounts.',
             title: 'Je journal kon niet worden geladen',
         },
-        rulebookConsequence:
-            'Deze pagina gebruikt de standaarddrempels in plaats van die van jou tot het is geladen.',
+        rulebookConsequence: 'Tot dan gelden de standaardregels.',
         someFailed: {
             item: '{title}: {reason}',
             title: 'Een deel van je gegevens kon niet worden geladen',
@@ -46,19 +45,19 @@ export const dutchAccountDetailSharedMessages: Translated<
             account: 'Het account kon niet worden geladen',
             accounts: 'De accounts konden niet worden geladen',
             'firm-payout-count':
-                'Het aantal payouts van de firm kon niet worden geladen',
+                'Het aantal payouts bij de firm kon niet worden geladen',
             firms: 'Je firms konden niet worden geladen',
             'rebuy-lag':
-                'De wachttijd bij opnieuw kopen kon niet worden gemeten',
+                'De dagen tot een nieuwe koop konden niet worden berekend',
             rulebook: 'Je regelboek kon niet worden geladen',
             values: 'De waarden konden niet worden berekend',
         },
         unlistedFirmsConsequence:
-            'Je eigen firms staan als "Firm niet in de lijst" tot ze zijn geladen.',
+            'Tot dan staan je eigen firms als “Andere firm”.',
     },
-    requestFailed: 'Het verzoek is mislukt.',
+    requestFailed: 'Dat is niet gelukt. Probeer het opnieuw.',
     requirement: {
-        oneOf: 'dit of het alternatief',
+        oneOf: 'dit of het andere',
         optional: 'optioneel',
         required: 'verplicht',
     },

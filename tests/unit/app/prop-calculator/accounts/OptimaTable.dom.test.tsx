@@ -30,14 +30,14 @@ const LADDER_ROW: OptimumRowView = {
         },
         {
             kind: OptimumFigureKind.CostPerFunded,
-            label: 'Cost per funded',
+            label: 'Cost per funded account',
             standardError: null,
             standardErrorText: null,
             value: 264,
             valueText: '$264.00',
         },
     ],
-    label: 'Ladder search (fresh start)',
+    label: 'Best ladder, new account',
     ladder: [400, 600],
     source: AdviceSource.LadderSearchFresh,
     standardError: 0.3,
@@ -75,8 +75,8 @@ describe('the optima table prints every figure with its standard error (PT-108 s
         render([LADDER_ROW]);
 
         const text = container.textContent;
-        expect(text).toContain('Pass rate 42.8% (SE 1.1%)');
-        expect(text).toContain('Days to funded 5.5 (SE 0.3)');
+        expect(text).toContain('Pass rate 42.8% ± 1.1%');
+        expect(text).toContain('Days to funded 5.5 ± 0.3');
     });
 
     it('prints a figure without a standard error with no "(SE" after it', () => {
@@ -85,7 +85,7 @@ describe('the optima table prints every figure with its standard error (PT-108 s
         const items = [...container.querySelectorAll('li')].map(
             (item) => item.textContent,
         );
-        expect(items).toContain('Cost per funded $264.00');
+        expect(items).toContain('Cost per funded account $264.00');
     });
 
     it('prints the row sentence beside its figures', () => {
@@ -100,17 +100,17 @@ describe('the optima table prints every figure with its standard error (PT-108 s
         render([
             {
                 figures: [],
-                label: 'Ladder search (fresh start)',
+                label: 'Best ladder, new account',
                 ladder: null,
                 source: AdviceSource.LadderSearchFresh,
                 standardError: null,
                 status: OptimumRowStatus.LeftOut,
-                text: 'Left out: the grid is too large.',
+                text: 'Not calculated: the grid is too large.',
                 value: null,
             },
         ]);
 
         expect(container.querySelectorAll('li')).toHaveLength(0);
-        expect(container.textContent).toContain('Left out: the grid');
+        expect(container.textContent).toContain('Not calculated: the grid');
     });
 });

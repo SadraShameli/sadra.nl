@@ -5,22 +5,20 @@ export const dutchPropOverviewExposureMessages: Translated<
     typeof propOverviewExposureMessages
 > = {
     basis: {
-        'documented-dollars': 'Gedocumenteerde dollars',
+        'documented-dollars': 'Jouw regels, in dollars',
     },
-    basisHeader: 'Basis',
-    combinedCushion: 'Gezamenlijke cushion',
+    basisHeader: 'Op basis van',
+    combinedCushion: 'Buffer samen',
     copyGroup: 'Copy group',
-    emptyDescription:
-        'Blootstelling vergelijkt het risico van elk account met zijn cushion.',
-    emptyTitle: 'Vul saldo’s in om je blootstelling te zien',
-    firstTradeRisk: 'Risico van de eerste trade',
+    emptyDescription: 'Je ziet hier hoeveel je op één dag kunt verliezen.',
+    emptyTitle: 'Vul eerst saldo’s in',
+    firstTradeRisk: 'Eerste trade',
     groupNote:
-        'Telt als één gecorreleerde positie: {accounts} accounts kopiëren dezelfde trades, dus op één dag kan tot {loss} van de gezamenlijke cushion van {cushion} verloren gaan.{leftOut, plural, =0 {} one { {leftOut, number} lid telt niet mee: {members}.} other { {leftOut, number} leden tellen niet mee: {members}.}}',
-    groupsLabel: 'Blootstelling per copy group',
+        'Deze {accounts} accounts winnen en verliezen samen, dus je kunt op één dag {loss} van de buffer van {cushion} verliezen.{leftOut, plural, =0 {} one { {leftOut, number} account telt niet mee: {members}.} other { {leftOut, number} accounts tellen niet mee: {members}.}}',
+    groupsLabel: 'Per copy group',
     maxLossBasis:
-        'Het maximale dagverlies is de som van de gedocumenteerde rungs van die dag (een funded account riskeert per trade zijn gedocumenteerde risico, een eval-account de rungs van zijn ladder), met de cushion als bovengrens; het risico van de eerste trade is de eerste rung. Beide zijn in dollars, niet in contracten.',
-    notComputed:
-        'Live accounts en accounts zonder bruikbare snapshot van het saldo worden niet berekend en staan hieronder met de reden.',
+        'Het meeste dat je op een dag kunt verliezen als je je regelboek volgt en elke trade verliest.',
+    notComputed: 'Live accounts en accounts zonder saldo staan hieronder.',
     shareBasis:
-        'Het deel van de cushion dat op het spel staat, is het maximale dagverlies gedeeld door de cushion; een copy group deelt het gezamenlijke verlies door de gezamenlijke cushion.',
+        'Het deel van de buffer toont hoe dicht zo’n dag je bij verlies van het account brengt.',
 };

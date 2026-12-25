@@ -94,7 +94,7 @@ it('keeps no copy of an issued token once its dialog is closed', async () => {
             </QueryClientProvider>,
         ),
     );
-    chooseRowAction('Garage board', 'Issue token');
+    chooseRowAction('Garage board', 'Create token');
     await settle();
     expect(document.body.textContent).toContain(TOKEN);
     const close = [

@@ -152,7 +152,7 @@ export default function CashFlowPanel({
         t('cashFlow.footnote', {
             accounts: simulatedAccounts,
             trades: String(effectiveTradesPerDay),
-            trials: String(trials),
+            trials: format.count(trials),
         });
     const roiOnSpend = cashFlowRoiOnSpend(format, finalNet50, finalSpend50);
 
@@ -277,13 +277,13 @@ export default function CashFlowPanel({
                             ),
                             id: 'median-final-net',
                             label: t('cashFlow.medianFinalNet'),
-                            value: format.compactCurrency(finalNet50),
+                            value: format.currency(finalNet50),
                         },
                         {
                             ...knownCaption(t('cashFlow.p10Caption')),
                             id: 'p10-final-net',
                             label: t('cashFlow.p10'),
-                            value: format.compactCurrency(finalNet10),
+                            value: format.currency(finalNet10),
                         },
                         {
                             ...knownCaption(t('cashFlow.netNegativeCaption')),
@@ -298,7 +298,7 @@ export default function CashFlowPanel({
                             ...knownCaption(t('cashFlow.p90Caption')),
                             id: 'p90-final-net',
                             label: t('cashFlow.p90'),
-                            value: format.compactCurrency(finalNet90),
+                            value: format.currency(finalNet90),
                         },
                         {
                             ...knownCaption(
@@ -313,7 +313,7 @@ export default function CashFlowPanel({
                                         medianBreakEvenMonth === null
                                             ? null
                                             : t('cashFlow.months', {
-                                                  months: format.fixed(
+                                                  months: format.number(
                                                       medianBreakEvenMonth,
                                                       1,
                                                   ),

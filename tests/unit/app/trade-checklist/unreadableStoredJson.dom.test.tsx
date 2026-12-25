@@ -184,12 +184,12 @@ describe('trade checklist pages with one unreadable stored row', () => {
             await render(JournalPage());
             expect(container.textContent).toContain('2 of 2 assessments');
             const menus = container.querySelectorAll(
-                ':scope tbody [aria-haspopup="menu"]',
+                ':scope tbody .app-row-actions',
             );
             expect(menus).toHaveLength(2);
             const label = menus[1]
                 ?.getAttribute('aria-label')
-                ?.replace(/^Actions for /, '');
+                ?.replace(/^View: /, '');
             chooseRowAction(label ?? '', 'View');
             const dialog = document.querySelector('[role="dialog"]');
             expect(dialog?.textContent).toContain(DETAILS_UNREADABLE);
@@ -200,7 +200,7 @@ describe('trade checklist pages with one unreadable stored row', () => {
             await render(AnalyticsPage());
             expect(container.textContent).toContain('50%');
             expect(container.textContent).toContain(
-                'The stored details of 1 assessment could not be read in full',
+                'Some details of 1 assessment could not be read',
             );
         });
 
@@ -218,7 +218,7 @@ describe('trade checklist pages with one unreadable stored row', () => {
             ).toContain(DETAILS_UNREADABLE);
             expect(
                 document.querySelector('[role="dialog"]')?.textContent,
-            ).toContain('Edit outcome');
+            ).toContain('Edit result');
         });
     });
 
@@ -230,7 +230,7 @@ describe('trade checklist pages with one unreadable stored row', () => {
                 searchParams: Promise.resolve({}),
             }),
         );
-        expect(container.textContent).toContain('Sep 2026');
+        expect(container.textContent).toContain('September 2026');
     });
 
     it('says when older assessments are left out of the recent list', async () => {
@@ -252,7 +252,7 @@ describe('trade checklist pages with one unreadable stored row', () => {
         await render(ChecklistPage());
         expect(container.textContent).toContain('Funded');
         expect(container.textContent).toContain(
-            'The default time windows are used instead',
+            'The standard time windows are used instead.',
         );
     });
 

@@ -73,11 +73,11 @@ describe('PlanAvailability (D3)', () => {
             ENGINE_TEXT.t(
                 `core.planAvailability.${PlanAvailability.CallUpOnly}`,
             ),
-        ).toBe('call-up only');
+        ).toBe('By invitation');
         expect(
             ENGINE_TEXT.t(
                 `core.planAvailability.${PlanAvailability.Purchasable}`,
             ),
-        ).toBe('purchasable');
+        ).toBe('For sale');
     });
 });

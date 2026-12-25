@@ -53,12 +53,15 @@ import {
     CorrelationMode,
     type CostBreakdown,
     type CostBreakdownArguments,
+    type FreshRun,
+    type FromStateSharedError,
     type FromStateSimInputs,
     type FromStateSimOutputs,
     type LiveTransferContinuationKind,
     type MultiAccountResult,
     type PortfolioSimInputs,
     type ReplaySimInputs,
+    type SharedErrorParts,
     type SimEstimates,
     type SimInputs,
     type SimOutputs,
@@ -78,6 +81,13 @@ interface Moments {
     count: number;
     squaredSum: number;
     sum: number;
+}
+
+export function freshRunOf(inputs: FromStateSimInputs): FreshRun {
+    return simulate({
+        ...withoutKeys(inputs, ['freshRun', 'start']),
+        seed: deriveSubSeed(inputs.seed, inputs.trials, 0),
+    });
 }
 
 export function fromStateCashSamples(
@@ -345,10 +355,7 @@ export function simulateFromState(
         true,
     );
 
-    const freshOutputs = simulate({
-        ...withoutKeys(inputs, ['start']),
-        seed: deriveSubSeed(seed, trials, 0),
-    });
+    const freshOutputs = inputs.freshRun ?? freshRunOf(inputs);
 
     const windowDays = fundedHorizonDays;
     const { cash, realizedCash } = fromStateCashSamples(
@@ -357,8 +364,37 @@ export function simulateFromState(
         freshOutputs.expectedMonthlyNet,
         freshOutputs.expectedMonthlyRealizedNet,
     );
-    const cashEstimate = uncertainMean(cash);
-    const realizedCashEstimate = uncertainMean(realizedCash);
+    const meanRemainingDays = mean(
+        trialResults.map((result) => remainingWindowDays(result, windowDays)),
+    );
+    const ownCash = uncertainMean(cash);
+    const ownRealizedCash = uncertainMean(realizedCash);
+    const freshEstimates = freshOutputs.estimates;
+    const sharedError: FromStateSharedError = {
+        creditFree: {
+            freshPerDay:
+                freshEstimates.expectedMonthlyRealizedNet.standardError /
+                TRADING_DAYS_PER_MONTH,
+            own: ownRealizedCash.standardError,
+        },
+        creditInclusive: {
+            freshPerDay:
+                freshEstimates.expectedMonthlyNet.standardError /
+                TRADING_DAYS_PER_MONTH,
+            own: ownCash.standardError,
+        },
+        meanRemainingDays,
+    };
+    const cashEstimate = withFreshRunError(
+        ownCash,
+        sharedError.creditInclusive,
+        meanRemainingDays,
+    );
+    const realizedCashEstimate = withFreshRunError(
+        ownRealizedCash,
+        sharedError.creditFree,
+        meanRemainingDays,
+    );
 
     const shared = withoutKeys(base, [
         'costBreakdown',
@@ -384,11 +420,8 @@ export function simulateFromState(
         fromStateCashValues: cash,
         fromStateExpectedCash: cashEstimate.value,
         fromStateExpectedRealizedCash: realizedCashEstimate.value,
-        fromStateMeanRemainingDays: mean(
-            trialResults.map((result) =>
-                remainingWindowDays(result, windowDays),
-            ),
-        ),
+        fromStateMeanRemainingDays: meanRemainingDays,
+        fromStateSharedError: sharedError,
         fromStateWindowDays: windowDays,
     };
 }
@@ -1305,6 +1338,23 @@ function uncertainMean(samples: readonly number[]): UncertainValue {
                 ? null
                 : meanStandardError(sum, squaredSum, count),
         value: sum / count,
+    };
+}
+
+function withFreshRunError(
+    estimate: UncertainValue,
+    { freshPerDay }: SharedErrorParts,
+    meanRemainingDays: number,
+): UncertainValue {
+    return {
+        ...estimate,
+        standardError:
+            estimate.standardError === null
+                ? null
+                : Math.hypot(
+                      estimate.standardError,
+                      meanRemainingDays * freshPerDay,
+                  ),
     };
 }
 

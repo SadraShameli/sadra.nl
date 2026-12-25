@@ -1,19 +1,24 @@
 'use client';
 
 import { ChartColumn } from 'lucide-react';
-import { Bar, BarChart, ReferenceLine, XAxis, YAxis } from 'recharts';
+import { BarChart, ReferenceLine } from 'recharts';
 
 import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { useIsPagePending } from '~/components/PendingPage';
+import { type ChartConfig, ChartContainer } from '~/components/ui/chart';
 import {
-    CHART_BAR_PROPS,
+    CHART_MARGIN,
+    CHART_REFERENCE_LABEL_PROPS,
     CHART_REFERENCE_LINE_PROPS,
-    CHART_X_AXIS_PROPS,
-    CHART_Y_AXIS_PROPS,
-    type ChartConfig,
-    ChartContainer,
-} from '~/components/ui/chart';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+    ChartPeriodAxis,
+    ChartValueAxis,
+} from '~/components/ui/chart/chart-axes';
+import { ChartEmpty } from '~/components/ui/chart/chart-empty';
+import { ChartBar } from '~/components/ui/chart/chart-series';
+import { ChartTooltip } from '~/components/ui/chart/chart-tooltip';
+import { SeriesLook, SeriesShape } from '~/components/ui/chart/series-look';
+import { currencyTicks } from '~/components/ui/chart/tick-text';
+import { valueScaleOf } from '~/components/ui/chart/value-scale';
 import { useText } from '~/lib/i18n/useText';
 
 import { type StatementChartPoint } from './overviewModel';
@@ -28,57 +33,63 @@ export function MonthlyPayoutChart({
     const isPending = useIsPagePending();
     const { format, t } = useText('propOverview');
     if (isPending) return <ChartSkeleton size={ChartSize.Tall} />;
-    const config: ChartConfig = {
-        payouts: { color: 'var(--chart-1)', label: t('columns.payouts') },
-        spend: { color: 'var(--chart-3)', label: t('columns.spend') },
-    };
     if (points.length === 0) {
         return (
-            <EmptyState
+            <ChartEmpty
                 icon={ChartColumn}
-                size={EmptyStateSize.Compact}
+                size={ChartSize.Tall}
                 title={t('statement.chart.emptyTitle')}
             />
         );
     }
+    const config: ChartConfig = {
+        payouts: {
+            label: t('statement.payoutsReceived'),
+            look: SeriesLook.Solid,
+            shape: SeriesShape.Bar,
+        },
+        spend: {
+            label: t('columns.spend'),
+            look: SeriesLook.Striped,
+            shape: SeriesShape.Bar,
+        },
+    };
+    const scale = valueScaleOf(
+        [
+            ...points.flatMap(({ payouts, spend }) => [payouts, spend]),
+            targetDollars,
+        ],
+        { hasZero: true },
+    );
     return (
         <ChartContainer
             className="app-prop-accounts__monthly-payout-chart"
             config={config}
             size={ChartSize.Tall}
         >
-            <BarChart
-                data={[...points]}
-                margin={{ bottom: 20, left: 0, right: 12, top: 10 }}
-            >
-                <XAxis
-                    {...CHART_X_AXIS_PROPS}
-                    dataKey="month"
-                    tickFormatter={(value: string) => format.month(value)}
+            <BarChart data={points} margin={CHART_MARGIN}>
+                <ChartValueAxis
+                    scale={scale}
+                    text={currencyTicks(format, scale)}
                 />
-                <YAxis
-                    {...CHART_Y_AXIS_PROPS}
-                    tickFormatter={(value: number) =>
-                        format.compactCurrency(value)
-                    }
+                <ChartPeriodAxis dataKey="month" text={format.month} />
+                <ChartTooltip<StatementChartPoint>
+                    labelOf={({ month }) => format.month(month)}
+                    valueText={(value) => format.currency(value, 2)}
                 />
+                <ChartBar dataKey="payouts" />
+                <ChartBar dataKey="spend" />
                 {targetDollars !== null && (
                     <ReferenceLine
                         {...CHART_REFERENCE_LINE_PROPS}
-                        label={t('statement.chart.target')}
+                        label={{
+                            ...CHART_REFERENCE_LABEL_PROPS,
+                            position: 'insideBottomLeft',
+                            value: t('statement.chart.target'),
+                        }}
                         y={targetDollars}
                     />
                 )}
-                <Bar
-                    {...CHART_BAR_PROPS}
-                    dataKey="spend"
-                    fill="var(--chart-3)"
-                />
-                <Bar
-                    {...CHART_BAR_PROPS}
-                    dataKey="payouts"
-                    fill="var(--chart-1)"
-                />
             </BarChart>
         </ChartContainer>
     );

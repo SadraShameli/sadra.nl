@@ -154,7 +154,7 @@ describe('OverviewView', () => {
             'Last 28 days',
             'Win rate',
             'Paid out',
-            'Needs you',
+            'To do',
             'Lifting',
             'Result per day',
             'Latest trades',
@@ -162,7 +162,7 @@ describe('OverviewView', () => {
             expect(container.textContent).toContain(expected);
         }
         expect(skeletons(container)).toBeGreaterThan(0);
-        for (const wrong of ['$0', 'All caught up', 'No trades yet', '1970']) {
+        for (const wrong of ['$0', 'Nothing to do', 'No trades yet', '1970']) {
             expect(container.textContent).not.toContain(wrong);
         }
     });
@@ -190,10 +190,10 @@ describe('OverviewView', () => {
     it('shows the numbers of the period', () => {
         const text = show(FULL);
         for (const expected of [
-            '+1.0R2 trades',
+            '+1R2 trades',
             '50%1 of 2 trades',
             '11 Funded',
-            '$1,350Last on 22 Dec, Funded 50K',
+            '$1,350Last one on 22 Dec from Funded 50K',
             '120 sets',
         ]) {
             expect(text).toContain(expected);
@@ -205,13 +205,13 @@ describe('OverviewView', () => {
         expect(text).toContain('3 of 7 done today.');
         expect(text).toContain('Record 2 outcomes');
         expect(text).toContain('Week 5, day 3');
-        expect(text).toContain('20 sets, 1h 15m');
+        expect(text).toContain('20 sets, 1 h 15 min');
         expect(text).toContain('92.5 kg for 5 reps');
     });
 
     it('links a traded day to its trades', () => {
         show(FULL);
-        const day = container.querySelector('a[aria-label="22 Dec: -1.0R"]');
+        const day = container.querySelector('a[aria-label="22 Dec: -1R"]');
         expect(day?.getAttribute('href')).toBe(
             '/profile/trade-checklist/journal?date=2026-12-22',
         );
@@ -231,14 +231,14 @@ describe('OverviewView', () => {
             attention: [],
             prep: { ...PREP, openChecks: [] },
         });
-        expect(text).not.toContain('Finish your pre-market prep');
-        expect(text).toContain('All caught up');
+        expect(text).not.toContain('Finish today’s preparation');
+        expect(text).toContain('Nothing to do');
     });
 
     it('switches the chart', () => {
         expect(show(FULL)).toContain('Your trades added up, in R.');
         expect(chooseChart('Plan followed')).toContain(
-            'Most common slip: Entered late.',
+            'Most common deviation: Entered late.',
         );
         expect(chooseChart('Workouts')).toContain('20 sets in this period.');
     });
@@ -246,9 +246,9 @@ describe('OverviewView', () => {
     it('reads in Dutch on the Dutch site', () => {
         const text = showInDutch(FULL);
         for (const expected of [
-            'woensdag 23 dec. 2026',
+            'Woensdag 23 dec 2026',
             'Vandaag 3 van de 7 gedaan.',
-            '92,5 kg voor 5 reps',
+            '92,5 kg voor 5 herhalingen',
         ]) {
             expect(text).toContain(expected);
         }
@@ -257,7 +257,7 @@ describe('OverviewView', () => {
     it('shows calm empty states without a division by zero', () => {
         const text = show(EMPTY);
         for (const expected of [
-            'Create a trading plan',
+            'Add a trading plan',
             'No workouts yet',
             'Nothing in this period',
             'No trades yet',

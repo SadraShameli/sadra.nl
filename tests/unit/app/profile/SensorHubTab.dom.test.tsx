@@ -123,11 +123,11 @@ describe('SensorHubTab', () => {
     }
 
     it.each([
-        ['', ['New location']],
-        [`tab=${SensorHubTabId.Devices}`, ['New device']],
-        [`tab=${SensorHubTabId.Sensors}`, ['New sensor']],
-        [`tab=${SensorHubTabId.Readings}`, ['New reading']],
-        [`tab=${SensorHubTabId.Recordings}`, ['New recording']],
+        ['', ['Add location']],
+        [`tab=${SensorHubTabId.Devices}`, ['Add device']],
+        [`tab=${SensorHubTabId.Sensors}`, ['Add sensor']],
+        [`tab=${SensorHubTabId.Readings}`, ['Add reading']],
+        [`tab=${SensorHubTabId.Recordings}`, ['Add recording']],
         [`tab=${SensorHubTabId.Subscriptions}`, []],
     ])(
         'puts only the action of the open tab in the header at "%s"',
@@ -143,7 +143,7 @@ describe('SensorHubTab', () => {
     });
 
     it.each([
-        ['', 'Display name'],
+        ['', 'Name'],
         [`tab=${SensorHubTabId.Devices}`, 'Name'],
         [`tab=${SensorHubTabId.Sensors}`, 'Name'],
         [`tab=${SensorHubTabId.Readings}`, 'Value'],

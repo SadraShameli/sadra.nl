@@ -9,6 +9,7 @@ import {
 } from 'react-hook-form';
 
 import { EditDialogContent } from '~/components/EditDialogContent';
+import { focusFirstField } from '~/components/focusFirstField';
 import { Button } from '~/components/ui/button';
 import {
     DialogDescription,
@@ -56,6 +57,7 @@ export function FormDialog<
                 form.reset();
                 onCancel();
             }}
+            onOpenAutoFocus={focusFirstField}
         >
             <ForgetOnClose reset={form.reset} />
             <form
@@ -69,13 +71,18 @@ export function FormDialog<
                         <DialogDescription>{description}</DialogDescription>
                     )}
                 </DialogHeader>
-                <div className="flex flex-col gap-4">{children}</div>
+                <div
+                    className="flex flex-col gap-4"
+                    data-slot="form-dialog-fields"
+                >
+                    {children}
+                </div>
                 <DialogFooter>
                     <Button
                         disabled={pending}
                         onClick={onCancel}
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                     >
                         {t('cancel')}
                     </Button>

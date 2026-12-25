@@ -40,6 +40,9 @@ vi.mock('~/trpc/react', async () => {
                             data: [
                                 exercise('Landmine Press', 'shoulders'),
                                 exercise('Cable Fly', 'chest'),
+                                ...Array.from({ length: 8 }, (_, index) =>
+                                    exercise(`Row ${String(index)}`, 'back'),
+                                ),
                             ],
                             isLoading: false,
                         }),

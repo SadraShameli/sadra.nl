@@ -357,8 +357,7 @@ describe('realizedAttemptEconomics', () => {
 
     it('states that only the pass-rate interval gates the breakeven margin (Q50)', () => {
         const text = ACCOUNTS_TEXT.t('metricNote.marginAboveBreakeven');
-        expect(text).toMatch(/pass-rate interval alone/);
-        expect(text).toMatch(/not applied/);
+        expect(text).toMatch(/lowest likely pass rate/);
     });
 
     it('leaves the decomposition and margin null without enough data', () => {

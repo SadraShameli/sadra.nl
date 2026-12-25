@@ -4,8 +4,8 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchProfileLiftingSettingsMessages: Translated<
     typeof profileLiftingSettingsMessages
 > = {
-    add: 'Toevoegen',
-    addPlate: 'Schijf toevoegen ({unit})',
+    add: 'Schijf toevoegen',
+    addPlate: 'Gewicht van de schijf ({unit})',
     barAndPlates: 'Stang en schijven',
     barWeight: 'Gewicht van de stang ({unit})',
     defaultRest: 'Standaardrust (seconden)',
@@ -14,7 +14,7 @@ export const dutchProfileLiftingSettingsMessages: Translated<
     platesPerSide: 'Schijven per kant ({unit})',
     removePlate: 'Schijf van {weight} {unit} verwijderen',
     restAndWeek: 'Rust en week',
-    saved: 'Instellingen opgeslagen',
+    saved: 'Instellingen opgeslagen.',
     units: 'Eenheden',
     weekStart: 'Week begint op',
     weekStarts: {

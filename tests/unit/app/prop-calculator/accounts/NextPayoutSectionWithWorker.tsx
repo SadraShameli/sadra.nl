@@ -17,8 +17,7 @@ import {
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
 
-const FROM_STATE_NOT_MODELED_TEXT =
-    'The plan of this account is not modeled by the engine, so no figures from this state can be computed.';
+const FROM_STATE_NOT_MODELED_TEXT = 'This plan cannot be calculated.';
 
 export function NextPayoutSectionWithWorker({
     account,

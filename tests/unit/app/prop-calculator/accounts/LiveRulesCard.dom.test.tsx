@@ -25,6 +25,7 @@ const MODELED: LiveRulesCardView = {
     isApproximation: false,
     kind: LiveRulesCardKind.Modeled,
     minPayoutRequest: 500,
+    payoutShares: [0.9],
     requiresLockForWithdrawal: true,
 };
 
@@ -55,18 +56,21 @@ describe('LiveRulesCard', () => {
 
     it('names the drawdown kind in words, as the plan rules do', () => {
         renderModeled();
-        expect(container.textContent).toContain('$3,000 EOD trailing');
+        expect(container.textContent).toContain(
+            '$3,000 moves up at the end of the day',
+        );
         expect(container.textContent).not.toContain('eod-trailing');
     });
 
     it('lists every live rule as a label beside its own value', () => {
         renderModeled();
         expect(detailListEntries(container)).toStrictEqual([
-            ['Drawdown', '$3,000 EOD trailing'],
-            ['Daily loss limit', '–Not available'],
-            ['Cushion percent', '10%'],
-            ['Requires lock for withdrawal', 'yes'],
-            ['Minimum payout request', '$500'],
+            ['Drawdown', '$3,000 moves up at the end of the day'],
+            ['Daily loss limit', '-Not available'],
+            ['Part of the cushion per trade', '10%'],
+            ['Payout only once the drawdown is fixed', 'Yes'],
+            ['Your share of a payout', '90%'],
+            ['Smallest payout', '$500'],
             ['Contract limit', '10 minis / 100 micros'],
         ]);
     });

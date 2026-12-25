@@ -287,6 +287,7 @@ export function AccountsTableWithValues({
                     />
                 )}
                 <DataTable
+                    areFiltersPermanent
                     columns={[
                         ...accountColumns(text, accountsText, {
                             externalFirms: externalFirmsQuery.data ?? [],

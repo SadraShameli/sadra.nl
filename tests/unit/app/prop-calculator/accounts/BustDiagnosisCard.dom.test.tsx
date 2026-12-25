@@ -56,7 +56,7 @@ describe('BustDiagnosisCard', () => {
                 />,
             );
         });
-        expect(container.textContent).toContain('Structural');
+        expect(container.textContent).toContain('A rule was broken');
         expect(container.textContent).toContain(
             englishPart(OVERSIZE_VIOLATION),
         );
@@ -81,12 +81,14 @@ describe('BustDiagnosisCard', () => {
         act(() => {
             root.render(<BustDiagnosisCard diagnosis={diagnosis} />);
         });
-        expect(container.textContent).toContain('Within plan');
         expect(container.textContent).toContain(
-            '2 recorded decisions, none above the accepted risk; the bust cause is max drawdown',
+            'You followed the plan and still lost',
+        );
+        expect(container.textContent).toContain(
+            'You followed your plan in 2 decisions and lost the account to the drawdown',
         );
         expect(container.textContent).not.toContain(
-            'No supporting evidence recorded.',
+            'Nothing recorded about this.',
         );
     });
 
@@ -101,9 +103,7 @@ describe('BustDiagnosisCard', () => {
                 />,
             );
         });
-        expect(container.textContent).toContain(
-            'No supporting evidence recorded.',
-        );
+        expect(container.textContent).toContain('Nothing recorded about this.');
     });
 
     it('shows the Unknown label when there is not enough evidence to tell', () => {
@@ -117,7 +117,7 @@ describe('BustDiagnosisCard', () => {
                 />,
             );
         });
-        expect(container.textContent).toContain('Unknown');
+        expect(container.textContent).toContain('Not known');
     });
 
     it('renders two evidence items with identical detail text without a duplicate-key warning', () => {

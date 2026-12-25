@@ -13,64 +13,62 @@ export const dutchBustEvidenceMessages: Translated<
     typeof bustEvidenceMessages
 > = {
     decisionsFollowed:
-        '{count, plural, one {{count, number} vastgelegde beslissing} other {{count, number} vastgelegde beslissingen}}, geen enkele boven het geaccepteerde risico; het account is verloren door de maximale drawdown',
+        'Je volgde je plan bij {count, plural, one {{count, number} beslissing} other {{count, number} beslissingen}} en verloor het account door de drawdown',
     riskAboveAccepted:
-        'Het werkelijke risico van {actual} was hoger dan het geaccepteerde risico van {accepted}',
-    ruleBreach:
-        'De oorzaak van het verloren account, "{cause}", is een regelovertreding en geen drawdown die tijdens het traden binnen het plan is bereikt',
-    violation:
-        'Op {date}, binnen de periode van de poging, is een overtreding vastgelegd: {violation}',
+        'Je riskeerde {actual}, meer dan de {accepted} die je had overgenomen',
+    ruleBreach: 'Je verloor het account omdat een regel is overtreden: {cause}',
+    violation: 'Je voegde op {date} een overtreding toe: {violation}',
 };
 
 export const dutchDayLossMessages: Translated<typeof dayLossMessages> = {
-    evalFeeHeuristic: '{amount} aan geschatte waarde van evals',
+    evalFeeHeuristic: 'ongeveer {amount} op evals',
     evalFeeHeuristicNote:
-        'een verlies in een eval is een benadering op basis van de kosten van een nieuwe poging, geldig dicht bij een verse eval; al betaalde kosten tellen nooit mee',
-    evalFromStateValue:
-        '{amount} aan waarde van evals verloren tussen de twee snapshots',
+        'het verlies op een eval is een schatting op basis van wat een nieuwe poging kost',
+    evalFromStateValue: '{amount} op evals',
     evalFromStateValueNote:
-        'een verlies in een eval dat uit de stand van het account is berekend, is de daling van de waarde vanaf die stand tussen de twee snapshots, met dezelfde simulaties en seed',
-    fundedWithdrawable: '{amount} aan opneembaar bedrag op funded accounts',
+        'het verlies op een eval is hoeveel minder die waard is dan bij het vorige saldo',
+    fundedWithdrawable:
+        '{amount} die je uit funded accounts had kunnen opnemen',
     fundedWithdrawableNote:
-        'een funded verlies is het verloren opneembare bedrag boven de behouden cushion, dus een verlies dat onder de cushion blijft telt als nul',
+        'op funded accounts telt alleen geld boven de buffer die je houdt als verlies',
 };
 
 export const dutchLiveTransferMessages: Translated<
     typeof liveTransferMessages
 > = {
     'more-transfers-than-funded-months':
-        '{transfers, plural, one {{transfers, number} overgang} other {{transfers, number} overgangen}} naar live tegenover {count, plural, one {{count, number} funded accountmaand} other {{count, number} funded accountmaanden}}',
+        '{transfers, plural, one {{transfers, number} account ging} other {{transfers, number} accounts gingen}} live in {count, plural, one {{count, number} funded maand} other {{count, number} funded maanden}}',
     'more-transfers-than-payouts':
-        '{transfers, plural, one {{transfers, number} overgang} other {{transfers, number} overgangen}} naar live tegenover {count, plural, one {{count, number} uitbetaalde payout} other {{count, number} uitbetaalde payouts}}',
-    'no-funded-months': 'nog geen funded accountmaanden',
-    'no-paid-payouts': 'nog geen uitbetaalde payouts',
+        '{transfers, plural, one {{transfers, number} account ging} other {{transfers, number} accounts gingen}} live na {count, plural, one {{count, number} payout} other {{count, number} payouts}}',
+    'no-funded-months': 'nog geen funded maanden',
+    'no-paid-payouts': 'nog geen payouts',
 };
 
 export const dutchMetricNoteMessages: Translated<typeof metricNoteMessages> = {
-    adherenceStep:
-        'één afrondingsstap, omdat een beslissing geen stop vastlegt',
-    consistencyTargetDoubles: 'doel verdubbelt',
+    adherenceStep: 'het bedrag waarop risico’s worden afgerond',
+    consistencyTargetDoubles: 'het doel verdubbelt',
     marginAboveBreakeven:
-        'Alleen boven break-even als het interval van het slagingspercentage op zichzelf boven het break-evenpercentage ligt; de intervallen van het payoutpercentage en de gemiddelde payout worden niet toegepast.',
+        'Je zit boven break-even als zelfs je laagst waarschijnlijke slagingspercentage dat is.',
     noRecordedCost:
-        'Een overtreding zonder vastgelegde kosten telt alleen mee in het aantal, nooit in de totale kosten.',
+        'Een overtreding zonder bedrag telt mee in het aantal, niet in de kosten.',
     notPathAdjusted:
-        'Niet gecorrigeerd voor het verloop: een overgeslagen trade verandert latere drawdowns en verloren accounts, dus dit is alleen een schatting op kasbasis.',
-    personalCushion: 'met {amount} als je persoonlijke behouden cushion',
+        'Een schatting: zonder deze trades waren je latere trades ook anders geweest.',
+    personalCushion: 'met {amount} als je eigen buffer',
 };
 
 export const dutchSampleNoteMessages: Translated<typeof sampleNoteMessages> = {
     allLost:
-        '{count, plural, =1 {De enige poging heeft} other {Alle {count} pogingen hebben}} geld verloren (gekopieerde accounts tellen één keer)',
+        '{count, plural, =1 {Je enige poging verloor} other {Alle {count} pogingen verloren}} geld',
     noneLost:
-        '{count, plural, =1 {De enige poging heeft nog geen geld verloren} other {Geen van de {count} pogingen heeft al geld verloren}} (gekopieerde accounts tellen één keer), dus het risico op verlies is niet te schatten',
-    tooFew: '{count, plural, one {{count} beëindigde poging (gekopieerde accounts tellen één keer) is} other {{count} beëindigde pogingen (gekopieerde accounts tellen één keer) zijn}}{minimum, select, none {} other { minder dan je minimum van {minimum},}} te weinig om te zeggen of er een edge is',
-    tooFewForRate: 'n = {count}, te weinig voor een percentage',
+        '{count, plural, =1 {Je enige poging heeft geen} other {Geen van je {count} pogingen heeft}} geld verloren, dus de kans op verlies is niet bekend',
+    tooFew: '{count, plural, one {{count} afgelopen poging is} other {{count} afgelopen pogingen zijn}}{minimum, select, none {} other { minder dan je minimum van {minimum}, dat is}} te weinig om iets te zeggen',
+    tooFewForRate:
+        '{count, plural, one {maar # resultaat} other {maar # resultaten}}',
 };
 
 export const dutchScaleGateMessages: Translated<typeof scaleGateMessages> = {
-    'not-enough-sample': 'Te weinig data',
-    'not-positive-after-cost': 'Niet positief na kosten',
-    ready: 'Klaar om op te schalen',
-    'thresholds-not-set': 'Drempels voor de data niet ingesteld',
+    'not-enough-sample': 'Te weinig resultaten',
+    'not-positive-after-cost': 'Geen winst na kosten',
+    ready: 'Klaar voor grotere accounts',
+    'thresholds-not-set': 'Niet ingevuld',
 };

@@ -1,21 +1,27 @@
 import { Input } from '~/components/ui/input';
 
 interface PercentInputProperties {
+    describedBy?: string;
     id: string;
     isDisabled?: boolean;
+    isInvalid?: boolean;
     onChange: (percent: number) => void;
     value: number;
 }
 
 export function PercentInput({
+    describedBy,
     id,
     isDisabled = false,
+    isInvalid = false,
     onChange,
     value,
 }: PercentInputProperties) {
     return (
         <div className="relative flex-1">
             <Input
+                aria-describedby={describedBy}
+                aria-invalid={isInvalid}
                 className="pr-7"
                 disabled={isDisabled}
                 id={id}

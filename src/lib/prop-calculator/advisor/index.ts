@@ -105,6 +105,8 @@ export {
     combinedProfitCeiling,
     type DailyPlanCard,
     dailyPlanCard,
+    dailyPlanEndText,
+    isWindowLimitBinding,
     LIVE_TRIGGER_CEILING_MARGIN_DOLLARS,
     liveTriggerCeilingFor,
 } from './DailyPlanCard';
@@ -172,6 +174,8 @@ export {
     DpGateResultKind,
     type DpIneligibility,
     DpIneligibleKind,
+    writtenDpGateResult,
+    writtenDpIneligibility,
 } from './DpAdviceStoredText';
 export {
     dpAdviceGapText,

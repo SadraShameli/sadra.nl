@@ -342,7 +342,7 @@ const SWEEPS: readonly Sweep[] = [
                 }),
             ),
         casesPerPart: EVAL_CASES_PER_RR,
-        name: 'MFF search ladder',
+        name: 'Parts of the cushion with commas between them, together 1.',
         rewardMultiples: RRS,
     },
     {

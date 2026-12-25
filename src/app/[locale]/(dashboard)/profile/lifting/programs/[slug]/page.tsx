@@ -21,6 +21,10 @@ import {
     loadOfficialPrograms,
     type ProgramRow,
 } from '~/lib/lifting/OfficialCatalog';
+import {
+    programDescription,
+    programName,
+} from '~/lib/lifting/programs/BuiltInProgramText';
 import { routes } from '~/lib/site/routes';
 import { loadOrNotFound } from '~/trpc/loadOrNotFound';
 import { caller } from '~/trpc/server';
@@ -130,6 +134,7 @@ async function ProgramOverview({
     readonly program: ProgramRow;
 }) {
     const { t } = await serverText('lifting');
+    const common = await serverText('common');
     return (
         <div className="flex flex-col gap-8">
             <LiftingDetailHeader
@@ -137,13 +142,13 @@ async function ProgramOverview({
                     href: routes.lifting.programs,
                     label: t('pages.programs.title'),
                 }}
-                description={program.description}
+                description={programDescription(t, program)}
                 meta={[
                     t(`labels.programCategories.${program.category}`),
                     t('programs.daysPerWeek', { days: program.daysPerWeek }),
                     t('programs.weeks', { count: program.lengthWeeks }),
                 ]}
-                title={program.name}
+                title={programName(common.t, program.name)}
             />
             {children}
             <ProgramScheduleTabs schedule={program.schedule} />

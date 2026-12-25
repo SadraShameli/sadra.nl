@@ -7,43 +7,38 @@ export const dutchPropOverviewProjectionMessages: Translated<
     accounts:
         '{count, plural, one {{count, number} account} other {{count, number} accounts}} gesimuleerd',
     accountsCapped:
-        '{simulated} van {requested} actieve accounts gesimuleerd (het plan staat hoogstens {simulated} funded accounts toe)',
-    breakEven: '{months} maanden (mediaan van de simulaties die zover komen)',
-    breakEvenHeader: 'Break-evenmaand',
-    chartTitle: '{plan}: netto cash per maand, band van P10 tot P90 en mediaan',
-    creditBasis:
-        'Alleen cash: er wordt geen credit aan het einde van de horizon geboekt, anders dan bij het verwachte netto per maand.',
+        '{simulated} van {requested} accounts gesimuleerd, het meeste dat dit plan toestaat',
+    breakEven: '{months, select, 1 {1 maand} other {{months} maanden}}',
+    breakEvenHeader: 'Break-even na',
+    chartTitle: '{plan}: netto per maand',
+    creditBasis: 'Telt alleen payouts die je ontvangt.',
     disclosure: {
         freshStart:
-            'Elk plan wordt gesimuleerd als een verse start met een nieuwe aankoop van elk actief account op dat plan, volgens je gedocumenteerde beleid, niet vanaf je huidige saldo’s.',
+            'Begint met nieuwe accounts en je regelboek, niet met je saldo’s van vandaag.',
         fromState:
-            'De cijfers vanaf de stand van je eigen accounts staan op de kaart Volgende payout en worden nooit samengevoegd met deze band vanaf een verse start.',
-        independent:
-            'Accounts op een plan worden onafhankelijk van elkaar gesimuleerd, tot het aantal funded accounts dat het plan toestaat.',
+            'Cijfers voor de accounts die je nu hebt, staan onder “Volgende payout”.',
+        independent: 'Elk account neemt zijn eigen trades.',
         noCredit:
-            'De tijdlijn boekt geen credit aan het einde van de horizon, terwijl het verwachte netto per maand op de kaart Verwacht netto één begrensde payout-aanvraag voor elk overlevend account meetelt, dus het zijn verschillende cijfers die niet te vergelijken zijn.',
+            'Een payout die aan het einde nog openstaat telt niet mee, dus dit wijkt af van “Verwacht netto”.',
         noInstrument:
-            'Er is geen instrument of stop ingesteld, dus het risico loopt in dollars en niet in hele contracten; met een stop zou het gedocumenteerde funded risico in hele contracten worden geplaatst, mogelijk onder het gedocumenteerde risico of geweigerd.',
+            'Zonder instrument en stop worden risico’s niet op hele contracten afgerond.',
     },
-    emptyTitle: 'Nog geen gemodelleerd plan voor een projectie',
-    everPositive: 'Kans om ooit cashpositief te zijn',
-    failed: 'De projectie kon niet worden berekend: {error}',
-    finalNegative: 'Kans dat het eindnetto negatief is',
-    finalNetMedian: 'Eindnetto, mediaan',
-    finalNetP10: 'Eindnetto, P10',
-    finalNetP90: 'Eindnetto, P90',
+    emptyTitle: 'Nog geen accounts met een plan',
+    everPositive: 'Kans op break-even',
+    failed: 'Dit kon niet worden berekend: {error}',
+    finalNegative: 'Kans op verlies',
+    finalNetMedian: 'Netto aan het einde',
+    finalNetP10: 'Slecht scenario',
+    finalNetP90: 'Goed scenario',
     horizon: '{days} handelsdagen',
-    medianPayouts: 'Mediaan van de payouts',
-    medianSpend: 'Mediaan van de uitgaven',
-    noPlans:
-        'Geen van je plannen heeft een actief account dat de engine modelleert, dus er is geen projectie om te berekenen.',
-    notHonoured: 'Beleidsvelden die de tijdlijn niet volgt voor {plan}',
-    notReached: 'Niet bereikt binnen de horizon',
-    rulebookFailed:
-        'De projectie kon niet worden berekend omdat het laden van je {sources} is mislukt.',
-    rulebookPending: 'De projectie wacht tot je {sources} is geladen.',
-    startBasis:
-        'Verse start met een nieuwe aankoop van elk account, niet je huidige saldo’s',
+    medianPayouts: 'Payouts',
+    medianSpend: 'Uitgaven',
+    noPlans: 'Geen van je plannen is te berekenen.',
+    notHonoured: 'Niet meegeteld voor {plan}',
+    notReached: 'Niet in deze periode',
+    rulebookFailed: 'Niet berekend: je {sources} is niet geladen.',
+    rulebookPending: 'Wordt berekend zodra je {sources} is geladen.',
+    startBasis: 'Begint met nieuwe accounts',
     tradesPerDay:
-        'Trades per dag: {evalTrades} in de evalfase, {fundedTrades} in de funded fase',
+        'Trades per dag: {evalTrades} in de eval, {fundedTrades} als je funded bent',
 };

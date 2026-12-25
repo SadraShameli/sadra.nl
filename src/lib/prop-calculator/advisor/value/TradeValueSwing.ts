@@ -7,12 +7,12 @@ import {
     type ReconstructedFundedOrEvalAccount,
     ReconstructedLiveKind,
 } from '~/lib/prop-calculator/advisor/ReconstructedAccount';
-import { activationFee, TradingPhase } from '~/lib/prop-calculator/core';
+import { TradingPhase } from '~/lib/prop-calculator/core';
 import { type UncertainValue } from '~/lib/prop-calculator/stats';
 
 import { closedSessionOf } from './MilestoneState';
 import { valueAtState } from './ValueAtState';
-import { freshFundedAccount, requireValue } from './ValueChain';
+import { requireValue, valueAfterPass } from './ValueChain';
 import {
     notModeled,
     valueGap,
@@ -20,6 +20,7 @@ import {
     type ValueResult,
     ValueResultKind,
     ValueUnavailableReason,
+    withCashAdded,
 } from './ValueEstimate';
 
 export type TradeValueSwingOutcome =
@@ -48,7 +49,7 @@ export function netOfReplacementFee(
     replacementFee: number,
 ): TradeValueSwingResult {
     if (!swing.afterLossBusted) return swing;
-    const afterLoss = lessFee(swing.afterLoss, replacementFee);
+    const afterLoss = withCashAdded(swing.afterLoss, 0 - replacementFee);
     return {
         ...swing,
         afterLoss,
@@ -77,15 +78,9 @@ export function tradeValueSwing(
     ]).account;
     const isPassingWin =
         account.kind === TradingPhase.Eval && account.plan.isPassed(won.state);
-    const afterWinValue = requireValue(
-        valueAtState(
-            isPassingWin ? freshFundedAccount(account.plan) : won,
-            spec,
-        ),
-    );
     const afterWin = isPassingWin
-        ? lessFee(afterWinValue, activationFee(account.plan.fees))
-        : afterWinValue;
+        ? valueAfterPass(account.plan, spec)
+        : requireValue(valueAtState(won, spec));
 
     const lost = closedSessionOf(account, [
         ...earlierLosses,
@@ -120,20 +115,6 @@ function freshEvalAccount(
         fundedTracker: null,
         kind: TradingPhase.Eval,
         state: account.plan.initialState(),
-    };
-}
-
-function lessFee(value: ValueResult, fee: number): ValueResult {
-    return {
-        ...value,
-        creditFree: {
-            ...value.creditFree,
-            value: value.creditFree.value - fee,
-        },
-        creditInclusive: {
-            ...value.creditInclusive,
-            value: value.creditInclusive.value - fee,
-        },
     };
 }
 

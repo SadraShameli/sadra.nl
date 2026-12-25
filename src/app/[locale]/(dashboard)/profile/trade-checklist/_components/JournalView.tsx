@@ -219,9 +219,8 @@ function JournalScreen({
             {
                 accessorKey: 'score',
                 cell: ({ row }) => (
-                    <span className="font-mono tabular-nums">
-                        {format.decimal(row.original.score, 0)}
-                        <span className="text-muted-foreground">/100</span>
+                    <span className="tabular-nums">
+                        {format.score(row.original.score)}
                     </span>
                 ),
                 header: t('journal.score'),

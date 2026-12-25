@@ -17,6 +17,7 @@ const KPIS_WITHOUT_A_USUAL_VALUE: ReadonlySet<OverviewKpiKind> = new Set([
 const PENDING_DETAIL_CHARACTERS: Readonly<
     Partial<Record<OverviewKpiKind, number>>
 > = {
+    [OverviewKpiKind.AveragePayout]: 38,
     [OverviewKpiKind.ExpectedNet]: 180,
     [OverviewKpiKind.FollowedRecommendations]: 135,
     [OverviewKpiKind.Net]: 28,

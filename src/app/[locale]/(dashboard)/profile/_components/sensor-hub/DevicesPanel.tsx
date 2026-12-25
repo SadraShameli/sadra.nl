@@ -60,6 +60,7 @@ import {
     type DeviceCreateInput,
     deviceCreateSchema,
 } from '~/lib/schemas/sensor-hub';
+import { useSensorText } from '~/lib/sensors/useSensorText';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { NewItemAction } from './NewItemAction';
@@ -531,6 +532,7 @@ function ManageSensorsDialog({
 }) {
     const t = useTranslations('sensorHub.devices');
     const hub = useTranslations('sensorHub');
+    const sensorText = useSensorText();
     const api = useTRPC();
     const queryClient = useQueryClient();
     const allSensors = useQuery(api.sensor.listAdmin.queryOptions());
@@ -600,11 +602,11 @@ function ManageSensorsDialog({
                 {(allSensors.data ?? []).map((s) => (
                     <CheckboxCard
                         checked={selected?.has(s.id) ?? false}
-                        description={s.unit}
+                        description={sensorText.unitOf(s.unit)}
                         disabled={selected === null}
                         id={`sensor-${s.id}`}
                         key={s.id}
-                        label={s.name}
+                        label={sensorText.nameOf(s.name)}
                         onCheckedChange={() => toggle(s.id)}
                     />
                 ))}

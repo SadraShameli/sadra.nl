@@ -1,10 +1,9 @@
 export const propOverviewDiversificationMessages = {
-    emptyDescription:
-        'Shares by firm appear once an account is funded or a payout is paid.',
-    emptyTitle: 'Nothing to diversify yet',
-    funding: 'Funding (active funded and live nominal)',
-    noFunding: 'No active funded or live account yet',
-    noPayout: 'No paid payout yet',
+    emptyDescription: 'You see here how your money is spread over firms.',
+    emptyTitle: 'Nothing to show yet',
+    funding: 'Account size, funded and live',
+    noFunding: 'No funded or live account yet',
+    noPayout: 'No payouts yet',
     payouts: 'Payouts received',
-    share: 'Share',
+    share: 'Part',
 } as const;

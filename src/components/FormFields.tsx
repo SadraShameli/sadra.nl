@@ -19,7 +19,12 @@ import {
 } from 'react-hook-form';
 
 import { Button } from '~/components/ui/button';
-import { Field, FieldError, FieldLabel } from '~/components/ui/field';
+import {
+    Field,
+    FieldDescription,
+    FieldError,
+    FieldLabel,
+} from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import {
     Select,
@@ -32,6 +37,11 @@ import {
 export interface FormSelectOption<TValue> {
     readonly label: string;
     readonly value: TValue;
+}
+
+interface FieldTexts {
+    readonly description?: ReactNode;
+    readonly isOptional?: boolean;
 }
 
 interface FormFieldControl<
@@ -53,18 +63,23 @@ export function FormControlField<
 >({
     children,
     control,
+    description,
     isDisabled = false,
+    isOptional = false,
     label,
     name,
 }: {
     children: (control: FormFieldControl<TFieldValues, TName>) => ReactNode;
     control: Control<TFieldValues, unknown, TTransformedValues>;
+    description?: ReactNode;
     isDisabled?: boolean;
+    isOptional?: boolean;
     label: string;
     name: TName;
 }) {
     const id = useId();
     const errorId = `${id}-error`;
+    const hintId = `${id}-hint`;
     return (
         <Controller
             control={control}
@@ -74,13 +89,24 @@ export function FormControlField<
                     data-disabled={isDisabled}
                     data-invalid={fieldState.invalid}
                 >
-                    <FieldLabel htmlFor={id}>{label}</FieldLabel>
+                    <FieldLabel htmlFor={id} isOptional={isOptional}>
+                        {label}
+                    </FieldLabel>
                     {children({
-                        describedBy: fieldState.invalid ? errorId : undefined,
+                        describedBy: describedBy({
+                            errorId: fieldState.invalid ? errorId : undefined,
+                            hintId:
+                                description === undefined ? undefined : hintId,
+                        }),
                         field,
                         id,
                         isInvalid: fieldState.invalid,
                     })}
+                    {description !== undefined && (
+                        <FieldDescription id={hintId}>
+                            {description}
+                        </FieldDescription>
+                    )}
                     <FieldError errors={[fieldState.error]} id={errorId} />
                 </Field>
             )}
@@ -100,8 +126,10 @@ export function FormNumberField<
     min,
     name,
     onValueChange,
+    placeholder,
     scale = 1,
-}: {
+    ...texts
+}: FieldTexts & {
     control: Control<TFieldValues, unknown, TTransformedValues>;
     isDisabled?: boolean;
     isInteger?: boolean;
@@ -110,6 +138,7 @@ export function FormNumberField<
     min?: number;
     name: FieldPathByValue<TFieldValues, null | number | undefined>;
     onValueChange?: (value: number) => void;
+    placeholder?: string;
     scale?: number;
 }) {
     return (
@@ -118,9 +147,11 @@ export function FormNumberField<
             isDisabled={isDisabled}
             label={label}
             name={name}
+            {...texts}
         >
-            {({ field, id, isInvalid }) => (
+            {({ describedBy: describedById, field, id, isInvalid }) => (
                 <Input
+                    aria-describedby={describedById}
                     aria-invalid={isInvalid}
                     disabled={isDisabled}
                     id={id}
@@ -137,6 +168,7 @@ export function FormNumberField<
                         field.onChange(value);
                         onValueChange?.(value);
                     }}
+                    placeholder={placeholder}
                     ref={field.ref}
                     step={isInteger ? 1 : 'any'}
                     type="number"
@@ -216,7 +248,8 @@ export function FormSelectField<
     onValueChange,
     options,
     placeholder,
-}: {
+    ...texts
+}: FieldTexts & {
     control: Control<TFieldValues, unknown, TTransformedValues>;
     isDisabled?: boolean;
     keyOf: (value: FieldPathValue<TFieldValues, TName>) => string;
@@ -232,8 +265,9 @@ export function FormSelectField<
             isDisabled={isDisabled}
             label={label}
             name={name}
+            {...texts}
         >
-            {({ field, id, isInvalid }) => (
+            {({ describedBy: describedById, field, id, isInvalid }) => (
                 <Select
                     disabled={isDisabled}
                     onValueChange={(key) => {
@@ -247,6 +281,7 @@ export function FormSelectField<
                     value={keyOf(field.value)}
                 >
                     <SelectTrigger
+                        aria-describedby={describedById}
                         aria-invalid={isInvalid}
                         id={id}
                         onBlur={field.onBlur}
@@ -288,7 +323,8 @@ export function FormTextField<
     name,
     placeholder,
     type = 'text',
-}: {
+    ...texts
+}: FieldTexts & {
     autoComplete?: HTMLInputAutoCompleteAttribute;
     control: Control<TFieldValues, unknown, TTransformedValues>;
     label: string;
@@ -297,7 +333,12 @@ export function FormTextField<
     type?: 'email' | 'text';
 }) {
     return (
-        <FormControlField control={control} label={label} name={name}>
+        <FormControlField
+            control={control}
+            label={label}
+            name={name}
+            {...texts}
+        >
             {({ describedBy, field, id, isInvalid }) => (
                 <Input
                     aria-describedby={describedBy}
@@ -315,6 +356,17 @@ export function FormTextField<
             )}
         </FormControlField>
     );
+}
+
+function describedBy({
+    errorId,
+    hintId,
+}: {
+    readonly errorId: string | undefined;
+    readonly hintId: string | undefined;
+}): string | undefined {
+    const ids = [hintId, errorId].filter((id) => id !== undefined);
+    return ids.length === 0 ? undefined : ids.join(' ');
 }
 
 function displayedNumber(value: unknown, scale: number): number | string {

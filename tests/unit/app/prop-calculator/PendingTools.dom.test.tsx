@@ -46,39 +46,72 @@ const TOOLS: readonly [string, () => ReactNode, readonly string[]][] = [
     [
         'simulator',
         SimulatorView,
-        ['Simulator', 'Results', 'Charts', 'Value chain', 'Funded value'],
+        [
+            'Simulator',
+            'Results',
+            'Charts',
+            'Value per step',
+            'Value of a funded account',
+        ],
     ],
     [
         'analysis',
         AnalysisView,
-        ['Analysis', 'Strategy analysis', 'Tail risk', 'Rule stress test'],
+        [
+            'Analysis',
+            'Your strategy',
+            'When it goes really wrong',
+            'When the rules get stricter',
+        ],
     ],
-    ['sizing', SizingView, ['Sizing', 'Optimal risk', 'Take-profit what-if']],
-    ['compare', CompareView, ['Compare', 'Plan comparison', 'Firm comparison']],
+    [
+        'sizing',
+        SizingView,
+        ['Sizing', 'Best risk per trade', 'Another take profit'],
+    ],
+    ['compare', CompareView, ['Compare', 'Plans', 'Firms']],
     ['cash flow', CashFlowView, ['Cash flow', 'Net over time']],
-    ['planner', PlannerView, ['Multi-firm planner', 'Basket']],
+    ['planner', PlannerView, ['Multi-firm planner', 'Your firms']],
     ['strategy lab', StrategyLabView, ['Strategy lab']],
     ['funded optimizer', FundedOptimizerView, ['Funded optimizer']],
     [
         'payout planner',
         PayoutPlannerView,
-        ['Payout planner', 'Readiness', 'Payout-size sweep', 'Assumptions'],
+        [
+            'Payout planner',
+            'Can you ask for a payout?',
+            'Payout amounts compared',
+            'What is used',
+        ],
     ],
     ['position size', PositionSizeView, ['Position size']],
-    ['bankroll', BankrollView, ['Bankroll', 'Setup', 'Projection', 'Batch']],
-    ['ladder lab', LadderLabView, ['Ladder lab', 'Ladder grid']],
+    [
+        'bankroll',
+        BankrollView,
+        ['Bankroll', 'Your budget', 'Look ahead', 'A number of attempts'],
+    ],
+    ['ladder lab', LadderLabView, ['Ladder lab', 'Search ladders']],
 ];
 const RESERVED_TEXT: Readonly<Record<string, readonly string[]>> = {
-    analysis: ['of the $2,000 eval drawdown', 'max safe risk is'],
-    bankroll: ['No positive edge', 'too few to tell'],
-    'payout planner': ['Engine optimum:', 'Mid-size requests'],
-    simulator: [
-        'credit-free; with end-of-horizon credit',
-        'Range n accounts could show ($)',
-        'Range n accounts could show (payouts)',
+    analysis: [
+        'Of the eval drawdown of $2,000',
+        'To survive 10 losses in a row, risk at most $1,234.56 (1.23% of the account).',
     ],
-    sizing: ['P(no payout)', 'P(batch < 0)'],
-    'strategy lab': ['Verdict:'],
+    bankroll: [
+        'You lose money on average, so no budget makes this safe.',
+        'too few to say something',
+    ],
+    'payout planner': [
+        'Highest net:',
+        'Payouts from $1,000 to $2,000 leave little cushion, so many accounts are lost.',
+    ],
+    simulator: [
+        'with the last payout that is still open',
+        'Average payout to expect',
+        'Number of payouts to expect',
+    ],
+    sizing: ['Chance of no payout', 'Chance of a loss'],
+    'strategy lab': ['earns the most: $1,235 per month.'],
 };
 const WAITS_FOR_RUN = 'ladder lab';
 const TOOLS_WITH_A_START_STATE = new Set(['bankroll', WAITS_FOR_RUN]);

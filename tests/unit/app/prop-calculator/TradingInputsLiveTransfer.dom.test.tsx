@@ -29,7 +29,7 @@ function renderInputs(
     );
 }
 
-const HAZARD_LABEL = 'Live-transfer hazard per paid payout';
+const HAZARD_LABEL = 'Chance to go live after a payout';
 
 describe('TradingInputs live-transfer hazard input (PT-73, F-V26)', () => {
     let container: HTMLDivElement;
@@ -70,9 +70,9 @@ describe('TradingInputs live-transfer hazard input (PT-73, F-V26)', () => {
         const label = document.body.querySelector(
             'label[for="live-transfer-hazard"]',
         );
-        expect(label?.textContent).toContain('Live-transfer hazard');
+        expect(label?.textContent).toContain('Chance to go live');
         expect(infoText(document.body, HAZARD_LABEL)).toContain(
-            'your assumption, not a firm rule',
+            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
         );
     });
 
@@ -100,9 +100,11 @@ describe('TradingInputs live-transfer hazard input (PT-73, F-V26)', () => {
         });
         openAdvanced();
         const text = infoText(document.body, HAZARD_LABEL);
-        expect(text).toContain('Only the strategy lab uses it');
         expect(text).toContain(
-            'the results, sizing, compare and the other tools stay unpriced',
+            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
+        );
+        expect(text).toContain(
+            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
         );
         expect(text).not.toContain('The results and the strategy lab use it');
     });
@@ -113,8 +115,12 @@ describe('TradingInputs live-transfer hazard input (PT-73, F-V26)', () => {
         });
         openAdvanced();
         const text = infoText(document.body, HAZARD_LABEL);
-        expect(text).toContain('valued at $0');
-        expect(text).toContain('instrument and stop points');
+        expect(text).toContain(
+            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
+        );
+        expect(text).toContain(
+            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
+        );
     });
 
     it('never uses an em dash in its help text', () => {

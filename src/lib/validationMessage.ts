@@ -1,6 +1,7 @@
 import { type ZodError } from 'zod';
 
 import { errorText, type TranslateErrorText } from '~/lib/i18n/ErrorText';
+import { sentenceOf } from '~/lib/i18n/sentenceOf';
 
 const MAX_LISTED_ISSUES = 3;
 const GENERIC_MESSAGE = /^(?:Invalid|Too big|Too small|Unrecognized)\b/;
@@ -52,10 +53,6 @@ function invalidValueText(path: readonly PropertyKey[]): string {
 function issueSentence(message: string, path: readonly PropertyKey[]): string {
     const label = GENERIC_MESSAGE.test(message) ? fieldLabel(path) : undefined;
     return sentenceOf(label === undefined ? message : `${label}: ${message}`);
-}
-
-function sentenceOf(text: string): string {
-    return /[.!?]$/.test(text) ? text : `${text}.`;
 }
 
 function unreadableValueText({

@@ -1,4 +1,5 @@
 import { CalendarDays, Dumbbell, Trophy } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 import type { UnitWeight } from '~/lib/lifting/types';
 
@@ -11,6 +12,7 @@ import {
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 import { DurationFormat, WeightUnit } from '~/lib/lifting/format';
+import { programName } from '~/lib/lifting/programs/BuiltInProgramText';
 import { WorkoutDuration } from '~/lib/lifting/workout-duration';
 import { routes } from '~/lib/site/routes';
 
@@ -38,6 +40,7 @@ export function LiftingPanel({
 }) {
     const text = useText('profile.overview');
     const { t } = text;
+    const common = useTranslations('common');
     const latest = workouts
         .filter(({ endedAt }) => endedAt !== null)
         .slice(0, SHOWN_WORKOUTS);
@@ -63,7 +66,7 @@ export function LiftingPanel({
                             end={t('lifting.next')}
                             href={routes.lifting.log}
                             icon={CalendarDays}
-                            title={program.name}
+                            title={programName(common, program.name)}
                         />
                     )}
                     {latest.map((workout) => (

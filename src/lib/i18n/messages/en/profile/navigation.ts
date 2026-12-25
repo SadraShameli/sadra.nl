@@ -12,7 +12,7 @@ export const profileNavigationMessages = {
         overview: 'Overview',
         propAccounts: 'Prop accounts',
         propCalculator: 'Prop calculator',
-        resumes: 'Resumes',
+        resumes: 'CVs',
         sensorHub: 'Sensor Hub',
         tradeChecklist: 'Trade checklist',
         users: 'Users',

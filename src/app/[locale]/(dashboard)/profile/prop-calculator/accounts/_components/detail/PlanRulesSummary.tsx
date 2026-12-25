@@ -4,6 +4,7 @@ import { DetailList, type DetailListItem } from '~/components/DetailList';
 import { Collapsible, CollapsibleContent } from '~/components/ui/collapsible';
 import { useText } from '~/lib/i18n/useText';
 import {
+    AccountStage,
     describePlanOptIn,
     offeredPlanOptIns,
     planOptInField,
@@ -58,10 +59,12 @@ export function PlanRulesSummary({
     firmName,
     optIns,
     plan,
+    stage,
 }: {
     readonly firmName: string;
     readonly optIns: PlanOptIns;
     readonly plan: Plan;
+    readonly stage: AccountStage;
 }) {
     const { format, t } = useText('propAccountDetail');
     const engineText = useText('propEngine');
@@ -109,12 +112,17 @@ export function PlanRulesSummary({
     ];
     return (
         <div className="flex flex-col gap-4">
-            <PlanStatsBadges plan={plan} />
+            <PlanStatsBadges plan={plan} stage={stage} />
             <Collapsible className="flex flex-col">
                 <DisclosureTrigger>
                     {t('state.planRules.all', { count: items.length })}
                 </DisclosureTrigger>
                 <CollapsibleContent>
+                    {stage === AccountStage.Live && (
+                        <p className="mt-3 text-sm text-muted-foreground">
+                            {t('state.planRules.beforeLive')}
+                        </p>
+                    )}
                     <DetailList className="mt-3" items={items} />
                 </CollapsibleContent>
             </Collapsible>

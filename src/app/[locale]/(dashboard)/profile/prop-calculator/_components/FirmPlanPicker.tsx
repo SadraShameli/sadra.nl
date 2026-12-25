@@ -111,7 +111,7 @@ export default function FirmPlanPicker({
 
 function planTermsText({ format, t }: ToolsText, plan: Plan): string {
     return t('firmPlan.terms', {
-        drawdown: format.compactCurrency(plan.drawdown.amount),
-        target: format.compactCurrency(plan.profitTarget),
+        drawdown: format.currency(plan.drawdown.amount),
+        target: format.currency(plan.profitTarget),
     });
 }

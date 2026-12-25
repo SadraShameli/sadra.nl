@@ -960,7 +960,7 @@ describe('the documented rule label and the v2 sections', () => {
     ];
 
     it.each(edits)(
-        'stays your documented rule when %s.%s is edited',
+        'stays Your rule when %s.%s is edited',
         (section, key, value) => {
             const edited = rulebookSchema.parse(
                 withSection(section, { [key]: value }),

@@ -7,11 +7,11 @@ export const dutchAccountDetailAccountsMessages: Translated<
     actions: {
         archive: 'Archiveren',
         archiveDescription:
-            'Het verdwijnt uit de accountlijst tot je gearchiveerde accounts toont, en de geschiedenis blijft in je totalen. Je kunt het altijd terugzetten.',
+            'Het verdwijnt uit de lijst, maar de geschiedenis blijft in je totalen. Je kunt het terugzetten.',
         archiveNamed: '{account} archiveren',
         archiveTitle: '“{account}” archiveren?',
         deleteDescription:
-            'Dit verwijdert het account definitief, met alle saldo’s, payouts, kosten, gebeurtenissen en sizingbeslissingen. Archiveer het liever om de geschiedenis in je totalen te houden.',
+            'Het account en alles wat erin zit wordt definitief verwijderd. Archiveer het om het in je totalen te houden.',
         deleteNamed: '{account} verwijderen',
         deleteTitle: '“{account}” verwijderen?',
         open: 'Openen',
@@ -19,13 +19,13 @@ export const dutchAccountDetailAccountsMessages: Translated<
         restoreNamed: '{account} terugzetten',
     },
     archived: 'Gearchiveerd',
-    asOf: 'per {date}',
-    balancesFailed: 'De saldo’s konden niet worden geladen',
+    asOf: 'Op {date}',
+    balancesFailed: 'Je saldo’s konden niet worden geladen',
     column: {
         account: 'Account',
         balance: 'Saldo',
         copyGroup: 'Copy group',
-        cushion: 'Cushion',
+        cushion: 'Buffer',
         expectedPayouts: 'Verwachte payouts',
         firmAndPlan: 'Firm en plan',
         nextAction: 'Volgende actie',
@@ -34,21 +34,20 @@ export const dutchAccountDetailAccountsMessages: Translated<
         status: 'Status',
     },
     copyGroup: {
-        archivedMember: 'gearchiveerd',
+        archivedMember: 'Gearchiveerd',
         memberStatus: {
-            busted: 'verloren',
-            closed: 'gesloten',
-            concluded: 'afgerond',
-            suspended: 'opgeschort',
+            busted: 'Verloren',
+            closed: 'Gesloten',
+            concluded: 'Afgerond',
+            suspended: 'Opgeschort',
         },
-        noActiveMembers: 'Geen actieve leden',
+        noActiveMembers: 'Geen actieve accounts',
     },
     copyGroupsFailed: 'Je copy groups konden niet worden geladen',
-    cushionNotLoaded:
-        'De cushion wordt getoond zodra je payouts, gebeurtenissen en regelboek zijn geladen.',
+    cushionNotLoaded: 'Verschijnt zodra alles geladen is.',
     empty: {
         description:
-            'Voeg een account toe om het saldo, de fase en de payouts bij te houden.',
+            'Voeg een account toe om het saldo en de payouts bij te houden.',
         title: 'Nog geen accounts',
     },
     filter: {
@@ -67,47 +66,44 @@ export const dutchAccountDetailAccountsMessages: Translated<
         status: 'Status',
         tag: 'Tag',
     },
-    ledgerOnly: 'Alleen kasboek',
-    loadedConsequence: 'De tabel toont de laatst geladen accounts.',
-    noBalance:
-        'Voor dit account is nog geen snapshot van het saldo vastgelegd.',
+    ledgerOnly: 'Alleen geld',
+    loadedConsequence: 'Je ziet de laatst geladen accounts.',
+    noBalance: 'Dit account heeft nog geen saldo.',
     noCopyGroup: 'Geen',
     noMatch: {
         description: 'Geen account past bij deze filters.',
-        title: 'Niets om te tonen',
+        title: 'Geen accounts gevonden',
     },
     noNextPayout: 'Geen',
-    notValued: 'Niet gewaardeerd',
+    notValued: 'Niet berekend',
     readOnly: {
-        archivedCushion:
-            'Een gearchiveerd account wordt niet gereconstrueerd, dus de cushion wordt niet berekend.',
-        badge: '{issue}. Alleen-lezen.',
+        archivedCushion: 'Niet berekend voor gearchiveerde accounts.',
+        badge: '{issue}. Alleen bekijken.',
         closing:
-            'Zolang het alleen-lezen is, kun je het account hier niet bewerken en krijgt het geen sizingadvies. Bij archiveren blijven de payouts en kosten in je totalen; bij verwijderen verdwijnen de saldo’s, payouts, kosten en gebeurtenissen voorgoed.',
-        corruptPersonalRules:
-            'De opgeslagen limieten kunnen niet worden gelezen, en ze tonen alsof ze niet zijn ingesteld zou regels van jou verbergen. {repair}.',
+            'Je kunt het nu niet bewerken en het krijgt geen advies. Als je het archiveert, blijft het geld in je totalen.',
+        corruptPersonalRules: 'Je eigen limieten zijn niet te lezen. {repair}.',
         corruptTags:
-            'De opgeslagen tags van dit account kunnen niet worden gelezen, dus er worden geen tags getoond. Als je het account met minstens één tag opslaat, worden ze vervangen.',
+            'De tags zijn niet te lezen. Sla het account op met nieuwe tags om het te herstellen.',
         issue: '{issue}. {explanation}',
         plan: {
             'account-size-mismatch':
-                'De opgeslagen accountgrootte klopt niet met de grootte van het plan, dus de planregels kunnen niet veilig worden toegepast. {repair}, of archiveer het en voeg het opnieuw toe als nieuw account met de accountgrootte van het plan.',
+                'De grootte past niet bij het plan. {repair}, of archiveer het en voeg het opnieuw toe.',
             'corrupt-opt-ins':
-                'De opgeslagen keuzes voor de funded reset en de vroege opname kunnen niet worden gelezen, en ernaar raden kan de planregels veranderen. {repair}, of archiveer het en voeg het opnieuw toe als nieuw account met de juiste opties.',
+                'De extra opties van het plan zijn niet te lezen. {repair}, of archiveer het en voeg het opnieuw toe.',
             'opt-in-not-offered':
-                'Het plan biedt een optie niet aan die dit account wel heeft gekozen (mogelijk is de firm ermee gestopt), dus de regels met die optie zijn niet bekend. {repair}, of archiveer het en voeg het opnieuw toe als nieuw account zonder die optie.',
-            'unknown-firm': 'Deze firm wordt niet meer gemodelleerd.',
-            'unknown-plan-serial': 'Dit plan wordt niet meer gemodelleerd.',
+                'Het plan heeft een optie niet meer die je koos. {repair}, of archiveer het en voeg het opnieuw toe.',
+            'unknown-firm': 'Deze firm is hier niet meer bekend.',
+            'unknown-plan-serial': 'Dit plan is hier niet meer bekend.',
         },
-        title: 'Alleen-lezen account: {account}',
+        title: 'Alleen bekijken: {account}',
     },
-    refreshFailed: 'De accounts konden niet worden vernieuwd',
+    refreshFailed: 'Je accounts konden niet worden vernieuwd',
     title: 'Accounts',
     toast: {
-        archived: '{account} gearchiveerd',
-        deleted: '{account} verwijderd',
-        restored: '{account} teruggezet',
+        archived: '{account} gearchiveerd.',
+        deleted: '{account} verwijderd.',
+        restored: '{account} teruggezet.',
     },
     unlistedFirmConsequence:
-        'Accounts bij een firm die je zelf hebt toegevoegd tonen die als "Firm niet in de lijst" tot je firms zijn geladen.',
+        'Tot je eigen firms geladen zijn, staan ze als “Andere firm”.',
 };

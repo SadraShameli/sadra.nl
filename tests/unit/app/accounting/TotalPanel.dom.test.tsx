@@ -109,7 +109,7 @@ describe('the run totals strip', () => {
         expect(figureFor(container, 'Out').textContent).toBe(
             localeFormat(Locale.English).euros(12),
         );
-        expect(figureFor(container, 'Unknown txns').textContent).toBe(
+        expect(figureFor(container, 'Unknown transactions').textContent).toBe(
             '3 / 1 names',
         );
         expect(figureFor(container, 'Skipped currency').textContent).toBe('0');
@@ -118,7 +118,7 @@ describe('the run totals strip', () => {
     it('shows unknown and skipped counts in the default ink, never a warning colour', () => {
         const container = render();
 
-        for (const label of ['Unknown txns', 'Skipped currency']) {
+        for (const label of ['Unknown transactions', 'Skipped currency']) {
             const figure = figureFor(container, label);
             expect(figure.classList.contains('text-ink')).toBe(true);
             expect(figure.classList.contains('text-warning')).toBe(false);

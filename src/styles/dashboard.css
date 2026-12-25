@@ -32,10 +32,6 @@ body:has(.app-dashboard) {
         text-transform: none;
     }
 
-    .app-tool__header p {
-        max-width: none;
-    }
-
     .type-small {
         font-size: 14px;
         font-weight: 400;
@@ -58,14 +54,48 @@ body:has(.app-dashboard) {
         border-radius: var(--radius);
     }
 
-    .app-tool__header {
-        gap: 1rem;
-        margin-bottom: 1.5rem;
+    .app-stat-strip {
+        --stat-gutter: 1rem;
+
+        @media (width >= 48rem) {
+            --stat-gutter: 1.5rem;
+        }
     }
 
-    .app-tool__header > :first-child {
-        gap: 0.25rem;
-        max-width: 48rem;
+    [data-slot='card'] .app-stat-strip {
+        --stat-gutter: 1rem;
+
+        border-radius: var(--radius);
+    }
+
+    @media (width < 48rem) {
+        [data-slot='card'] {
+            --card-gutter: 1rem;
+
+            [data-slot='card'] {
+                --card-gutter: 0rem;
+
+                border: 0;
+                border-radius: 0;
+                gap: 0.75rem;
+            }
+
+            .app-stat-strip {
+                border-inline: 0;
+                border-radius: 0;
+                margin-inline: calc(var(--card-gutter) * -1);
+            }
+
+            .app-status-row {
+                border: 0;
+                padding: 0;
+            }
+        }
+    }
+
+    &:has([data-slot='save-bar'], [data-sticky-action-bar])
+        [data-sonner-toaster][data-y-position='bottom'] {
+        bottom: 5rem;
     }
 
     :is(
@@ -84,6 +114,20 @@ body:has(.app-dashboard) {
         [data-slot='toggle-group-item']
     ) {
         border-radius: calc(var(--radius) - 2px);
+    }
+
+    button[data-slot='toggle-group-item'][data-spacing='0'] {
+        --joined-radius: calc(var(--radius) - 2px);
+
+        border-radius: 0;
+
+        &:first-child {
+            border-radius: var(--joined-radius) 0 0 var(--joined-radius);
+        }
+
+        &:last-child {
+            border-radius: 0 var(--joined-radius) var(--joined-radius) 0;
+        }
     }
 
     :is(main, [role='dialog']) .uppercase {
@@ -112,26 +156,36 @@ body:has(.app-dashboard) {
         > [data-slot='tabs-content']
         > [data-slot='data-table'] {
         > [data-slot='data-table-frame'] {
+            --table-gutter: var(--card-gutter, 1.5rem);
+
             border-inline: 0;
             border-radius: 0;
-            margin-inline: -1.5rem;
+            margin-inline: calc(-1 * var(--table-gutter));
 
             :is(td, th):first-child {
-                padding-left: 1.5rem;
+                padding-left: var(--table-gutter);
             }
 
             :is(td, th):last-child {
-                padding-right: 1.5rem;
+                padding-right: var(--table-gutter);
             }
         }
     }
 
     [data-slot='card-content']:last-child
         > [data-slot='data-table']:last-child
-        > [data-slot='data-table-frame']:last-child {
+        > [data-slot='data-table-frame']:not(
+            :has(~ [data-slot='data-table-pager'])
+        ) {
         border-bottom: 0;
         border-radius: 0 0 calc(var(--radius) + 3px) calc(var(--radius) + 3px);
-        margin-bottom: -1.5rem;
+        margin-bottom: calc(-1 * var(--card-gutter, 1.5rem));
+    }
+
+    [data-slot='card-content']:last-child
+        > [data-slot='data-table']:last-child
+        > [data-slot='data-table-pager'] {
+        margin-bottom: calc(0.75rem - var(--card-gutter, 1.5rem));
     }
 }
 

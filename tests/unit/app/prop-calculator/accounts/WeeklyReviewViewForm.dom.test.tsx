@@ -35,7 +35,7 @@ const SECOND_ID = 'a2222222-2222-4222-8222-222222222222';
 const THIRD_ID = 'a3333333-3333-4333-8333-333333333333';
 const REVIEW_ON = '2026-09-21';
 const PREVIOUS_ON = '2026-09-14';
-const SUBMIT_LABEL = 'Submit this week\u{2019}s review';
+const SUBMIT_LABEL = 'Save this week';
 
 interface FakeQuery {
     data: unknown;
@@ -377,7 +377,9 @@ describe('WeeklyReviewView form', () => {
         expect(cardOf('Eval one').textContent).toContain(
             `Unchanged since ${formatDisplayDate(PREVIOUS_ON)}`,
         );
-        expect(container.textContent).toContain('2 accounts not updated');
+        expect(container.textContent).toContain(
+            '2 accounts have no new balance and are left out, unless you choose “Save as unchanged”.',
+        );
     });
 
     it('prefills money fields in dollars and counts as plain numbers from the previous snapshot', () => {
@@ -414,7 +416,7 @@ describe('WeeklyReviewView form', () => {
         });
         const first = cardOf('Eval one');
         expect(first.textContent).toContain(
-            'A payout is newer than the last balance',
+            'You had a payout after the last balance. Enter the balance after that payout.',
         );
         expect(first.querySelector(`#unchanged-${FIRST_ID}`)).toBeNull();
         expect(
@@ -449,8 +451,10 @@ describe('WeeklyReviewView form', () => {
             root.render(withMessages(Locale.Dutch, <WeeklyReviewView />));
         });
         const first = cardOf('Eval one');
-        expect(first.textContent).toContain('Saldo op 24 sep. 2026');
-        expect(first.textContent).toContain('opgeslagen onder 24 sep. 2026');
+        expect(first.textContent).toContain(
+            'Laatste beslissing op 14 sep 2026',
+        );
+        expect(first.textContent).toContain('opgeslagen voor 24 sep 2026');
         expect(cardOf('Eval two').textContent).not.toContain('Saldo op');
     });
 
@@ -479,7 +483,7 @@ describe('WeeklyReviewView form', () => {
         });
         const first = cardOf('Eval one');
         expect(first.textContent).toContain('Balance on 24 Sep 2026');
-        expect(first.textContent).toContain('stored under 24 Sep 2026');
+        expect(first.textContent).toContain('24 Sep 2026');
         expect(cardOf('Eval two').textContent).not.toContain('Balance on');
         typeInto(
             fieldIn(first, snapshotIdOf(FIRST_ID, 'balanceCents')),
@@ -496,7 +500,9 @@ describe('WeeklyReviewView form', () => {
 
     it('leaves untouched rows out of the submission until one is ticked as unchanged, then posts its previous values', async () => {
         tick(cardOf('Eval two'), `unchanged-${SECOND_ID}`);
-        expect(container.textContent).toContain('1 account not updated');
+        expect(container.textContent).toContain(
+            '1 account has no new balance and is left out, unless you choose “Save as unchanged”.',
+        );
         await submit();
         const { decisions, snapshots } = submitted();
         expect(decisions).toEqual([]);
@@ -534,7 +540,7 @@ describe('WeeklyReviewView form', () => {
             englishErrorText(MONEY_ENTRY_MESSAGE),
         );
         expect(cardOf('Eval one').textContent).toContain(
-            'Complete the entry above to size it',
+            'Complete the fields above first',
         );
         tick(cardOf('Eval two'), `unchanged-${SECOND_ID}`);
         await submit();
@@ -555,7 +561,7 @@ describe('WeeklyReviewView form', () => {
         const first = cardOf('Eval one');
         typeInto(fieldIn(first, snapshotIdOf(FIRST_ID, 'tradingDays')), '');
         expect(cardOf('Eval one').textContent).toContain(
-            'Complete the entry above to size it',
+            'Complete the fields above first',
         );
         tick(cardOf('Eval two'), `unchanged-${SECOND_ID}`);
         await submit();
@@ -584,7 +590,9 @@ describe('WeeklyReviewView form', () => {
             fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'tradingDays')),
             '5',
         );
-        expect(cardOf('Eval one').textContent).toContain('vs last week');
+        expect(cardOf('Eval one').textContent).toContain(
+            'compared with last week)',
+        );
         tick(cardOf('Eval one'), `accept-${FIRST_ID}`);
         await submit();
         const { decisions, snapshots } = submitted();
@@ -636,7 +644,7 @@ describe('WeeklyReviewView form', () => {
     it('sizes a row ticked as unchanged from the date of its snapshot: an old eval snapshot is stale and offers no size to accept', async () => {
         tick(cardOf('Eval one'), `unchanged-${FIRST_ID}`);
         expect(cardOf('Eval one').textContent).toContain(
-            'Stale; no amount suggested',
+            'The balance is too old',
         );
         expect(
             cardOf('Eval one').querySelector(`#accept-${FIRST_ID}`),
@@ -655,7 +663,7 @@ describe('WeeklyReviewView form', () => {
             root.render(<WeeklyReviewView />);
         });
         expect(container.textContent).toContain(
-            '2 accounts not updated: they are left out of the snapshots and decisions of this review unless you enter a snapshot or tick Record as unchanged.',
+            '2 accounts have no new balance and are left out, unless you choose “Save as unchanged”.',
         );
         expect(
             cardOf('Eval two').querySelector(`#unchanged-${SECOND_ID}`),
@@ -671,9 +679,9 @@ describe('WeeklyReviewView form', () => {
             root.render(<WeeklyReviewView />);
         });
         expect(container.textContent).toContain(
-            '2 accounts not updated: they are left out of the snapshots and decisions of this review unless you enter a snapshot.',
+            '2 accounts have no new balance and are left out.',
         );
-        expect(container.textContent).not.toContain('Record as unchanged');
+        expect(container.textContent).not.toContain('Save as unchanged');
     });
 
     it('tells an empty submission to enter a snapshot when no row can be recorded as unchanged', async () => {
@@ -683,13 +691,13 @@ describe('WeeklyReviewView form', () => {
         });
         await submit();
         expect(vi.mocked(toast.error)).toHaveBeenCalledWith(
-            'Nothing to record this week: enter a snapshot for an account',
+            'Enter a balance for at least one account',
         );
     });
 
     it('drops an accept tick when the row stops being ready and does not bring it back at a different size', async () => {
         const headline = () =>
-            /Risk per trade under your documented rule: \$[\d,]+/.exec(
+            /Risk per trade[^$]*\$[\d,]+/.exec(
                 cardOf('Eval one').textContent,
             )?.[0];
         typeInto(
@@ -779,7 +787,9 @@ describe('WeeklyReviewView form', () => {
             `Already recorded for ${formatDisplayDate(REVIEW_ON)}`,
         );
         expect(first.querySelector(`#unchanged-${FIRST_ID}`)).toBeNull();
-        expect(container.textContent).toContain('1 account not updated');
+        expect(container.textContent).toContain(
+            '1 account has no new balance and is left out, unless you choose “Save as unchanged”.',
+        );
     });
 
     it('keeps the entries of a rejected submission', async () => {
@@ -803,10 +813,10 @@ describe('WeeklyReviewView form', () => {
             '5',
         );
         const text = cardOf('Eval one').textContent;
-        expect(text).toContain('Risk per trade under your documented rule:');
-        expect(infoText(cardOf('Eval one'), 'Sizing assumptions')).toContain(
-            'Takes off every payout dated after the balance. Does not check the live triggers',
-        );
+        expect(text).toContain('Risk per trade according to Your rule:');
+        expect(
+            infoText(cardOf('Eval one'), 'How this is calculated'),
+        ).toContain('Payouts after this balance are taken off.');
     });
 
     it('labels the headline as your custom rule once the rulebook differs from the hard rules', () => {
@@ -831,8 +841,8 @@ describe('WeeklyReviewView form', () => {
             '5',
         );
         const text = cardOf('Eval one').textContent;
-        expect(text).toContain('your custom rule (differs from');
-        expect(text).not.toContain('your documented rule:');
+        expect(text).toContain('Your own rule (differs in');
+        expect(text).not.toContain('Your rule:');
     });
 
     it('asks for the fields of the stage the account had on the review date, as the server will check them', () => {
@@ -870,7 +880,7 @@ describe('WeeklyReviewView form', () => {
             root.render(<WeeklyReviewView />);
         });
         expect(cardOf('Moved live').textContent).toContain(
-            'Needs: Highest end-of-day balance',
+            'Still needed: Highest balance at the end of a day',
         );
     });
 

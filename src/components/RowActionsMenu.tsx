@@ -3,7 +3,7 @@
 import { type RowData } from '@tanstack/react-table';
 import { type LucideIcon, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useRef, useState } from 'react';
 
 import { Button } from '~/components/ui/button';
 import { ConfirmDialog } from '~/components/ui/confirm-dialog';
@@ -19,6 +19,11 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '~/components/ui/tooltip';
 import { type AppRoute } from '~/lib/i18n/AppRoute';
 import { Link } from '~/lib/i18n/navigation';
 import { type Translator } from '~/lib/i18n/Translator';
@@ -44,6 +49,7 @@ export interface RowSelectAction extends RowActionBase {
 }
 
 interface RowActionBase {
+    readonly hasVisibleLabel?: boolean;
     readonly icon?: LucideIcon;
     readonly isDisabled?: boolean;
     readonly label: RowActionLabel;
@@ -192,34 +198,45 @@ export function RowActionsMenu({
         }
         setConfirming(action);
     };
+    const [onlyAction, ...others] = actions;
     return (
         <>
-            <DropdownMenu modal={false}>
-                <DropdownMenuTrigger asChild>
-                    <Button
-                        aria-label={t('rowActions.menu', { label })}
-                        className="app-row-actions"
-                        disabled={isPending}
-                        ref={triggerReference}
-                        size="icon-sm"
-                        type="button"
-                        variant="ghost"
-                    >
-                        <MoreHorizontal />
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-36">
-                    <DropdownMenuGroup>
-                        {actions.map((action) => (
-                            <RowActionItem
-                                action={action}
-                                key={labelText(t, action.label)}
-                                onSelect={select}
-                            />
-                        ))}
-                    </DropdownMenuGroup>
-                </DropdownMenuContent>
-            </DropdownMenu>
+            {onlyAction !== undefined && others.length === 0 ? (
+                <SingleRowAction
+                    action={onlyAction}
+                    buttonReference={triggerReference}
+                    isPending={isPending}
+                    onSelect={select}
+                    rowLabel={label}
+                />
+            ) : (
+                <DropdownMenu modal={false}>
+                    <DropdownMenuTrigger asChild>
+                        <Button
+                            aria-label={t('rowActions.menu', { label })}
+                            className="app-row-actions"
+                            disabled={isPending}
+                            ref={triggerReference}
+                            size="icon-sm"
+                            type="button"
+                            variant="ghost"
+                        >
+                            <MoreHorizontal />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="min-w-36">
+                        <DropdownMenuGroup>
+                            {actions.map((action) => (
+                                <RowActionItem
+                                    action={action}
+                                    key={labelText(t, action.label)}
+                                    onSelect={select}
+                                />
+                            ))}
+                        </DropdownMenuGroup>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            )}
             {confirming?.confirm !== undefined && (
                 <ConfirmDialog
                     confirmLabel={labelText(t, confirming.confirm.confirmLabel)}
@@ -296,4 +313,67 @@ function RowActionItem({
 function RowActionsHeader() {
     const t = useTranslations('common.rowActions');
     return <span className="sr-only">{t('column')}</span>;
+}
+
+function SingleRowAction({
+    action,
+    buttonReference,
+    isPending,
+    onSelect,
+    rowLabel,
+}: {
+    readonly action: RowAction;
+    readonly buttonReference: RefObject<HTMLButtonElement | null>;
+    readonly isPending: boolean;
+    readonly onSelect: (action: RowSelectAction) => void;
+    readonly rowLabel: string;
+}) {
+    const t = useTranslations('common');
+    const text = labelText(t, action.label);
+    const isIconOnly =
+        action.icon !== undefined && action.hasVisibleLabel !== true;
+    const content = (
+        <>
+            {action.icon === undefined ? null : <action.icon aria-hidden />}
+            {isIconOnly ? null : text}
+        </>
+    );
+    const isDisabled = isPending || action.isDisabled === true;
+    const shared = {
+        'aria-label': t('rowActions.single', { action: text, label: rowLabel }),
+        className: 'app-row-actions',
+        size: isIconOnly ? 'icon-sm' : 'sm',
+        variant: isIconOnly ? 'ghost' : 'outline',
+    } as const;
+    const button =
+        isDisabled || action.kind === RowActionKind.Select ? (
+            <Button
+                {...shared}
+                disabled={isDisabled}
+                onClick={() => {
+                    if (action.kind === RowActionKind.Select) onSelect(action);
+                }}
+                ref={buttonReference}
+                type="button"
+            >
+                {content}
+            </Button>
+        ) : (
+            <Button {...shared} asChild>
+                {action.kind === RowActionKind.Link ? (
+                    action.link(content)
+                ) : (
+                    <a download={action.fileName ?? ''} href={action.href}>
+                        {content}
+                    </a>
+                )}
+            </Button>
+        );
+    if (!isIconOnly) return button;
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>{button}</TooltipTrigger>
+            <TooltipContent>{text}</TooltipContent>
+        </Tooltip>
+    );
 }

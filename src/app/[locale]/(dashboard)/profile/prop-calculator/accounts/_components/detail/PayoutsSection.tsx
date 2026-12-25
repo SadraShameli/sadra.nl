@@ -15,6 +15,7 @@ import {
 import { GrossOnlyPayoutsNote } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/GrossOnlyPayoutsNote';
 import { payoutStatusLabel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import { FormDialog } from '~/components/FormDialog';
+import { MissingValue } from '~/components/MissingValue';
 import {
     deleteRowAction,
     editRowAction,
@@ -162,16 +163,7 @@ export function PayoutsSection({
                             {
                                 accessorFn: (row) => row.netCents,
                                 cell: ({ row: { original: row } }) => (
-                                    <>
-                                        {row.netCents === null
-                                            ? t(
-                                                  'ledgerRecords.payouts.netMissing',
-                                              )
-                                            : usdCentsText(
-                                                  format,
-                                                  row.netCents,
-                                              )}
-                                    </>
+                                    <ReceivedPayout payout={row} />
                                 ),
                                 header: t('ledgerRecords.payouts.received'),
                                 id: PayoutsSectionColumn.Received,
@@ -562,6 +554,28 @@ function payoutFormSchema(accountId: string) {
         });
         return parsedOrIssues(parsed, context);
     });
+}
+
+function ReceivedPayout({ payout }: { readonly payout: PayoutRow }) {
+    const { format, t } = useText('propAccountDetail');
+    switch (payout.status) {
+        case PayoutStatus.Cancelled:
+        case PayoutStatus.Denied: {
+            return <MissingValue reason={t('ledgerRecords.payouts.notPaid')} />;
+        }
+        case PayoutStatus.Paid: {
+            return payout.netCents === null
+                ? t('ledgerRecords.payouts.netMissing')
+                : usdCentsText(format, payout.netCents);
+        }
+        case PayoutStatus.Requested: {
+            return payout.netCents === null
+                ? t('ledgerRecords.payouts.netMissing')
+                : t('ledgerRecords.payouts.expected', {
+                      amount: usdCentsText(format, payout.netCents),
+                  });
+        }
+    }
 }
 
 function storedPayoutValues(row: PayoutRow): PayoutFormValues {

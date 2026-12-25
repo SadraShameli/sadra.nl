@@ -39,14 +39,15 @@ export function ToolPanel({
     return (
         <Card
             aria-busy={isComputing || undefined}
-            className={cn('app-tool__panel', 'min-w-0 gap-6', className)}
+            className={cn('app-tool__panel', 'min-w-0', className)}
             {...properties}
         >
-            <CardHeader className="items-start gap-4">
-                <div className="flex min-w-0 flex-col gap-1.5">
-                    <div className="flex items-center gap-2">
+            <CardHeader className="flex-col items-stretch gap-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                    <div className="min-w-0">
                         <ToolSectionHeading
                             as={titleAs}
+                            className="inline"
                             id={titleId}
                             ref={titleReference}
                         >
@@ -54,6 +55,7 @@ export function ToolPanel({
                         </ToolSectionHeading>
                         {info === undefined ? null : (
                             <InfoPopover
+                                className="ml-2 align-[-0.15em]"
                                 title={
                                     typeof title === 'string'
                                         ? title
@@ -63,18 +65,22 @@ export function ToolPanel({
                                 {info}
                             </InfoPopover>
                         )}
-                        {isComputing ? <ComputingIndicator /> : null}
+                        {isComputing ? (
+                            <span className="ml-2 inline-flex align-middle">
+                                <ComputingIndicator />
+                            </span>
+                        ) : null}
                     </div>
-                    {description === undefined ? null : (
-                        <p className="m-0 text-sm text-ink-muted">
-                            {description}
-                        </p>
+                    {actions === undefined ? null : (
+                        <div className="flex flex-wrap items-center gap-2 empty:hidden">
+                            {actions}
+                        </div>
                     )}
                 </div>
-                {actions === undefined ? null : (
-                    <div className="flex flex-wrap items-center gap-2">
-                        {actions}
-                    </div>
+                {description === undefined ? null : (
+                    <p className="m-0 text-sm text-pretty text-ink-muted">
+                        {description}
+                    </p>
                 )}
             </CardHeader>
             <CardContent

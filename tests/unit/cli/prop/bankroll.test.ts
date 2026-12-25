@@ -310,7 +310,7 @@ describe('prop bankroll risk', () => {
             1,
         );
         const row = rows.find(([label]) => label === 'P(pass per attempt)');
-        expect(row?.[1]).toContain('90.0%');
+        expect(row?.[1]).toContain('90%');
         expect(row?.[1]).toContain(
             'override is an input, not derived from your win rate, rr and risk',
         );
@@ -579,8 +579,10 @@ describe('prop bankroll project', () => {
                 winrate: fraction(0.7),
             }) ?? 'missing note',
         );
-        expect(stdout).toContain('at 4 trades per day over 21 trading days');
-        expect(stdout).toContain('at 2 trades per day over 21 trading days');
+        expect(stdout).toContain(
+            'with a win rate of 70% and 1:1 (normal is up to +0.3R, strong up to +0.35R). Kelly would grow your own money by 8.58% per trade; with 4 trades a day for 21 trading days it becomes more than 1,000×',
+        );
+        expect(stdout).toContain('with 2 trades a day for 21 trading days');
     });
 });
 
@@ -605,7 +607,7 @@ describe('prop bankroll compare', () => {
         expect(stdout).toContain(BankrollLeverLabel.ConflictsWithHardRule3);
         expect(stdout).toContain('$250 risk a trade');
         expect(stdout).toContain('$500 risk a trade');
-        expect(stdout).toContain('over 40 trading days.');
+        expect(stdout).toContain('40 trading days.');
     });
 
     it('does not label the plain configured-risk row as a what-if when --risks is omitted', async () => {
@@ -683,8 +685,10 @@ describe('prop bankroll compare', () => {
                 winrate: fraction(0.7),
             }) ?? 'missing note',
         );
-        expect(stdout).toContain('at 4 trades per day over 21 trading days');
-        expect(stdout).toContain('at 2 trades per day over 21 trading days');
+        expect(stdout).toContain(
+            'with a win rate of 70% and 1:1 (normal is up to +0.3R, strong up to +0.35R). Kelly would grow your own money by 8.58% per trade; with 4 trades a day for 21 trading days it becomes more than 1,000×',
+        );
+        expect(stdout).toContain('with 2 trades a day for 21 trading days');
     });
 
     it('does not print the edge plausibility note for --multiples, since that closed-form illustration never uses winrate/rr (PT-55c)', async () => {
@@ -807,7 +811,7 @@ describe('prop bankroll shows the modeled rate beside an override (PT-80)', () =
             1,
         );
         const row = rows.find(([label]) => label === 'P(pass per attempt)');
-        expect(row?.[1]).toContain('91.2%');
+        expect(row?.[1]).toContain('91%');
         expect(row?.[1]).toContain(
             `modeled ${formatPercent(out.attemptPassProbability)}`,
         );
@@ -826,7 +830,7 @@ describe('prop bankroll shows the modeled rate beside an override (PT-80)', () =
             1,
         );
         const row = rows.find(([label]) => label === 'P(attempt pays)');
-        expect(row?.[1]).toContain('91.2%');
+        expect(row?.[1]).toContain('91%');
         expect(row?.[1]).toContain(
             `modeled ${formatPercent(out.attemptPaysProbability)}`,
         );
@@ -947,7 +951,7 @@ describe('prop bankroll levers shows the changes (PT-80)', () => {
         expect(stdout).toContain('P(pays)');
         expect(stdout).toContain('P(pays) chg');
         expect(stdout).toContain('loss risk chg');
-        expect(stdout).toContain('(SE ');
+        expect(stdout).toContain('±');
         const baseLine = stdout
             .split('\n')
             .find((line) => line.includes('• base'));
@@ -1064,7 +1068,7 @@ describe('prop bankroll project month ends and round budget (PT-80)', () => {
         );
         expect(stdout).toContain('month ends');
         expect(stdout).toMatch(
-            /Assumes a \d+\.\d% win rate, [\d.]+:1 reward to risk, \$[\d,]+ risk a trade.* trades? a day, over 63 trading days\./,
+            /With a win rate of \d+%, a reward to risk of [\d.]+:1, \$[\d,]+ risk a trade.* trades? a day, for 63 trading days\./,
         );
         expect(stdout).toContain('bankroll P10');
         expect(
@@ -1092,7 +1096,7 @@ describe('prop bankroll project month ends and round budget (PT-80)', () => {
             argv,
         );
         expect(stdout).toMatch(
-            /Nothing is bought: \$100 a month does not cover the \$[\d,]+ evaluation\./,
+            /Nothing is bought: \$100 a month is less than the eval of \$[\d,]+\./,
         );
         expect(stdout).not.toContain('P(final net < 0)');
         expect(stdout).not.toContain('month ends');
@@ -1116,7 +1120,7 @@ describe('prop bankroll project month ends and round budget (PT-80)', () => {
             argv,
         );
         expect(stdout).toContain(
-            '$650 a month does not cover the $680 for the evaluation and activation within 7 days',
+            '$650 a month is less than the $680 for an eval and its activation within 7 days, so you can lose an eval that you passed.',
         );
     });
 
@@ -1214,7 +1218,7 @@ describe('prop bankroll compare per-cycle multiple, bands and round budget (PT-8
 
     it('says how it buys, and takes --capacity and --live-transfer-hazard', async () => {
         expect(await runCompare([])).toContain(
-            'no capacity is set, so open evaluations and funded accounts together stay within 3',
+            'You hold at most 3 at once, the most this plan allows, and buy a new one when you can also pay for its activation.',
         );
         const chosen = await runCompare([
             '--capacity',
@@ -1223,9 +1227,11 @@ describe('prop bankroll compare per-cycle multiple, bands and round budget (PT-8
             '0.25',
         ]);
         expect(chosen).toContain(
-            'open evaluations and funded accounts together stay within 7, the capacity you set',
+            'You hold at most 7 at once, evals included, and buy a new one when you can also pay for its activation.',
         );
-        expect(chosen).toContain('25.0% chance to send the account live');
+        expect(chosen).toContain(
+            'After each payout the chance to go live is 25%. Money from live accounts is not counted.',
+        );
         expect(await acceptedFlags(projectCommand)).toEqual(
             expect.arrayContaining(['capacity', 'live-transfer-hazard']),
         );

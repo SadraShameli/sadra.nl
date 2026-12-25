@@ -107,7 +107,7 @@ describe('RoutinesView start buttons', () => {
 
     function startButtons(): HTMLButtonElement[] {
         return [...container.querySelectorAll('button')].filter(
-            (button) => button.textContent.trim() === 'Start',
+            (button) => button.textContent.trim() === 'Start workout',
         );
     }
 

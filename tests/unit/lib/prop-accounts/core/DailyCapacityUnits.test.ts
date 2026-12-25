@@ -104,7 +104,7 @@ describe('isActiveAccountRow', () => {
     );
 
     it.each(Object.values(AccountStatus))(
-        'agrees with the ledger predicate for a %s account',
+        'agrees with the ledger predicate for a %s-account',
         (status) => {
             for (const candidate of [
                 row({ status }),

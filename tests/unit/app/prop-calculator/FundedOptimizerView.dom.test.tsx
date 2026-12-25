@@ -210,9 +210,7 @@ describe('FundedOptimizerView names the lifetime payout cap basis (PT-25c)', () 
         act(() => {
             root.render(<FundedOptimizerView />);
         });
-        expect(container.textContent).toContain(
-            'Lifetime payout cap: not yet checked',
-        );
+        expect(container.textContent).toContain('not checked yet');
     });
 
     it('says the lifetime payout cap basis is a verified no-count trigger when the firm carries one', () => {
@@ -222,7 +220,7 @@ describe('FundedOptimizerView names the lifetime payout cap basis (PT-25c)', () 
             root.render(<FundedOptimizerView />);
         });
         expect(container.textContent).toContain(
-            'Lifetime payout cap: a verified no-count trigger',
+            'checked: no limit on the number of',
         );
     });
 });
@@ -259,8 +257,8 @@ describe('FundedOptimizerView follows and names the shared objective (PT-83, F-V
             },
         })),
     };
-    const monthlyOrder = ['flat $301', 'flat $202', 'flat $103'];
-    const cycleOrder = ['flat $103', 'flat $202', 'flat $301'];
+    const monthlyOrder = ['Fixed $301', 'Fixed $202', 'Fixed $103'];
+    const cycleOrder = ['Fixed $103', 'Fixed $202', 'Fixed $301'];
 
     function renderView(objective: SizingObjective): void {
         currentState.state = { ...swept, objective };
@@ -303,7 +301,7 @@ describe('FundedOptimizerView follows and names the shared objective (PT-83, F-V
     it('sorts by monthly net and names it under MonthlyNet', () => {
         renderView(SizingObjective.MonthlyNet);
         expect(container.querySelector('h2')?.textContent).toBe(
-            'Candidates, ranked by monthly net',
+            'Ways to trade a funded account, sorted by Net per month',
         );
         expect(shownLabels()).toStrictEqual(monthlyOrder);
     });
@@ -311,7 +309,7 @@ describe('FundedOptimizerView follows and names the shared objective (PT-83, F-V
     it('sorts by cycle net and names it under CycleCash', () => {
         renderView(SizingObjective.CycleCash);
         expect(container.querySelector('h2')?.textContent).toBe(
-            'Candidates, ranked by cycle cash',
+            'Ways to trade a funded account, sorted by Net per cycle',
         );
         expect(shownLabels()).toStrictEqual(cycleOrder);
     });
@@ -319,7 +317,7 @@ describe('FundedOptimizerView follows and names the shared objective (PT-83, F-V
     it('keeps monthly net under RuinFirst and shows the typed not-applicable note', () => {
         renderView(SizingObjective.RuinFirst);
         expect(container.querySelector('h2')?.textContent).toBe(
-            'Candidates, ranked by monthly net',
+            'Ways to trade a funded account, sorted by Net per month',
         );
         expect(shownLabels()).toStrictEqual(monthlyOrder);
         expect(container.textContent).toContain(

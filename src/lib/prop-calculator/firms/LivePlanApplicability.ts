@@ -1,6 +1,7 @@
 import {
     AlphaFuturesVariant,
     ApexVariant,
+    dollars,
     type Dollars,
     E8FuturesVariant,
     FirmId,
@@ -424,6 +425,24 @@ export function livePlanApplicability(id: PlanId): LivePlanApplicability {
         }
         case FirmId.Vest: {
             return VEST[id.variant];
+        }
+    }
+}
+
+export function modeledLivePlan(id: PlanId): LivePlan | null {
+    const applicability = livePlanApplicability(id);
+    switch (applicability.kind) {
+        case LiveApplicabilityKind.Builder: {
+            return applicability.builder(applicability.defaultCushionPercent);
+        }
+        case LiveApplicabilityKind.NotModeled: {
+            return null;
+        }
+        case LiveApplicabilityKind.TransitionBuilder: {
+            return applicability.transitionBuilder(
+                applicability.defaultCushionPercent,
+                dollars(0),
+            );
         }
     }
 }

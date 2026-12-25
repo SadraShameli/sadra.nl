@@ -115,7 +115,7 @@ describe('TradingInputs plausibility note live region (F-V22, PT-86b)', () => {
         renderInputs();
         expect(note().getAttribute('role')).toBe('status');
         expect(note().textContent).toContain(
-            `${INITIAL_TRADES_PER_DAY} trades per day`,
+            `${INITIAL_TRADES_PER_DAY} trades a day`,
         );
     });
 
@@ -145,7 +145,7 @@ describe('TradingInputs plausibility note live region (F-V22, PT-86b)', () => {
         renderInputs();
         type('trades-per-day', '6');
         blur('trades-per-day');
-        expect(note().textContent).toContain('6 trades per day');
+        expect(note().textContent).toContain('6 trades a day');
         expect(note().textContent).not.toContain(
             `${INITIAL_TRADES_PER_DAY} trades per day`,
         );
@@ -155,12 +155,12 @@ describe('TradingInputs plausibility note live region (F-V22, PT-86b)', () => {
         renderInputs();
         type('trades-per-day', '7');
         pressEnter('trades-per-day');
-        expect(note().textContent).toContain('7 trades per day');
+        expect(note().textContent).toContain('7 trades a day');
         type('trades-per-day', '9');
-        expect(note().textContent).toContain('7 trades per day');
-        expect(note().textContent).not.toContain('9 trades per day');
+        expect(note().textContent).toContain('7 trades a day');
+        expect(note().textContent).not.toContain('9 trades a day');
         blur('trades-per-day');
-        expect(note().textContent).toContain('9 trades per day');
+        expect(note().textContent).toContain('9 trades a day');
     });
 
     it('follows a pace changed from outside the field at once', () => {
@@ -168,7 +168,7 @@ describe('TradingInputs plausibility note live region (F-V22, PT-86b)', () => {
         act(() => {
             tradesPerDayRef.current?.(12);
         });
-        expect(note().textContent).toContain('12 trades per day');
+        expect(note().textContent).toContain('12 trades a day');
     });
 
     it('does not change the note while the compounding start is typed', () => {
@@ -195,7 +195,9 @@ describe('TradingInputs plausibility note live region (F-V22, PT-86b)', () => {
         act(() => {
             tradesPerDayRef.current?.(4);
         });
-        expect(note().textContent).toContain('compounds to more than 1,000x');
+        expect(note().textContent).toContain(
+            'with a win rate of 70% and 1:1 (normal is up to +0.3R, strong up to +0.35R). Kelly would grow your own money by 8.58% per trade; with 4 trades a day for 21 trading days it becomes more than 1,000×',
+        );
         expect(note().textContent).not.toContain('$5,000');
     });
 
@@ -243,7 +245,7 @@ describe('TradingInputs plausibility note live region (F-V22, PT-86b)', () => {
                     field('compounding-start').getAttribute('aria-invalid'),
                 ).toBe('true');
                 expect(container.textContent).toContain(
-                    'Vul een bedrag boven 0 in, zoals 2500,50',
+                    'Vul een bedrag boven 0 in.',
                 );
             },
         );

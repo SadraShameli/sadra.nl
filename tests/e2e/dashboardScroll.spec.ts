@@ -21,7 +21,7 @@ test('only the panel scrolls on a desktop, never the page behind it', async ({
 }) => {
     test.skip(
         process.env.E2E_ROOT_EMAIL === undefined,
-        'Requires a root account',
+        'Requires a root-account',
     );
     if (baseURL === undefined) throw new TypeError('Expected a base URL');
     await signInAsRoot(page, baseURL);

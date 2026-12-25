@@ -1,12 +1,10 @@
 import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
-    dollars,
     type Dollars,
     DrawdownKind,
     type DrawdownStrategy,
     fundedResetsBeforeFirstPayout,
     isAtOrBelowWithinCentTolerance,
-    type LivePlan,
     ONE_CENT,
     PayoutFloorEffect,
     type Plan,
@@ -14,8 +12,8 @@ import {
 } from '~/lib/prop-calculator/core';
 import {
     LiveApplicabilityKind,
-    type LivePlanApplicability,
     livePlanApplicability,
+    modeledLivePlan,
 } from '~/lib/prop-calculator/firms';
 
 import { type AccountSnapshotInput } from './AccountSnapshotInput';
@@ -573,25 +571,6 @@ function liveStartIssues(
     ];
 }
 
-function modeledLivePlan(
-    applicability: LivePlanApplicability,
-): LivePlan | null {
-    switch (applicability.kind) {
-        case LiveApplicabilityKind.Builder: {
-            return applicability.builder(applicability.defaultCushionPercent);
-        }
-        case LiveApplicabilityKind.NotModeled: {
-            return null;
-        }
-        case LiveApplicabilityKind.TransitionBuilder: {
-            return applicability.transitionBuilder(
-                applicability.defaultCushionPercent,
-                dollars(0),
-            );
-        }
-    }
-}
-
 function peakIssues(
     fields: SnapshotDraftFields,
 ): readonly SnapshotPlausibilityIssue[] {
@@ -665,7 +644,7 @@ function trailingCheck(context: DraftContext): null | TrailingCheck {
                 nominalBalanceOf(peak, convention, accountSize) - accountSize,
         };
     }
-    const livePlan = modeledLivePlan(livePlanApplicability(plan.id));
+    const livePlan = modeledLivePlan(plan.id);
     const drawdown = livePlan?.liveDrawdown ?? null;
     if (livePlan === null || drawdown === null) return null;
     const liveStart = fields.liveStartBalance;

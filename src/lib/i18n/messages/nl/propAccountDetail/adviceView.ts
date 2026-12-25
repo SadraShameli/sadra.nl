@@ -4,57 +4,62 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchAccountDetailAdviceViewMessages: Translated<
     typeof accountDetailAdviceViewMessages
 > = {
+    assumes: {
+        flatRisk:
+            'Niet de waarde bovenaan: hier neem je op elke trade hetzelfde risico, ook in de nieuwe eval nadat je het account verliest.',
+        newAccount: 'Voor een nieuw account, niet voor dit account.',
+        payoutAmount:
+            'Niet de waarde bovenaan: hier vraag je een ander payoutbedrag aan.',
+    },
     bestPayoutSize:
-        'Beste payoutgrootte {size}{sensitivity, select, sensitive { (gevoelig voor het credit: de rangschikking zonder credit is anders)} other {}}. {figures}',
+        'Beste payoutbedrag {size}{sensitivity, select, sensitive { (een ander bedrag is het beste als je alleen telt wat je ontvangt)} other {}}. {figures}',
     cap: {
         balanceShare:
-            'Limiet op het saldoaandeel: {share} van de winst, {amount}{limits, select, yes { (beperkt het opneembare bedrag)} other {}}',
+            'Hoogstens {share} van de winst: {amount}{limits, select, yes { (dit houdt je tegen)} other {}}',
         remainingPayouts:
             'Nog {count, plural, one {{count, number} payout} other {{count, number} payouts}} over',
         request:
-            'Limiet per aanvraag {amount}{limits, select, yes { (beperkt het opneembare bedrag)} other {}}',
+            'Hoogstens {amount} per payout{limits, select, yes { (dit houdt je tegen)} other {}}',
     },
     dp: {
         assumedPlacement:
-            'Geplaatst risico is in hele contracten van {instrument} met een stop van {stop} punten, het instrument en de stop waar de oplossing van uitging. Het volgt niet het instrument en de stop die hierboven zijn ingevuld.',
-        eligible: 'Geschikt voor de DP-oplossing.',
-        hidden: '{count, plural, one {Nog {count, number} DP-oplossing met andere instellingen wordt niet getoond.} other {Nog {count, number} DP-oplossingen met andere instellingen worden niet getoond.}}',
+            'Berekend met {instrument} en een stop van {stop} punten, niet met wat je hierboven hebt ingevuld.',
+        eligible: 'Dit is voor het plan te berekenen.',
+        hidden: '{count, plural, one {{count, number} berekening} other {{count, number} berekeningen}} met andere instellingen niet getoond.',
         intendedRisk: 'Trade {trade}: {risk}',
-        noGateRun: '{reason}, dus er is geen gate-run van toepassing',
-        notEligible: 'Niet geschikt voor de DP-oplossing.',
-        notEligibleBecause: 'Niet geschikt voor de DP-oplossing: {reason}',
-        notStored: 'het gate-resultaat is niet bij deze rij opgeslagen',
+        noGateRun: '{reason}, dus er is niets te controleren',
+        notEligible: 'Dit is voor het plan niet te berekenen.',
+        notEligibleBecause: 'Dit is voor het plan niet te berekenen: {reason}',
+        notStored: 'de controle is niet opgeslagen',
         notValidated:
-            'Niet gevalideerd: {reason}. Zie deze cijfers als een niet-gevalideerde schatting, nooit als de sizingregel.',
-        placedRisk: 'Trade {trade}: {risk} bedoeld, {placed} geplaatst',
+            'Niet gecontroleerd: {reason}. Volg je eigen regels, niet deze cijfers.',
+        placedRisk: 'Trade {trade}: {risk}, in hele contracten {placed}',
         recorded:
-            'Vastgelegd op {date} zonder oplossing, solver {solver}, configuratie {config}, doel {objective}',
-        rungAtState: 'Op jouw stand',
+            'Opgeslagen op {date} zonder resultaat ({objective}; {solver}, {config})',
+        rungAtState: 'Nu',
         rungsDown:
-            '{count, plural, one {{count, number} gedocumenteerde rung} other {{count, number} gedocumenteerde rungs}} lager',
+            '{count, plural, one {Na {count, number} verlies} other {Na {count, number} verliezen}}',
         rungsUp:
-            '{count, plural, one {{count, number} gedocumenteerde rung} other {{count, number} gedocumenteerde rungs}} hoger',
-        samplesUnavailable: 'DP-risico wordt niet getoond: {reason}.',
-        solved: 'Berekend op {date} in {seconds}s, solver {solver}, configuratie {config}, doel {objective}',
+            'Na {count, plural, one {{count, number} winst} other {{count, number} winsten}}',
+        samplesUnavailable: 'Niet getoond: {reason}.',
+        solved: 'Berekend op {date} in {seconds} s ({objective}; {solver}, {config})',
         stage: {
-            eval: 'Evalrisico per trade, na elk verlies op volgorde',
-            funded: 'Funded risico per trade, na elk verlies op volgorde',
+            eval: 'Risico per evaltrade, na elk verlies',
+            funded: 'Risico per funded trade, na elk verlies',
         },
         stale: {
             'newer-payout':
-                'Na deze oplossing is een payout ingevoerd of afgeschreven, dus de oplossing kan bij een hoger saldo horen.',
-            'newer-snapshot':
-                'Er is een nieuwere snapshot van het saldo, dus deze oplossing hoort bij een eerdere stand.',
+                'Je had hierna een payout, dus je saldo kan nu lager zijn.',
+            'newer-snapshot': 'Je hebt hierna een nieuwer saldo ingevuld.',
             'plan-rules-changed':
-                'De regels van het plan zijn gewijzigd sinds deze oplossing.',
+                'De regels van het plan zijn hierna gewijzigd.',
             'solver-version-changed':
-                'De DP-solver is gewijzigd sinds deze oplossing.',
+                'De manier van berekenen is hierna gewijzigd.',
         },
         unstoredPlacement:
-            'Geplaatst risico is in hele contracten bij het instrument en de stop waar de oplossing van uitging. Geen van beide is bij deze rij opgeslagen, dus het volgt niet het instrument en de stop die hierboven zijn ingevuld.',
-        validated:
-            'Gevalideerd door een vastgelegde gate-run (er is geen verwijzing opgeslagen).',
-        validatedBy: 'Gevalideerd door {reference}.',
+            'Berekend met een ander instrument en een andere stop dan je hierboven hebt ingevuld.',
+        validated: 'Gecontroleerd.',
+        validatedBy: 'Gecontroleerd ({reference}).',
         value: {
             'after-loss':
                 'Na een verlies{risk, select, none {} other { bij {risk}}}: waarde {value}{adjusted, select, none {} other { (gecorrigeerd voor tempo {adjusted})}}',
@@ -65,146 +70,139 @@ export const dutchAccountDetailAdviceViewMessages: Translated<
             current:
                 'Jouw stand: waarde {value}{adjusted, select, none {} other { (gecorrigeerd voor tempo {adjusted})}}',
         },
-        valuesHidden:
-            'Bij deze rij zijn waardecijfers opgeslagen, maar die worden pas getoond als de DP is gevalideerd.',
+        valuesHidden: 'Waarden staan er zodra dit is gecontroleerd.',
     },
     emptyConsistency:
-        'Er past geen rung onder het consistency-plafond van vandaag. Dit is geen verbod om te traden: een dag boven het plafond schuift alleen de payout op.',
-    emptyNoTrade: 'Er is vandaag geen trade te plaatsen.',
+        'Vandaag past geen trade binnen de consistentieregel. Je mag handelen, maar je payout komt dan later.',
+    emptyNoTrade: 'Je kunt vandaag geen trade nemen.',
     figure: {
-        bustRate: 'Kans op verlies van het account',
-        cashFromHere: 'Verwachte cash vanaf hier',
-        costPerFunded: 'Kosten per funded',
-        creditFreeCash: 'Cash vanaf hier zonder credit',
-        creditFreeMonthlyNet: 'Netto per maand zonder credit',
+        bustRate: 'Kans om het account te verliezen',
+        cashFromHere: 'Verwacht vanaf nu',
+        costPerFunded: 'Kosten per funded account',
+        creditFreeCash: 'Uitbetaald vanaf nu',
+        creditFreeMonthlyNet: 'Uitbetaald per maand',
         daysToFunded: 'Dagen tot funded',
-        freshPassRate: 'Slagingspercentage van een verse poging',
+        freshPassRate: 'Kans om te slagen, nieuwe eval',
         monthlyNet: 'Netto per maand',
-        monthlyNetExpected: 'Verwacht netto per maand',
-        passRate: 'Slagingspercentage',
-        realizedCash: 'Gerealiseerde cash vanaf hier',
-        realizedMonthlyNet: 'Gerealiseerd netto per maand',
-        remainingCost:
-            'Resterende kosten tot funded (zonder al betaalde kosten)',
-        sessionsToPayout: 'Sessies tot de eerste payout',
+        monthlyNetExpected: 'Verwacht per maand',
+        passRate: 'Kans om te slagen',
+        realizedCash: 'Uitbetaald vanaf nu',
+        realizedMonthlyNet: 'Uitbetaald per maand',
+        remainingCost: 'Kosten tot funded, vanaf nu',
+        sessionsToPayout: 'Dagen tot de eerste payout',
     },
     firmMinimum:
-        'Verhoogd naar het minimum van de firm van {minimum} (aangevraagd {requested}).',
+        'Het minimum van de firm is {minimum}, meer dan jouw {requested}.',
     fundedCash:
-        'Verwachte cash vanaf hier {expected}, incl. één beperkt credit voor een aanvraag aan het eind van de horizon; gerealiseerd {realized}.',
+        'Verwacht vanaf nu {expected}, waarvan {realized} wordt uitbetaald.',
     fundedMonthlyNet:
-        'Verwacht netto per maand {expected}, incl. één beperkt credit voor een aanvraag aan het eind van de horizon; gerealiseerd {realized}.',
+        'Verwacht per maand {expected}, waarvan {realized} wordt uitbetaald.',
     fundedRefusal: {
         'ladder-rung-below-one-contract':
-            'Een rung van de ladder komt uit onder één contract bij deze stop.',
+            'Een van de risico’s is te klein voor één contract bij deze stop.',
         'no-candidates':
-            'Voor dit plan en deze stop kon geen funded kandidaat worden gemaakt.',
-        'percent-needs-stop':
-            'Een kandidaat met een percentage van de cushion heeft een instrument en een stop nodig.',
+            'Voor dit plan en deze stop is er niets te vergelijken.',
+        'percent-needs-stop': 'Kies eerst een instrument en een stop.',
     },
-    headline: '{rule}, per {date}',
+    headline: '{rule}, {date}',
     ladder: {
         certainPass:
-            'Elke gesimuleerde poging vanaf deze stand slaagde, dus de standaardfout van de kosten is 0; dat is de grens van de steekproef, geen zekerheid.',
+            'Elke gesimuleerde poging slaagde, maar dat betekent niet dat die van jou zeker slaagt.',
         fastest:
-            'Snelste ladder tot funded: {ladder}. Slagingspercentage {passRate}, {days} dagen tot funded, kosten per funded {cost}.',
+            'Snelste ladder: {ladder}. {passRate} kans om te slagen, {days} dagen, {cost} per funded account.',
         fastestFromState:
-            'Snelste ladder tot funded: {ladder}. Slagingspercentage {passRate}, {days} dagen tot funded, resterende kosten tot funded (zonder al betaalde kosten) {cost}.',
+            'Snelste ladder vanaf nu: {ladder}. {passRate} kans om te slagen, {days} dagen, nog {cost} uit te geven.',
         freshAttempt:
-            'Een verse poging vanaf nul: slagingspercentage {passRate}, {passDays} dagen als hij slaagt, {failDays} dagen als hij mislukt.',
-        noneScored: 'Binnen het raster is geen ladder beoordeeld.',
+            'Een nieuwe eval: {passRate} kans om te slagen, {passDays} dagen als die slaagt, {failDays} dagen als die mislukt.',
+        noneScored: 'Geen enkele ladder was te vergelijken.',
         recorded:
-            'Ladder uit het logboek {ladder}. Slagingspercentage {passRate}, {days} dagen tot funded, kosten per funded {cost}. Uit {file}, sectie {section}, rij {row}.',
-        recordedStale: 'Deze run uit het logboek is verouderd.',
+            'Eerder gevonden ladder: {ladder}. {passRate} kans om te slagen, {days} dagen, {cost} per funded account ({file}, {section}, {row}).',
+        recordedStale: 'Dit resultaat is verouderd.',
     },
     limiter: {
-        balanceShare: 'de limiet op het saldoaandeel van {share}, {amount}',
-        none: 'de ondergrens na de payout en je behouden cushion',
-        request: 'de limiet per aanvraag van {amount}',
+        balanceShare: 'de limiet van {share} van de winst ({amount})',
+        none: 'de buffer die je houdt',
+        request: 'de limiet van {amount} per payout',
     },
     limits: {
-        both: 'Gesimuleerd met je daily loss limit van {loss} en je daily profit cap van {profit}: een dag eindigt zodra een van beide is bereikt, de laatste trade krijgt een grootte waarmee hij geen van beide kan overschrijden, winst geeft geen verliesruimte terug, commissie telt niet mee voor de loss limit, en de eigen daily loss limit en cushion van het plan worden door de simulator verwerkt.',
-        ladder: 'De ladder is passend gemaakt: elk pad van winst en verlies van de dag blijft binnen de limieten, en rungs zijn niet afgerond op de rasterstap.',
-        loss: 'Gesimuleerd met je daily loss limit van {loss}: een dag eindigt zodra die is bereikt, de laatste trade krijgt een grootte waarmee hij die niet kan overschrijden, winst geeft geen verliesruimte terug, commissie telt niet mee voor de loss limit, en de eigen daily loss limit en cushion van het plan worden door de simulator verwerkt.',
-        profit: 'Gesimuleerd met je daily profit cap van {profit}: een dag eindigt zodra die is bereikt en de laatste trade krijgt een grootte waarmee hij die niet kan overschrijden.',
+        both: 'Telt je eigen limieten mee: je stopt voor de dag bij {loss} verlies of {profit} winst.',
+        ladder: 'De ladder is verkleind om binnen je limieten te blijven.',
+        loss: 'Telt je eigen limiet mee: je stopt voor de dag bij {loss} verlies.',
+        profit: 'Telt je eigen limiet mee: je stopt voor de dag bij {profit} winst.',
     },
     nextPayout: {
         expected:
-            'Naar verwachting {sessions} sessies tot de eerste payout {among} ({evidence}).',
+            '{sessions} handelsdagen tot de eerste payout {among} ({evidence}).',
         statement: '{statement} ({evidence}).',
     },
     optimumLabel: {
         candidate: '{source}: {candidate}',
-        ownRequest: '{source}: jouw payout-aanvraag {amount}',
-        request: '{source}: aanvraag {amount}',
+        ownRequest: '{source}: jouw payoutbedrag {amount}',
+        request: '{source}: payouts van {amount}',
     },
-    ownPayoutRequest: 'Jouw payout-aanvraag {amount}. {figures}',
+    ownPayoutRequest: 'Jouw payoutbedrag {amount}. {figures}',
     payout: {
-        notEligible: 'Niet toegestaan: {reason}',
-        request: 'Vraag {amount} aan, behouden cushion {cushion} ({basis}).',
-        unreachable:
-            'Deze payout is met het gedocumenteerde beleid niet haalbaar.',
+        notEligible: 'Nog geen payout: {reason}',
+        request:
+            'Vraag {amount} aan; {cushion} blijft in het account ({basis}).',
+        unreachable: 'Met je regels is deze payout niet mogelijk.',
         waitCalendarDays:
-            'Wacht: nog {count, plural, one {{count, number} kalenderdag} other {{count, number} kalenderdagen}} nodig.',
-        waitNoEstimate:
-            'Wacht: er is geen exacte schatting van de wachttijd beschikbaar.',
-        waitProfit: 'Wacht: nog {amount} winst nodig.',
+            'Wacht nog {count, plural, one {{count, number} dag} other {{count, number} dagen}}.',
+        waitNoEstimate: 'Het is niet bekend hoelang je moet wachten.',
+        waitProfit: 'Je hebt nog {amount} winst nodig.',
         waitQualifyingDays:
-            'Wacht: nog {count, plural, one {{count, number} kwalificerende dag} other {{count, number} kwalificerende dagen}} nodig.',
+            'Je hebt nog {count, plural, one {{count, number} payoutdag} other {{count, number} payoutdagen}} nodig.',
     },
     provenance: {
         computed: 'berekend op {date}',
-        fingerprint: 'vingerafdruk van de planregels {fingerprint}',
-        firmData: 'gegevens van de firm geverifieerd op {date}',
-        firmDataUnverified: 'gegevens van de firm niet geverifieerd',
-        noOpenItems: 'geen open punten',
-        noSimulation: 'geen simulatie uitgevoerd',
+        fingerprint: 'versie van de planregels {fingerprint}',
+        firmData: 'regels van de firm gecontroleerd op {date}',
+        firmDataUnverified: 'regels van de firm niet gecontroleerd',
+        noOpenItems: 'geen open vragen',
+        noSimulation: 'niet gesimuleerd',
         openItems:
-            '{count, plural, one {{count, number} open punt} other {{count, number} open punten}}',
-        simulated: 'gesimuleerd, {trials} simulaties',
-        simulatedWithSeed: 'gesimuleerd, {trials} simulaties, seed {seed}',
-        snapshot: 'snapshot van {date}',
-        solver: 'solver {version}',
+            '{count, plural, one {{count, number} open vraag} other {{count, number} open vragen}}',
+        simulated: '{trials} simulaties',
+        simulatedWithSeed: '{trials} simulaties (nummer {seed})',
+        snapshot: 'saldo van {date}',
+        solver: 'versie {version}',
     },
     source: {
-        documented: 'Gedocumenteerde regel',
-        'dp-at-state': 'DP-oplossing op jouw stand',
-        'funded-sweep-fresh': 'Funded sweep vanaf een verse start',
-        'funded-sweep-from-state': 'Funded sweep vanaf jouw stand',
-        'ladder-search-fresh': 'Ladderzoekopdracht (verse start)',
-        'ladder-search-from-state': 'Ladderzoekopdracht (vanaf jouw stand)',
-        'ledger-recorded-ladder': 'Ladder uit het logboek',
-        'next-payout-projection': 'Projectie van de volgende payout',
-        'payout-size-sweep': 'Sweep van payoutgroottes',
+        documented: 'Jouw regels',
+        'dp-at-state': 'Beste risico per trade, vanaf nu',
+        'funded-sweep-fresh': 'Funded handelen, nieuw account',
+        'funded-sweep-from-state': 'Funded handelen, vanaf nu',
+        'ladder-search-fresh': 'Beste ladder, nieuw account',
+        'ladder-search-from-state': 'Beste ladder, vanaf nu',
+        'ledger-recorded-ladder': 'Eerder gevonden ladder',
+        'next-payout-projection': 'Volgende payout',
+        'payout-size-sweep': 'Payoutbedragen vergeleken',
     },
     stale: {
-        'funded-snapshot-stale':
-            'De snapshot van het funded saldo is ouder dan je ritme van herbeoordelen toestaat.',
-        message:
-            'Voer het saldo van vandaag in om de berekende bedragen weer te zien.',
+        'funded-snapshot-stale': 'Je laatste saldo is te oud.',
+        message: 'Vul het saldo van vandaag in om weer advies te krijgen.',
         'plan-rules-changed':
-            'Planregels gewijzigd sinds de aankoop: de regels van dit plan zijn niet de regels waaronder het account is gekocht.',
+            'De regels van het plan zijn gewijzigd sinds je dit account kocht.',
         'session-snapshot-stale':
-            'Er is meer dan één handelssessie voorbij sinds het saldo voor het laatst is ingevoerd.',
+            'Je laatste saldo is meer dan één handelsdag oud.',
     },
     startBasis: {
-        fresh: 'verse start',
-        'from-state': 'vanaf je huidige stand',
+        fresh: 'met een nieuw account',
+        'from-state': 'vanaf nu',
     },
     sweepFresh:
-        'Netto per maand {expected}, netto per maand zonder credit {creditFree}, kans op verlies van het account {bust}.',
+        '{expected} netto per maand, waarvan {creditFree} wordt uitbetaald; {bust} kans om het account te verliezen.',
     sweepFromState:
-        'Verwachte cash vanaf hier {expected}, cash vanaf hier zonder credit {creditFree}, kans op verlies van het account {bust}.',
-    uncertain: '{value} (SE {standardError})',
+        '{expected} verwacht vanaf nu, waarvan {creditFree} wordt uitbetaald; {bust} kans om het account te verliezen.',
+    uncertain: '{value} ± {standardError}',
     windowRule:
-        'Handelsvenster: hoogstens {count, plural, one {één trade} other {{count, number} trades}} per handelsvenster',
+        'Hoogstens {count, plural, one {één trade} other {{count, number} trades}} per venster',
     winner: {
         belowOneContract:
-            'Winnaar {candidate} = {risk} bij je cushion van {cushion}, wat onder één {symbol}-contract ligt bij je stop van {stop} punten.',
+            'Beste: {candidate}, {risk} bij een buffer van {cushion}. Dat is te klein voor één {symbol}-contract met een stop van {stop} punten.',
         contracts:
-            'Winnaar {candidate} = {risk} bij je cushion van {cushion}, wat neerkomt op {count, plural, one {{count, number} {symbol}-contract} other {{count, number} {symbol}-contracten}} ({contractRisk}) bij je stop van {stop} punten.',
-        plain: 'Winnaar {candidate} = {risk} bij je cushion van {cushion}.',
+            'Beste: {candidate}, {risk} bij een buffer van {cushion}. Dat zijn {count, plural, one {{count, number} {symbol}-contract} other {{count, number} {symbol}-contracten}} ({contractRisk}) met een stop van {stop} punten.',
+        plain: 'Beste: {candidate}, {risk} bij een buffer van {cushion}.',
     },
-    withdrawable:
-        'Opneembaar volgens de regels {amount}, beperkt door {limiters}',
+    withdrawable: 'Je kunt {amount} opnemen, vanwege {limiters}',
 };

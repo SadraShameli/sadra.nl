@@ -5,54 +5,50 @@ export const dutchLifetimeCapMessages: Translated<typeof lifetimeCapMessages> =
     {
         excluded: {
             afterMovedLive:
-                'niet meegeteld: {amount} uitbetaald op {count, plural, one {{count, number} account} other {{count, number} accounts}} na de overgang naar live, want de limiet telt alleen sim-funded payouts',
+                'niet geteld: {amount} van {count, plural, one {{count, number} live account} other {{count, number} live accounts}}',
             ledgerOnly:
-                'niet meegeteld: {amount} uitbetaald op {count, plural, one {{count, number} kasboekaccount} other {{count, number} kasboekaccounts}} bij deze firm die mogelijk bij dit plan {count, plural, one {hoort} other {horen}}',
+                'niet geteld: {amount} van {count, plural, one {{count, number} account} other {{count, number} accounts}} zonder plan',
             staleRequests:
-                'niet meegeteld: {amount} aangevraagd op {count, plural, one {{count, number} gearchiveerd account} other {{count, number} gearchiveerde accounts}} en nooit als uitbetaald of afgewezen gemarkeerd',
+                'niet geteld: {amount} aangevraagd op {count, plural, one {{count, number} gearchiveerd account} other {{count, number} gearchiveerde accounts}}',
             unidentified:
-                'niet meegeteld: {count, plural, one {{count, number} account} other {{count, number} accounts}} bij deze firm waarvan het plan niet kon worden herkend',
+                'niet geteld: {count, plural, one {{count, number} account} other {{count, number} accounts}} met een onbekend plan',
             unreadableArchived:
-                'niet meegeteld: {count, plural, one {{count, number} gearchiveerd account} other {{count, number} gearchiveerde accounts}} waarvan de opgeslagen gegevens niet konden worden gelezen',
+                'niet geteld: {count, plural, one {{count, number} gearchiveerd account dat} other {{count, number} gearchiveerde accounts die}} niet te lezen {count, plural, one {is} other {zijn}}',
         },
         grossCounted:
-            '{count, plural, one {{count, number} uitbetaalde payout} other {{count, number} uitbetaalde payouts}} tegen het brutobedrag omdat er geen nettobedrag is vastgelegd',
+            '{count, plural, one {{count, number} payout} other {{count, number} payouts}} bruto geteld',
         maybeReached:
-            '{received} ontvangen van de {cap} die het plan in totaal aan payouts toestaat, {accounts, plural, one {op dit account} other {over je {accounts, number} accounts met dit plan}}, inclusief {counted}, dus de limiet kan al bereikt zijn',
-        near: '{received} ontvangen van de {cap} die het plan in totaal aan payouts toestaat, {accounts, plural, one {op dit account} other {over je {accounts, number} accounts met dit plan}}{requested, select, none {} other {, plus {requested} aangevraagd en nog niet uitbetaald}}{counted, select, none {} other {, inclusief {counted}}}, nog {left} over',
+            'Je hebt de limiet misschien bereikt: {received} van {cap} {accounts, plural, one {op dit account} other {op je {accounts, number} accounts met dit plan}}, met {counted}',
+        near: 'Nog {left} van de {cap} die dit plan in totaal uitbetaalt. Je ontving {received} {accounts, plural, one {op dit account} other {op {accounts, number} accounts}}{requested, select, none {} other { en vroeg {requested} aan}}{counted, select, none {} other {, met {counted}}}',
         nextPayoutReaches:
-            'de volgende payout zou de limiet bereiken: je aanvraag van {request} uit je regelboek levert na de winstverdeling {net} op (de standaarddrempel is één volgende payout)',
+            'de volgende payout bereikt die: van {request} ontvang je {net}',
         nextPayoutReachesAtMinimum:
-            'de volgende payout zou de limiet bereiken: je aanvraag van {request} uit je regelboek, verhoogd naar het minimum van {minimum} van het plan, levert na de winstverdeling {net} op (de standaarddrempel is één volgende payout)',
-        noFurtherPayout: 'er past geen payout meer onder de limiet',
+            'de volgende payout bereikt die: {request} wordt het minimum van {minimum}, waarvan je {net} ontvangt',
+        noFurtherPayout: 'er past geen payout meer',
         outcome: {
-            perAccount:
-                'de berekening behandelt de limiet als een harde stop en winst daarboven kan vervallen (controleer de regels van de firm voor dit plan)',
-            pooled: 'winst boven de limiet kan vervallen (controleer de regels van de firm voor dit plan) en de projecties van de calculator passen de limiet per account toe, dus ze stoppen niet bij dit gezamenlijke totaal',
+            perAccount: 'winst daarboven kun je verliezen',
+            pooled: 'winst daarboven kun je verliezen, en de calculator telt per account',
         },
         pool: {
-            perAccount:
-                'de limiet geldt voor elk account apart, dus er wordt geen ander account meegeteld',
-            perUser:
-                'de firm geeft deze limiet per gebruiker op; deze melding gaat ervan uit dat het alleen om je accounts met dit plan gaat, omdat de bron niet zegt of andere plannen bij de firm meetellen, en telt daarom je funded, naar live overgegane en gearchiveerde accounts met dit plan samen; andere plannen en kasboekaccounts tellen niet mee, en een account met een grootte die de calculator niet modelleert kan alleen als kasboekaccount worden bijgehouden',
+            perAccount: 'de limiet geldt per account',
+            perUser: 'de limiet geldt voor al je accounts met dit plan samen',
             unconfirmed:
-                'de bron van de firm zegt niet of deze limiet per account of per gebruiker geldt, dus deze melding telt alleen dit account en je andere accounts met dit plan kunnen ook voor de limiet meetellen',
+                'de firm zegt niet of de limiet per account geldt of voor al je accounts',
         },
         reached:
-            '{received} ontvangen van de {cap} die het plan in totaal aan payouts toestaat, {accounts, plural, one {op dit account} other {over je {accounts, number} accounts met dit plan}}{uncounted, select, none {} other {, exclusief {uncounted}}}',
-        requestedReach: 'de aangevraagde payouts bereiken de limiet',
+            'Je hebt de limiet bereikt: {received} van de {cap} die dit plan uitbetaalt {accounts, plural, one {op dit account} other {op je {accounts, number} accounts}}{uncounted, select, none {} other {, zonder {uncounted}}}',
+        requestedReach: 'de payouts die je hebt aangevraagd bereiken de limiet',
         staleRequests:
-            '{amount} aangevraagd op {count, plural, one {{count, number} gearchiveerd account} other {{count, number} gearchiveerde accounts}} met dit plan is nooit als uitbetaald of afgewezen gemarkeerd; doe dat alsnog, zodat het totaal voor de limiet op payouts in totaal klopt',
+            '{amount} staat nog open op {count, plural, one {{count, number} gearchiveerd account} other {{count, number} gearchiveerde accounts}}. Markeer het als uitbetaald of afgewezen',
         unconfirmed: {
             movedLive:
                 'de payouts van {count, plural, one {{count, number} account dat naar live is gegaan} other {{count, number} accounts die naar live zijn gegaan}}',
             movedLiveInFull:
-                'de payouts van {count, plural, one {{count, number} account dat naar live is gegaan} other {{count, number} accounts die naar live zijn gegaan}} (daar kunnen live payouts bij zitten die niet voor de limiet tellen, omdat de melding niet weet wanneer elk account live ging)',
+                'alle payouts van {count, plural, one {{count, number} account dat live ging} other {{count, number} accounts die live gingen}}, ook die van na het live gaan',
             undated:
-                '{count, plural, one {{count, number} uitbetaalde payout} other {{count, number} uitbetaalde payouts}} met een ongeldige opgeslagen datum',
+                '{count, plural, one {{count, number} payout} other {{count, number} payouts}} met een verkeerde datum',
             unresolvedPlan:
-                'de payouts van {count, plural, one {{count, number} account} other {{count, number} accounts}} met dit plan waarvan het opgeslagen plan niet kon worden herleid',
+                'de payouts van {count, plural, one {{count, number} account} other {{count, number} accounts}} met een onbekend plan',
         },
-        warningOnly:
-            'payouts die de melding niet kan bevestigen kunnen deze waarschuwing geven, maar nooit een kritieke melding',
+        warningOnly: 'dit is niet zeker',
     };

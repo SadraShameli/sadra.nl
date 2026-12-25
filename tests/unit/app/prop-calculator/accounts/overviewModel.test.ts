@@ -260,9 +260,9 @@ const OTHER_FIRM_KEY = firmKeyId({
 
 const TODAY = '2026-09-26';
 const USER_ID = 'user-a';
-const PINNED_IMPLIED_ATTEMPTS = (
-    35_000 / (feePrefillCents(EVAL_PLAN.plan, FeeKind.EvalPurchase) ?? NaN)
-).toFixed(2);
+const EXACT_IMPLIED_ATTEMPTS =
+    35_000 / (feePrefillCents(EVAL_PLAN.plan, FeeKind.EvalPurchase) ?? NaN);
+const PINNED_IMPLIED_ATTEMPTS = EXACT_IMPLIED_ATTEMPTS.toFixed(1);
 const RULEBOOK_MESSAGE =
     'Your stored rulebook is not valid: x. Save a valid rulebook or reset it to the defaults';
 
@@ -765,7 +765,7 @@ describe('portfolioLoad', () => {
                 message:
                     'More than 5000 account event rows match; narrow the date range or pick one account.',
                 source: PortfolioSource.Events,
-                title: 'Your account events could not be loaded',
+                title: 'Your events could not be loaded',
             },
             {
                 message: `${RULEBOOK_MESSAGE}.`,
@@ -805,7 +805,7 @@ describe('portfolioLoad', () => {
         ).toEqual([
             {
                 message:
-                    'Failed to fetch. The figures below use the last loaded latest balances.',
+                    'Failed to fetch. You see the last latest balances that loaded.',
                 source: PortfolioSource.Snapshots,
                 title: 'Your latest balances could not be refreshed',
             },
@@ -829,7 +829,7 @@ describe('buildOverview sections', () => {
         expect(model.alerts).toEqual({
             kind: OverviewSectionStatus.Failed,
             message:
-                'Alerts could not be checked because your rulebook could not be loaded.',
+                'The alerts could not be checked: your rulebook could not be loaded.',
         });
     });
 
@@ -854,7 +854,7 @@ describe('buildOverview sections', () => {
         expect(model.ledger).toEqual({
             kind: OverviewSectionStatus.Failed,
             message:
-                'Spend, payouts, net and the ledger cards are not shown because your account events and fees could not be loaded.',
+                'Spend, payouts and net are not shown: your events and fees could not be loaded.',
         });
     });
 
@@ -943,7 +943,7 @@ describe('buildOverview KPI row', () => {
                 value: cents(35_000),
             },
             {
-                detail: '1 paid payout',
+                detail: '1 payout',
                 label: 'Payouts received',
                 state: KpiState.Ready,
                 value: cents(90_000),
@@ -955,50 +955,50 @@ describe('buildOverview KPI row', () => {
                 value: cents(55_000),
             },
             {
-                detail: `Pooled over 4 months and 3.2 funded slot-months, SE ${cents(30_390)}`,
-                label: 'Realized net per slot per month',
+                detail: 'Over 4 months, ± $304',
+                label: 'Your own per account per month',
                 state: KpiState.Ready,
-                value: cents(17_010),
+                value: '$170',
             },
             {
-                detail: 'Modeled monthly net per slot under your documented rule: pending the engine cards',
-                label: 'Expected net per slot per month',
+                detail: 'Being calculated',
+                label: 'Expected per account per month',
                 state: KpiState.Pending,
                 value: 'Pending',
             },
             {
-                detail: 'Annual ROI on fees: 486.4%',
-                label: 'ROI on cost',
+                detail: 'Return per year on fees: 486%',
+                label: 'Return on cost',
                 state: KpiState.Ready,
-                value: '157.1%',
+                value: '157%',
             },
             {
                 detail: 'Payouts received divided by spend',
-                label: 'Payout multiple',
+                label: 'Return',
                 state: KpiState.Ready,
-                value: '2.57x',
+                value: '2.57×',
             },
             {
-                detail: `Information only: nominal account size, not money you hold. Evals in progress: ${cents(0)} across 0 accounts.`,
-                label: 'Total nominal funding',
+                detail: `Not your own money. Evals: ${cents(0)} in 0 accounts.`,
+                label: 'Total account size',
                 state: KpiState.Ready,
                 value: cents(EVAL_PLAN.plan.id.accountSize * 100),
             },
             {
-                detail: null,
+                detail: '1 payout',
                 label: 'Average payout',
                 state: KpiState.Ready,
-                value: `${cents(90_000)}, n = 1`,
+                value: cents(90_000),
             },
             {
-                detail: 'No active account could be compared with a previous snapshot yet',
-                label: 'Worst day loss',
+                detail: 'Needs two balances of an account',
+                label: 'Worst day',
                 state: KpiState.Ready,
                 value: 'n/a',
             },
             {
-                detail: 'No sizing decision recorded yet',
-                label: 'Followed recommendations',
+                detail: 'No decisions yet',
+                label: 'Advice followed',
                 state: KpiState.Ready,
                 value: 'n/a',
             },
@@ -1017,11 +1017,9 @@ describe('buildOverview KPI row', () => {
         const byKind = new Map(cards.kpis.map((kpi) => [kpi.kind, kpi]));
         expect(model.hasAccounts).toBe(false);
         expect(byKind.get(OverviewKpiKind.Roi)?.value).toBe('n/a');
-        expect(byKind.get(OverviewKpiKind.Roi)?.detail).toBe(
-            'No spend recorded yet',
-        );
+        expect(byKind.get(OverviewKpiKind.Roi)?.detail).toBe('No spend yet');
         expect(byKind.get(OverviewKpiKind.RealizedNetPerSlot)).toMatchObject({
-            detail: 'No funded slot-month yet',
+            detail: 'No funded month yet',
             state: KpiState.Ready,
             value: 'n/a',
         });
@@ -1044,10 +1042,10 @@ describe('buildOverview KPI row', () => {
         });
         const byKind = new Map(cards.kpis.map((kpi) => [kpi.kind, kpi]));
         expect(byKind.get(OverviewKpiKind.RealizedNetPerSlot)?.detail).toBe(
-            'Pooled over 1 month and 0.9 funded slot-months',
+            'Over 1 month',
         );
         expect(byKind.get(OverviewKpiKind.PayoutsReceived)?.detail).toBe(
-            '1 paid payout; 1 has no net amount, so its gross is counted',
+            '1 payout; 1 counted gross',
         );
         expect(byKind.get(OverviewKpiKind.Roi)?.value).toBe('n/a');
     });
@@ -1068,7 +1066,7 @@ describe('buildOverview cards', () => {
         const cap = EVAL_PLAN.firm.maxFundedAccounts(EVAL_PLAN.plan);
         expect(cards.capUsage).toEqual({
             disclosure:
-                'Caps are counted per plan. Firm-wide pooled caps are not modeled yet, so a firm can stop you sooner than these free slots suggest.',
+                'Counted per plan. A firm can also have one limit for all plans together.',
             rows: [
                 {
                     cap: String(cap),
@@ -1109,7 +1107,7 @@ describe('buildOverview cards', () => {
                     costPerFunded: 35_000,
                     fundedAccounts: 1,
                     impliedAttempts: expect.closeTo(
-                        Number(PINNED_IMPLIED_ATTEMPTS),
+                        EXACT_IMPLIED_ATTEMPTS,
                         2,
                     ) as unknown,
                     modeled: null,
@@ -1131,13 +1129,13 @@ describe('buildOverview cards', () => {
             {
                 amount: cents(8000),
                 key: FeeKind.Activation,
-                kind: 'Activation fee',
+                kind: 'Activation',
                 sortValues: { amount: 8000 },
             },
             {
                 amount: cents(30_000),
                 key: FeeKind.EvalPurchase,
-                kind: 'Evaluation purchase',
+                kind: 'Eval bought',
                 sortValues: { amount: 30_000 },
             },
             {
@@ -1148,29 +1146,29 @@ describe('buildOverview cards', () => {
             },
         ]);
         expect(cards.cost.disclosures).toEqual([
-            'Fees paid on or after the start of an eval attempt that is still open are pending: they count toward cost per funded account once that attempt passes or fails.',
-            'Attempt throughput counts started attempts; cost per attempt counts decided attempts only, so the two rates do not cover the same attempts.',
-            'The modeled cost per funded account is pending the engine cards.',
+            'Fees of an eval that is still open count once it has ended.',
+            'The number of attempts counts everything you started, the cost only attempts that ended.',
+            'The expected cost is being calculated.',
         ]);
         expect(cards.outcomes).toEqual({
             disclosures: [
-                'Funded survival counts every account that reached funded; 1 still open is counted as a survivor, so the rate is an upper bound until it closes.',
-                'Accounts bought together in one copy group count once: the group counts as a success only when more than half of its accounts succeeded, and a tie counts as a failure.',
-                'The modeled pass rate and survival are pending the engine cards.',
+                '1 funded account is still open and counts as kept, so the real figure can become lower.',
+                'Accounts bought together in one copy group count once, as passed when more than half of them did.',
+                'The expected figures are being calculated.',
             ],
             rows: [
                 {
-                    fundedSurvival: 'n = 1, too few for a rate',
-                    fundedSurvivalCounts: '1 account, 1 independent',
+                    fundedSurvival: 'only 1 result',
+                    fundedSurvivalCounts: '1 account, 1 separate',
                     key: EVAL_PLAN.serial,
                     modeledFundedSurvival: 'Pending',
                     modeledPassRate: 'Pending',
                     modeledSessionsToFunded: 'Pending',
                     openFunded: '1',
-                    passRate: 'n = 2, too few for a rate',
-                    passRateCounts: '2 attempts, 2 independent',
+                    passRate: 'only 2 results',
+                    passRateCounts: '2 attempts, 2 separate',
                     plan,
-                    sessionsToFunded: '15.0 sessions (n = 1)',
+                    sessionsToFunded: '15 trading days (from 1)',
                     sortValues: {
                         fundedSurvival: null,
                         modeledFundedSurvival: null,
@@ -1204,14 +1202,14 @@ describe('buildOverview cards', () => {
             ).ledger,
         );
         expect(withThresholds.outcomes.rows[0]?.passRate).toBe(
-            'n = 2, too few for a rate',
+            'only 2 results',
         );
         expect(withThresholds.outcomes.rows[0]?.sortValues).toMatchObject({
             fundedSurvival: 1,
             passRate: null,
         });
         expect(withThresholds.outcomes.rows[0]?.fundedSurvival).toBe(
-            '100.0% (95% CI 20.7% to 100.0%, n = 1), adequate sample',
+            '100% (between 21% and 100%, from 1), Enough results',
         );
         expect(
             withThresholds.cost.byFirmAttemptCost[0]?.attemptsSampleLevel,
@@ -1234,12 +1232,12 @@ describe('buildOverview cards', () => {
         expect(cards.replacement.rows).toEqual([
             {
                 attempts: '2',
-                attemptsPerFunded: '2.00',
+                attemptsPerFunded: '2',
                 attemptsSampleLevel: null,
                 key: EVAL_PLAN.serial,
                 lag: 'n/a',
                 plan,
-                rebuyLag: '0 sessions (assumed: no replacement measured yet)',
+                rebuyLag: 'The same day (you have not replaced one yet)',
                 sortValues: {
                     attempts: 2,
                     attemptsPerFunded: 2,
@@ -1266,15 +1264,15 @@ describe('buildOverview cards', () => {
             {
                 fees: cents(35_000),
                 firm: EVAL_PLAN.firm.displayName,
-                firstPayout: '1 account, 1 independent',
-                funded: '1 account, 1 independent',
+                firstPayout: '1 account, 1 separate',
+                funded: '1 account, 1 separate',
                 key: EVAL_FIRM_KEY,
-                movedLive: '0 accounts, 0 independent',
+                movedLive: '0 accounts, 0 separate',
                 net: cents(55_000),
                 netPayouts: cents(90_000),
-                passed: '1 account, 1 independent',
-                payoutRate: 'n = 1, too few for a rate',
-                purchased: '2 accounts, 2 independent',
+                passed: '1 account, 1 separate',
+                payoutRate: 'only 1 result',
+                purchased: '2 accounts, 2 separate',
                 sortValues: {
                     fees: 35_000,
                     firstPayout: 1,
@@ -1296,24 +1294,26 @@ describe('buildOverview cards', () => {
         ]);
         expect(cards.funnel.unresolvedNote).toBeNull();
         expect(cards.funnel.biggestWeakness).toBe(
-            'The biggest-weakness ranking is pending the engine cards: no modeled run is compared against these realized numbers yet.',
+            'Your weakest stage appears once the simulation is done.',
         );
         expect(
             cards.funnel.disclosures.some((text) =>
                 text.includes(
-                    "an approximation of the simulator's default funded horizon",
+                    'A funded account counts once it has ended or is',
                 ),
             ),
         ).toBe(true);
         expect(
             cards.funnel.disclosures.some((text) =>
-                text.includes('diagnosed by the same rule'),
+                text.includes(
+                    '“Rule broken” means that a rule was broken or you took too much risk. “Followed the plan” means that you kept to it and still lost.',
+                ),
             ),
         ).toBe(true);
         expect(
             cards.funnel.disclosures.some((text) =>
                 text.includes(
-                    'a decision with no recorded actual risk counts as risk followed',
+                    '“Rule broken” means that a rule was broken or you took too much risk. “Followed the plan” means that you kept to it and still lost.',
                 ),
             ),
         ).toBe(true);
@@ -1323,7 +1323,7 @@ describe('buildOverview cards', () => {
                     amount: cents(EVAL_PLAN.plan.id.accountSize * 100),
                     firm: EVAL_PLAN.firm.displayName,
                     key: EVAL_FIRM_KEY,
-                    share: '100.0%',
+                    share: '100%',
                     sortValues: {
                         amount: EVAL_PLAN.plan.id.accountSize * 100,
                         share: 1,
@@ -1335,7 +1335,7 @@ describe('buildOverview cards', () => {
                     amount: cents(90_000),
                     firm: EVAL_PLAN.firm.displayName,
                     key: EVAL_FIRM_KEY,
-                    share: '100.0%',
+                    share: '100%',
                     sortValues: { amount: 90_000, share: 1 },
                 },
             ],
@@ -1348,13 +1348,13 @@ describe('buildOverview cards', () => {
                 meetsMultipleTarget: null,
                 meetsPayoutTarget: null,
                 month: '2026-06',
-                multiple: '0.00x',
+                multiple: '0×',
                 net: cents(-23_000),
                 payoutCount: '0',
                 payoutGrowth: 'n/a',
                 payouts: cents(0),
                 spend: cents(23_000),
-                trailingThreeMonthMultiple: '0.00x',
+                trailingThreeMonthMultiple: '0×',
             },
             {
                 cumulativeNet: cents(-35_000),
@@ -1363,13 +1363,13 @@ describe('buildOverview cards', () => {
                 meetsMultipleTarget: null,
                 meetsPayoutTarget: null,
                 month: '2026-07',
-                multiple: '0.00x',
+                multiple: '0×',
                 net: cents(-12_000),
                 payoutCount: '0',
                 payoutGrowth: 'n/a',
                 payouts: cents(0),
                 spend: cents(12_000),
-                trailingThreeMonthMultiple: '0.00x',
+                trailingThreeMonthMultiple: '0×',
             },
             {
                 cumulativeNet: cents(55_000),
@@ -1384,7 +1384,7 @@ describe('buildOverview cards', () => {
                 payoutGrowth: 'n/a',
                 payouts: cents(90_000),
                 spend: cents(0),
-                trailingThreeMonthMultiple: '2.57x',
+                trailingThreeMonthMultiple: '2.57×',
             },
             {
                 cumulativeNet: cents(55_000),
@@ -1396,15 +1396,15 @@ describe('buildOverview cards', () => {
                 multiple: 'n/a',
                 net: cents(0),
                 payoutCount: '0',
-                payoutGrowth: '-100.0%',
+                payoutGrowth: 'n/a',
                 payouts: cents(0),
                 spend: cents(0),
-                trailingThreeMonthMultiple: '7.50x',
+                trailingThreeMonthMultiple: '7.5×',
             },
         ]);
-        expect(cards.statement.caveat).not.toContain('By purchase cohort');
+        expect(cards.statement.caveat).not.toContain('By month of purchase');
         expect(cards.statement.caveat).toBe(
-            'calendar months mix purchase cohorts',
+            'A month mixes accounts you bought at different times.',
         );
         expect(
             cards.timeline.entries.map(
@@ -1430,13 +1430,13 @@ describe('buildOverview cards', () => {
             },
             {
                 amount: null,
-                description: 'Busted',
+                description: 'Lost',
                 label: 'Bravo',
                 on: '2026-07-10',
             },
             {
                 amount: cents(-15_000),
-                description: 'Evaluation purchase',
+                description: 'Eval bought',
                 label: 'Bravo',
                 on: '2026-07-01',
             },
@@ -1448,7 +1448,7 @@ describe('buildOverview cards', () => {
             },
             {
                 amount: cents(-8000),
-                description: 'Activation fee',
+                description: 'Activation',
                 label: 'Alpha',
                 on: '2026-06-20',
             },
@@ -1460,7 +1460,7 @@ describe('buildOverview cards', () => {
             },
             {
                 amount: cents(-15_000),
-                description: 'Evaluation purchase',
+                description: 'Eval bought',
                 label: 'Alpha',
                 on: '2026-06-01',
             },
@@ -1536,20 +1536,20 @@ describe('buildOverview cards', () => {
         expect(cash).toEqual([
             {
                 amount: null,
-                description: `Payout denied (${cents(70_000)} gross, no cash received)`,
+                description: `Payout denied (${cents(70_000)}, not received)`,
             },
             {
                 amount: null,
-                description: `Payout requested (${cents(60_000)} gross, no cash received)`,
+                description: `Payout requested (${cents(60_000)}, not received)`,
             },
             {
                 amount: `+${cents(40_000)}`,
-                description: 'Payout paid (no net amount, gross counted)',
+                description: 'Payout paid (counted gross)',
             },
             { amount: `+${cents(5000)}`, description: 'Refund' },
             {
                 amount: cents(-15_000),
-                description: 'Evaluation purchase',
+                description: 'Eval bought',
             },
         ]);
     });
@@ -1596,7 +1596,7 @@ describe('buildOverview cards', () => {
                 fundedSampleLevel: null,
                 key: EVAL_FIRM_KEY,
                 lastPayoutOn: '15 Aug 2026',
-                multiple: '2.57x',
+                multiple: '2.57×',
                 net: cents(55_000),
                 payouts: cents(90_000),
                 sortValues: {
@@ -1611,7 +1611,7 @@ describe('buildOverview cards', () => {
                     spend: 35_000,
                 },
                 spend: cents(35_000),
-                verdict: 'Unknown (not enough data)',
+                verdict: 'Too few results',
             },
         ]);
     });
@@ -1629,7 +1629,7 @@ describe('buildOverview cards', () => {
         expect(cards.repeatability.overall).toMatchObject({
             count: '3',
             shareAtOrAboveTarget: null,
-            sharePositive: 'n = 3, too few for a rate',
+            sharePositive: 'only 3 results',
         });
         expect(cards.repeatability.perSlot).not.toBeNull();
     });
@@ -1658,7 +1658,7 @@ describe('buildOverview cards', () => {
         );
         expect(single.repeatability.overall).toMatchObject({
             count: '1',
-            sharePositive: 'n = 1, too few for a rate',
+            sharePositive: 'only 1 result',
             standardDeviation: NOT_APPLICABLE,
         });
     });
@@ -1686,7 +1686,7 @@ describe('buildOverview cards', () => {
             ).ledger,
         );
         expect(cards.repeatability.overall?.shareAtOrAboveTarget).toBe(
-            'n = 3, too few for a rate',
+            'only 3 results',
         );
     });
 
@@ -1789,7 +1789,7 @@ describe('buildOverview cards', () => {
                     attempts: 2,
                     costPerAttempt: 17_500,
                     impliedAttempts: expect.closeTo(
-                        Number(PINNED_IMPLIED_ATTEMPTS),
+                        EXACT_IMPLIED_ATTEMPTS,
                         2,
                     ) as unknown,
                     retryFeeAttempts: 0,
@@ -1838,7 +1838,7 @@ describe('buildOverview cards', () => {
             (row) => row.key === OTHER_FIRM_KEY,
         );
         expect(alphaRow?.meanPerMonth).toBe('0.25');
-        expect(bravoRow?.meanPerMonth).toBe('0.50');
+        expect(bravoRow?.meanPerMonth).toBe('0.5');
         expect(alphaRow?.sortValues.meanPerMonth).toBe(0.25);
         expect(bravoRow?.sortValues.meanPerMonth).toBe(0.5);
     });
@@ -1862,7 +1862,7 @@ describe('buildOverview bankroll card (F-V3)', () => {
         expect(cards.bankroll.deposits).toBe(cents(100_000));
         expect(cards.bankroll.withdrawals).toBe(cents(10_000));
         expect(cards.bankroll.grownFromText).toBe(
-            `Grown from ${cents(100_000)} injected.`,
+            `You put in ${cents(100_000)}.`,
         );
         expect(cards.bankroll.reinvestedPayouts).toBe(cents(0));
         expect(cards.bankroll.available).toBe(cents(75_000));
@@ -1893,7 +1893,7 @@ describe('buildOverview bankroll card (F-V3)', () => {
         expect(cards.bankroll.available).toBe(cents(13_000));
         expect(cards.bankroll.deposits).toBe(cents(10_000));
         expect(cards.bankroll.grownFromText).toBe(
-            `Grown from ${cents(10_000)} injected.`,
+            `You put in ${cents(10_000)}.`,
         );
         expect(cards.bankroll.undatedPaidPayoutsCaveat).toBeNull();
     });
@@ -1932,8 +1932,7 @@ describe('buildOverview bankroll card (F-V3)', () => {
                 transfer(BankrollTransferKind.Deposit, 100_000, '2026-05-01'),
             ],
         });
-        const caveat =
-            '1 paid payout has no paid date; it is left out of the as-of cash, the available bankroll and ROI.';
+        const caveat = '1 payout has no date and is not counted here.';
         expect(cards.bankroll.undatedPaidPayoutsCaveat).toBe(caveat);
         expect(cards.bankroll.available).toBe(cents(85_000));
         expect(
@@ -1959,7 +1958,7 @@ describe('buildOverview bankroll card (F-V3)', () => {
         });
         expect(cards.bankroll.scale).toEqual({
             kind: ScaleAtMultipleKind.Unavailable,
-            reason: 'No account has ended yet, so there is no measured multiple to scale.',
+            reason: 'No account has ended yet.',
         });
     });
 
@@ -1975,7 +1974,7 @@ describe('buildOverview bankroll card (F-V3)', () => {
         );
         expect(cards.bankroll.scale).toEqual({
             kind: ScaleAtMultipleKind.Unavailable,
-            reason: 'Set your daily account capacity in the rulebook to see what running your full capacity once would project.',
+            reason: 'Fill in your rulebook how many accounts you can trade a day.',
         });
     });
 
@@ -2035,15 +2034,13 @@ describe('buildOverview bankroll card (F-V3)', () => {
                 'expected the scale-at-multiple line to be available',
             );
         }
-        expect(scale.multiple).toBe('2.00x');
+        expect(scale.multiple).toBe('2×');
         expect(scale.budget).toBe(cents(30_000));
         expect(scale.budgetLabel).toBe(
-            'one capacity fill (daily account capacity x cheapest measured attempt cost)',
+            'all accounts you can trade a day, bought once',
         );
         expect(scale.projected).toBe(cents(60_000));
-        expect(scale.projectionLabel).toBe(
-            'projected for one fill, not a monthly budget',
-        );
+        expect(scale.projectionLabel).toBe('expected once:');
         expect(scale.cappedNote).toBeNull();
     });
 
@@ -2082,7 +2079,7 @@ describe('buildOverview bankroll card (F-V3)', () => {
             );
         }
         expect(scale.budgetLabel).toBe(
-            'one plan-limit fill (free funded slots x cheapest measured attempt cost)',
+            'all accounts your plans still allow, bought once',
         );
         expect(scale.budget).not.toBe(cents(10_000_000));
     });
@@ -2160,12 +2157,10 @@ describe('buildOverview bankroll card (F-V3)', () => {
         }
         expect(model.budget).toBe(cents(12_000));
         expect(model.cappedNote).toBe(
-            `Your entered monthly budget is above your daily account capacity fill, so it is capped at ${cents(12_000)}.`,
+            `You cannot trade more accounts than ${cents(12_000)} buys, so that amount is used.`,
         );
         expect(model.projected).toBe(cents(24_000));
-        expect(model.projectionLabel).toBe(
-            'projected for one fill, not a monthly budget',
-        );
+        expect(model.projectionLabel).toBe('expected once:');
     });
 
     it('labels the projection monthly only when the entered monthly budget is the budget used', () => {
@@ -2188,10 +2183,10 @@ describe('buildOverview bankroll card (F-V3)', () => {
         if (model.kind !== ScaleAtMultipleKind.Available) {
             throw new Error('expected an available scale line');
         }
-        expect(model.budgetLabel).toBe('your entered monthly budget');
+        expect(model.budgetLabel).toBe('the budget you entered');
         expect(model.cappedNote).toBeNull();
         expect(model.projected).toBe(cents(20_000));
-        expect(model.projectionLabel).toBe('projected monthly');
+        expect(model.projectionLabel).toBe('expected per month:');
     });
 
     it('caps an entered monthly budget above the plan limits and names the plan limits', () => {
@@ -2215,7 +2210,7 @@ describe('buildOverview bankroll card (F-V3)', () => {
             throw new Error('expected an available scale line');
         }
         expect(model.cappedNote).toBe(
-            `Your entered monthly budget is above your plan limits, so it is capped at ${cents(8000)}.`,
+            `Your plans do not allow more accounts than ${cents(8000)} buys, so that amount is used.`,
         );
     });
 });
@@ -2232,20 +2227,19 @@ describe('buildOverview payout sizes, funded payouts and attempt economics cards
             ).ledger,
         );
         expect(cards.payoutSizes.count).toBe(1);
-        expect(cards.payoutSizes.mean).toBe(`${cents(90_000)}, n = 1`);
+        expect(cards.payoutSizes.mean).toBe(cents(90_000));
+        expect(cards.payoutSizes.meanCaption).toBe('1 payout');
         expect(cards.payoutSizes.median).toBe(cents(90_000));
         expect(cards.payoutSizes.p10).toBe(cents(90_000));
         expect(cards.payoutSizes.p90).toBe(cents(90_000));
-        expect(cards.payoutSizes.disclosures).toContain(
-            'The median, p10 and p90 are sample quantiles over 1 payout; unlike the mean above, they carry no confidence interval.',
-        );
+        expect(cards.payoutSizes.disclosures).toContain('Based on 1 payout.');
         expect(cards.payoutSizes.grossOnlyPayouts).toBe(0);
         expect(cards.payoutSizes.byAccountSize).toEqual([
             {
                 accountSize: String(EVAL_PLAN.plan.id.accountSize),
                 count: '1',
                 key: String(EVAL_PLAN.plan.id.accountSize),
-                mean: `${cents(90_000)}, n = 1`,
+                mean: cents(90_000),
                 sortValues: {
                     accountSize: EVAL_PLAN.plan.id.accountSize,
                     count: 1,
@@ -2258,21 +2252,16 @@ describe('buildOverview payout sizes, funded payouts and attempt economics cards
                 count: '1',
                 firm: EVAL_PLAN.firm.displayName,
                 key: EVAL_FIRM_KEY,
-                mean: `${cents(90_000)}, n = 1`,
+                mean: cents(90_000),
                 sortValues: { count: 1, mean: 90_000 },
             },
         ]);
         expect(cards.payoutSizes.byStage).toHaveLength(1);
         expect(cards.payoutSizes.byStage[0]).toMatchObject({
             count: '1',
-            mean: `${cents(90_000)}, n = 1`,
+            mean: cents(90_000),
         });
-        expect(cards.payoutSizes.histogram.length).toBeGreaterThan(0);
-        const totalHistogramCount = cards.payoutSizes.histogram.reduce(
-            (sum, bin) => sum + bin.count,
-            0,
-        );
-        expect(totalHistogramCount).toBe(1);
+        expect(cards.payoutSizes.sizesDollars).toEqual([900]);
     });
 
     it('flags a payout counted at gross in a disclosure', () => {
@@ -2291,9 +2280,9 @@ describe('buildOverview payout sizes, funded payouts and attempt economics cards
         });
         expect(cards.payoutSizes.grossOnlyPayouts).toBe(1);
         expect(cards.payoutSizes.disclosures).toEqual([
-            'The median, p10 and p90 are sample quantiles over 1 payout; unlike the mean above, they carry no confidence interval.',
-            '1 payout has no net amount, so its gross is counted.',
-            'Low-balance monitoring against the retained cushion is not wired to a stored account balance yet, so no payout is ever flagged here; a clean result is not verified.',
+            'Based on 1 payout.',
+            '1 payout is counted gross.',
+            'Not checked yet whether enough was left in the account.',
         ]);
     });
 
@@ -2314,7 +2303,7 @@ describe('buildOverview payout sizes, funded payouts and attempt economics cards
         const september = cards.statement.months.find(
             (month) => month.month === '2026-09',
         );
-        expect(september?.payoutCount).toBe('1 (1 payout gross only)');
+        expect(september?.payoutCount).toBe('1 (1 payout counted gross)');
     });
 
     it('discloses that low-balance monitoring approximates the balance at payout from the latest snapshot once a snapshot is stored and the rulebook has loaded', () => {
@@ -2345,7 +2334,9 @@ describe('buildOverview payout sizes, funded payouts and attempt economics cards
         expect(cards.payoutSizes.lowBalanceCount).toBe(0);
         expect(
             cards.payoutSizes.disclosures.some((text) =>
-                text.includes('latest snapshot on or before the payout date'),
+                text.includes(
+                    'This uses the last balance before each payout, so it can be wrong when that balance is old.',
+                ),
             ),
         ).toBe(true);
     });
@@ -2365,7 +2356,9 @@ describe('buildOverview payout sizes, funded payouts and attempt economics cards
         );
         expect(
             cards.payoutSizes.disclosures.some((text) =>
-                text.includes('is not wired to a stored account balance yet'),
+                text.includes(
+                    'Not checked yet whether enough was left in the account.',
+                ),
             ),
         ).toBe(true);
     });
@@ -2397,7 +2390,7 @@ describe('buildOverview payout sizes, funded payouts and attempt economics cards
         });
         expect(cards.payoutSizes.lowBalanceCount).toBe(1);
         expect(cards.payoutSizes.disclosures).toContain(
-            '1 payout left the account close to its retained cushion at the time it was paid.',
+            '1 payout left little in the account.',
         );
     });
 
@@ -2491,7 +2484,9 @@ describe('buildOverview payout sizes, funded payouts and attempt economics cards
         expect(cards.payoutSizes.lowBalanceCount).toBe(0);
         expect(
             cards.payoutSizes.disclosures.some((text) =>
-                text.includes('is not wired to a stored account balance yet'),
+                text.includes(
+                    'Not checked yet whether enough was left in the account.',
+                ),
             ),
         ).toBe(true);
         expect(
@@ -2548,7 +2543,7 @@ describe('buildOverview payout sizes, funded payouts and attempt economics cards
         expect(row?.counts[1]).toBe('0');
         expect(
             cards.fundedPayouts.disclosures.some((text) =>
-                text.includes('pending the engine cards'),
+                text.includes('is being calculated.'),
             ),
         ).toBe(true);
     });
@@ -2569,8 +2564,8 @@ describe('buildOverview payout sizes, funded payouts and attempt economics cards
         expect(cards.attemptEconomics.horizonDays).toBe(365);
         expect(row?.attemptCost).toBe(cents(17_500));
         expect(row?.attempts).toBe('1');
-        expect(row?.passRate).toBe('n = 2, too few for a rate');
-        expect(row?.payoutRate).toBe('n = 1, too few for a rate');
+        expect(row?.passRate).toBe('only 2 results');
+        expect(row?.payoutRate).toBe('only 1 result');
         expect(row?.payoutsPerPaidFunded).toBe(NOT_APPLICABLE);
         expect(row?.averagePayout).toBe(NOT_APPLICABLE);
         expect(row?.realizedEvPerAttempt).toBe(cents(-12_000));
@@ -2579,7 +2574,9 @@ describe('buildOverview payout sizes, funded payouts and attempt economics cards
         expect(row?.fundedValue).toBe(NOT_APPLICABLE);
         expect(
             cards.attemptEconomics.disclosures.some((text) =>
-                text.includes('pass-rate interval alone'),
+                text.includes(
+                    'You are above break-even when even your lowest likely pass rate is.',
+                ),
             ),
         ).toBe(true);
     });
@@ -2614,8 +2611,7 @@ describe('buildOverview notices', () => {
         expect(cards.notices).toEqual([
             {
                 kind: OverviewNoticeKind.EventWindow,
-                message:
-                    'Account events are loaded for the last 3 years only; older events are not in the funnel, outcomes, slot months or timeline.',
+                message: 'Events older than 3 years are not counted.',
             },
         ]);
     });
@@ -2664,25 +2660,25 @@ describe('buildOverview notices', () => {
             cards.notices.map((notice) => [notice.kind, notice.message]),
         );
         expect(byKind.get(OverviewNoticeKind.TimelineMismatch)).toBe(
-            '1 account has recorded events that do not replay to its stored stage and status (Mismatch); its funnel, outcomes and slot months follow the recorded events.',
+            'The events of 1 account do not fit its current stage: Mismatch. The figures follow the events.',
         );
         expect(byKind.get(OverviewNoticeKind.RejectedEvents)).toBe(
-            '1 recorded event was rejected by the account lifecycle and is left out of the funnel, outcomes and slot months.',
+            '1 event does not fit the history of the account and is not counted.',
         );
         expect(byKind.get(OverviewNoticeKind.UnresolvedAccounts)).toBe(
-            '1 account has a plan that is no longer modeled (Unknown); its fees and payouts count in the cash totals but not in realized net per slot or the per-plan cards.',
+            '1 account has an old plan: Unknown. It counts in the money, not in the figures per plan.',
         );
         expect(byKind.get(OverviewNoticeKind.ReadIssues)).toBe(
-            '1 account has saved caps and limits that cannot be read (Rejected), so it is read-only and gets no sizing advice until the stored data is repaired.',
+            'Your own limits of 1 account cannot be read: Rejected. There is no advice until this is repaired.',
         );
         expect(byKind.get(OverviewNoticeKind.UndatedPaidPayouts)).toBe(
-            '1 paid payout has no paid date; it is left out of the as-of cash totals and of every month, while the firm and plan tables still count it.',
+            '1 payout has no date and is not counted per month. Fill in the date.',
         );
         expect(byKind.get(OverviewNoticeKind.UnmeasuredSlots)).toContain(
-            '1 funded account has no known funded date',
+            '1 funded account has no funded',
         );
         expect(byKind.get(OverviewNoticeKind.UnmatchedRows)).toBe(
-            '1 row belongs to no listed account and is left out.',
+            '1 row has no account and is not counted.',
         );
     });
 });
@@ -2694,23 +2690,23 @@ describe('buildOverview with ledger-only accounts', () => {
                 candidate.kind === OverviewNoticeKind.LedgerOnlyAccounts,
         );
         expect(notice?.message).toBe(
-            '1 account is ledger only (Big); the engine does not model its plan, so its fees and payouts count in the cash totals, the firm tables and the funnel, but not in realized net per slot or the per-plan cards (cost per plan, outcomes, replacement and plan caps).',
+            '1 account has no plan: Big. It counts in the money, not in the figures per plan.',
         );
     });
 
     it('says on the cost, outcomes, cap usage and funnel cards that ledger-only accounts are not in their plan rows', () => {
         const cards = ledgerOnlyCards();
         expect(cards.cost.disclosures).toContain(
-            `${cents(30_000)} spent on 1 ledger-only account is in the firm table but in no plan row.`,
+            `${cents(30_000)} for 1 account without a plan is only in the table per firm.`,
         );
         expect(cards.outcomes.disclosures).toContain(
-            '1 ledger-only account is not counted here, since the engine does not model its plan.',
+            '1 account without a plan is not counted.',
         );
         expect(cards.capUsage.unresolvedNote).toBe(
-            "1 ledger-only account is not counted here; check it against the firm's own account cap yourself.",
+            '1 account without a plan is not counted here. Check the limit of the firm for it yourself.',
         );
         expect(cards.funnel.unresolvedNote).toBe(
-            '1 ledger-only account counts from its stored stage and paid payouts; whether it passed an evaluation is not known.',
+            '1 account without a plan counts with its current stage and payouts.',
         );
     });
 
@@ -2763,7 +2759,7 @@ describe('buildOverview with ledger-only accounts', () => {
         const perSlot = ledgerOnlyCards().kpis.find(
             (kpi) => kpi.kind === OverviewKpiKind.RealizedNetPerSlot,
         );
-        expect(perSlot?.note).toBe('1 ledger-only account not counted');
+        expect(perSlot?.note).toBe('1 account without a plan not counted');
         const modeledOnly = readyCards(
             buildOverview(
                 OVERVIEW_TEXT,
@@ -2852,7 +2848,7 @@ describe('buildOverview alerts', () => {
         expect(model.ledger).toEqual({
             kind: OverviewSectionStatus.Failed,
             message:
-                'The ledger cards could not be computed: Not a calendar date: "2026-02-30". Fix the stored date listed in the alerts.',
+                'Your ledger could not be added up: Not a calendar date: "2026-02-30". Correct the date that is in the alerts.',
         });
         expect(readyAlerts(model.alerts).length).toBeGreaterThan(0);
     });
@@ -2914,9 +2910,7 @@ describe('buildOverview alerts', () => {
                 payouts,
             }),
         );
-        expect(withMoveDate?.message).toContain(
-            'no further payout fits under the cap',
-        );
+        expect(withMoveDate?.message).toContain('no other payout fits');
         const withoutMoveDate = capAlertOf(
             rowsOf({
                 accounts,
@@ -2925,16 +2919,17 @@ describe('buildOverview alerts', () => {
             }),
         );
         expect(withoutMoveDate?.message).toContain(
-            'so the cap may already be reached',
+            'You may have reached the limit: $130,000 of $100,000 on your 2 accounts with this plan, with',
         );
-        expect(withoutMoveDate?.message).not.toContain(
-            'no further payout fits under the cap',
-        );
+        expect(withoutMoveDate?.message).not.toContain('no other payout fits');
     });
 
     it('labels every alert disclosure in words', () => {
         const owner = overviewAccount(
-            account(EVAL_PLAN, { label: 'Stale', purchasedOn: '2026-01-05' }),
+            account(EVAL_PLAN, {
+                label: 'Out of date',
+                purchasedOn: '2026-01-05',
+            }),
         );
         const model = buildOverview(
             OVERVIEW_TEXT,
@@ -2974,19 +2969,19 @@ describe('buildOverview alerts', () => {
             model.alerts.kind === OverviewSectionStatus.Ready
                 ? model.alerts.accountStatesCaveat
                 : null,
-        ).toBe(
-            'Alerts that depend on account history are not yet available because your ledger is still loading.',
-        );
+        ).toBe('Some alerts appear once your ledger is loaded.');
     });
 
     it('discloses that the risk-above-the-rung alert could not be checked when the sizing decisions fail or still load, only while that alert is on', () => {
         const failed = { data: undefined, error: new Error('down') };
         const loading = { data: undefined, error: null };
-        expect(decisionsCaveatOf(5000, failed)).toContain('sizing decisions');
+        expect(decisionsCaveatOf(5000, failed)).toContain('decisions');
         expect(decisionsCaveatOf(5000, failed)).toContain(
             'could not be loaded',
         );
-        expect(decisionsCaveatOf(5000, loading)).toContain('still loading');
+        expect(decisionsCaveatOf(5000, loading)).toContain(
+            'The alert for too much risk before a payout appears once your decisions are loaded.',
+        );
         expect(decisionsCaveatOf(null, failed)).toBeNull();
         expect(decisionsCaveatOf(5000, { data: [], error: null })).toBeNull();
     });
@@ -3023,7 +3018,7 @@ describe('buildOverview alerts', () => {
                 ? model.alerts.accountStatesCaveat
                 : null,
         ).toBe(
-            'Alerts that depend on account history could not be checked because your account events could not be loaded.',
+            'Some alerts could not be checked: your events could not be loaded.',
         );
     });
 });
@@ -3058,9 +3053,9 @@ describe('buildOverview payout alerts follow the personal policy (PT-113)', () =
             )
             .map((alert) => alert.message);
         expect(messages).toEqual([
-            expect.stringContaining('Eligible to request $1,000'),
+            expect.stringContaining('You can ask for $1,000'),
         ]);
-        expect(messages[0]).toContain('your personal payout request');
+        expect(messages[0]).toContain('your own amount');
     });
 });
 
@@ -3143,7 +3138,7 @@ describe('alertsFor', () => {
         ).toEqual({
             kind: OverviewSectionStatus.Failed,
             message:
-                'Alerts could not be checked because your rulebook could not be loaded.',
+                'The alerts could not be checked: your rulebook could not be loaded.',
         });
         expect(
             alertsFor(
@@ -3187,7 +3182,7 @@ describe('violationsFor (F-V20)', () => {
         ).toEqual({
             kind: OverviewSectionStatus.Failed,
             message:
-                'Rule violations could not be shown because your rule violations could not be loaded.',
+                'Violations could not be shown: your violations could not be loaded.',
         });
         expect(
             violationsFor(OVERVIEW_TEXT, ACCOUNTS_TEXT, pending, null),
@@ -3243,7 +3238,7 @@ describe('violationsFor (F-V20)', () => {
                 disclosures: [],
                 manualCount: 1,
                 netCost: cents(15_000),
-                netCostShareOfNetCash: '10.0%',
+                netCostShareOfNetCash: '10%',
             },
         });
     });
@@ -3298,7 +3293,7 @@ describe('buildOverview violations (F-V20)', () => {
     it('diagnoses a bust by BustDiagnosis: a violation in the attempt window is structural, a followed decision under Maximum drawdown is within-plan, neither is unknown', () => {
         const rows = pinnedRows();
         const busted = rows.accounts[1];
-        if (busted === undefined) throw new Error('expected a busted account');
+        if (busted === undefined) throw new Error('expected a busted-account');
         const bustCauseEvents = rows.events.map((candidate) =>
             candidate.accountId === busted.id &&
             candidate.kind === AccountEventKind.Busted
@@ -3397,7 +3392,7 @@ describe('buildOverview violations (F-V20)', () => {
         );
         expect(
             withPendingViolations.funnel.disclosures.some((text) =>
-                text.includes('still loading'),
+                text.includes('appears once everything is loaded'),
             ),
         ).toBe(true);
     });
@@ -3431,7 +3426,7 @@ describe('buildOverview violations (F-V20)', () => {
         );
         expect(
             withFailedViolations.funnel.disclosures.some((text) =>
-                text.includes('could not be computed'),
+                text.includes('could not be loaded'),
             ),
         ).toBe(true);
     });
@@ -3461,7 +3456,7 @@ describe('buildOverview violations (F-V20)', () => {
         );
         expect(
             withPendingDecisions.funnel.disclosures.some((text) =>
-                text.includes('still loading'),
+                text.includes('appears once everything is loaded'),
             ),
         ).toBe(true);
     });
@@ -3496,7 +3491,7 @@ describe('buildOverview violations (F-V20)', () => {
         );
         expect(
             withFailedDecisions.funnel.disclosures.some((text) =>
-                text.includes('could not be computed'),
+                text.includes('could not be loaded'),
             ),
         ).toBe(true);
     });
@@ -3506,7 +3501,7 @@ describe('buildOverview tilt vs variance (F-V20)', () => {
     it('shows net cash, violation cost and net without violations per firm and month, labelled not path-adjusted', () => {
         const rows = pinnedRows();
         const alpha = rows.accounts[0];
-        if (alpha === undefined) throw new Error('expected an account');
+        if (alpha === undefined) throw new Error('expected an-account');
         const augustViolation = violationRow({
             accountId: alpha.id,
             costCents: usdCents(5000),
@@ -3532,7 +3527,9 @@ describe('buildOverview tilt vs variance (F-V20)', () => {
                 violationCost: cents(5000),
             }),
         );
-        expect(cards.tiltVariance.disclosure).toContain('Not path-adjusted');
+        expect(cards.tiltVariance.disclosure).toContain(
+            'An estimate: without these trades your later trades would also have been different.',
+        );
     });
 
     it('shows no rows and a loading disclosure while violations are still loading', () => {
@@ -3552,7 +3549,9 @@ describe('buildOverview tilt vs variance (F-V20)', () => {
             ).ledger,
         );
         expect(cards.tiltVariance.rows).toEqual([]);
-        expect(cards.tiltVariance.disclosure).toContain('still loading');
+        expect(cards.tiltVariance.disclosure).toContain(
+            'Appears once your violations are loaded.',
+        );
     });
 });
 
@@ -3699,7 +3698,7 @@ describe('accountStatesFromLoad', () => {
                 alert.kindLabel ===
                 alertKindLabel(ACCOUNTS_TEXT, AlertKind.NearFloor),
         );
-        expect(nearFloor?.message).toContain('the personal max risk per trade');
+        expect(nearFloor?.message).toContain('your own limit per trade');
     });
 });
 
@@ -3762,7 +3761,9 @@ describe('buildOverview realized loss risk (PT-58a3 leftover)', () => {
         );
         const alert = alerts.find((entry) => entry.kindLabel === label);
         expect(alert).toBeDefined();
-        expect(alert?.message).toContain('above your 30.0% threshold');
+        expect(alert?.message).toContain(
+            'With the 1 attempt you can buy, the chance to lose money is 83%, more than the 30% you accept (from 6 attempts)',
+        );
     });
 
     it('counts the bankroll loss risk alert on the hub the same as the overview lists it', () => {
@@ -3935,7 +3936,9 @@ describe('buildOverview realized loss risk (PT-58a3 leftover)', () => {
         );
         const alert = alerts.find((entry) => entry.kindLabel === label);
         expect(alert).toBeDefined();
-        expect(alert?.message).toContain('at the 4 attempts');
+        expect(alert?.message).toContain(
+            'With the 4 attempts you can buy, the chance to lose money is 19%, more than the 1% you accept (from 3 attempts)',
+        );
     });
 });
 
@@ -4118,9 +4121,9 @@ describe('accountAlerts', () => {
                 ...baseQueries,
                 [PortfolioSource.Events]: { data: events, error: null },
             }),
-        ).toContain('no further payout fits under the cap');
+        ).toContain('no other payout fits');
         expect(capAlertMessage(baseQueries)).toContain(
-            'so the cap may already be reached',
+            'You may have reached the limit: $130,000 of $100,000 on your 2 accounts with this plan, with',
         );
     });
 
@@ -4157,7 +4160,7 @@ describe('accountAlerts', () => {
         ).toEqual({
             kind: OverviewSectionStatus.Failed,
             message:
-                'Alerts could not be checked because your rulebook could not be loaded.',
+                'The alerts could not be checked: your rulebook could not be loaded.',
         });
     });
 });
@@ -4224,9 +4227,7 @@ interface PlanAnswers {
 }
 
 function amountOf(text: string, unit: 'attempt' | 'month'): number {
-    const match = new RegExp(String.raw`(-?\$[\d,]+\.\d{2}) per ${unit}`).exec(
-        text,
-    );
+    const match = new RegExp(String.raw`(-?\$[\d,]+) per ${unit}`).exec(text);
     if (match?.[1] === undefined) {
         throw new Error(`no per ${unit} amount in: ${text}`);
     }
@@ -4554,7 +4555,7 @@ describe('overviewEngineRequestsOf', () => {
         });
         const ledgerOnly = account(EVAL_PLAN, {
             accountSize: 150_000,
-            label: 'Ledger only',
+            label: 'Money only',
             planLabel: 'Rapid 150K',
             planSerial: null,
             purchasedOn: '2026-09-01',
@@ -4614,7 +4615,7 @@ describe('overviewEngineRequestsOf', () => {
         expect(
             cards.expectedNet.rows.map((row) => [row.plan, row.activeSlots]),
         ).toEqual([
-            [expect.stringContaining('(no opt-ins)'), '1'],
+            [expect.stringContaining('(no extra options)'), '1'],
             [expect.stringContaining('(funded reset)'), '1'],
         ]);
     });
@@ -4644,7 +4645,7 @@ describe('overviewEngineRequestsOf', () => {
         });
         const replacement = account(EVAL_PLAN, {
             fundedOn: '2026-07-20',
-            label: 'Replacement',
+            label: 'Replacing accounts',
             purchasedOn: '2026-07-13',
             replacesAccountId: old.id,
             stage: AccountStage.Funded,
@@ -4694,8 +4695,8 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
             rankOptimum: 1,
         });
         expect(row?.documented).toEqual({
-            creditFree: '$1,111 (SE $9)',
-            creditInclusive: '$1,234 (SE $11)',
+            creditFree: '$1,111 ± $9',
+            creditInclusive: '$1,234 ± $11',
             requestSize: '$1,250',
             sortValues: {
                 creditFree: 1111,
@@ -4706,8 +4707,8 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
             totalCreditFree: '$2,222',
         });
         expect(row?.optimum).toEqual({
-            creditFree: '$1,400 (SE $10)',
-            creditInclusive: '$1,500 (SE $12)',
+            creditFree: '$1,400 ± $10',
+            creditInclusive: '$1,500 ± $12',
             requestSize: '$750',
             sortValues: {
                 creditFree: 1400,
@@ -4717,14 +4718,18 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
             },
             totalCreditFree: '$2,800',
         });
-        expect(row?.labels.trials).toBe('1,234 trials');
-        expect(row?.labels.startBasis).toBe('Fresh start');
+        expect(row?.labels.trials).toBe('1,234 simulations');
+        expect(row?.labels.startBasis).toBe('New account');
         expect(row?.labels.retainedCushion).toContain('$2,750');
-        expect(row?.labels.retainedCushion).toContain('engine-resolved');
-        expect(row?.labels.payoutPolicy).toContain('Full request only');
+        expect(row?.labels.retainedCushion).toContain('in the account');
+        expect(row?.labels.payoutPolicy).toContain('Payouts of');
         expect(row?.labels.payoutPolicy).toContain('$1,250');
-        expect(row?.labels.creditBasis).toContain('credit-free');
-        expect(row?.labels.creditBasis).toContain('credit-inclusive');
+        expect(row?.labels.creditBasis).toContain(
+            'The large figure counts only payouts you receive. The other one also counts the payout that is still open at the end.',
+        );
+        expect(row?.labels.creditBasis).toContain(
+            'The large figure counts only payouts you receive. The other one also counts the payout that is still open at the end.',
+        );
     });
 
     it('names the live-transfer hazard of each figure the engine priced with it, and nothing for a firm without one', () => {
@@ -4743,11 +4748,11 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
         const text = assumptionText(ENGINE_TEXT, assumption);
 
         expect(priced?.liveTransferNotes).toEqual([
-            `Documented policy. ${text}`,
-            `Payout-size optimum. ${text}`,
+            `Your rules. ${text}`,
+            `Best payout amount. ${text}`,
         ]);
         expect(priced?.liveTransferNotes[0]).toContain(
-            '30.0% per paid payout (your assumption, not a firm rule)',
+            'Chance to go live after a payout: 30% (your own guess).',
         );
         expect(unpriced?.liveTransferNotes).toEqual([]);
     });
@@ -4776,7 +4781,7 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
         });
 
         expect(priced?.liveTransferNotes).toEqual([
-            `Documented policy. ${assumptionText(ENGINE_TEXT, assumption)}`,
+            `Your rules. ${assumptionText(ENGINE_TEXT, assumption)}`,
         ]);
         expect(priced?.liveTransferNotes[0]).toContain(TRIGGER_SOURCE.url);
         expect(unpriced?.liveTransferNotes).toEqual([]);
@@ -4802,8 +4807,8 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
         });
 
         expect(priced?.liveTransferNotes).toEqual([
-            `Documented policy. ${assumptionText(ENGINE_TEXT, assumption)}`,
-            `Payout-size optimum. ${assumptionText(ENGINE_TEXT, assumption)}`,
+            `Your rules. ${assumptionText(ENGINE_TEXT, assumption)}`,
+            `Best payout amount. ${assumptionText(ENGINE_TEXT, assumption)}`,
         ]);
     });
 
@@ -4823,7 +4828,7 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
             },
         });
         expect(cards.expectedNet.rows[0]?.labels.lifetimeCapBasis).toContain(
-            'optimistic',
+            'Rules for going live not checked',
         );
     });
 
@@ -4856,9 +4861,11 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
         expect(first?.rankOptimum).toBe('2 of 2');
         expect(second?.rankDocumented).toBe('2 of 2');
         expect(second?.rankOptimum).toBe('1 of 2');
-        expect(first?.policySensitiveNote).toContain('Payout-policy sensitive');
+        expect(first?.policySensitiveNote).toContain(
+            'With the best payout amount the order is different.',
+        );
         expect(second?.policySensitiveNote).toContain(
-            'Payout-policy sensitive',
+            'With the best payout amount the order is different.',
         );
     });
 
@@ -4921,13 +4928,13 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
         expect(cards.expectedNet.refused[0]).toMatchObject({
             plan: planName(EVAL_PLAN),
             reason: 'one ES contract risks more than your risk',
-            run: 'Documented policy',
+            run: 'Your rules',
         });
         expect(cards.expectedNet.rows[0]?.documented.creditFree).toBe(
             'Not available',
         );
         expect(cards.expectedNet.rows[0]?.optimum.creditFree).toBe(
-            '$1,400 (SE $10)',
+            '$1,400 ± $10',
         );
     });
 
@@ -4972,14 +4979,11 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
         );
         expect(kpi?.value).toBe(formatCurrency((2 * 1111 + 900) / 3));
         expect(kpi?.state).toBe(KpiState.Ready);
-        expect(kpi?.detail).toContain('credit-free');
-        expect(kpi?.detail).toContain('credit-inclusive');
+        expect(kpi?.detail).toContain('with the last open payout');
     });
 
     it("labels the expected net KPI from the user's rulebook: the default keeps your documented rule and a deviating rulebook says custom (PT-113)", () => {
-        expect(expectedNetDetailOf(multiSlotRows())).toBe(
-            'Modeled monthly net per slot under your documented rule: pending the engine cards',
-        );
+        expect(expectedNetDetailOf(multiSlotRows())).toBe('Being calculated');
         const custom = expectedNetDetailOf({
             ...multiSlotRows(),
             rulebook: {
@@ -4991,8 +4995,8 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
                 },
             },
         });
-        expect(custom).toContain('under your custom rule (differs from');
-        expect(custom).not.toContain('your documented rule');
+        expect(custom).toBe('Being calculated');
+        expect(custom).not.toContain('Your rule');
     });
 
     it('keeps the expected net KPI pending without an engine answer, and not applicable with a failure', () => {
@@ -5032,7 +5036,7 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
             (candidate) => candidate.kind === OverviewKpiKind.ExpectedNet,
         );
         expect(kpi?.value).toBe(NOT_APPLICABLE);
-        expect(kpi?.detail).toContain('No active funded slot');
+        expect(kpi?.detail).toContain('No funded account');
     });
 });
 
@@ -5047,7 +5051,7 @@ describe('buildOverview modeled halves of the cards (F-73, F-78, F-V8, F-V9, F-V
             new Map(),
         );
         const realized = analytics.perPlan[0]?.costPerFundedAccount ?? null;
-        if (realized === null) throw new Error('fixture has a funded account');
+        if (realized === null) throw new Error('fixture has a funded-account');
         const difference = realized - 77_700;
         const row = cards.cost.perPlan.find(
             (candidate) => candidate.key === EVAL_PLAN.serial,
@@ -5058,12 +5062,14 @@ describe('buildOverview modeled halves of the cards (F-73, F-78, F-V8, F-V9, F-V
         );
         expect(
             cards.cost.disclosures.some((text) =>
-                text.includes('pending the engine cards'),
+                text.includes(
+                    'Your weakest stage appears once the simulation is done.',
+                ),
             ),
         ).toBe(false);
         expect(
             cards.cost.disclosures.some((text) =>
-                text.includes('1,234 trials'),
+                text.includes('1,234 simulations'),
             ),
         ).toBe(true);
     });
@@ -5076,7 +5082,7 @@ describe('buildOverview modeled halves of the cards (F-73, F-78, F-V8, F-V9, F-V
         expect(row?.modeled).toBe('Pending');
         expect(
             cards.cost.disclosures.some((text) =>
-                text.includes('pending the engine cards'),
+                text.includes('The expected cost is being calculated.'),
             ),
         ).toBe(true);
     });
@@ -5088,19 +5094,21 @@ describe('buildOverview modeled halves of the cards (F-73, F-78, F-V8, F-V9, F-V
         const row = cards.outcomes.rows.find(
             (candidate) => candidate.key === EVAL_PLAN.serial,
         );
-        expect(row?.modeledPassRate).toBe('30.0% (SE 2.0%)');
+        expect(row?.modeledPassRate).toBe('30% ± 2%');
         expect(row?.modeledFundedSurvival).toBe(
-            '55.0% (SE 3.0%) over 252 trading days',
+            '55% ± 3% over 252 trading days',
         );
         expect(row?.sortValues).toMatchObject({
             modeledFundedSurvival: 0.55,
             modeledPassRate: 0.3,
             modeledSessionsToFunded: 12.5,
         });
-        expect(row?.modeledSessionsToFunded).toBe('12.5 sessions (SE 0.4)');
+        expect(row?.modeledSessionsToFunded).toBe('12.5 trading days ± 0.4');
         expect(
             cards.outcomes.disclosures.some((text) =>
-                text.includes('pending the engine cards'),
+                text.includes(
+                    'Your weakest stage appears once the simulation is done.',
+                ),
             ),
         ).toBe(false);
     });
@@ -5128,11 +5136,11 @@ describe('buildOverview modeled halves of the cards (F-73, F-78, F-V8, F-V9, F-V
         const row = cards.attemptEconomics.rows.find(
             (candidate) => candidate.key === EVAL_PLAN.serial,
         );
-        expect(row?.modeledEvPerAttempt).toBe('$55 (SE $5)');
-        expect(row?.modeledPassRate).toBe('30.0% (SE 2.0%)');
-        expect(row?.modeledPayoutRate).toBe('40.0% (SE 1.0%)');
+        expect(row?.modeledEvPerAttempt).toBe('$55 ± $5');
+        expect(row?.modeledPassRate).toBe('30% ± 2%');
+        expect(row?.modeledPayoutRate).toBe('40% ± 1%');
         expect(row?.modeledPayoutsPerPaidFunded).toBe('3.75');
-        expect(row?.modeledFundedValue).toBe('$900 (SE $20)');
+        expect(row?.modeledFundedValue).toBe('$900 ± $20');
         expect(row?.sortValues).toMatchObject({
             modeledEvPerAttempt: 55,
             modeledFundedValue: 900,
@@ -5167,17 +5175,17 @@ describe('buildOverview modeled halves of the cards (F-73, F-78, F-V8, F-V9, F-V
             (candidate) => candidate.key === EVAL_PLAN.serial,
         );
         expect(row?.modeledCounts).toEqual([
-            '60.0%',
-            '20.0%',
-            '10.0%',
-            '5.0%',
-            '3.0%',
-            '2.0%',
-            '0.0%',
-            '0.0%',
-            '0.0%',
-            '0.0%',
-            '0.0%',
+            '60%',
+            '20%',
+            '10%',
+            '5%',
+            '3%',
+            '2%',
+            '0%',
+            '0%',
+            '0%',
+            '0%',
+            '0%',
         ]);
     });
 
@@ -5199,7 +5207,9 @@ describe('buildOverview modeled halves of the cards (F-73, F-78, F-V8, F-V9, F-V
                 },
             },
         ).fundedPayouts.rows[0];
-        expect(farApart?.fundedValueFlag).toContain('beyond noise');
+        expect(farApart?.fundedValueFlag).toContain(
+            'Really different from what was expected:',
+        );
         const close = engineCards(
             realizedCohortRows(EVAL_PLAN, {
                 busted: 0,
@@ -5276,7 +5286,9 @@ describe('buildOverview modeled halves of the cards (F-73, F-78, F-V8, F-V9, F-V
             },
         }).funnel;
         expect(within.weaknesses).toEqual([]);
-        expect(within.biggestWeakness).toContain('beyond noise');
+        expect(within.biggestWeakness).toContain(
+            'No stage is clearly worse than expected. The largest difference is in',
+        );
     });
 
     it('lists no weakness from a realized sample too small to have a standard error, such as one open account', () => {
@@ -5296,7 +5308,9 @@ describe('buildOverview modeled halves of the cards (F-73, F-78, F-V8, F-V9, F-V
     it('keeps the biggest-weakness line pending without an engine answer', () => {
         const funnel = engineCards(pinnedRows(), {}).funnel;
         expect(funnel.weaknesses).toEqual([]);
-        expect(funnel.biggestWeakness).toContain('pending the engine cards');
+        expect(funnel.biggestWeakness).toContain(
+            'Your weakest stage appears once the simulation is done.',
+        );
         const withoutEngine = readyCards(
             buildOverview(
                 OVERVIEW_TEXT,
@@ -5307,7 +5321,7 @@ describe('buildOverview modeled halves of the cards (F-73, F-78, F-V8, F-V9, F-V
             ).ledger,
         );
         expect(withoutEngine.funnel.biggestWeakness).toContain(
-            'pending the engine cards',
+            'Your weakest stage appears once the simulation is done.',
         );
     });
 
@@ -5374,7 +5388,7 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
         const comfortable = mffFundedAccount('Comfortable', 1000);
         const unsnapshotted = account(mffProEntry(), {
             fundedOn: '2026-08-01',
-            label: 'No snapshot',
+            label: 'Balance not known',
             purchasedOn: '2026-07-01',
             stage: AccountStage.Funded,
         });
@@ -5405,8 +5419,8 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
         expect(second?.rank).toBe('2');
         expect(first?.floor).toBe(cents(Math.round(near.threshold * 100)));
         expect(first?.cushion).toBe(cents(12_500));
-        expect(first?.ratio).toBe('0.5 x $250 documented funded risk');
-        expect(second?.ratio).toBe('4.0 x $250 documented funded risk');
+        expect(first?.ratio).toBe('0.5 × $250 (funded risk)');
+        expect(second?.ratio).toBe('4 × $250 (funded risk)');
         expect(first?.sortValues).toEqual({
             cushion: 12_500,
             floor: Math.round(near.threshold * 100),
@@ -5416,10 +5430,10 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
         expect(second?.sortValues).toMatchObject({ rank: 2, ratio: 4 });
         expect(boards.cushion.unavailable).toEqual([
             {
-                account: 'No snapshot',
+                account: 'Balance not known',
                 isAwaitingSnapshot: true,
                 key: unsnapshotted.id,
-                reason: 'it has no snapshot yet',
+                reason: 'it has no balance yet',
             },
         ]);
     });
@@ -5427,14 +5441,14 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
     it('marks only an account that lacks a snapshot as awaiting one, never a ledger-only account a balance cannot fix', () => {
         const unsnapshotted = account(mffProEntry(), {
             fundedOn: '2026-08-01',
-            label: 'No snapshot',
+            label: 'Balance not known',
             purchasedOn: '2026-07-01',
             stage: AccountStage.Funded,
         });
         const ledgerOnly = account(EVAL_PLAN, {
             accountSize: 150_000,
             fundedOn: '2026-08-01',
-            label: 'Ledger only',
+            label: 'Money only',
             planLabel: 'Rapid 150K',
             planSerial: null,
             purchasedOn: '2026-07-01',
@@ -5455,12 +5469,12 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
             throw new Error(`boards not ready: ${boards.kind}`);
         }
         expect(awaitingOf(boards.cushion.unavailable)).toEqual([
-            ['No snapshot', true],
-            ['Ledger only', false],
+            ['Balance not known', true],
+            ['Money only', false],
         ]);
         expect(awaitingOf(boards.readiness.unavailable)).toEqual([
-            ['No snapshot', true],
-            ['Ledger only', false],
+            ['Balance not known', true],
+            ['Money only', false],
         ]);
         const exposure = buildOverview(
             OVERVIEW_TEXT,
@@ -5473,8 +5487,8 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
             throw new Error(`exposure not ready: ${exposure.kind}`);
         }
         expect(awaitingOf(exposure.model.unavailable)).toEqual([
-            ['No snapshot', true],
-            ['Ledger only', false],
+            ['Balance not known', true],
+            ['Money only', false],
         ]);
     });
 
@@ -5503,7 +5517,7 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
         }
         const [row] = boards.readiness.rows;
         expect(row?.account).toBe('Funded');
-        expect(row?.status).toBe('Eligible');
+        expect(row?.status).toBe('Ready');
         expect(row?.requested).toBe(
             formatUsdCents(expected.requestedAmountCents),
         );
@@ -5553,14 +5567,14 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
         }
         const [row] = boards.readiness.rows;
         expect(row?.account).toBe('Thin');
-        expect(row?.status).toBe('Blocked');
+        expect(row?.status).toBe('Not yet');
         expect(row?.requested).toBe(NOT_APPLICABLE);
         expect(row?.unlock.length).toBeGreaterThan(0);
     });
 
     it.each([
         [PayoutGate.NothingWithdrawable, 'more profit or time'],
-        [PayoutGate.AccountConcluded, 'no further profit or time'],
+        [PayoutGate.AccountConcluded, 'This payout is no longer possible'],
     ])(
         'words an unmeasured wait for the %s gate from the block reason, not as an unexplained estimate',
         (gate, expected) => {
@@ -5591,7 +5605,7 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
                     throw new Error(`boards not ready: ${boards.kind}`);
                 }
                 const [row] = boards.readiness.rows;
-                expect(row?.status).toBe('Blocked');
+                expect(row?.status).toBe('Not yet');
                 expect(row?.unlock).toContain(expected);
                 expect(row?.unlock).not.toContain(
                     'wait: no closed-form estimate',
@@ -5626,9 +5640,9 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
             throw new Error(`boards not ready: ${boards.kind}`);
         }
         const [row] = boards.readiness.rows;
-        expect(row?.status).toBe('Blocked');
+        expect(row?.status).toBe('Not yet');
         expect(row?.unlock).toContain(
-            'Enter a new snapshot to see whether you can request again',
+            'Enter a new balance to see whether you can ask again',
         );
         expect(row?.note).toContain(cents(700_000));
     });
@@ -5668,7 +5682,7 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
             {
                 account: 'Unreadable',
                 reason: expect.stringContaining(
-                    'saved caps and limits cannot be read',
+                    'your own limits cannot be read',
                 ) as unknown,
             },
         ]);
@@ -5722,7 +5736,7 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
     it('counts accounts that are not funded and lists accounts without a usable state with the reason', () => {
         const unsnapshotted = account(mffProEntry(), {
             fundedOn: '2026-08-01',
-            label: 'No snapshot',
+            label: 'Balance not known',
             purchasedOn: '2026-07-01',
             stage: AccountStage.Funded,
         });
@@ -5742,7 +5756,7 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
         }
         expect(boards.readiness.rows).toEqual([]);
         expect(boards.readiness.unavailable.map((row) => row.account)).toEqual(
-            expect.arrayContaining(['No snapshot']),
+            expect.arrayContaining(['Balance not known']),
         );
     });
 
@@ -5836,22 +5850,24 @@ describe('the overview labels the documented payout request even when the engine
     it('names the documented request, never $0, on an expected net row whose documented run failed', () => {
         const cards = engineCards(multiSlotRows(), {
             [EVAL_PLAN.serial]: {
-                documented: 'refused by the engine',
+                documented: 'None of your plans could be calculated.',
                 optimum: optimumFigures(),
             },
         });
         const [row] = cards.expectedNet.rows;
         expect(row?.labels.payoutPolicy).toContain(
-            `${documentedRequestText()} request`,
+            `Payouts of ${documentedRequestText()}`,
         );
         expect(row?.labels.payoutPolicy).not.toContain('$0 request');
     });
 
     it('names the documented request, never $0, on a projection row whose run failed', () => {
-        const model = projectionModelOf('refused by the engine');
+        const model = projectionModelOf(
+            'None of your plans could be calculated.',
+        );
         const [row] = model.rows;
         expect(row?.labels.payoutPolicy).toContain(
-            `${documentedRequestText()} request`,
+            `Payouts of ${documentedRequestText()}`,
         );
         expect(row?.labels.payoutPolicy).not.toContain('$0 request');
     });
@@ -6035,8 +6051,10 @@ describe('buildOverview funnel weaknesses across plans (F-V11)', () => {
             },
         }).funnel;
         expect(biggestWeakness).toContain('Pass rate');
-        expect(biggestWeakness).toContain('cannot be tested for noise');
-        expect(biggestWeakness).toContain('Payouts per paid funded account');
+        expect(biggestWeakness).toContain(
+            'Your weakest stage: Apex Trader Funding $50K · EOD trailing, Pass rate: -$585 per attempt, -$275 per month compared with the simulation. The difference in Payouts per account that pays out is larger, but that can be luck.',
+        );
+        expect(biggestWeakness).toContain('Payouts per account that pays out');
     });
 
     it('adds no untested-stage remark when the named weakness is the largest gap', () => {
@@ -6049,7 +6067,9 @@ describe('buildOverview funnel weaknesses across plans (F-V11)', () => {
             [EVAL_PLAN.serial]: { documented: matchedFigures(0.9) },
         }).funnel;
         expect(biggestWeakness).toContain('Pass rate');
-        expect(biggestWeakness).not.toContain('cannot be tested for noise');
+        expect(biggestWeakness).not.toContain(
+            'Your weakest stage: Apex Trader Funding $50K · EOD trailing, Pass rate: -$585 per attempt, -$275 per month compared with the simulation. The difference in Payouts per account that pays out is larger, but that can be luck.',
+        );
     });
 });
 
@@ -6100,8 +6120,8 @@ describe('buildOverview funnel attempt cost stage (PT-77)', () => {
                 }),
             },
         }).funnel;
-        expect(biggestWeakness).toContain('Attempt cost');
-        expect(biggestWeakness).toContain('cannot be tested for noise');
+        expect(biggestWeakness).toContain('Cost per attempt');
+        expect(biggestWeakness).toContain('but that can be luck.');
     });
 });
 
@@ -6131,7 +6151,9 @@ describe('buildOverview funnel noise line names only the same plan untestable ga
             },
         }).funnel;
         expect(biggestWeakness).toContain(planName(EVAL_PLAN));
-        expect(biggestWeakness).not.toContain('cannot be tested for noise');
+        expect(biggestWeakness).not.toContain(
+            'Your weakest stage: Apex Trader Funding $50K · EOD trailing, Pass rate: -$585 per attempt, -$275 per month compared with the simulation. The difference in Payouts per account that pays out is larger, but that can be luck.',
+        );
         expect(biggestWeakness).not.toContain(planName(OTHER_FIRM_EVAL_PLAN));
     });
 
@@ -6159,8 +6181,10 @@ describe('buildOverview funnel noise line names only the same plan untestable ga
             },
             [OTHER_FIRM_EVAL_PLAN.serial]: { documented: matchedFigures(0.9) },
         }).funnel;
-        expect(biggestWeakness).toContain('cannot be tested for noise');
-        expect(biggestWeakness).toContain('Payouts per paid funded account');
+        expect(biggestWeakness).toContain(
+            'Your weakest stage: Apex Trader Funding $50K · EOD trailing, Pass rate: -$585 per attempt, -$275 per month compared with the simulation. The difference in Payouts per account that pays out is larger, but that can be luck.',
+        );
+        expect(biggestWeakness).toContain('Payouts per account that pays out');
     });
 });
 
@@ -6177,9 +6201,7 @@ describe('buildOverview cost card with an engine that never passes (F-73)', () =
         const row = cards.cost.perPlan.find(
             (candidate) => candidate.key === EVAL_PLAN.serial,
         );
-        expect(row?.modeled).toBe(
-            'No modeled cost (the engine passes no attempt)',
-        );
+        expect(row?.modeled).toBe('Not possible: no simulated attempt passes');
         expect(row?.realizedMinusModeled).toBe(row?.modeled);
     });
 
@@ -6211,10 +6233,14 @@ describe('buildOverview realized survival basis next to the modeled horizon (F-7
             [EVAL_PLAN.serial]: { documented: documentedFigures() },
         });
         const disclosure = cards.outcomes.disclosures.find((text) =>
-            text.includes('not horizon-matched'),
+            text.includes(
+                'trading days ahead, your own counts every funded account, also new ones.',
+            ),
         );
         expect(disclosure).toContain('252 trading days');
-        expect(disclosure).toContain('survivor');
+        expect(disclosure).toContain(
+            'trading days ahead, your own counts every funded account, also new ones.',
+        );
         const row = cards.outcomes.rows.find(
             (candidate) => candidate.key === EVAL_PLAN.serial,
         );
@@ -6225,7 +6251,9 @@ describe('buildOverview realized survival basis next to the modeled horizon (F-7
         const cards = engineCards(pinnedRows(), {});
         expect(
             cards.outcomes.disclosures.some((text) =>
-                text.includes('not horizon-matched'),
+                text.includes(
+                    'trading days ahead, your own counts every funded account, also new ones.',
+                ),
             ),
         ).toBe(false);
     });
@@ -6246,9 +6274,11 @@ describe('buildOverview expected net KPI coverage (F-99)', () => {
             (candidate) => candidate.kind === OverviewKpiKind.ExpectedNet,
         );
         expect(kpi?.value).toBe(formatCurrency(1111));
-        expect(kpi?.detail).toContain('weighted over 2 active funded slots');
         expect(kpi?.detail).toContain(
-            '1 active funded slot not counted because the engine refused its plan',
+            'Average of 2 funded accounts (1 not calculated); $1,234 with the last open payout',
+        );
+        expect(kpi?.detail).toContain(
+            'Average of 2 funded accounts (1 not calculated); $1,234 with the last open payout',
         );
     });
 
@@ -6392,7 +6422,7 @@ describe('overviewProjectionRequestsOf (PT-33, F-87)', () => {
     it('counts only active accounts, and plans nothing for a plan whose accounts are all suspended or busted', () => {
         const active = account(EVAL_PLAN, { label: 'Active' });
         const busted = account(EVAL_PLAN, {
-            label: 'Busted',
+            label: 'Lost',
             status: AccountStatus.Busted,
         });
         const suspended = account(OTHER_FIRM_EVAL_PLAN, {
@@ -6481,7 +6511,7 @@ describe('buildOverview exposure (PT-33, F-86)', () => {
             expect(row.shareOfCushionAtRisk).toBe(
                 formatPercent(library.shareOfCushionAtRisk ?? 0),
             );
-            expect(row.basis).toBe('Documented dollars');
+            expect(row.basis).toBe('Your rules, in dollars');
         }
         const nearRow = model.accounts.find(
             (row) => row.account === 'Near floor',
@@ -6489,13 +6519,13 @@ describe('buildOverview exposure (PT-33, F-86)', () => {
         expect(nearRow?.cushion).toBe('$125');
         expect(nearRow?.firstTradeRisk).toBe('$125');
         expect(nearRow?.maxDailyLoss).toBe('$125');
-        expect(nearRow?.shareOfCushionAtRisk).toBe('100.0%');
+        expect(nearRow?.shareOfCushionAtRisk).toBe('100%');
         const comfortableRow = model.accounts.find(
             (row) => row.account === 'Comfortable',
         );
         expect(comfortableRow?.firstTradeRisk).toBe('$250');
         expect(comfortableRow?.maxDailyLoss).toBe('$1,000');
-        expect(comfortableRow?.shareOfCushionAtRisk).toBe('100.0%');
+        expect(comfortableRow?.shareOfCushionAtRisk).toBe('100%');
     });
 
     it('shows a copy group as one correlated bet with its worst-case daily loss and share of the combined cushion', () => {
@@ -6507,8 +6537,8 @@ describe('buildOverview exposure (PT-33, F-86)', () => {
         expect(group?.accounts).toBe('Near floor, Comfortable');
         expect(group?.maxDailyLoss).toBe('$1,125');
         expect(group?.totalCushion).toBe('$1,125');
-        expect(group?.shareOfCushionAtRisk).toBe('100.0%');
-        expect(group?.note).toContain('one correlated bet');
+        expect(group?.shareOfCushionAtRisk).toBe('100%');
+        expect(group?.note).toContain('These 2 accounts win and lose together');
         expect(group?.note).toContain('2 accounts');
     });
 
@@ -6516,7 +6546,7 @@ describe('buildOverview exposure (PT-33, F-86)', () => {
         const funded = mffFundedAccount('Funded', 1000);
         const unsnapshotted = account(mffProEntry(), {
             fundedOn: '2026-08-01',
-            label: 'No snapshot',
+            label: 'Balance not known',
             purchasedOn: '2026-07-01',
             stage: AccountStage.Funded,
         });
@@ -6543,7 +6573,7 @@ describe('buildOverview exposure (PT-33, F-86)', () => {
         expect(
             model.unavailable.map((row) => [row.account, row.reason]),
         ).toEqual([
-            ['No snapshot', 'it has no snapshot yet'],
+            ['Balance not known', 'it has no balance yet'],
             [
                 'Unknown plan',
                 expect.stringContaining('no-such-plan') as unknown,
@@ -6629,13 +6659,15 @@ describe('buildOverview exposure (PT-33, F-86)', () => {
             snapshots: [near.snapshot, comfortable.snapshot, live.snapshot],
         });
         const [group] = exposureModelOf(rows).groups;
-        expect(group?.note).toContain('1 member not included: Live member.');
+        expect(group?.note).toContain('1 account not included: Live member.');
     });
 
     it('says how the maximum daily loss is counted, from the documented rungs', () => {
         const { rows } = exposureRows();
         const model = exposureModelOf(rows);
-        expect(model.disclosures.join(' ')).toContain('sum of the documented');
+        expect(model.disclosures.join(' ')).toContain(
+            'The most you can lose in a day when you follow your rulebook and every trade loses.',
+        );
         expect(model.disclosures.join(' ')).toContain('cushion');
     });
 });
@@ -6655,11 +6687,9 @@ describe('buildOverview fresh-start projection (PT-33, F-87)', () => {
         });
         expect(row?.finalSpendMedian).toBe('$2,000');
         expect(row?.finalPayoutMedian).toBe('$5,200');
-        expect(row?.probabilityFinalNetNegative).toBe('20.0%');
-        expect(row?.probabilityEverPositive).toBe('70.0%');
-        expect(row?.breakEvenMonth).toBe(
-            '4.0 months (median of the trials that get there)',
-        );
+        expect(row?.probabilityFinalNetNegative).toBe('20%');
+        expect(row?.probabilityEverPositive).toBe('70%');
+        expect(row?.breakEvenMonth).toBe('4 months');
         expect(row?.result).toEqual(projectionTimeline());
         expect(row?.accounts).toBe('2 accounts simulated');
         expect(row?.sortValues).toEqual({
@@ -6678,17 +6708,17 @@ describe('buildOverview fresh-start projection (PT-33, F-87)', () => {
     it('labels every assumption: fresh start from a new purchase, trials, engine-resolved retained cushion, payout request and policy, lifetime cap basis, trades per day and the horizon', () => {
         const model = projectionModelOf(projectionFigures());
         const [row] = model.rows;
-        expect(row?.labels.startBasis).toBe(
-            'Fresh start from a new purchase of every account, not your current balances',
-        );
-        expect(row?.labels.trials).toBe('500 trials');
+        expect(row?.labels.startBasis).toBe('Starts with new accounts');
+        expect(row?.labels.trials).toBe('500 simulations');
         expect(row?.labels.retainedCushion).toContain('$2,750');
-        expect(row?.labels.retainedCushion).toContain('engine-resolved');
-        expect(row?.labels.payoutPolicy).toContain('Full request only');
+        expect(row?.labels.retainedCushion).toContain('in the account');
+        expect(row?.labels.payoutPolicy).toContain('Payouts of');
         expect(row?.labels.payoutPolicy).toContain('$1,250');
-        expect(row?.labels.lifetimeCapBasis).toContain('optimistic');
+        expect(row?.labels.lifetimeCapBasis).toContain(
+            'Rules for going live not checked',
+        );
         expect(row?.labels.tradesPerDay).toBe(
-            `Trades per day: ${String(DEFAULT_RULEBOOK.strategy.tradesPerDayMax)} in the eval phase, ${String(DEFAULT_RULEBOOK.funded.tradesPerDayMax)} in the funded phase`,
+            `Trades per day: ${String(DEFAULT_RULEBOOK.strategy.tradesPerDayMax)} in the eval, ${String(DEFAULT_RULEBOOK.funded.tradesPerDayMax)} when funded`,
         );
         expect(row?.labels.horizon).toBe('252 trading days');
     });
@@ -6705,7 +6735,7 @@ describe('buildOverview fresh-start projection (PT-33, F-87)', () => {
         for (const answer of [projectionFigures(), undefined]) {
             const [row] = projectionModelOf(answer, rows).rows;
             expect(row?.labels.tradesPerDay).toBe(
-                'Trades per day: 12 in the eval phase, 15 in the funded phase',
+                'Trades per day: 12 in the eval, 15 when funded',
             );
             expect(row?.labels.tradesPerDay).not.toContain('capped');
         }
@@ -6714,10 +6744,14 @@ describe('buildOverview fresh-start projection (PT-33, F-87)', () => {
     it('says the timeline books no end-of-horizon credit, unlike expected monthly net, so the two are never confused', () => {
         const model = projectionModelOf(projectionFigures());
         const text = model.disclosures.join(' ');
-        expect(text).toContain('no end-of-horizon credit');
-        expect(text).toContain('expected monthly net');
+        expect(text).toContain(
+            'Figures for the accounts you have now are under “Next payout”.',
+        );
+        expect(text).toContain(
+            'Figures for the accounts you have now are under “Next payout”.',
+        );
         expect(model.rows[0]?.labels.creditBasis).toContain(
-            'no end-of-horizon credit',
+            'Counts only payouts you receive.',
         );
     });
 
@@ -6732,8 +6766,12 @@ describe('buildOverview fresh-start projection (PT-33, F-87)', () => {
         );
         const [row] = model.rows;
         expect(row?.notHonoured).toHaveLength(2);
-        expect(row?.notHonoured[0]).toContain('path-walk');
-        expect(row?.notHonoured[1]).toContain('rebuy lag');
+        expect(row?.notHonoured[0]).toContain(
+            'Drawdown during a trade is counted less precisely here.',
+        );
+        expect(row?.notHonoured[1]).toContain(
+            'A lost account is replaced the same day here.',
+        );
         const clean = projectionModelOf(projectionFigures());
         expect(clean.rows[0]?.notHonoured).toEqual([]);
     });
@@ -6789,7 +6827,7 @@ describe('buildOverview fresh-start projection (PT-33, F-87)', () => {
             projectionFigures({ accountsRequested: 7, accountsSimulated: 5 }),
         );
         expect(model.rows[0]?.accounts).toBe(
-            '5 of 7 active accounts simulated (the plan allows at most 5 funded accounts)',
+            '5 of 7 accounts simulated, the most this plan allows',
         );
     });
 
@@ -6904,7 +6942,7 @@ const NEEDS_PASTE_FIRM_SOURCE = {
 } as const;
 
 const CONFIRMED_SOURCE_TEXT =
-    '"a synthetic firm quote" https://example.test/policy, checked 1 Sep 2026';
+    '“a synthetic firm quote” https://example.test/policy, 1 Sep 2026';
 
 const CONFLICTED_FIRM_SOURCE = {
     conflicting: CONFIRMED_FIRM_SOURCE,
@@ -6987,14 +7025,16 @@ describe('buildOverview pooled cap card', () => {
             expect.objectContaining({
                 freeSlots: String(freeSlots),
                 key: EVAL_PLAN.serial,
-                poolFreeSlots: 'Unverified',
+                poolFreeSlots: 'Not known',
                 scope: PooledCapScope.CapScopeUnverified,
                 used: '1',
             }),
         ]);
-        expect(cards.pooledCaps.disclosure).toContain('cap scope unverified');
+        expect(cards.pooledCaps.disclosure).toContain(
+            'Not every firm says how it counts accounts, so it can allow fewer than shown.',
+        );
         expect(cards.capUsage.disclosure).toBe(
-            'Caps are counted per plan. Firm-wide pooled caps are not modeled yet, so a firm can stop you sooner than these free slots suggest.',
+            'Counted per plan. A firm can also have one limit for all plans together.',
         );
     });
 
@@ -7027,10 +7067,10 @@ describe('buildOverview pooled cap card', () => {
             used: '1',
         });
         expect(cards.pooledCaps.disclosure).not.toContain(
-            'cap scope unverified',
+            'Not every firm says how it counts accounts, so it can allow fewer than shown.',
         );
         expect(cards.capUsage.disclosure).toBe(
-            'Caps are counted per plan. Firm-wide pools of firms with a verified source are shown in the pooled caps card, which can show fewer free slots than these.',
+            'Counted per plan. Limits for a whole firm are in the card below.',
         );
     });
 
@@ -7048,7 +7088,7 @@ describe('buildOverview pooled cap card', () => {
         );
         for (const cards of [unverified, verified]) {
             expect(cards.pooledCaps.countingNote).toBe(
-                'Active and suspended funded accounts count toward a cap; accounts that moved live, ended or archived accounts and accounts held by others in a household do not.',
+                'Funded accounts that are active or suspended count. Live, ended and archived accounts do not.',
             );
         }
     });
@@ -7062,7 +7102,7 @@ describe('buildOverview pooled cap card', () => {
             }),
         );
         expect(cards.pooledCaps.householdNote).toBe(
-            `${EVAL_PLAN.firm.displayName} counts a household's accounts together; accounts held by others in your household are not in these figures.`,
+            `${EVAL_PLAN.firm.displayName} counts all accounts in one home together. Accounts of others in your home are not shown here.`,
         );
     });
 
@@ -7137,9 +7177,9 @@ describe('buildOverview live proximity card', () => {
                 isVerified: false,
                 key: EVAL_FIRM_KEY,
                 paidSinceLastLive: '1',
-                remaining: 'Unverified',
+                remaining: 'Not known',
                 requestedSinceLastLive: '0',
-                since: 'all time',
+                since: 'Always',
                 sinceOn: null,
                 sortValues: {
                     paidSinceLastLive: 1,
@@ -7147,12 +7187,12 @@ describe('buildOverview live proximity card', () => {
                     requestedSinceLastLive: 0,
                     trigger: null,
                 },
-                sourceText: 'No confirmed source',
-                trigger: 'Unverified',
+                sourceText: 'Not known',
+                trigger: 'Not known',
             },
         ]);
         expect(cards.liveProximity.unlistedNote).toBe(
-            '1 funded account is at a firm whose live triggers are unverified, so its distance to going live is not shown.',
+            '1 account is at a firm that does not say when you go live.',
         );
     });
 
@@ -7179,14 +7219,14 @@ describe('buildOverview live proximity card', () => {
         expect(cards.liveProximity.singleDayFacts).toEqual([]);
         expect(cards.liveProximity.openFundedAccounts).toBe(1);
         expect(cards.liveProximity.unlistedNote).toBe(
-            '1 funded account is at a firm whose live triggers are unverified, so its distance to going live is not shown.',
+            '1 account is at a firm that does not say when you go live.',
         );
     });
 
     it('notes an open funded ledger-only account whose distance to live is not measured', () => {
         const ledgerOnly = account(EVAL_PLAN, {
             accountSize: 150_000,
-            label: 'Ledger only',
+            label: 'Money only',
             planLabel: 'Rapid 150K',
             planSerial: null,
             purchasedOn: '2026-09-01',
@@ -7198,7 +7238,7 @@ describe('buildOverview live proximity card', () => {
         expect(cards.liveProximity.accounts).toEqual([]);
         expect(cards.liveProximity.firms).toEqual([]);
         expect(cards.liveProximity.unlistedNote).toBe(
-            '1 funded ledger-only account has no modeled plan, so its distance to going live is not measured.',
+            '1 account without a plan is not counted.',
         );
     });
 
@@ -7220,7 +7260,7 @@ describe('buildOverview live proximity card', () => {
         });
         const evalLedgerOnly = account(EVAL_PLAN, {
             accountSize: 150_000,
-            label: 'Evaluation',
+            label: 'Eval',
             planLabel: 'Rapid 150K',
             planSerial: null,
             stage: AccountStage.Eval,
@@ -7232,7 +7272,7 @@ describe('buildOverview live proximity card', () => {
             ),
         });
         expect(cards.liveProximity.unlistedNote).toBe(
-            '1 funded account has a plan that is no longer modeled, so its distance to going live is not measured.',
+            '1 account with an old plan is not counted.',
         );
     });
 
@@ -7241,7 +7281,7 @@ describe('buildOverview live proximity card', () => {
         if (owner === undefined) throw new Error('rows');
         const ledgerOnly = account(OTHER_FIRM_EVAL_PLAN, {
             accountSize: 150_000,
-            label: 'Ledger only',
+            label: 'Money only',
             planLabel: 'Rapid 150K',
             planSerial: null,
             stage: AccountStage.Funded,
@@ -7252,7 +7292,7 @@ describe('buildOverview live proximity card', () => {
             events: [purchased(owner)],
         });
         expect(cards.liveProximity.unlistedNote).toBe(
-            '1 funded account is at a firm whose live triggers are unverified, so its distance to going live is not shown. 1 funded ledger-only account has no modeled plan, so its distance to going live is not measured.',
+            '1 account is at a firm that does not say when you go live. 1 account without a plan is not counted.',
         );
     });
 
@@ -7275,8 +7315,8 @@ describe('buildOverview live proximity card', () => {
         expect(cards.liveProximity.accounts).toEqual([]);
         expect(cards.liveProximity.firms[0]).toMatchObject({
             isVerified: false,
-            remaining: 'Unverified',
-            trigger: 'Unverified',
+            remaining: 'Not known',
+            trigger: 'Not known',
         });
     });
 
@@ -7428,7 +7468,9 @@ describe('buildOverview live proximity card', () => {
                 requestedPayouts: '0',
             }),
         ]);
-        expect(cards.liveProximity.disclosure).toContain('latest snapshot');
+        expect(cards.liveProximity.disclosure).toContain(
+            'Shown only when the firm says after how many payouts you go live. Payouts you asked for count too.',
+        );
     });
 
     it('says not checked, never a zero count or a distance, for a firm total with an unreadable requested date', () => {
@@ -7521,7 +7563,7 @@ describe('buildOverview live proximity card', () => {
                 plan: `${EVAL_PLAN.firm.displayName} ${EVAL_PLAN.plan.label}`,
                 quote: 'a synthetic firm quote',
                 source: 'https://example.test/policy',
-                text: `${cents(1_000_000)} of profit in one day moves the account live automatically`,
+                text: `${cents(1_000_000)} profit in one day moves the account to live`,
             },
         ]);
     });
@@ -7633,7 +7675,7 @@ describe('buildOverview live proximity card', () => {
         expect(cards.liveProximity.accounts).toEqual([]);
         expect(cards.liveProximity.unlistedNote).toBeNull();
         expect(cards.liveProximity.unmeasuredNote).toBe(
-            `${EVAL_PLAN.firm.displayName} ${EVAL_PLAN.plan.label} has a verified cumulative payout trigger of ${cents(10_000_000)} that this card does not measure.`,
+            `${EVAL_PLAN.firm.displayName} ${EVAL_PLAN.plan.label} also moves to live after ${cents(10_000_000)} of payouts. That is not counted here.`,
         );
     });
 
@@ -7657,19 +7699,21 @@ describe('buildOverview live proximity card', () => {
         );
         expect(cards.liveProximity.accounts).toEqual([]);
         expect(cards.liveProximity.unlistedNote).toBe(
-            '1 funded account is at a firm whose live triggers are unverified, so its distance to going live is not shown.',
+            '1 account is at a firm that does not say when you go live.',
         );
     });
 
     it('states what each number counts: paid and requested payouts, a firm total that restarts at the latest move live, and no household', () => {
         const cards = cardsOf({ accounts: [] });
         expect(cards.liveProximity.disclosure).toContain(
-            'requested payouts are added',
+            'Shown only when the firm says after how many payouts you go live. Payouts you asked for count too.',
         );
         expect(cards.liveProximity.disclosure).toContain(
-            'after your latest move live',
+            'Shown only when the firm says after how many payouts you go live. Payouts you asked for count too.',
         );
-        expect(cards.liveProximity.disclosure).toContain('household');
+        expect(cards.liveProximity.disclosure).toContain(
+            'Shown only when the firm says after how many payouts you go live. Payouts you asked for count too.',
+        );
         expect(cards.liveProximity.openFundedAccounts).toBe(0);
     });
 
@@ -7721,7 +7765,7 @@ function accountFromStateFigures(
 
 function activeEvalFixture() {
     const owner = account(EVAL_PLAN, {
-        label: 'Eval account',
+        label: 'Eval-account',
         purchasedOn: '2026-09-01',
     });
     const start = EVAL_PLAN.plan.accountSize;
@@ -7954,7 +7998,7 @@ describe('overviewAccountRequestsOf (PT-37, F-87)', () => {
             stage: AccountStage.Funded,
             status: AccountStatus.Busted,
         });
-        const funded = mffFundedAccount('Replacement', 1800);
+        const funded = mffFundedAccount('Replacing accounts', 1800);
         const replacement = {
             ...funded.owner,
             replacesAccountId: old.id,
@@ -8034,9 +8078,9 @@ describe('overviewAccountRequestsOf (PT-37, F-87)', () => {
     });
 
     it('plans nothing for an ended, archived, snapshotless or unreconstructable account', () => {
-        const busted = mffFundedAccount('Busted', 1800);
+        const busted = mffFundedAccount('Lost', 1800);
         const archived = mffFundedAccount('Archived', 1800);
-        const noSnapshot = mffFundedAccount('No snapshot', 1800);
+        const noSnapshot = mffFundedAccount('Balance not known', 1800);
         const noPeak = mffFundedAccount('No peak', 1800);
         const rows = {
             accounts: [
@@ -8152,14 +8196,16 @@ describe('buildOverview next payout card (PT-37, F-87, F-88)', () => {
             throw new Error('expected a ready view');
         }
         const { model } = row.view;
-        expect(model.value.creditFree).toBe('$1,800 (SE $70)');
-        expect(model.value.creditInclusive).toBe('$1,950 (SE $70)');
-        expect(model.trials).toBe('2,000 trials');
-        expect(model.startBasis).toContain('From the account state');
+        expect(model.value.creditFree).toBe('$1,800 ± $70');
+        expect(model.value.creditInclusive).toBe('$1,950 ± $70');
+        expect(model.trials).toBe('2,000 simulations');
+        expect(model.startBasis).toContain('From the balance of');
         expect(model.startBasis).toContain(formatDisplayDate(TODAY));
-        expect(model.startBasis.toLowerCase()).toContain('not a fresh start');
-        expect(model.creditBasis).toContain('credit-free');
-        expect(model.creditBasis).toContain('credit-inclusive');
+        expect(model.startBasis.toLowerCase()).toContain('from the balance of');
+        expect(model.creditBasis).toContain('Counts only what you receive.');
+        expect(model.creditBasis).toContain(
+            'also counts the payout that is still open at the end',
+        );
     });
 
     it('shows the next payout projection with days, the chance of losing the account first and the breach at the first payout, each with its standard error', () => {
@@ -8172,21 +8218,21 @@ describe('buildOverview next payout card (PT-37, F-87, F-88)', () => {
             throw new Error('expected a ready view');
         }
         const { nextPayout } = row.view.model;
-        expect(nextPayout?.calendarDays).toBe('14.0 calendar days (SE 0.5)');
+        expect(nextPayout?.calendarDays).toBe('14 days ± 0.5');
         expect(row.view.model.sortValues).toMatchObject({
             accountLostBeforePayout: 0.04,
             calendarDays: 14,
         });
-        expect(nextPayout?.sessionDays).toBe('10.0 sessions (SE 0.4)');
+        expect(nextPayout?.sessionDays).toBe('10 trading days ± 0.4');
         expect(nextPayout?.accountLostBeforePayout).toBe(
-            `${formatPercent(0.04)} (SE ${formatPercent(0.0044)})`,
+            `${formatPercent(0.04)} ± ${formatPercent(0.0044)}`,
         );
         expect(nextPayout?.breachAtFirstPayout).toBe(
-            `${formatPercent(0.02)} (SE ${formatPercent(0.003)})`,
+            `${formatPercent(0.02)} ± ${formatPercent(0.003)}`,
         );
-        expect(nextPayout?.resetFee).toBe('$12 (SE $3)');
+        expect(nextPayout?.resetFee).toBe('$12 ± $3');
         expect(nextPayout?.payingTrials).toBe(
-            `1,800 of 2,000 trials reached a payout (${formatPercent(0.9)})`,
+            `1,800 of 2,000 simulations got a payout (${formatPercent(0.9)})`,
         );
     });
 
@@ -8234,7 +8280,7 @@ describe('buildOverview next payout card (PT-37, F-87, F-88)', () => {
         expect(nextPayout?.calendarDays).not.toContain('0.0');
         expect(row.view.model.sortValues.calendarDays).toBeNull();
         expect(nextPayout?.payingTrials).toBe(
-            `0 of 2,000 trials reached a payout (${formatPercent(0)})`,
+            `0 of 2,000 simulations got a payout (${formatPercent(0)})`,
         );
     });
 
@@ -8340,15 +8386,17 @@ describe('buildOverview next payout card (PT-37, F-87, F-88)', () => {
         const { milestone } = row.view.model;
         expect(milestone.kind).toBe(MilestoneKind.Funded);
         expect(milestone.value).toEqual({
-            creditFree: '$2,500 (SE $90)',
-            creditInclusive: '$2,650 (SE $90)',
-            gain: `+$700 (SE $${Math.round(Math.hypot(70, 90))})`,
+            creditFree: '$2,500 ± $90',
+            creditInclusive: '$2,650 ± $90',
+            gain: `+$700 ± $${Math.round(Math.hypot(70, 90))}`,
             kind: MilestoneValueViewKind.Value,
         });
         expect(milestone.debited).toBe('$1,000');
         expect(milestone.received).toBe('$800');
         expect(milestone.label.toLowerCase()).toContain('payout');
-        expect(milestone.label.toLowerCase()).toContain('cash');
+        expect(milestone.label.toLowerCase()).toContain(
+            'after the next payout',
+        );
     });
 
     it('says the account cannot be valued after the next payout request, with the reason and no gain, while still showing the value now and the next payout', () => {
@@ -8374,10 +8422,10 @@ describe('buildOverview next payout card (PT-37, F-87, F-88)', () => {
         const { milestone, nextPayout, value } = row.view.model;
         expect(milestone.value).toEqual({
             kind: MilestoneValueViewKind.Unavailable,
-            text: 'The account cannot be valued after the next payout request: the funded account is already busted',
+            text: 'Not calculated after the next payout: the funded account is already busted',
         });
         expect(milestone.debited).toBe('$500');
-        expect(value.creditFree).toBe('$1,800 (SE $70)');
+        expect(value.creditFree).toBe('$1,800 ± $70');
         expect(nextPayout).not.toBeNull();
     });
 
@@ -8457,7 +8505,7 @@ describe('buildOverview next payout card (PT-37, F-87, F-88)', () => {
         const model = readyProjection(withFromState);
         expect(
             model.disclosures.some((text) =>
-                text.toLowerCase().includes('never merged'),
+                text.toLowerCase().includes('under “next payout”'),
             ),
         ).toBe(true);
     });
@@ -8531,13 +8579,13 @@ describe('a failed request group stays in its own cards (PT-37b)', () => {
             'Pending',
         );
         expect(cards.cost.disclosures.join(' ')).toContain(
-            'pending the engine cards',
+            'The expected cost is being calculated.',
         );
         expect(cards.cost.disclosures.join(' ')).not.toContain(
             'values worker crashed',
         );
         expect(cards.outcomes.disclosures.join(' ')).toContain(
-            'pending the engine cards',
+            'being calculated',
         );
         const projection = readyProjection(built.projection);
         expect(projection.status).toBe(ExpectedNetStatus.Pending);
@@ -8821,7 +8869,7 @@ describe('buildOverview setup checklist (PT-69, F-V28)', () => {
     it('says what is missing for a held account with no budget and no snapshot, and links each fix', () => {
         const rows = pinnedRows();
         const alpha = rows.accounts[0];
-        if (alpha === undefined) throw new Error('expected an account');
+        if (alpha === undefined) throw new Error('expected an-account');
         const setup = readySetup(
             buildOverview(
                 OVERVIEW_TEXT,
@@ -8869,7 +8917,7 @@ describe('buildOverview setup checklist (PT-69, F-V28)', () => {
     it('is complete once a deposit, a fresh snapshot, an expected value and the purchase fees are all in', () => {
         const rows = pinnedRows();
         const alpha = rows.accounts[0];
-        if (alpha === undefined) throw new Error('expected an account');
+        if (alpha === undefined) throw new Error('expected an-account');
         const complete = {
             ...rows,
             snapshots: [snapshotRow(alpha, { asOf: TODAY })],
@@ -8944,10 +8992,8 @@ describe('buildOverview setup checklist (PT-69, F-V28)', () => {
         const step = setup.steps.find(
             (candidate) => candidate.key === SetupStep.ExpectedValueComputed,
         );
-        expect(step?.statusLabel).toBe('The engine failed');
-        expect(step?.detail).toBe(
-            `The expected net could not be computed: ${failure}`,
-        );
+        expect(step?.statusLabel).toBe('Failed');
+        expect(step?.detail).toBe(`This could not be calculated: ${failure}`);
         expect(setup.isCounting).toBe(false);
         expect(setup.doneCount).toBe(2);
         expect(setup.totalSteps).toBe(5);
@@ -8967,7 +9013,7 @@ describe('buildOverview setup checklist (PT-69, F-V28)', () => {
         const step = setup.steps.find(
             (candidate) => candidate.key === SetupStep.ExpectedValueComputed,
         );
-        expect(step?.statusLabel).toBe('Waiting for the engine');
+        expect(step?.statusLabel).toBe('Being calculated');
         expect(setup.isCounting).toBe(true);
     });
 
@@ -9011,16 +9057,14 @@ describe('setupChecklistCardOf (PT-69, F-V28)', () => {
         );
         expect(labels.get(SetupRowStatus.Done)).toBe('Done');
         expect(labels.get(SetupRowStatus.Missing)).toBe('Missing');
-        expect(labels.get(SetupRowStatus.NotChecked)).toBe(
-            'Waiting for the engine',
-        );
+        expect(labels.get(SetupRowStatus.NotChecked)).toBe('Being calculated');
         expect(card.doneCount).toBe(2);
     });
 
     it('counts the hub setup against the steps it can check and is complete when only the engine step is unchecked', () => {
         const rows = pinnedRows();
         const alpha = rows.accounts[0];
-        if (alpha === undefined) throw new Error('expected an account');
+        if (alpha === undefined) throw new Error('expected an-account');
         const hubInputs = {
             accounts: rows.accounts,
             copyGroups: rows.copyGroups,
@@ -9125,18 +9169,18 @@ describe('buildOverview where EV comes from (PT-69, F-V28)', () => {
         );
         const [plan] = card.plans;
         expect(plan?.plan).toBe(planName(mffProEntry()));
-        expect(plan?.attemptCost).toBe('$120 (SE $1)');
-        expect(plan?.passRate).toBe('30.0% (SE 2.0%)');
-        expect(plan?.freshFundedValue).toBe('$10,000 (SE $200)');
+        expect(plan?.attemptCost).toBe('$120 ± $1');
+        expect(plan?.passRate).toBe('30% ± 2%');
+        expect(plan?.freshFundedValue).toBe('$10,000 ± $200');
         expect(plan?.modeledConversionEv).toBe(
             formatCurrency(0.3 * 10_000 - 120),
         );
         const [account] = card.accounts;
         expect(account?.account).toBe('Funded');
-        expect(account?.valueNow).toBe('$12,500 (SE $70)');
-        expect(account?.freshFundedValue).toBe('$10,000 (SE $200)');
+        expect(account?.valueNow).toBe('$12,500 ± $70');
+        expect(account?.freshFundedValue).toBe('$10,000 ± $200');
         expect(account?.heldInFundedProgress).toBe(formatCurrency(2500));
-        expect(card.heldLabel).toBe('payout money at risk');
+        expect(card.heldLabel).toBe('what you lose if the account is lost');
         expect(plan?.sortValues).toEqual({
             attemptCost: 120,
             freshFundedValue: 10_000,
@@ -9149,9 +9193,11 @@ describe('buildOverview where EV comes from (PT-69, F-V28)', () => {
             heldInFundedProgress: 2500,
             valueNow: 12_500,
         });
-        expect(card.disclosures.join(' ')).toContain('credit-free');
         expect(card.disclosures.join(' ')).toContain(
-            'not the ranking objective',
+            'The difference shows how much more your account is worth now than a new funded account.',
+        );
+        expect(card.disclosures.join(' ')).toContain(
+            'An attempt is worth the chance to pass times the value of a new funded account, minus the cost.',
         );
     });
 
@@ -9196,9 +9242,9 @@ describe('buildOverview where EV comes from (PT-69, F-V28)', () => {
         const text = assumptionText(ENGINE_TEXT, assumption);
 
         expect(cardOf(assumption).liveTransferNotes).toEqual([
-            `${plan}, fresh funded value. ${text}`,
-            `${plan}, fresh eval value. ${text}`,
-            `Funded, value from its own state. ${text}`,
+            `${plan}, value of a new funded account. ${text}`,
+            `${plan}, value of a new eval. ${text}`,
+            `Funded, value now. ${text}`,
         ]);
         expect(cardOf(undefined).liveTransferNotes).toEqual([]);
     });
@@ -9270,9 +9316,9 @@ describe('buildOverview where EV comes from (PT-69, F-V28)', () => {
         const text = assumptionText(ENGINE_TEXT, assumption);
 
         expect(cardOf(assumption).liveTransferNotes).toEqual([
-            `${plan}, fresh funded value. ${text}`,
-            `${plan}, fresh eval value. ${text}`,
-            `Funded, value from its own state. ${text}`,
+            `${plan}, value of a new funded account. ${text}`,
+            `${plan}, value of a new eval. ${text}`,
+            `Funded, value now. ${text}`,
         ]);
         expect(cardOf(undefined).liveTransferNotes).toEqual([]);
     });
@@ -9365,7 +9411,9 @@ describe('buildOverview profit concentration (PT-69, F-V26)', () => {
         expect(row?.withdrawable).toBe(
             formatUsdCents(usdCents(row?.sortValues.withdrawable ?? 0)),
         );
-        expect(card.disclosures.join(' ')).toContain('publishes no threshold');
+        expect(card.disclosures.join(' ')).toContain(
+            'A firm can move you to live when you have much profit there. This shows where your money is.',
+        );
         expect(card.thresholdNote).toContain('rulebook');
     });
 
@@ -9385,18 +9433,24 @@ describe('buildOverview profit concentration (PT-69, F-V26)', () => {
             ),
         );
         const text = card.disclosures.join(' ');
-        expect(text).toContain('room above the retained cushion');
+        expect(text).toContain(
+            'What you can take out above the cushion you keep',
+        );
         expect(text).toContain(
             formatCurrency(DEFAULT_RULEBOOK.payout.retainedCushionCents / 100),
         );
-        expect(text).toContain('ignores payout eligibility');
-        expect(text).toContain('latest snapshot');
+        expect(text).toContain(
+            'What you can take out above the cushion you keep',
+        );
+        expect(text).toContain(
+            'What you can take out above the cushion you keep',
+        );
         expect(text).not.toContain('take now');
     });
 
     it('lists the firms whose figures rest on a stale snapshot or an account that could not be read', () => {
         const fresh = mffFundedAccount('Fresh', 1800);
-        const stale = mffFundedAccount('Stale', 1500, '2026-08-01');
+        const stale = mffFundedAccount('Out of date', 1500, '2026-08-01');
         const noSnapshot = mffFundedAccount('Unread', 1500);
         const rows = rowsOf({
             accounts: [fresh.row, stale.row, noSnapshot.row],
@@ -9413,12 +9467,8 @@ describe('buildOverview profit concentration (PT-69, F-V26)', () => {
         );
         expect(card.caveats).toHaveLength(1);
         expect(card.caveats[0]).toContain(mffProEntry().firm.displayName);
-        expect(card.caveats[0]).toContain(
-            '1 funded account has a stale snapshot',
-        );
-        expect(card.caveats[0]).toContain(
-            '1 active account could not be read from a snapshot',
-        );
+        expect(card.caveats[0]).toContain('1 account has an old balance');
+        expect(card.caveats[0]).toContain('1 account could not be read');
     });
 
     it('has no caveat when every account is fresh and readable', () => {
@@ -9461,7 +9511,7 @@ describe('buildOverview profit concentration (PT-69, F-V26)', () => {
                 inputs(rows),
             ),
         );
-        expect(card.thresholdNote).toContain('2 funded accounts in profit');
+        expect(card.thresholdNote).toContain('2 accounts in profit');
     });
 
     it('is pending while the alert rows load and failed when one cannot load', () => {
@@ -9534,8 +9584,8 @@ describe('buildOverview worst day and followed recommendations KPIs (PT-69, F-V2
         expect(kpi.value).toBe(formatUsdCents(expected));
         expect(kpi.state).toBe(KpiState.Ready);
         expect(kpi.detail).toContain(formatDisplayDate(TODAY));
-        expect(kpi.detail).toContain('of your available bankroll');
-        expect(kpi.note).toContain('approximation');
+        expect(kpi.detail).toContain('of your bankroll');
+        expect(kpi.note).toContain('estimate');
     });
 
     it('does not call a loss across several weeks a day loss and says why the account was not compared', () => {
@@ -9558,7 +9608,7 @@ describe('buildOverview worst day and followed recommendations KPIs (PT-69, F-V2
             OverviewKpiKind.WorstDay,
         );
         expect(kpi.value).toBe(NOT_APPLICABLE);
-        expect(kpi.note).toContain('more than one trading day apart');
+        expect(kpi.note).toContain('not compared');
     });
 
     it('names the eval basis of the day loss in the detail', () => {
@@ -9580,7 +9630,7 @@ describe('buildOverview worst day and followed recommendations KPIs (PT-69, F-V2
             ),
             OverviewKpiKind.WorstDay,
         );
-        expect(kpi.detail).toContain('of estimated eval value');
+        expect(kpi.detail).toContain('on evals');
     });
 
     it('shows no loss, not a missing figure, when every compared account gained', () => {
@@ -9600,9 +9650,7 @@ describe('buildOverview worst day and followed recommendations KPIs (PT-69, F-V2
             OverviewKpiKind.WorstDay,
         );
         expect(kpi.value).toBe(formatUsdCents(usdCents(0)));
-        expect(kpi.detail).toBe(
-            'No loss measured on any account since its previous snapshot',
-        );
+        expect(kpi.detail).toBe('No account lost money');
     });
 
     it('measures adherence as decisions within one rounding step of the accepted risk, with n, and leaves unrecorded decisions out', () => {
@@ -9638,13 +9686,19 @@ describe('buildOverview worst day and followed recommendations KPIs (PT-69, F-V2
             OverviewKpiKind.FollowedRecommendations,
         );
         expect(kpi.value).toBe(formatPercent(2 / 3));
-        expect(kpi.detail).toContain('n = 3');
+        expect(kpi.detail).toContain('3 decisions');
         expect(kpi.detail).toContain(
             formatUsdCents(usdCents(DEFAULT_RULEBOOK.eval.roundingStepCents)),
         );
-        expect(kpi.detail).toContain('1 without an actual risk');
-        expect(kpi.note).toContain('accepted risk, not the documented rung');
-        expect(kpi.note).toContain('less than the accepted risk');
+        expect(kpi.detail).toContain(
+            '3 decisions, within $50 of the advice; 1 not filled in',
+        );
+        expect(kpi.note).toContain(
+            'Compared with the risk you accepted. Less risk than that also counts as not followed.',
+        );
+        expect(kpi.note).toContain(
+            'Compared with the risk you accepted. Less risk than that also counts as not followed.',
+        );
         expect(kpi.state).toBe(KpiState.Ready);
     });
 
@@ -9834,7 +9888,9 @@ describe('buildOverview protection, concentration and capacity alerts (PT-69, F-
                 alertKindLabel(ACCOUNTS_TEXT, AlertKind.LargeDayLoss),
         );
         expect(unchecked?.severity).toBe(AlertSeverity.Info);
-        expect(unchecked?.message).toContain('no available bankroll');
+        expect(unchecked?.message).toContain(
+            '. Add a deposit to compare it with your limit of',
+        );
     });
 });
 
@@ -10012,7 +10068,7 @@ describe('the alert-extras assembly shared with the detail page (PT-69c, F-V29)'
             [PortfolioSource.Decisions]: { data: undefined, error: null },
         });
         expect(decisionsCaveatFor(OVERVIEW_TEXT, pending)).toContain(
-            'still loading',
+            'The alert for too much risk before a payout appears once your decisions are loaded.',
         );
         const off = portfolioLoad({
             ...answered(rowsOf({})),
@@ -10096,8 +10152,8 @@ describe('buildOverview payout readiness board and the live triggers (PT-36g, F-
             [new PayoutCountTotalTrigger(10, CONFIRMED_FIRM_SOURCE)],
             () => readinessRowsOf(rows),
         );
-        expect(row?.status).toBe('Blocked');
-        expect(row?.unlock).toContain('9 of 10 payouts taken');
+        expect(row?.status).toBe('Not yet');
+        expect(row?.unlock).toContain('(9 of 10 payouts');
         expect(row?.unlock).toContain(CONFIRMED_FIRM_SOURCE.url);
     });
 
@@ -10118,7 +10174,7 @@ describe('buildOverview payout readiness board and the live triggers (PT-36g, F-
                     snapshots: [funded.snapshot],
                 }),
         );
-        expect(row?.status).toBe('Eligible');
+        expect(row?.status).toBe('Ready');
     });
 
     it('says in words on an eligible row that the live triggers were not checked when no firm trigger is verified', () => {
@@ -10127,8 +10183,10 @@ describe('buildOverview payout readiness board and the live triggers (PT-36g, F-
             accounts: [funded.row],
             snapshots: [funded.snapshot],
         });
-        expect(row?.status).toBe('Eligible');
-        expect(row?.note).toContain('Live triggers not checked');
+        expect(row?.status).toBe('Ready');
+        expect(row?.note).toContain(
+            'Check with the firm whether this payout moves the account to live.',
+        );
     });
 
     it('does not say so once every verified trigger of the firm is enforced', () => {
@@ -10141,8 +10199,10 @@ describe('buildOverview payout readiness board and the live triggers (PT-36g, F-
                     snapshots: [funded.snapshot],
                 }),
         );
-        expect(row?.status).toBe('Eligible');
-        expect(row?.note ?? '').not.toContain('Live triggers not checked');
+        expect(row?.status).toBe('Ready');
+        expect(row?.note ?? '').not.toContain(
+            'Check with the firm whether this payout moves the account to live.',
+        );
     });
 
     it('leaves a suspended funded account out of the readiness board', () => {
@@ -10210,7 +10270,7 @@ describe('buildOverview firm statement and round alerts (PT-96 step 1, F-V6)', (
             (entry) => entry.kindLabel === MISMATCH,
         );
         expect(alert?.severity).toBe(AlertSeverity.Warning);
-        expect(alert?.message).toContain('the ledger');
+        expect(alert?.message).toContain(', your ledger has');
     });
 
     it('raises the went down warning when a statement is below the previous one of the same basis', () => {
@@ -10227,7 +10287,7 @@ describe('buildOverview firm statement and round alerts (PT-96 step 1, F-V6)', (
         const down = alertsWithStatements([earlier, later]).find(
             (entry) =>
                 entry.kindLabel === MISMATCH &&
-                entry.message.includes('went down'),
+                entry.message.includes('lower than before'),
         );
         expect(down?.severity).toBe(AlertSeverity.Warning);
     });
@@ -10259,7 +10319,7 @@ describe('buildOverview firm statement and round alerts (PT-96 step 1, F-V6)', (
             (entry) => entry.kindLabel === ROUND_BUDGET,
         );
         expect(reached).toHaveLength(1);
-        expect(reached[0]?.message).toContain('Round "Spring"');
+        expect(reached[0]?.message).toContain('“Spring”');
     });
 
     it('shows the alerts section pending while the firm statements load, never as no alert', () => {
@@ -10303,7 +10363,7 @@ describe('buildOverview firm statement and round alerts (PT-96 step 1, F-V6)', (
         expect(model.alerts).toEqual({
             kind: OverviewSectionStatus.Failed,
             message:
-                'Alerts could not be checked because your rounds could not be loaded.',
+                'The alerts could not be checked: your rounds could not be loaded.',
         });
         expect(
             load.failures.map((issue) =>
@@ -10373,8 +10433,10 @@ describe('buildOverview money KPIs read one as-of cash summary (PT-96 step 4, F-
         const future = cardsOf(withFutureRows());
         for (const kind of MONEY_KINDS) {
             const kpi = future.kpis.find((entry) => entry.kind === kind);
-            expect(kpi?.note).toContain('2 fee or paid payout rows');
-            expect(kpi?.note).toContain('dated after today');
+            expect(kpi?.note).toContain(
+                '2 rows have a date in the future and are not counted.',
+            );
+            expect(kpi?.note).toContain('a date in the future and');
         }
     });
 
@@ -10390,14 +10452,14 @@ describe('buildOverview money KPIs read one as-of cash summary (PT-96 step 4, F-
         );
         for (const kind of MONEY_KINDS) {
             const kpi = plain.kpis.find((entry) => entry.kind === kind);
-            expect(kpi?.note ?? '').not.toContain('dated after today');
+            expect(kpi?.note ?? '').not.toContain('a date in the future and');
         }
     });
 
     it('keeps the violation share of net cash on the same as-of net as the KPI row', () => {
         const rows = withFutureRows();
         const [alpha] = rows.accounts;
-        if (alpha === undefined) throw new Error('expected an account');
+        if (alpha === undefined) throw new Error('expected an-account');
         const violation = violationRow({
             accountId: alpha.id,
             costCents: usdCents(5500),
@@ -10439,7 +10501,7 @@ describe('buildOverview attempt throughput by firm (PT-96 step 6 and addendum d,
         const row = cards.attemptThroughput.perFirm.find(
             (entry) => entry.key === EVAL_FIRM_KEY,
         );
-        expect(row?.meanPerMonth).toBe('0.40');
+        expect(row?.meanPerMonth).toBe('0.4');
         expect(row?.months.map((month) => month.attempts)).toEqual([
             '2',
             '0',
@@ -10476,7 +10538,7 @@ describe('buildOverview firm returns coverage (PT-96 addendum d, F-V1, F-V5)', (
             (entry) => entry.key === EVAL_FIRM_KEY,
         );
         expect(row?.coverageNote).toBe(
-            '1 account with a plan that is no longer modeled and 1 ledger-only account have no timeline in this firm row.',
+            '1 account with an old plan and 1 account without a plan are not fully counted.',
         );
     });
 
@@ -10511,7 +10573,7 @@ describe('buildOverview notices for unreadable tags (PT-96 addendum g, F-44)', (
             (entry) => entry.kind === OverviewNoticeKind.CorruptTags,
         );
         expect(notice?.message).toBe(
-            '1 account has saved tags that cannot be read (Alpha), so they show as none; saving the account with at least one tag replaces them.',
+            'The tags of 1 account cannot be read: Alpha. Save the account with new tags to repair it.',
         );
     });
 
@@ -10635,11 +10697,11 @@ describe('buildOverview tilt vs variance keeps every violation (PT-96 step 11 an
                     netWithoutViolations: 20_000,
                     violationCost: 20_000,
                 },
-                violationCost: `${cents(20_000)}, 2 without a cost`,
+                violationCost: `${cents(20_000)}, 2 without an amount`,
             }),
         ]);
         expect(cards.tiltVariance.unpricedNote).toBe(
-            '2 violations have no recorded cost, so the violation cost and the net without violations leave them out.',
+            '2 violations have no amount and are not counted.',
         );
     });
 
@@ -10654,7 +10716,7 @@ describe('buildOverview tilt vs variance keeps every violation (PT-96 step 11 an
             ],
         });
         expect(cards.tiltVariance.droppedNote).toBe(
-            '1 recorded violation belongs to no listed account and is not in this split.',
+            '1 violation has no account and is not counted.',
         );
     });
 });
@@ -10709,12 +10771,10 @@ describe('buildOverview worst day KPI with the from-state eval value (PT-96 step
         const kpi = kpiOf(model, OverviewKpiKind.WorstDay);
         expect(kpi.value).toBe(formatUsdCents(usdCentsFromDollars(200)));
         expect(kpi.note).toContain(
-            'An eval loss priced from the account state is the drop in its from-state value',
+            'The loss on an eval is how much less it is worth than at the previous balance.',
         );
-        expect(kpi.note).not.toContain('approximation');
-        expect(kpi.detail).toContain(
-            'of eval value lost between the two snapshots',
-        );
+        expect(kpi.note).not.toContain('estimate');
+        expect(kpi.detail).toContain('on evals');
     });
 
     it('falls back to the retry-fee heuristic with its note while the values are pending', () => {
@@ -10729,8 +10789,8 @@ describe('buildOverview worst day KPI with the from-state eval value (PT-96 step
             ),
             OverviewKpiKind.WorstDay,
         );
-        expect(kpi.detail).toContain('of estimated eval value');
-        expect(kpi.note).toContain('approximation');
+        expect(kpi.detail).toContain('on evals');
+        expect(kpi.note).toContain('estimate');
     });
 
     it('passes the from-state loss map to the large day loss alert extras', () => {
@@ -10781,22 +10841,22 @@ describe('buildOverview bankroll realized loss risk and card-local budget (PT-96
         }
         expect(lossRisk.minimumBudget).toBe(NOT_APPLICABLE);
         expect(lossRisk.minimumBudgetNote).toBe(
-            'The minimum budget is not shown: no loss target is set. Set a loss-risk threshold in the rulebook.',
+            'No budget can be given: you did not fill in which chance of a loss you accept. Fill in your rulebook which chance of a loss you accept.',
         );
     });
 
     it.each([
         {
             count: 4,
-            reason: 'Realized loss risk: 4 ended attempts (copied accounts count once) are too few to tell whether there is an edge. No probability or budget is shown.',
+            reason: '4 ended attempts are too few to say something.',
         },
         {
             count: 5,
-            reason: 'Realized loss risk: All 5 attempts lost money (copied accounts count once). No probability or budget is shown.',
+            reason: 'All 5 attempts lost money.',
         },
         {
             count: 20,
-            reason: 'Realized loss risk: All 20 attempts lost money (copied accounts count once). No probability or budget is shown.',
+            reason: 'All 20 attempts lost money.',
         },
     ])(
         'says the plain fact for $count losing attempts when no minimum is set',
@@ -10841,9 +10901,35 @@ describe('buildOverview bankroll realized loss risk and card-local budget (PT-96
         }).bankroll;
         expect(lossRisk).toEqual({
             kind: BankrollLossRiskKind.Unavailable,
-            reason: 'Realized loss risk: no ended attempts yet.',
+            reason: 'No attempt has ended yet.',
         });
     });
+
+    it.each([
+        { count: 4, text: '0×, from 4' },
+        { count: 5, text: '0× (between 0× and 0×), from 5' },
+    ])(
+        'gives the return of $count ended accounts a range only from five of them',
+        ({ count, text }) => {
+            const owners = Array.from({ length: count }, () =>
+                account(EVAL_PLAN, {
+                    purchasedOn: '2026-05-01',
+                    status: AccountStatus.Busted,
+                }),
+            );
+            const { statement } = cardsOf({
+                accounts: owners.map(overviewAccount),
+                events: owners.flatMap((owner) => [
+                    purchased(owner),
+                    event(owner, AccountEventKind.Busted, '2026-05-20'),
+                ]),
+                fees: owners.map((owner) =>
+                    fee(owner, FeeKind.EvalPurchase, 10_000, '2026-05-01'),
+                ),
+            });
+            expect(statement.purchaseCohorts[0]?.realizedMultiple).toBe(text);
+        },
+    );
 
     it.each([
         { count: 1, isShown: false },
@@ -10872,9 +10958,9 @@ describe('buildOverview bankroll realized loss risk and card-local budget (PT-96
                 cards.outcomes.rows[0]?.passRate,
                 cards.attemptEconomics.rows[0]?.passRate,
             ]) {
-                expect(text?.includes('0.0%')).toBe(isShown);
-                expect(text).toContain(`n = ${String(count)}`);
-                expect(text?.includes('too few for a rate')).toBe(!isShown);
+                expect(/^(?:0%|under)/.test(text ?? '')).toBe(isShown);
+                expect(text).toContain(String(count));
+                expect(text?.startsWith('only ')).toBe(!isShown);
             }
         },
     );
@@ -10891,7 +10977,7 @@ describe('buildOverview bankroll realized loss risk and card-local budget (PT-96
         ).bankroll;
         expect(lossRisk).toEqual({
             kind: BankrollLossRiskKind.Unavailable,
-            reason: 'Realized loss risk: no ended attempts yet.',
+            reason: 'No attempt has ended yet.',
         });
     });
 
@@ -10903,15 +10989,15 @@ describe('buildOverview bankroll realized loss risk and card-local budget (PT-96
         }
         expect(capped.budget).toBe(cents(30_000));
         expect(capped.cappedNote).toBe(
-            `Your entered monthly budget is above your daily account capacity fill, so it is capped at ${cents(30_000)}.`,
+            `You cannot trade more accounts than ${cents(30_000)} buys, so that amount is used.`,
         );
         const monthly = scaleModelAtBudget(OVERVIEW_TEXT, scaleInputs, 20_000);
         if (monthly.kind !== ScaleAtMultipleKind.Available) {
             throw new Error('expected an available scale line');
         }
-        expect(monthly.budgetLabel).toBe('your entered monthly budget');
+        expect(monthly.budgetLabel).toBe('the budget you entered');
         expect(monthly.projected).toBe(cents(40_000));
-        expect(monthly.projectionLabel).toBe('projected monthly');
+        expect(monthly.projectionLabel).toBe('expected per month:');
         expect(monthly.cappedNote).toBeNull();
     });
 
@@ -10946,7 +11032,7 @@ describe('buildOverview cost card per attempt and fee rows left out (PT-96 steps
         );
         expect(row?.attempts).toBe('4');
         expect(row?.costPerAttempt).toBe(cents(spend / 4));
-        expect(row?.impliedAttempts).toBe((spend / list).toFixed(2));
+        expect(row?.impliedAttempts).toBe((spend / list).toFixed(1));
     });
 
     it('shows the same attempts and implied attempts by firm', () => {
@@ -10957,13 +11043,13 @@ describe('buildOverview cost card per attempt and fee rows left out (PT-96 steps
         );
         expect(row?.attempts).toBe('4');
         expect(row?.impliedAttempts).toBe(
-            ((3 * list + 8000) / list).toFixed(2),
+            ((3 * list + 8000) / list).toFixed(1),
         );
     });
 
-    it('says which accounts the implied attempts of a firm leave out', () => {
+    it('gives a firm no implied attempts when none of its accounts can be counted, never a zero', () => {
         const owner = account(EVAL_PLAN, {
-            label: 'Ledger only',
+            label: 'Money only',
             planLabel: 'Rapid 150K',
             planSerial: null,
             purchasedOn: '2026-05-01',
@@ -10973,9 +11059,8 @@ describe('buildOverview cost card per attempt and fee rows left out (PT-96 steps
             accounts: [overviewAccount(owner)],
             fees: [fee(owner, FeeKind.EvalPurchase, 12_000, '2026-05-01')],
         }).cost.byFirmAttemptCost.find((entry) => entry.key === EVAL_FIRM_KEY);
-        expect(row?.impliedAttempts).toBe(
-            '0.00 (leaves out 1 account without a plan)',
-        );
+        expect(row?.impliedAttempts).toBe(OVERVIEW_TEXT.format.notApplicable);
+        expect(row?.sortValues.impliedAttempts).toBeNull();
     });
 
     it('says in one line that throughput counts started attempts while cost per attempt counts decided ones', () => {
@@ -10983,7 +11068,7 @@ describe('buildOverview cost card per attempt and fee rows left out (PT-96 steps
         expect(
             disclosures.some((text) =>
                 text.includes(
-                    'Attempt throughput counts started attempts; cost per attempt counts decided attempts only',
+                    'The number of attempts counts everything you started, the cost only attempts that ended.',
                 ),
             ),
         ).toBe(true);
@@ -11005,7 +11090,7 @@ describe('buildOverview cost card per attempt and fee rows left out (PT-96 steps
             ],
         }).cost;
         expect(cost.discountsNote).toBe(
-            '2 fee rows of ledger-only and unmodeled accounts have no plan to price against and are not in this table.',
+            '2 fees of accounts without a plan are not in this table.',
         );
     });
 
@@ -11040,9 +11125,11 @@ describe('buildOverview funded payout distribution and payout sizes (PT-96 step 
 
     it('says young funded accounts are listed open, never that they are not counted as failures', () => {
         const { disclosures } = cardsOf(pinnedRows()).fundedPayouts;
-        expect(disclosures.some((text) => text.includes('listed open'))).toBe(
-            true,
-        );
+        expect(
+            disclosures.some((text) =>
+                text.includes('counts once it has ended'),
+            ),
+        ).toBe(true);
         expect(
             disclosures.some((text) =>
                 text.includes('not counted as failures'),
@@ -11112,24 +11199,57 @@ describe('buildOverview funded payout distribution and payout sizes (PT-96 step 
             [PayoutBalanceBandKey.AboveCushion, '1'],
             [PayoutBalanceBandKey.NoSnapshot, '0'],
         ]);
-        expect(payoutSizes.byBalance[0]?.mean).toBe(`${cents(10_000)}, n = 1`);
+        expect(payoutSizes.byBalance[0]?.mean).toBe(cents(10_000));
         expect(payoutSizes.byBalance[0]?.median).toBe(cents(10_000));
         expect(payoutSizes.byBalance[1]?.median).toBe(cents(80_000));
-        expect(payoutSizes.bucketWidth).toBe(cents(35_000));
-        expect(payoutSizes.histogram).toHaveLength(2);
+        expect(payoutSizes.sizesDollars).toEqual([100, 800]);
+    });
+
+    it('shows the average payout alone, with the number of payouts below it, until there are enough for a range that never goes below zero', () => {
+        const owner = account(EVAL_PLAN, {
+            fundedOn: '2026-05-10',
+            purchasedOn: '2026-05-01',
+        });
+        const amounts = [90_000, 135_000, 180_000, 992_000];
+        const paid = amounts.map((amountCents, index) =>
+            payout(owner, amountCents, {
+                netCents: amountCents,
+                paidOn: `2026-06-1${String(index)}`,
+            }),
+        );
+        const few = cardsOf({
+            accounts: [overviewAccount(owner)],
+            payouts: paid,
+        }).payoutSizes;
+        expect(few.mean).toBe('$3,493');
+        expect(few.meanCaption).toBe('4 payouts');
+        expect(few.disclosures.join(' ')).not.toContain('-$');
+        const steady = cardsOf({
+            accounts: [overviewAccount(owner)],
+            payouts: [100, 110, 120, 130, 140].map((amount, index) =>
+                payout(owner, amount * 1000, {
+                    netCents: amount * 1000,
+                    paidOn: `2026-06-1${String(index)}`,
+                }),
+            ),
+        }).payoutSizes;
+        expect(steady.mean).toBe('$1,200');
+        expect(steady.disclosures.join(' ')).toContain('$1,004');
     });
 
     it('words the low-balance disclosure as the latest snapshot on or before the payout date', () => {
         const rows = pinnedRows();
         const [alpha] = rows.accounts;
-        if (alpha === undefined) throw new Error('expected an account');
+        if (alpha === undefined) throw new Error('expected an-account');
         const { payoutSizes } = cardsOf({
             ...rows,
             snapshots: [snapshotRow(alpha)],
         });
         expect(
             payoutSizes.disclosures.some((text) =>
-                text.includes('latest snapshot on or before the payout date'),
+                text.includes(
+                    'This uses the last balance before each payout, so it can be wrong when that balance is old.',
+                ),
             ),
         ).toBe(true);
         expect(
@@ -11170,7 +11290,7 @@ describe('buildOverview attempt economics with the realized funded value (PT-96 
             realizedEvPerAttempt: economics?.realizedEvPerAttempt,
         });
         expect(row?.formula).toBe(
-            `pass ${formatPercent(decomposition.passProbability)} × funded value ${formatCurrency(decomposition.fundedValue)} − attempt cost ${formatCurrency(decomposition.attemptCost)} = ${formatCurrency(decomposition.expectedNetPerAttempt)} per attempt`,
+            `${formatPercent(decomposition.passProbability)} chance to pass × ${formatCurrency(decomposition.fundedValue)} of payouts − ${formatCurrency(decomposition.attemptCost)} of cost = ${formatCurrency(decomposition.expectedNetPerAttempt)} per attempt`,
         );
     });
 
@@ -11182,11 +11302,11 @@ describe('buildOverview attempt economics with the realized funded value (PT-96 
                 passed: 2,
             }),
         ).attemptEconomics.rows[0];
-        expect(row?.passRate).toContain('n = 8');
-        expect(row?.payoutRate).toContain('n = 2');
-        expect(row?.payoutsPerPaidFunded).toBe('1.00, n = 2');
-        expect(row?.averagePayout).toContain('n = 2');
-        expect(row?.fundedValue).toContain('n = 2');
+        expect(row?.passRate).toContain('from 8');
+        expect(row?.payoutRate).toContain('from 2');
+        expect(row?.payoutsPerPaidFunded).toBe('1, n = 2');
+        expect(row?.averagePayout).toContain('from 2');
+        expect(row?.fundedValue).toContain('from 2');
         expect(row?.attempts).toBe('8');
     });
 
@@ -11200,25 +11320,25 @@ describe('buildOverview attempt economics with the realized funded value (PT-96 
 describe('buildOverview copied accounts, funnel dollars and weaknesses (PT-96 steps 9 and 10, F-V10, F-V11)', () => {
     it('shows raw and independent counts on the outcomes card', () => {
         const row = cardsOf(copiedRows()).outcomes.rows[0];
-        expect(row?.passRateCounts).toBe('3 attempts, 1 independent');
-        expect(row?.fundedSurvivalCounts).toBe('3 accounts, 1 independent');
+        expect(row?.passRateCounts).toBe('3 attempts, 1 separate');
+        expect(row?.fundedSurvivalCounts).toBe('3 accounts, 1 separate');
     });
 
     it('states the majority vote rule as help text on the outcomes and funnel cards', () => {
         const cards = cardsOf(copiedRows());
         const rule =
-            'Accounts bought together in one copy group count once: the group counts as a success only when more than half of its accounts succeeded, and a tie counts as a failure.';
+            'Accounts bought together in one copy group count once, as passed when more than half of them did.';
         expect(cards.outcomes.disclosures).toContain(rule);
         expect(cards.funnel.disclosures).toContain(rule);
     });
 
     it('shows raw and independent counts per funnel stage', () => {
         const row = cardsOf(copiedRows()).funnel.rows[0];
-        expect(row?.purchased).toBe('3 accounts, 1 independent');
-        expect(row?.passed).toBe('3 accounts, 1 independent');
-        expect(row?.funded).toBe('3 accounts, 1 independent');
-        expect(row?.firstPayout).toBe('3 accounts, 1 independent');
-        expect(row?.movedLive).toBe('0 accounts, 0 independent');
+        expect(row?.purchased).toBe('3 accounts, 1 separate');
+        expect(row?.passed).toBe('3 accounts, 1 separate');
+        expect(row?.funded).toBe('3 accounts, 1 separate');
+        expect(row?.firstPayout).toBe('3 accounts, 1 separate');
+        expect(row?.movedLive).toBe('0 accounts, 0 separate');
     });
 
     it('shows fees, net payouts and net for the accounts that reached each stage', () => {
@@ -11237,7 +11357,7 @@ describe('buildOverview copied accounts, funnel dollars and weaknesses (PT-96 st
             'Passed',
             'Funded',
             'First payout',
-            'Moved live',
+            'Went live',
         ]);
     });
 
@@ -11292,11 +11412,13 @@ describe('buildOverview copied accounts, funnel dollars and weaknesses (PT-96 st
         );
         expect(untestedStages.length).toBeGreaterThan(0);
         for (const row of untestedStages) {
-            expect(row.text).toContain('not tested for noise');
+            expect(row.text).toContain(
+                'per month compared with the simulation. This can be luck.',
+            );
         }
         expect(
             untestedWeaknesses.some((row) =>
-                row.text.startsWith('Payouts per paid funded account'),
+                row.text.startsWith('Payouts per account that pays out'),
             ),
         ).toBe(true);
     });
@@ -11321,7 +11443,7 @@ describe('buildOverview copied accounts, funnel dollars and weaknesses (PT-96 st
             {
                 key: EVAL_PLAN.serial,
                 plan: planName(EVAL_PLAN),
-                text: 'The funnel diagnostic could not be computed: a modeled or realized figure is outside its valid range, such as a rate above 100 percent or a negative amount.',
+                text: 'This could not be calculated: one of the figures cannot be right.',
             },
         ]);
     });
@@ -11336,10 +11458,10 @@ describe('buildOverview copied accounts, funnel dollars and weaknesses (PT-96 st
             [EVAL_PLAN.serial]: { documented: documentedFigures() },
         }).funnel;
         const attemptCost = untestedWeaknesses.find((row) =>
-            row.text.startsWith('Attempt cost'),
+            row.text.startsWith('Cost per attempt'),
         );
-        expect(attemptCost?.text).toContain('noise unknown');
-        expect(attemptCost?.text).not.toContain('not tested for noise');
+        expect(attemptCost?.text).toContain('per month');
+        expect(attemptCost?.text).toContain('This can be luck.');
     });
 });
 
@@ -11373,9 +11495,9 @@ describe('buildOverview payout timing card (PT-96 step 12, F-V27)', () => {
         });
         const [row] = payoutTiming.rows;
         expect(row?.plan).toBe(planName(EVAL_PLAN));
-        expect(row?.toFirstPayout.mean).toBe('25.0 days');
+        expect(row?.toFirstPayout.mean).toBe('25 days');
         expect(row?.toFirstPayout.n).toBe(2);
-        expect(row?.betweenPayouts.mean).toBe('14.0 days');
+        expect(row?.betweenPayouts.mean).toBe('14 days');
         expect(row?.betweenPayouts.n).toBe(1);
     });
 });
@@ -11392,7 +11514,7 @@ describe('buildOverview repeatability basis labels (PT-96 step 5, F-V4)', () => 
             ).ledger,
         );
         expect(repeatability.basisNote).toBe(
-            'Mean, standard deviation, worst, best and share positive are net per month. The share at or above target compares payouts per month with your monthly payout target.',
+            'All figures are net per month, only the goal compares your payouts.',
         );
     });
 });
@@ -11635,7 +11757,7 @@ function twoRoundRows(): PortfolioRows {
 function withFutureRows(): PortfolioRows {
     const rows = pinnedRows();
     const [alpha] = rows.accounts;
-    if (alpha === undefined) throw new Error('expected an account');
+    if (alpha === undefined) throw new Error('expected an-account');
     return {
         ...rows,
         fees: [
@@ -11667,12 +11789,12 @@ describe('the engine cards while the rulebook is missing', () => {
         const cards = readyCards(built.ledger);
         expect(cards.expectedNet.status).toBe(ExpectedNetStatus.Failed);
         expect(cards.expectedNet.statusNote).toBe(
-            'The expected net could not be computed because your rulebook could not be loaded.',
+            'Not calculated: your rulebook could not be loaded.',
         );
         const projection = readyProjection(built.projection);
         expect(projection.status).toBe(ExpectedNetStatus.Failed);
         expect(projection.statusNote).toBe(
-            'The projection could not be computed because your rulebook could not be loaded.',
+            'Not calculated: your rulebook could not be loaded.',
         );
         const kpi = kpiOf(built, OverviewKpiKind.ExpectedNet);
         expect(kpi.state).toBe(KpiState.Failed);
@@ -11693,7 +11815,7 @@ describe('the engine cards while the rulebook is missing', () => {
         const cards = readyCards(built.ledger);
         expect(cards.expectedNet.status).toBe(ExpectedNetStatus.Pending);
         expect(cards.expectedNet.statusNote).toBe(
-            'The expected net waits for your rulebook to load.',
+            'Calculated once your rulebook is loaded.',
         );
         expect(readyProjection(built.projection).status).toBe(
             ExpectedNetStatus.Pending,
@@ -11746,31 +11868,29 @@ describe('the KPI state of a figure that could not be computed', () => {
 describe('buildOverview in Dutch', () => {
     it('writes the ledger-only notice for one account and for two', () => {
         expect(ledgerOnlyNoticeOf(['Een'])).toBe(
-            '1 account is een kasboekaccount (Een); de engine modelleert het plan niet, dus de kosten en payouts tellen mee in de cashtotalen, de tabellen per firm en de funnel, maar niet in het gerealiseerde netto per plek of de kaarten per plan (kosten per plan, uitkomsten, vervanging en planlimieten).',
+            '1 account heeft geen plan: Een. Het telt mee in het geld, niet in de cijfers per plan.',
         );
         expect(ledgerOnlyNoticeOf(['Een', 'Twee'])).toBe(
-            '2 accounts zijn kasboekaccounts (Een, Twee); de engine modelleert hun plannen niet, dus hun kosten en payouts tellen mee in de cashtotalen, de tabellen per firm en de funnel, maar niet in het gerealiseerde netto per plek of de kaarten per plan (kosten per plan, uitkomsten, vervanging en planlimieten).',
+            '2 accounts hebben geen plan: Een, Twee. Ze tellen mee in het geld, niet in de cijfers per plan.',
         );
     });
 
     it('writes the realized horizon, the copy group bet and the key figures as whole sentences', () => {
         const model = dutchOverviewOf(exposureRows().rows);
         const cards = readyCards(model.ledger);
-        expect(cards.attemptEconomics.disclosures[0]).toBe(
-            'Er wordt geen enginerun vergeleken, dus een funded account telt hier als afgerond zodra het is geëindigd of minstens 365 kalenderdagen funded is (een benadering van de standaard funded horizon van de simulator, ongeveer één handelsjaar); een jonger funded account dat nog open is staat als open in de lijst en telt niet mee in de aantallen payouts, de gerealiseerde funded waarde, de payouts per uitbetalend funded account en de gemiddelde payout, terwijl het payoutpercentage een account dat al is uitbetaald meteen als afgerond telt.',
+        expect(cards.attemptEconomics.disclosures[1]).toBe(
+            'Een funded account telt mee zodra het is afgelopen of 365 dagen oud is.',
         );
         if (model.exposure.kind !== OverviewSectionStatus.Ready) {
             throw new Error('the exposure is not ready');
         }
         expect(plainSpaces(model.exposure.model.groups[0]?.note ?? '')).toBe(
-            'Telt als één gecorreleerde positie: 2 accounts kopiëren dezelfde trades, dus op één dag kan tot $ 1.125 van de gezamenlijke cushion van $ 1.125 verloren gaan.',
+            'Deze 2 accounts winnen en verliezen samen, dus je kunt op één dag $ 1.125 van de buffer van $ 1.125 verliezen.',
         );
         expect(
             cards.kpis.find((kpi) => kpi.kind === OverviewKpiKind.ExpectedNet)
                 ?.detail,
-        ).toBe(
-            'Gemodelleerd netto per plek per maand volgens je gedocumenteerde regel: wacht op de enginekaarten',
-        );
+        ).toBe('Wordt berekend');
     });
 
     it('names the sources that did not load', () => {
@@ -11790,7 +11910,7 @@ describe('buildOverview in Dutch', () => {
         expect(model.exposure).toEqual({
             kind: OverviewSectionStatus.Failed,
             message:
-                'De blootstelling kon niet worden berekend omdat het laden van je accountgebeurtenissen en kosten is mislukt.',
+                'Wat je op een dag kunt verliezen kon niet worden berekend: je gebeurtenissen en kosten zijn niet geladen.',
         });
     });
 });

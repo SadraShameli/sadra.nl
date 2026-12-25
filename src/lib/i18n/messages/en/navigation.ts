@@ -24,7 +24,7 @@ export const navigationMessages = {
         runDetail: 'Run detail',
         runs: 'Runs',
         setup: 'Setup',
-        title: 'Accounting importer',
+        title: 'Accounting',
         transactions: 'Transactions',
         visualizations: 'Visualizations',
     },
@@ -155,7 +155,7 @@ export const navigationMessages = {
             description:
                 'Run the numbers on a challenge before you pay for it.',
             shortTitle: 'Prop calculator',
-            title: 'Prop firm calculator',
+            title: 'Prop calculator',
         },
     },
     tradeChecklist: {
@@ -163,7 +163,7 @@ export const navigationMessages = {
         calendar: 'Calendar',
         checklist: 'Checklist',
         journal: 'Journal',
-        preMarket: 'Pre-market',
+        preMarket: 'Pre-market prep',
         tradingPlans: 'Trading plans',
     },
 } as const;

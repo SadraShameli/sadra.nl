@@ -2,6 +2,7 @@ import { type Plan } from '~/lib/prop-calculator';
 import { planConsistencyLabels } from '~/lib/prop-calculator/describe';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
+import { stagedLabel } from './stagedLabel';
 import { type ToolsText } from './ToolsText';
 
 export function describeConsistencyBadge(
@@ -13,14 +14,5 @@ export function describeConsistencyBadge(
         engineText,
         plan,
     );
-    if (evalLabel === fundedLabel) return evalLabel;
-    const parts = [
-        ...(evalLabel === null
-            ? []
-            : [t('planStats.consistencyEval', { label: evalLabel })]),
-        ...(fundedLabel === null
-            ? []
-            : [t('planStats.consistencyFunded', { label: fundedLabel })]),
-    ];
-    return parts.join(' · ');
+    return stagedLabel({ t }, evalLabel, fundedLabel);
 }

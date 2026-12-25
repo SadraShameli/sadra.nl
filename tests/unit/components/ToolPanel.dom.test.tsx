@@ -49,4 +49,25 @@ describe('the tool panel heading', () => {
         expect(heading?.id).toBe('edge-win-rate');
         expect(container.querySelector(':scope h2')).toBeNull();
     });
+
+    it('puts the buttons on the line of the title and the description below both', () => {
+        act(() => {
+            root.render(
+                <ToolPanel
+                    actions={<button type="button">Edit</button>}
+                    description="What the results use."
+                    title="Inputs"
+                >
+                    body
+                </ToolPanel>,
+            );
+        });
+        const line =
+            container.querySelector(':scope h2')?.parentElement?.parentElement;
+        expect(line?.querySelector('button')?.textContent).toBe('Edit');
+        expect(line?.classList.contains('items-center')).toBe(true);
+        expect(line?.nextElementSibling?.textContent).toBe(
+            'What the results use.',
+        );
+    });
 });

@@ -5,6 +5,7 @@ import { type ReactNode, useMemo } from 'react';
 
 import {
     DayHeatmap,
+    EmptyDayHeatmap,
     heatmapDays,
     PendingDayHeatmap,
 } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/DayHeatmap';
@@ -161,11 +162,7 @@ function AnalyticsPanels({
                             id: 'sessions-per-week',
                             label: t('analytics.sessionsPerWeek'),
                             value: consistency ? (
-                                format.decimal(
-                                    consistency.sessionsPerWeek,
-                                    1,
-                                    1,
-                                )
+                                format.number(consistency.sessionsPerWeek, 1)
                             ) : (
                                 <MissingValue />
                             ),
@@ -211,7 +208,7 @@ function AnalyticsPanels({
                                             className="flex items-center gap-3"
                                             key={m}
                                         >
-                                            <span className="w-24 text-xs text-muted-foreground capitalize">
+                                            <span className="w-24 text-xs text-muted-foreground">
                                                 {t(`labels.muscles.${m}`)}
                                             </span>
                                             {volume ? (
@@ -224,7 +221,7 @@ function AnalyticsPanels({
                                                         )}
                                                     />
                                                     <span className="w-10 text-right text-xs tabular-nums">
-                                                        {format.decimal(sets)}
+                                                        {format.number(sets)}
                                                     </span>
                                                 </>
                                             ) : (
@@ -311,11 +308,13 @@ function FrequencyHeatmap({
             weekStart={weekStart}
         />
     ) : (
-        <EmptyState
-            description={t('analytics.emptyDescription')}
-            icon={CalendarRange}
-            title={t('analytics.emptyTitle')}
-        />
+        <EmptyDayHeatmap weekCount={QUARTER_WEEKS} weekStart={weekStart}>
+            <EmptyState
+                description={t('analytics.emptyDescription')}
+                icon={CalendarRange}
+                title={t('analytics.emptyTitle')}
+            />
+        </EmptyDayHeatmap>
     );
 }
 

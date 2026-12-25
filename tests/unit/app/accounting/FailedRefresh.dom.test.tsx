@@ -163,9 +163,9 @@ const VIEWS: readonly {
         View: MutationsBrowser,
     },
     {
-        failure: 'Could not fetch runs',
-        loaded: '1 to 1 of 1',
-        stale: 'The runs could not be refreshed',
+        failure: 'Could not fetch imports',
+        loaded: 'Since 1 Sep 2026',
+        stale: 'The imports could not be refreshed',
         View: RunsBrowser,
     },
     {

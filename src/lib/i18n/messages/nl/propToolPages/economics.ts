@@ -2,22 +2,21 @@ import { type economicsMessages } from '~/lib/i18n/messages/en/propToolPages/eco
 import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchEconomicsMessages: Translated<typeof economicsMessages> = {
-    attemptPrice: 'Prijs per poging',
+    attemptPrice: 'Kosten per poging',
     averagePayout: 'Gemiddelde payout',
     breakevenPassRate:
-        'Break-even slagingspercentage{hasLiveTransfer, select, yes { (incl. cash uit live-overgang)} other {}}',
-    evPerAttempt: 'EV per poging = {formula}',
-    fundedTrials: '(n = {count} funded simulaties)',
+        'Slagingspercentage voor break-even{hasLiveTransfer, select, yes { (met geld uit live)} other {}}',
+    evPerAttempt: 'Verwacht per poging = {formula}',
+    fundedTrials: '({count} funded accounts)',
     fundedValue: {
-        'credit-free':
-            'Funded waarde (horizon van {days} dagen, netto zonder credit)',
+        'credit-free': 'Payouts van een funded account in {days} dagen',
     },
     fundedValueToCost:
-        'Funded waarde / kosten per poging{hasLiveTransfer, select, yes { (incl. cash uit live-overgang)} other {}}',
-    payoutGivenFunded: 'P(payout | funded)',
-    payoutsPerPaidFunded: 'Payouts per uitbetalend funded account',
-    perAttemptPass: 'Geslaagd per poging',
-    ratio: '{ratio}, netto {net}',
-    title: 'Economie van een poging',
-    trials: '(n = {count} simulaties)',
+        'Payouts per $ 1 kosten{hasLiveTransfer, select, yes { (met geld uit live)} other {}}',
+    payoutGivenFunded: 'Kans op een payout als je funded bent',
+    payoutsPerPaidFunded: 'Payouts per account dat uitbetaalt',
+    perAttemptPass: 'Kans om te slagen',
+    ratio: '{ratio}, na kosten {net}',
+    title: 'Eén poging',
+    trials: '({count} simulaties)',
 };

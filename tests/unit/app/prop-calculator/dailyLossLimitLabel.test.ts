@@ -32,7 +32,7 @@ describe('web daily loss limit badge label', () => {
     it('shows the Apex Live Level 1 no-limit tier next to its $5,000 to $10,000 range (WP22b)', () => {
         expect(
             dailyLossLimitLabel(ENGINE_TEXT, APEX_LIVE_DAILY_LOSS_LIMIT),
-        ).toBe('$5,000 to $10,000, none on some tiers');
+        ).toBe('$5,000 to $10,000, or no limit');
     });
 
     it('shows a single limited tier beside an unlimited one', () => {
@@ -52,7 +52,7 @@ describe('web daily loss limit badge label', () => {
                     },
                 ],
             }),
-        ).toBe('$2,000, none on some tiers');
+        ).toBe('$2,000, or no limit');
     });
 
     it('keeps the finite range, fixed, share and none labels', () => {
@@ -84,7 +84,7 @@ describe('web daily loss limit badge label', () => {
                 kind: DailyLossLimitKind.PeakProfitShare,
                 share: fraction(0.6),
             }),
-        ).toBe('60% of the peak day-close profit');
+        ).toBe('60% of the highest profit at the end of a day');
         expect(
             dailyLossLimitLabel(ENGINE_TEXT, { kind: DailyLossLimitKind.None }),
         ).toBe(null);
@@ -238,7 +238,7 @@ describe('web daily loss limit badge label for every registry plan (PT-31a pin)'
             ],
             "lucid $50K · LucidDirect": [
               "$1,200",
-              "$1,200 until the drawdown locks, then 60% of the peak day-close profit",
+              "$1,200 until the drawdown limit stays put, then 60% of the highest profit at the end of a day",
             ],
             "lucid $50K · LucidFlex": [
               null,
@@ -254,7 +254,7 @@ describe('web daily loss limit badge label for every registry plan (PT-31a pin)'
             ],
             "lucid $50K · LucidPro": [
               "$1,200",
-              "$1,200 until the drawdown locks, then 60% of the peak day-close profit",
+              "$1,200 until the drawdown limit stays put, then 60% of the highest profit at the end of a day",
             ],
             "lucid $50K · LucidPro (no DLL)": [
               null,

@@ -211,12 +211,12 @@ export function fundedValueToAttemptCostLabel(
     netToOne: number,
 ): string {
     return text.t('economics.attemptEv.fundedValueToCost', {
-        ratio: ratioToOneText(text, netToOne),
+        ratio: perDollarText(text, netToOne),
     });
 }
 
-export function ratioToOneText({ format }: EngineText, ratio: number): string {
-    return `${format.number(ratio)}:1`;
+export function perDollarText({ format }: EngineText, ratio: number): string {
+    return format.currency(ratio, 2);
 }
 
 function breakevenPassRateOf(

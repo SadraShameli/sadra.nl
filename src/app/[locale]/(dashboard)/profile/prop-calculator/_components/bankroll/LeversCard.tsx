@@ -230,7 +230,7 @@ function LeversTable({
                 },
                 {
                     cell: ({ row: { original: row } }) => (
-                        <span className="font-mono">
+                        <span className="tabular-nums">
                             <ValueOrMissing
                                 reason={toolsText.t('missingReason.leverValue')}
                                 value={formatLeverValue(
@@ -247,8 +247,8 @@ function LeversTable({
                 {
                     accessorFn: (row) => row.deltaEvPerAttempt,
                     cell: ({ row: { original: row } }) => (
-                        <span className="font-mono">
-                            {format.wholeOrCentsCurrency(row.deltaEvPerAttempt)}
+                        <span className="tabular-nums">
+                            {format.signedCurrency(row.deltaEvPerAttempt)}
                         </span>
                     ),
                     header: t('deltaEvPerAttempt'),
@@ -257,8 +257,8 @@ function LeversTable({
                 {
                     accessorFn: (row) => row.deltaMonthlyNet,
                     cell: ({ row: { original: row } }) => (
-                        <span className="font-mono">
-                            {format.wholeOrCentsCurrency(row.deltaMonthlyNet)}
+                        <span className="tabular-nums">
+                            {format.signedCurrency(row.deltaMonthlyNet)}
                         </span>
                     ),
                     header: t('deltaMonthlyNet'),
@@ -267,7 +267,7 @@ function LeversTable({
                 {
                     accessorFn: (row) => row.deltaPassProbability,
                     cell: ({ row: { original: row } }) => (
-                        <span className="font-mono">
+                        <span className="tabular-nums">
                             {
                                 format.delta(
                                     row.deltaPassProbability,
@@ -283,7 +283,7 @@ function LeversTable({
                 {
                     accessorFn: (row) => row.deltaAttemptPaysProbability,
                     cell: ({ row: { original: row } }) => (
-                        <span className="font-mono">
+                        <span className="tabular-nums">
                             {row.deltaAttemptPaysProbability === undefined ? (
                                 <MissingValue
                                     reason={toolsText.t(
@@ -305,7 +305,7 @@ function LeversTable({
                 {
                     accessorFn: (row) => row.lossRisk ?? undefined,
                     cell: ({ row: { original: row } }) => (
-                        <span className="font-mono">
+                        <span className="tabular-nums">
                             {row.lossRisk === null ? (
                                 <MissingValue
                                     reason={toolsText.t(
@@ -326,7 +326,7 @@ function LeversTable({
                 {
                     accessorFn: (row) => row.deltaLossProbability ?? undefined,
                     cell: ({ row: { original: row } }) => (
-                        <span className="font-mono">
+                        <span className="tabular-nums">
                             {row.deltaLossProbability === null ? (
                                 <MissingValue
                                     reason={toolsText.t(

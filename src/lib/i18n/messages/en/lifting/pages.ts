@@ -1,59 +1,63 @@
 export const liftingPagesMessages = {
     analytics: {
-        lead: 'Volume, frequency, and strength curves.',
-        metaDescription: 'Charts, PRs, volume, frequency.',
-        metaTitle: 'Lifting analytics',
+        lead: 'How often you train, how much you lift and your records.',
+        metaDescription:
+            'How often you train, how much you lift and your records.',
+        metaTitle: 'Analytics',
         title: 'Analytics',
     },
-    body: { lead: 'Track bodyweight and tape measurements.', title: 'Body' },
+    body: {
+        lead: 'Your weight and body measurements over time.',
+        title: 'Body',
+    },
     exercise: {
-        metaDescription: 'Exercise detail with history and PRs.',
+        metaDescription: 'Your sets and records for this exercise.',
         metaTitle: 'Lifting · {slug}',
     },
     exercises: {
-        lead: 'Browse the library or build your own.',
-        metaDescription: 'Browse exercises and add your own.',
+        lead: 'All exercises, with your records for each.',
+        metaDescription: 'All exercises, with your records for each.',
         title: 'Exercises',
     },
     goals: {
-        lead: 'Set targets, track progress, celebrate the wins.',
-        metaDescription: 'Set and track lifting goals.',
+        lead: 'Set a target and follow your progress.',
+        metaDescription: 'Set a target and follow your progress.',
         title: 'Goals',
     },
     history: {
-        lead: 'The receipts. Tap any workout to revisit it.',
-        metaDescription: 'Your training history.',
-        metaTitle: 'Lifting history',
+        lead: 'All your workouts, newest first.',
+        metaDescription: 'All your workouts, newest first.',
+        metaTitle: 'History',
         title: 'History',
     },
     log: {
-        lead: 'One tap per set. Quick capture, no friction.',
-        metaDescription: 'Log a workout, one tap per set.',
+        lead: 'Log the sets of the workout you are doing now.',
+        metaDescription: 'Log the sets of the workout you are doing now.',
         title: 'Log',
     },
     program: {
-        metaDescription: 'Program detail and enrollment.',
+        metaDescription: 'The weeks, days and sets of this program.',
         metaTitle: 'Program · {slug}',
     },
     programs: {
-        lead: 'Follow a proven program or build your own.',
-        metaDescription: 'Pick a program or build your own.',
+        lead: 'Follow a program or build your own.',
+        metaDescription: 'Follow a program or build your own.',
         title: 'Programs',
     },
     routines: {
-        lead: 'Save and replay your favorite workouts.',
-        metaDescription: 'Quick-start workout templates.',
+        lead: 'Workouts you saved to do again.',
+        metaDescription: 'Workouts you saved to do again.',
         title: 'Routines',
     },
     section: 'Lifting',
     today: {
-        lead: 'A no-friction workout tracker.',
+        lead: 'Your next workout, records and progress.',
         metaDescription:
-            'Track your workouts, log sets, follow programs, and watch your strength curve climb.',
-        title: 'Lifting',
+            'Track your workouts, follow programs and see your progress.',
+        title: 'Today',
     },
     workout: {
-        metaDescription: 'Workout detail and history.',
+        metaDescription: 'The exercises and sets of this workout.',
         metaTitle: 'Workout · {id}',
     },
 } as const;

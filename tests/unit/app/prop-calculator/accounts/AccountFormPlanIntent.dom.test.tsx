@@ -318,7 +318,7 @@ describe('the account form threads the new-purchase intent (PT-71f)', () => {
             firstFundedTradeOn: null,
             fundedOn: null,
             id: 'a2c1e4b6-9d3f-4a7e-8b2c-1d3e5f6a7b8c',
-            label: 'Legacy account',
+            label: 'Legacy-account',
             liveStartBalanceCents: null,
             notes: null,
             optIns: NO_PLAN_OPT_INS,
@@ -348,6 +348,6 @@ describe('the account form threads the new-purchase intent (PT-71f)', () => {
         expect(optionValues(container)).toContain(
             serializePlanId(DISCONTINUED.plan.id),
         );
-        expect(container.textContent).toContain('no longer sold');
+        expect(container.textContent).toContain('No longer sold');
     });
 });

@@ -12,6 +12,13 @@ export interface DirectionOption {
     readonly value: BookingDirection;
 }
 
+export function directedAmount(
+    direction: BookingDirection,
+    amount: number,
+): number {
+    return direction === 'OUT' ? -amount : amount;
+}
+
 export function DirectionBadge({ direction }: { direction: BookingDirection }) {
     const t = useTranslations('accounting.labels.directions');
     return <Badge>{t(direction)}</Badge>;

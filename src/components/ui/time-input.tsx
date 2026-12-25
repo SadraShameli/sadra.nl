@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import * as React from 'react';
 
 import { Button } from '~/components/ui/button';
+import { FIELD_SURFACE_CLASS } from '~/components/ui/field-surface';
 import {
     Popover,
     PopoverContent,
@@ -120,19 +121,17 @@ function TimeInput({
                 <Button
                     aria-label={ariaLabel}
                     className={cn(
-                        'justify-start gap-2 font-normal tabular-nums',
+                        'h-10 justify-between gap-2 px-3 font-normal text-ink tabular-nums has-[>svg]:px-3 md:h-9',
+                        FIELD_SURFACE_CLASS,
                         className,
                     )}
                     disabled={disabled}
                     id={id}
                     type="button"
-                    variant="outline"
+                    variant={null}
                 >
-                    <Clock2
-                        className="text-muted-foreground"
-                        data-icon="inline-start"
-                    />
                     {time.toString()}
+                    <Clock2 className="text-muted-foreground" />
                 </Button>
             </PopoverTrigger>
             <PopoverContent

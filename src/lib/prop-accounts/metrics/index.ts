@@ -185,7 +185,6 @@ export {
     PayoutReadinessRowKind,
 } from './PayoutReadinessBoard';
 export {
-    DEFAULT_PAYOUT_HISTOGRAM_BUCKET_CENTS,
     type PayoutsByAccountSize,
     type PayoutsByFirm,
     type PayoutsByStage,
@@ -249,6 +248,7 @@ export {
     type LifecycleTransition,
     modeledEntries,
     type ModeledLedgerAccount,
+    paidAmountInterval,
     type PlanGroup,
     PortfolioLedger,
     type PortfolioLedgerRows,

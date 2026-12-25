@@ -1,3 +1,11 @@
+import {
+    differenceInCalendarMonths,
+    isSameDay,
+    parseISO,
+    startOfDay,
+    startOfHour,
+} from 'date-fns';
+
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 
 export interface TimeAxis {
@@ -6,58 +14,71 @@ export interface TimeAxis {
     readonly ticks: readonly number[];
 }
 
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
+const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
-const MONTH_MS = 30 * DAY_MS;
+const SHORTEST_DAY_SPAN_MS = 3 * DAY_MS;
+const LONGEST_DAY_SPAN_MONTHS = 11;
 
-const TICK_STEPS_MS = [
-    5 * MINUTE_MS,
-    10 * MINUTE_MS,
-    15 * MINUTE_MS,
-    30 * MINUTE_MS,
-    HOUR_MS,
-    2 * HOUR_MS,
-    3 * HOUR_MS,
-    6 * HOUR_MS,
-    12 * HOUR_MS,
-    DAY_MS,
-    2 * DAY_MS,
-    7 * DAY_MS,
-    MONTH_MS,
-    3 * MONTH_MS,
-] as const;
-
-const LONGEST_STEP_MS = 3 * MONTH_MS;
-
-const MAX_TICKS = 6;
+export function dayTime(isoDate: string): number {
+    return parseISO(isoDate).getTime();
+}
 
 export function timeAxisOf(
     format: LocaleFormat,
     times: readonly number[],
 ): null | TimeAxis {
-    if (times.length === 0) return null;
-    const start = Math.min(...times);
-    const end = Math.max(...times);
-    const step =
-        TICK_STEPS_MS.find(
-            (candidate) => (end - start) / candidate <= MAX_TICKS,
-        ) ?? LONGEST_STEP_MS;
-    const ticks: number[] = [];
-    for (let tick = Math.ceil(start / step) * step; tick <= end; tick += step) {
-        ticks.push(tick);
+    const [first] = times;
+    if (first === undefined) return null;
+    let start = first;
+    let end = first;
+    for (const time of times) {
+        start = Math.min(start, time);
+        end = Math.max(end, time);
     }
+    if (start === end) {
+        return {
+            domain: [start - DAY_MS, end + DAY_MS],
+            format: (ms) => format.dayMonth(new Date(ms)),
+            ticks: [start],
+        };
+    }
+    const middle = middleOf(start, end);
+    const labelOf = labelFormatOf(format, start, middle, end);
     return {
         domain: [start, end],
-        format: (ms) => labelFormatOf(format, step)(new Date(ms)),
-        ticks,
+        format: (ms) => labelOf(new Date(ms)),
+        ticks: [start, middle, end].filter(
+            (tick, index, ticks) =>
+                index === 0 ||
+                labelOf(new Date(tick)) !==
+                    labelOf(new Date(ticks[index - 1] ?? tick)),
+        ),
     };
 }
 
+function areDays(...times: readonly number[]): boolean {
+    return times.every((time) => startOfDay(time).getTime() === time);
+}
+
 function labelFormatOf(
-    { dayMonth, dayMonthTime, month }: LocaleFormat,
-    stepMs: number,
+    { dayMonth, dayMonthTime, month, time }: LocaleFormat,
+    start: number,
+    middle: number,
+    end: number,
 ): (date: Date) => string {
-    if (stepMs < DAY_MS) return dayMonthTime;
-    return stepMs < MONTH_MS ? dayMonth : month;
+    if (isSameDay(start, end)) return time;
+    if (end - start < SHORTEST_DAY_SPAN_MS && !areDays(start, end)) {
+        return (date) =>
+            date.getTime() === middle ? time(date) : dayMonthTime(date);
+    }
+    return differenceInCalendarMonths(end, start) > LONGEST_DAY_SPAN_MONTHS
+        ? month
+        : dayMonth;
+}
+
+function middleOf(start: number, end: number): number {
+    const middle = (start + end) / 2;
+    return end - start < SHORTEST_DAY_SPAN_MS && !areDays(start, end)
+        ? startOfHour(middle + HOUR_MS / 2).getTime()
+        : startOfDay(middle + DAY_MS / 2).getTime();
 }

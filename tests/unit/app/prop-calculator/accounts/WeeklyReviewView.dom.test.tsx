@@ -307,9 +307,11 @@ describe('WeeklyReviewView adherence and violations', () => {
     it('shows the adherence rate with its counts over the decisions that have an actual risk', () => {
         seed();
         render();
-        expect(container.textContent).toContain('Adherence: 50%');
         expect(container.textContent).toContain(
-            '1 of 2 latest decisions with a recorded actual risk followed',
+            'You followed 1 of your 2 latest decisions (50%)',
+        );
+        expect(container.textContent).toContain(
+            'You followed 1 of your 2 latest decisions (50%)',
         );
     });
 
@@ -323,20 +325,22 @@ describe('WeeklyReviewView adherence and violations', () => {
             ],
         });
         render();
-        expect(infoText(container, 'Adherence')).toContain(
-            'Based on each account latest decision, whatever its date.',
+        expect(infoText(container, 'Did you follow the plan?')).toContain(
+            'Followed means that your real risk was within',
         );
-        expect(container.textContent).toContain('Adherence: 100%');
+        expect(container.textContent).toContain(
+            'You followed 1 of your 1 latest decisions (100%)',
+        );
     });
 
     it('says no adherence rate exists when no decision has an actual risk recorded', () => {
         seed({ decisions: [decisionRow({})] });
         render();
         expect(container.textContent).toContain(
-            'Adherence: no decision has a recorded actual risk yet',
+            'No decision has a real risk yet',
         );
         expect(container.textContent).toContain(
-            '1 decision has no recorded actual risk',
+            '1 decision has no real risk yet. Fill it in on the account page.',
         );
     });
 
@@ -364,11 +368,11 @@ describe('WeeklyReviewView adherence and violations', () => {
         });
         render();
         expect(container.textContent).toContain(
-            'Took an unplanned trade to win back a loss',
+            'Took an extra trade to win back a loss',
         );
         expect(container.textContent).toContain('18 Sep 2026');
         expect(container.textContent).not.toContain(
-            'Moved or ignored the stop loss',
+            'Moved or ignored the stop',
         );
     });
 
@@ -378,17 +382,20 @@ describe('WeeklyReviewView adherence and violations', () => {
         const labels = [...container.querySelectorAll('button')].map(
             (button) => button.getAttribute('aria-label') ?? '',
         );
-        expect(labels).toContain('Log violation for Eval missed');
-        expect(labels).not.toContain('Log violation for Eval followed');
+        expect(labels).toContain('Add a violation for Eval missed');
+        expect(labels).not.toContain('Add a violation for Eval followed');
     });
 
     it('opens the violation form prefilled with the decision and records it linked to that decision', async () => {
         seed();
         render();
         await act(async () => {
-            buttonLabelled(container, 'Log violation for Eval missed').click();
+            buttonLabelled(
+                container,
+                'Add a violation for Eval missed',
+            ).click();
         });
-        const dialog = dialogTitled('Log a violation');
+        const dialog = dialogTitled('Add violation');
         expect(dialog.textContent).toContain('Decision on 14 Sep 2026');
         await act(async () => {
             const button = buttonLabelled(dialog, 'Add violation');
@@ -396,7 +403,7 @@ describe('WeeklyReviewView adherence and violations', () => {
             button.click();
         });
         await flush();
-        expect(findDialogTitled('Log a violation')).toBeNull();
+        expect(findDialogTitled('Add violation')).toBeNull();
         expect(harness.mutateAsyncOf('violation.create')).toHaveBeenCalledWith({
             accountId: MISSED_ID,
             costCents: null,
@@ -492,8 +499,8 @@ describe('WeeklyReviewView adherence and violations', () => {
     it('states the followed rule: within one rounding step of the accepted risk', () => {
         seed();
         render();
-        expect(infoText(container, 'Adherence')).toMatch(
-            /Followed means the actual risk is within \$50(?:\.00)? of the accepted risk/,
+        expect(infoText(container, 'Did you follow the plan?')).toMatch(
+            /Followed means that your real risk was within \$50 of the risk you accepted/,
         );
     });
 
@@ -511,34 +518,35 @@ describe('WeeklyReviewView adherence and violations', () => {
         expect(container.textContent).toContain(
             'Last decision on 14 Sep 2026: not followed',
         );
-        expect(container.textContent).toContain(
-            'traded below the accepted risk',
-        );
+        expect(container.textContent).toContain('(you risked less)');
         const labels = [...container.querySelectorAll('button')].map(
             (button) => button.getAttribute('aria-label') ?? '',
         );
-        expect(labels).not.toContain('Log violation for Eval missed');
+        expect(labels).not.toContain('Add a violation for Eval missed');
     });
 
     it('renders the account page violation form, with its cost guidance and the decision as a linkable option', async () => {
         seed();
         render();
         await act(async () => {
-            buttonLabelled(container, 'Log violation for Eval missed').click();
+            buttonLabelled(
+                container,
+                'Add a violation for Eval missed',
+            ).click();
         });
-        const form = dialogTitled('Log a violation').querySelector('form');
+        const form = dialogTitled('Add violation').querySelector('form');
         expect(form?.textContent).toContain(
-            'Leave blank when the dollar cost is not known',
+            'Leave it empty if you do not know. With a minus it made you money.',
         );
         expect(form?.textContent).toContain('Decision on 14 Sep 2026');
-        expect(form?.textContent).toContain('Linked decision');
+        expect(form?.textContent).toContain('Decision');
     });
 
     it('names the window from the first day of the week to today on an account with no violations', () => {
         seed();
         render();
         expect(container.textContent).toContain(
-            'No violations recorded from 15 Sep 2026 to 21 Sep 2026.',
+            'No violations from 15 Sep 2026 to 21 Sep 2026.',
         );
     });
 
@@ -555,9 +563,9 @@ describe('WeeklyReviewView adherence and violations', () => {
         const labels = [...container.querySelectorAll('button')].map(
             (button) => button.getAttribute('aria-label') ?? '',
         );
-        expect(labels).not.toContain('Log violation for Eval missed');
+        expect(labels).not.toContain('Add a violation for Eval missed');
         expect(container.textContent).toContain(
-            'Violation already logged for this decision',
+            'You already added a violation for this decision.',
         );
     });
 
@@ -565,9 +573,12 @@ describe('WeeklyReviewView adherence and violations', () => {
         seed();
         render();
         await act(async () => {
-            buttonLabelled(container, 'Log violation for Eval missed').click();
+            buttonLabelled(
+                container,
+                'Add a violation for Eval missed',
+            ).click();
         });
-        const form = dialogTitled('Log a violation').querySelector('form');
+        const form = dialogTitled('Add violation').querySelector('form');
         const trigger = [...(form?.querySelectorAll('button') ?? [])].find(
             (button) => button.textContent.includes('Decision on 14 Sep 2026'),
         );
@@ -579,12 +590,15 @@ describe('WeeklyReviewView adherence and violations', () => {
         seed();
         render();
         await act(async () => {
-            buttonLabelled(container, 'Log violation for Eval missed').click();
+            buttonLabelled(
+                container,
+                'Add a violation for Eval missed',
+            ).click();
         });
         const active = document.activeElement;
         expect(
             active?.closest('[role="dialog"]') ===
-                dialogTitled('Log a violation'),
+                dialogTitled('Add violation'),
         ).toBe(true);
         expect(active?.getAttribute('role')).toBe('combobox');
     });
@@ -593,14 +607,17 @@ describe('WeeklyReviewView adherence and violations', () => {
         seed();
         render();
         await act(async () => {
-            buttonLabelled(container, 'Log violation for Eval missed').click();
+            buttonLabelled(
+                container,
+                'Add a violation for Eval missed',
+            ).click();
         });
         await act(async () => {
-            buttonLabelled(dialogTitled('Log a violation'), 'Cancel').click();
+            buttonLabelled(dialogTitled('Add violation'), 'Cancel').click();
         });
-        expect(findDialogTitled('Log a violation')).toBeNull();
+        expect(findDialogTitled('Add violation')).toBeNull();
         expect(document.activeElement).toBe(
-            buttonLabelled(container, 'Log violation for Eval missed'),
+            buttonLabelled(container, 'Add a violation for Eval missed'),
         );
     });
 
@@ -608,11 +625,14 @@ describe('WeeklyReviewView adherence and violations', () => {
         seed();
         render();
         await act(async () => {
-            buttonLabelled(container, 'Log violation for Eval missed').click();
+            buttonLabelled(
+                container,
+                'Add a violation for Eval missed',
+            ).click();
         });
         await act(async () => {
             buttonLabelled(
-                dialogTitled('Log a violation'),
+                dialogTitled('Add violation'),
                 'Add violation',
             ).click();
         });
@@ -630,7 +650,7 @@ describe('WeeklyReviewView adherence and violations', () => {
         await flush();
         const active = document.activeElement;
         expect(active?.textContent).toContain(
-            'Violation already logged for this decision',
+            'You already added a violation for this decision.',
         );
     });
 
@@ -638,7 +658,10 @@ describe('WeeklyReviewView adherence and violations', () => {
         seed();
         render();
         await act(async () => {
-            buttonLabelled(container, 'Log violation for Eval missed').click();
+            buttonLabelled(
+                container,
+                'Add a violation for Eval missed',
+            ).click();
         });
         harness.queries.set('violation.list', {
             data: [],
@@ -647,18 +670,19 @@ describe('WeeklyReviewView adherence and violations', () => {
             isPending: false,
         });
         render();
-        expect(container.textContent).toContain('Adherence: 50%');
+        expect(container.textContent).toContain(
+            'You followed 1 of your 2 latest decisions (50%)',
+        );
         expect(container.textContent).toContain('Could not refresh');
-        const [submit, retry] = [/^Submit this week/, /^Try again$/].map(
-            (name) =>
-                [...container.querySelectorAll('button')].find((button) =>
-                    name.test(button.textContent),
-                ),
+        const [submit, retry] = [/^Save this week/, /^Try again$/].map((name) =>
+            [...container.querySelectorAll('button')].find((button) =>
+                name.test(button.textContent),
+            ),
         );
         expect(submit?.disabled).toBe(true);
         expect(retry?.disabled).toBe(false);
         expect(
-            dialogTitled('Log a violation').querySelector('form'),
+            dialogTitled('Add violation').querySelector('form'),
         ).not.toBeNull();
     });
 
@@ -677,7 +701,7 @@ describe('WeeklyReviewView adherence and violations', () => {
         );
         render();
         expect(container.textContent).toContain(
-            '1 ledger-only account is left out of this review',
+            '1 account with only a balance is not in this review.',
         );
     });
 
@@ -686,7 +710,7 @@ describe('WeeklyReviewView adherence and violations', () => {
         harness.queries.set('decision.latestForAll', failure());
         render();
         expect(container.textContent).toContain('Could not load');
-        expect(container.textContent).not.toContain('Adherence');
+        expect(container.textContent).not.toContain('Did you follow the plan?');
     });
 
     it('shows a load failure instead of rows sized from the stage today when the stages query fails', () => {
@@ -694,7 +718,7 @@ describe('WeeklyReviewView adherence and violations', () => {
         harness.queries.set('review.stagesOn', failure());
         render();
         expect(container.textContent).toContain('Could not load');
-        expect(container.textContent).not.toContain('Adherence');
+        expect(container.textContent).not.toContain('Did you follow the plan?');
     });
 
     it('shows a load failure instead of an empty violations list when the violations query fails', () => {
@@ -702,7 +726,7 @@ describe('WeeklyReviewView adherence and violations', () => {
         harness.queries.set('violation.list', failure());
         render();
         expect(container.textContent).toContain('Could not load');
-        expect(container.textContent).not.toContain('Adherence');
+        expect(container.textContent).not.toContain('Did you follow the plan?');
     });
 });
 
@@ -741,13 +765,13 @@ describe('WeeklyReviewView across midnight', () => {
             root.render(<WeeklyReviewView />);
         });
         expect(container.textContent).toContain(
-            'No violations recorded from 15 Sep 2026 to 21 Sep 2026.',
+            'No violations from 15 Sep 2026 to 21 Sep 2026.',
         );
         act(() => {
             vi.advanceTimersByTime(120_000);
         });
         expect(container.textContent).toContain(
-            'No violations recorded from 15 Sep 2026 to 22 Sep 2026.',
+            'No violations from 15 Sep 2026 to 22 Sep 2026.',
         );
     });
 

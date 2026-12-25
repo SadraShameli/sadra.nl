@@ -76,9 +76,9 @@ describe('StaleSnapshotRule', () => {
             expect(alert?.message).toContain(formatDisplayDate(MONDAY));
             expect(alert?.message).toContain(formatDisplayDate(TUESDAY));
             expect(alert?.message).toContain(
-                `before sizing this ${accountStageLabel(ACCOUNTS_TEXT, stage)} account`,
+                `this ${accountStageLabel(ACCOUNTS_TEXT, stage).toLowerCase()} account`,
             );
-            expect(alert?.message).not.toContain(`this ${stage} account`);
+            expect(alert?.message).not.toContain(`this ${stage}-account`);
             expect(alert?.disclosures).toEqual([
                 AlertDisclosure.NoHolidayCalendar,
             ]);
@@ -105,7 +105,7 @@ describe('StaleSnapshotRule', () => {
         const { alerts } = alertsFor(AccountStage.Funded, '2026-09-15');
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.message).toContain('8 days');
-        expect(alerts[0]?.message).toContain('7 days');
+        expect(alerts[0]?.message).toContain('the limit is 7');
         expect(alerts[0]?.disclosures).toEqual([]);
     });
 
@@ -129,23 +129,25 @@ describe('StaleSnapshotRule', () => {
         (stage) => {
             const { alerts } = alertsFor(stage, null);
             expect(alerts).toHaveLength(1);
-            expect(alerts[0]?.message).toContain('No balance snapshot');
             expect(alerts[0]?.message).toContain(
-                `for this ${accountStageLabel(ACCOUNTS_TEXT, stage)} account`,
+                'account has no balance yet. Enter it',
+            );
+            expect(alerts[0]?.message).toContain(
+                `This ${accountStageLabel(ACCOUNTS_TEXT, stage).toLowerCase()} account`,
             );
         },
     );
 
     it('names the stage by its label, never by the raw stage value', () => {
         expect(alertsFor(AccountStage.Eval, null).alerts[0]?.message).toBe(
-            'No balance snapshot recorded yet for this Evaluation account; enter its current balance',
+            'This eval account has no balance yet. Enter it',
         );
         const stale = alertsFor(AccountStage.Eval, MONDAY).alerts[0]?.message;
-        expect(stale).toContain('this Evaluation account');
-        expect(stale).not.toContain('this eval account');
+        expect(stale).toContain('this eval account');
+        expect(stale).not.toContain('this eval-account');
         expect(
             alertsFor(AccountStage.Live, MONDAY).alerts[0]?.message,
-        ).toContain('before sizing this Live account');
+        ).toContain('this live account');
     });
 
     it('never asks a ledger-only account for a snapshot, since its balances are optional and never valued', () => {

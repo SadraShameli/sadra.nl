@@ -76,7 +76,7 @@ const CASES: readonly [string, ReactNode, readonly string[]][] = [
         'run without readable totals',
         <RunDetail initial={RUN} key="run" />,
         [
-            'Could not refresh this run.',
+            'Could not refresh this import.',
             'Could not load your connections.',
             'Could not load the booking rules.',
         ],
@@ -99,7 +99,7 @@ const CASES: readonly [string, ReactNode, readonly string[]][] = [
             onFailure={vi.fn()}
             query={{ data: [], error: null }}
         />,
-        ['Could not load the linked decisions.'],
+        ['Could not load your decisions.'],
     ],
 ];
 

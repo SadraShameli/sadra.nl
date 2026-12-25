@@ -5,9 +5,10 @@ import {
     resolvePositionSizing,
     type SingleDayProfitTrigger,
 } from '~/lib/prop-calculator/core';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
 import { isConfirmedTrigger } from './ConfirmedTrigger';
-import { type DocumentedRule } from './DocumentedRule';
+import { type DocumentedRule, maxTradesPerDay } from './DocumentedRule';
 import {
     type CappedAmount,
     type ConsistencyCeilingNote,
@@ -40,6 +41,7 @@ export interface DailyPlanCard {
     readonly dailyLossCap: CappedAmount;
     readonly dailyLossRoom: Dollars | null;
     readonly dailyProfitCeiling: CappedAmount | null;
+    readonly maxTradesPerDay: number;
     readonly maxTradesPerWindow: number;
     readonly oneContractRisk: Dollars | null;
     readonly profitCeiling: CappedAmount | null;
@@ -83,6 +85,7 @@ export function dailyPlanCard<TContext extends RuleContext>(
         trade = rule.nextTrade(context, day);
     }
     const loss = lossBudget(context);
+    const sizing = rule.size(context);
     return {
         consistencyNote:
             context.stage === SizingStage.Funded
@@ -92,10 +95,11 @@ export function dailyPlanCard<TContext extends RuleContext>(
         dailyLossCap: { ...loss, amount: dollars(Math.max(0, loss.amount)) },
         dailyLossRoom: dailyLossRoom(context)?.amount ?? null,
         dailyProfitCeiling: tighterOf(
-            rule.size(context).profitCeiling,
+            sizing.profitCeiling,
             context.personalCaps.dailyProfitCap,
             SizingConstraint.PersonalCap,
         ),
+        maxTradesPerDay: maxTradesPerDay(context, sizing),
         maxTradesPerWindow: rule.rulebook.execution.maxTradesPerWindow,
         oneContractRisk: oneContractRiskOf(context, placement),
         profitCeiling: profitCeiling(context),
@@ -111,6 +115,22 @@ export function dailyPlanCard<TContext extends RuleContext>(
         valueAfterWin: null,
         valueNow: null,
     };
+}
+
+export function dailyPlanEndText(
+    { t }: EngineText,
+    { rungs, stopReason }: Pick<DailyPlanCard, 'rungs' | 'stopReason'>,
+): string {
+    return rungs.length === 0
+        ? t(`advisor.sizing.dayStopReason.${stopReason}`)
+        : t(`advisor.sizing.planEnd.${stopReason}`, { count: rungs.length });
+}
+
+export function isWindowLimitBinding({
+    maxTradesPerDay: dayLimit,
+    maxTradesPerWindow,
+}: Pick<DailyPlanCard, 'maxTradesPerDay' | 'maxTradesPerWindow'>): boolean {
+    return maxTradesPerWindow < dayLimit;
 }
 
 export function liveTriggerCeilingFor(

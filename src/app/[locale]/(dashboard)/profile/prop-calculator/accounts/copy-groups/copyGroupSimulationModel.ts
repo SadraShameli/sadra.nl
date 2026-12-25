@@ -179,10 +179,10 @@ export function copyGroupFigureRowsOf(
             firstBust === null
                 ? t('simulation.noBust')
                 : withStandardError(
-                      daysText(format, firstBust.value),
+                      format.days(firstBust.value),
                       firstBust.standardError === null
                           ? null
-                          : daysText(format, firstBust.standardError),
+                          : format.number(firstBust.standardError, 1),
                   ),
     });
     return rows;
@@ -225,10 +225,6 @@ export function copyGroupSimulationPlanOf(
     } catch (error) {
         return unavailable(errorMessage(error));
     }
-}
-
-function daysText(format: LocaleFormat, days: number): string {
-    return `${format.fixed(days, 1)} d`;
 }
 
 function documentedSpecOf(
@@ -307,7 +303,7 @@ function withStandardError(
     value: string,
     standardError: null | string,
 ): string {
-    return standardError === null ? value : `${value} (± ${standardError})`;
+    return standardError === null ? value : `${value} ± ${standardError}`;
 }
 
 function workerMemberOf(

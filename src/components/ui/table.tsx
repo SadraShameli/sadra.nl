@@ -4,17 +4,22 @@ import { cn } from '~/lib/utilities';
 
 type TableContainerProperties = Pick<
     React.ComponentProps<'div'>,
-    'aria-label' | 'aria-labelledby' | 'role' | 'tabIndex'
+    'aria-label' | 'aria-labelledby' | 'ref' | 'role' | 'tabIndex'
 >;
+
+const FIXED_FIRST_COLUMN_CLASS =
+    '[&_tr>*:first-child]:sticky [&_tr>*:first-child]:left-0 [&_tr>*:first-child]:z-2 [&_tr>*:first-child]:bg-surface [&_thead_tr>*:first-child]:bg-muted print:[&_tr>*:first-child]:static';
 
 function Table({
     className,
     containerClassName,
     containerProps,
+    isFirstColumnFixed = false,
     ...properties
 }: React.ComponentProps<'table'> & {
     readonly containerClassName?: string;
     readonly containerProps?: TableContainerProperties;
+    readonly isFirstColumnFixed?: boolean;
 }) {
     return (
         <div
@@ -23,7 +28,11 @@ function Table({
             {...containerProps}
         >
             <table
-                className={cn('w-full caption-bottom text-sm', className)}
+                className={cn(
+                    'w-full caption-bottom text-sm',
+                    isFirstColumnFixed && FIXED_FIRST_COLUMN_CLASS,
+                    className,
+                )}
                 data-slot="table"
                 {...properties}
             />

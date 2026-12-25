@@ -2,6 +2,7 @@ import {
     type CumulativePayoutTriggerAssumption,
     type LiveTransferHazardAssumption,
 } from '~/lib/prop-calculator/advisor/Assumption';
+import { type FromStateSharedError } from '~/lib/prop-calculator/simulator';
 import { type UncertainValue } from '~/lib/prop-calculator/stats';
 
 export enum CreditBasis {
@@ -38,6 +39,7 @@ export interface ValueResult extends DualValueEstimate {
     readonly kind: ValueResultKind.Value;
     readonly liveTransfer?: LiveTransferHazardAssumption;
     readonly seed: number;
+    readonly sharedError?: FromStateSharedError;
     readonly trials: number;
 }
 
@@ -58,19 +60,25 @@ export function notModeled(
     return { kind: ValueResultKind.NotModeled, reason };
 }
 
+export function ownErrorEstimate(
+    result: ValueResult,
+    basis: CreditBasis,
+): UncertainValue {
+    const estimate = estimateOn(result, basis);
+    const { sharedError } = result;
+    return sharedError === undefined
+        ? estimate
+        : { ...estimate, standardError: sharedPartsOn(sharedError, basis).own };
+}
+
 export function valueGap(
     from: ValueResult,
     to: ValueResult,
     basis: CreditBasis = CreditBasis.CreditInclusive,
 ): UncertainValue {
-    const fromEstimate = estimateOn(from, basis);
-    const toEstimate = estimateOn(to, basis);
     return {
-        standardError: conservativeGapStandardError(
-            fromEstimate.standardError,
-            toEstimate.standardError,
-        ),
-        value: toEstimate.value - fromEstimate.value,
+        standardError: gapStandardError(from, to, basis),
+        value: estimateOn(to, basis).value - estimateOn(from, basis).value,
     };
 }
 
@@ -113,6 +121,46 @@ function estimateOn(
         }
         case CreditBasis.CreditInclusive: {
             return result.creditInclusive;
+        }
+    }
+}
+
+function gapStandardError(
+    from: ValueResult,
+    to: ValueResult,
+    basis: CreditBasis,
+): null | number {
+    const a = from.sharedError;
+    const b = to.sharedError;
+    if (a === undefined || b === undefined) {
+        return conservativeGapStandardError(
+            estimateOn(from, basis).standardError,
+            estimateOn(to, basis).standardError,
+        );
+    }
+    const { freshPerDay, own } = sharedPartsOn(a, basis);
+    const other = sharedPartsOn(b, basis);
+    if (own === null || other.own === null) return null;
+    const freshErrors =
+        freshPerDay === other.freshPerDay
+            ? [(b.meanRemainingDays - a.meanRemainingDays) * freshPerDay]
+            : [
+                  a.meanRemainingDays * freshPerDay,
+                  b.meanRemainingDays * other.freshPerDay,
+              ];
+    return Math.hypot(own, other.own, ...freshErrors);
+}
+
+function sharedPartsOn(
+    error: FromStateSharedError,
+    basis: CreditBasis,
+): FromStateSharedError['creditFree'] {
+    switch (basis) {
+        case CreditBasis.CreditFree: {
+            return error.creditFree;
+        }
+        case CreditBasis.CreditInclusive: {
+            return error.creditInclusive;
         }
     }
 }

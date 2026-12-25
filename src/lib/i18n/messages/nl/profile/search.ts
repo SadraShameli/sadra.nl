@@ -4,7 +4,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchProfileSearchMessages: Translated<
     typeof profileSearchMessages
 > = {
-    description: 'Doorzoek de pagina’s van je profiel en de tools ernaast.',
+    description: 'Doorzoek de pagina’s en tools van je dashboard.',
     empty: 'Niets gevonden',
     placeholder: 'Pagina’s en tools zoeken',
     title: 'Zoeken',
