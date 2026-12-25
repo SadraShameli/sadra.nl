@@ -17,7 +17,10 @@ const INTRADAY_PLAN = ['--firm', 'apex', '--variant', 'intraday'];
 const INSTANT_PLAN = ['--firm', 'tradeify', '--variant', 'lightning'];
 
 const shareSchema = z.strictObject({
-    standardError: z.number(),
+    bound: z
+        .strictObject({ share: z.number(), side: z.enum(['over', 'under']) })
+        .nullable(),
+    standardError: z.number().nullable(),
     value: z.number(),
 });
 
@@ -323,6 +326,36 @@ describe('prop sim from the state of an account', () => {
         const small = await answer(...flags, '10');
         expect(await answer(...flags, '900')).toEqual(small);
         expect(small.signals?.taken).toBeGreaterThan(0.5);
+    });
+
+    it('gives the same bound as the text where no trial or every trial ended so', async () => {
+        const start = startFlags(48_100, 50_000, 3, 0);
+        const lost = await answer(
+            ...EOD_PLAN,
+            ...start,
+            '--edge-share',
+            '0',
+            '--eval-days',
+            '4',
+        );
+        expect(lost.pass).toEqual({
+            bound: { share: 0.015, side: 'under' },
+            standardError: null,
+            value: 0,
+        });
+        expect(lost.daysToPass).toBeNull();
+        const mixed = await answer(...EOD_PLAN);
+        const { bound, standardError, value } = mixed.pass;
+        expect(bound).toBeNull();
+        expect(standardError).toBeCloseTo(
+            Math.sqrt((value * (1 - value)) / 200),
+            12,
+        );
+        const { daysToPass } = mixed;
+        if (daysToPass === null) throw new Error('no trial passed');
+        expect(daysToPass.p5).toBeLessThan(daysToPass.p50);
+        expect(daysToPass.p50).toBeLessThan(daysToPass.p95);
+        expect(mixed.start.target).toBe(53_000);
     });
 
     it('stays open above the target while the best day is too large a share', async () => {

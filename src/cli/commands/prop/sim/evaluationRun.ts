@@ -3,6 +3,7 @@ import type { ArgsDef } from 'citty';
 import { ENGINE_TEXT } from '~/cli/commands/prop/engineText';
 import { isFlagExplicit } from '~/cli/commands/prop/replayFlags';
 import { formatDaysToPass, hasEvalPass } from '~/cli/commands/prop/shared';
+import { simulatedShareError, unseenShareBound } from '~/lib/format';
 import {
     type AccountState,
     DrawdownKind,
@@ -16,12 +17,14 @@ import {
 } from '~/lib/prop-calculator';
 import { type SignalShares } from '~/lib/prop-calculator/replay';
 import { shareOfTrialsText } from '~/lib/prop-calculator/simulator';
-import {
-    binomialStandardError,
-    type Estimate,
-} from '~/lib/prop-calculator/stats';
+import { binomialStandardError } from '~/lib/prop-calculator/stats';
 
 import { moneyText } from './evalStart';
+
+enum ShareBoundSide {
+    Over = 'over',
+    Under = 'under',
+}
 
 export interface EvaluationAnswer {
     readonly daysToPass: null | {
@@ -29,9 +32,9 @@ export interface EvaluationAnswer {
         readonly p50: number;
         readonly p95: number;
     };
-    readonly lose: Estimate;
-    readonly outOfDays: Estimate;
-    readonly pass: Estimate;
+    readonly lose: EvaluationShare;
+    readonly outOfDays: EvaluationShare;
+    readonly pass: EvaluationShare;
     readonly plan: string;
     readonly seed: number;
     readonly signals: null | SignalShares;
@@ -57,6 +60,15 @@ interface EvaluationRows {
     readonly days: readonly SummaryRow[];
     readonly pass: SummaryRow;
     readonly timeout: SummaryRow;
+}
+
+interface EvaluationShare {
+    readonly bound: null | {
+        readonly share: number;
+        readonly side: ShareBoundSide;
+    };
+    readonly standardError: null | number;
+    readonly value: number;
 }
 
 interface EvaluationStart {
@@ -86,7 +98,7 @@ export const jsonArgument = {
     json: {
         default: false,
         description:
-            'Print only JSON, unrounded: how the evaluation ends (pass, lose, outOfDays, as shares of the trials with their standard error), daysToPass (null when no trial passed), the state it started from (highestBalance and bestDayProfit are null where the plan has no rule that reads them) and the signals of the evaluation',
+            'Print only JSON, unrounded: how the evaluation ends (pass, lose, outOfDays, as shares of the trials with their standard error, or with the bound the trials allow when none or all of them ended so), daysToPass (null when no trial passed), the state it started from (highestBalance and bestDayProfit are null where the plan has no rule that reads them) and the signals of the evaluation',
         type: 'boolean',
     },
 } satisfies ArgsDef;
@@ -121,10 +133,6 @@ export function evaluationAnswer(
     state: AccountState,
 ): EvaluationAnswer {
     const { plan, replayTally, seed, trials } = inputs;
-    const estimate = (value: number): Estimate => ({
-        standardError: binomialStandardError(value, trials),
-        value,
-    });
     return {
         daysToPass: hasEvalPass(out)
             ? {
@@ -133,9 +141,9 @@ export function evaluationAnswer(
                   p95: out.daysToPassP95,
               }
             : null,
-        lose: estimate(out.bustProbability),
-        outOfDays: estimate(out.timeoutProbability),
-        pass: estimate(out.evalPassProbability),
+        lose: shareOf(out.bustProbability, trials),
+        outOfDays: shareOf(out.timeoutProbability, trials),
+        pass: shareOf(out.evalPassProbability, trials),
         plan: serializePlanId(plan.id),
         seed,
         signals: replayTally?.shares() ?? null,
@@ -197,6 +205,14 @@ export function runEvaluation(
           });
 }
 
+function boundOf(value: number, trials: number): EvaluationShare['bound'] {
+    if (value > 0 && value < 1) return null;
+    const points = unseenShareBound(trials);
+    return value <= 0
+        ? { share: points / 100, side: ShareBoundSide.Under }
+        : { share: (100 - points) / 100, side: ShareBoundSide.Over };
+}
+
 function evaluationStartOf(
     plan: Plan,
     state: AccountState,
@@ -221,4 +237,15 @@ function evaluationStartOf(
 function floorText(plan: Plan, state: AccountState): string {
     if (plan.drawdown.kind === DrawdownKind.Static) return 'fixed';
     return state.thresholdLocked ? 'locked' : 'still trailing';
+}
+
+function shareOf(value: number, trials: number): EvaluationShare {
+    return {
+        bound: boundOf(value, trials),
+        standardError: simulatedShareError(
+            value,
+            binomialStandardError(value, trials),
+        ),
+        value,
+    };
 }
