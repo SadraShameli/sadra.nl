@@ -55,6 +55,37 @@ describe('MoneybirdContactResolver', () => {
         expect(findByCompanyName).toHaveBeenCalledTimes(1);
     });
 
+    it('creates one contact when several bookings of a new name are posted at once', async () => {
+        const { contacts, create, findByCompanyName } = fakeContacts(null);
+        const resolver = new MoneybirdContactResolver(contacts);
+
+        const ids = await Promise.all(
+            Array.from({ length: 4 }, () => resolver.resolve('New Co')),
+        );
+
+        expect(ids).toEqual(Array.from({ length: 4 }, () => 'created-1'));
+        expect(findByCompanyName).toHaveBeenCalledTimes(1);
+        expect(create).toHaveBeenCalledTimes(1);
+    });
+
+    it('tries again after a contact could not be created', async () => {
+        const { contacts, create } = fakeContacts(null);
+        create.mockRejectedValueOnce(new Error('Request timed out'));
+        const resolver = new MoneybirdContactResolver(contacts);
+
+        const first = await Promise.allSettled([
+            resolver.resolve('New Co'),
+            resolver.resolve('New Co'),
+        ]);
+
+        expect(first.map(({ status }) => status)).toEqual([
+            'rejected',
+            'rejected',
+        ]);
+        await expect(resolver.resolve('New Co')).resolves.toBe('created-1');
+        expect(create).toHaveBeenCalledTimes(2);
+    });
+
     it('keeps separate cache entries per counterpart name', async () => {
         const { contacts, findByCompanyName } = fakeContacts({
             companyName: 'Acme',

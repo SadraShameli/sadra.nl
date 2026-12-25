@@ -25,6 +25,7 @@ import {
 import { Slider } from '~/components/ui/slider';
 import { Toggle } from '~/components/ui/toggle';
 import { WarningNote } from '~/components/WarningNote';
+import { withoutEnglishGrouping } from '~/lib/i18n/typedNumber';
 import { useText } from '~/lib/i18n/useText';
 import {
     capRiskToContractLimit,
@@ -54,7 +55,7 @@ import DayStopRulePicker from './DayStopRulePicker';
 import { purchaseCouponDiscounts } from './feePreview';
 import { InstrumentSelect } from './InstrumentSelect';
 import { inputHint } from './kpiDescriptions';
-import { type NumberRule, withoutGrouping } from './numberRule';
+import { type NumberRule } from './numberRule';
 import { describePlacedFundedRisk, placedFundedRisk } from './placedFundedRisk';
 import { describeRetry } from './retryDescription';
 import { riskDollarsToPercent, riskPercentToDollars } from './riskConversion';
@@ -68,9 +69,12 @@ const RISK_INPUT_ID = 'risk-per-trade';
 const COMPOUND_START_ERROR_ID = 'compounding-start-error';
 const RISK_PERCENT_PRESETS = [0.25, 0.5, 1, 2, 5] as const;
 const RISK_PRESET_TOLERANCE = 0.01;
-const MOST_DOLLARS = 1_000_000;
 const PERCENT = 100;
 const PERCENT_DIGITS = 6;
+const PAYOUT_REQUEST_RULE: NumberRule = {
+    max: CALCULATOR_SCALAR_BOUNDS.pr.max,
+    min: CALCULATOR_SCALAR_BOUNDS.pr.min,
+};
 const PERCENT_RULE: NumberRule = { max: PERCENT, min: 0 };
 const RISK_PERCENT_RULE: NumberRule = { max: 5, min: 0.05 };
 const STOP_RULE: NumberRule = { max: 10_000, min: 0.25 };
@@ -142,7 +146,7 @@ interface TradingInputsProperties {
 }
 
 export function compoundStartDollarsOf(text: string): number | undefined {
-    const start = Number(withoutGrouping(text));
+    const start = Number(withoutEnglishGrouping(text));
     return text.trim() !== '' && Number.isFinite(start) && start > 0
         ? start
         : undefined;
@@ -670,7 +674,10 @@ export default function TradingInputs({
                             onEmpty={() => onRetainedCushionChange(null)}
                             onValid={onRetainedCushionChange}
                             placeholder={format.exact(cushionFloor)}
-                            rule={{ max: MOST_DOLLARS, min: cushionFloor }}
+                            rule={{
+                                max: CALCULATOR_SCALAR_BOUNDS.rc.max,
+                                min: cushionFloor,
+                            }}
                             value={retainedCushion}
                         />
                         <RuleNumberField
@@ -680,7 +687,7 @@ export default function TradingInputs({
                             onEmpty={() => onPayoutRequestSizeChange(null)}
                             onValid={onPayoutRequestSizeChange}
                             placeholder={t('inputs.payoutRequestPlaceholder')}
-                            rule={{ max: MOST_DOLLARS, min: 0 }}
+                            rule={PAYOUT_REQUEST_RULE}
                             value={payoutRequestSize}
                         />
                     </FieldRow>

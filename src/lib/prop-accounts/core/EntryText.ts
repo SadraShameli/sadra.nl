@@ -22,7 +22,7 @@ export const COUNT_ENTRY_MESSAGE = errorText('propAccounts.entry.count');
 export const MONEY_ENTRY_MESSAGE = errorText('propAccounts.entry.money');
 
 const COUNT_PATTERN = /^\d+$/;
-const MONEY_PATTERN = /^(-?)\$?((?:\d{1,3}(?:,\d{3})+)|\d+)(\.\d{1,2})?$/;
+const MONEY_PATTERN = /^(-?)\$?((?:[1-9]\d{0,2}(?:,\d{3})+)|\d+)(\.\d{1,2})?$/;
 
 export function parseCountText(text: string): CountText {
     const trimmed = text.trim();

@@ -66,6 +66,7 @@ describe('lifting in Dutch', () => {
                     isCardio={false}
                     onDelete={vi.fn()}
                     onSave={vi.fn()}
+                    onUnsavedChange={vi.fn()}
                     set={{
                         completedAt: null,
                         distanceM: 500,

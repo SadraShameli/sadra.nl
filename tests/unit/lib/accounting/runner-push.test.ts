@@ -11,6 +11,7 @@ import type { ImportEvent } from '~/lib/accounting/runner';
 import type { AccountingRun } from '~/lib/accounting/runs/repo';
 import type { RunFailure, RunOutcome } from '~/lib/accounting/runs/types';
 
+import { RequestPurpose } from '~/lib/accounting/core/answerText';
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
 import {
@@ -403,6 +404,7 @@ describe('runPush', () => {
         expect(inEnglish(failed?.error ?? '')).toContain(
             'as ext-txn-a, but that could not be saved here',
         );
+        expect(failed?.mayBePosted).toBe(true);
     });
 
     it('sends nothing any more once the run has taken so long that another may continue it', async () => {
@@ -433,10 +435,17 @@ describe('runPush', () => {
         );
         useProvider(provider);
 
-        await drain(push(TARGET));
+        const events = await drain(push(TARGET));
 
         const run = store.runs.get(RUN);
         expect(provider.posted).toHaveLength(2);
+        expect(events).toContainEqual(
+            expect.objectContaining({
+                kind: 'failed',
+                mayBePosted: true,
+                txnId: 'txn-a',
+            }),
+        );
         expect(run?.outcomes['txn-a']).toMatchObject({
             error: expect.stringContaining(
                 'was not confirmed by Moneybird, so it may be there',
@@ -450,17 +459,24 @@ describe('runPush', () => {
         const provider = new RecordingProvider(
             false,
             [],
-            new MoneybirdApiError(422, { error: 'Invalid ledger' }),
+            new MoneybirdApiError(
+                422,
+                { error: 'Invalid ledger' },
+                RequestPurpose.Booking,
+            ),
         );
         useProvider(provider);
 
-        await drain(push(TARGET));
+        const events = await drain(push(TARGET));
 
         const outcome = store.runs.get(RUN)?.outcomes['txn-a'];
         expect(provider.posted).toHaveLength(2);
+        expect(events.find(({ kind }) => kind === 'failed')).not.toHaveProperty(
+            'mayBePosted',
+        );
         expect(outcome?.status).toBe('failed');
         expect(outcome?.error).toBe(
-            'Not posted to Moneybird. Moneybird did not accept this. Check the ledger account, the date and the amount.',
+            'Not posted to Moneybird. Moneybird did not accept this. Check the ledger account, the VAT code, the date and the amount. Moneybird says: “Invalid ledger”.',
         );
         expect(outcome).not.toHaveProperty('mayBePosted');
         const [message, fields] = warn.mock.calls.at(-1) ?? [];

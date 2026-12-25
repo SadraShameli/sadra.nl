@@ -46,6 +46,11 @@ describe('CheckedField before the page is interactive', () => {
         expect(onTextChange).toHaveBeenCalledExactlyOnceWith('200');
     });
 
+    it('refuses an edit of the grouped number that can mean two amounts', () => {
+        hydrateAfterTyping('4,00');
+        expect(onTextChange).toHaveBeenCalledExactlyOnceWith('4,00');
+    });
+
     it('reports nothing when nobody typed', () => {
         hydrateAfterTyping(null);
         expect(onTextChange).not.toHaveBeenCalled();

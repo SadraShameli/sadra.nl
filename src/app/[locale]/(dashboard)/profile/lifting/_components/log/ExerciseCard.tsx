@@ -36,6 +36,7 @@ export function ExerciseCard({
     barWeightKg,
     defaultRestSeconds,
     onRequestRest,
+    onUnsavedChange,
     unitDistance,
     unitWeight,
     workoutExercise: { exercise, id, sets },
@@ -44,6 +45,7 @@ export function ExerciseCard({
     readonly barWeightKg: number;
     readonly defaultRestSeconds: number;
     readonly onRequestRest: (seconds: number) => void;
+    readonly onUnsavedChange: (setId: string, isUnsaved: boolean) => void;
     readonly workoutExercise: WorkoutExercise;
 }) {
     const text = useText('lifting');
@@ -222,12 +224,14 @@ export function ExerciseCard({
                                         completeSet.isPending
                                     }
                                     isCardio={isCardio}
+                                    key={`${unitDistance}-${unitWeight}`}
                                     onDelete={() =>
                                         deleteSet.mutate({ id: set.id })
                                     }
                                     onSave={(values) =>
                                         wasSetSaved(set, values)
                                     }
+                                    onUnsavedChange={onUnsavedChange}
                                     set={set}
                                     unitDistance={unitDistance}
                                     unitWeight={unitWeight}

@@ -66,6 +66,8 @@ export const alertMessages = {
             'The firm does not say when it moves accounts to live.',
         publishesTrigger:
             'You get a separate alert when the firm moves an account to live.',
+        restartedAccounts:
+            '{count, plural, one {{count, number} account needs} other {{count, number} accounts need}} a new balance',
         staleAccounts:
             '{count, plural, one {{count, number} funded account has} other {{count, number} funded accounts have}} an old balance',
         unreadableAccounts:
@@ -193,6 +195,8 @@ export const alertMessages = {
         beforeSession: 'Last balance {asOf}',
         funded: 'Last balance {asOf}, {age} days ago (the limit is {staleDays})',
         missing: 'No balance yet',
+        restarted:
+            'The account changed stage or was reset after the last balance. Add a new balance',
     },
     subscriptionRenewal:
         'The monthly fee of {fee} is due {daysUntil, plural, =0 {today} one {in {daysUntil, number} day} other {in {daysUntil, number} days}} ({renewsOn}), every {cycleDays} days since {purchasedOn}',

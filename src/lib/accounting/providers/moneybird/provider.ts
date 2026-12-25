@@ -22,6 +22,7 @@ import {
     onlyMatch,
 } from '~/lib/accounting/core/BookingLookup';
 import { EUR_CODE } from '~/lib/accounting/core/currency';
+import { IsoDate } from '~/lib/accounting/core/date';
 import { ExplainedError, reasonOf } from '~/lib/accounting/core/ExplainedError';
 import { MutationKind } from '~/lib/accounting/core/MutationKind';
 import {
@@ -230,8 +231,10 @@ export class MoneybirdSession extends ProviderSessionBase {
     }
 
     async latestMutationDate(): Promise<null | string> {
-        const newest = await this.collectNewestFirst({}, 1, (slice) =>
-            this.invoicesWithin(slice),
+        const newest = await this.collectNewestFirst(
+            { to: IsoDate.today() },
+            1,
+            (slice) => this.invoicesWithin(slice),
         );
         return (
             newest

@@ -1,4 +1,10 @@
-import { type Dollars, type FirmAccountPolicy } from '~/lib/prop-calculator';
+import {
+    type AccountState,
+    type Dollars,
+    type FirmAccountPolicy,
+    floorToWholeCents,
+    resetForNewDay,
+} from '~/lib/prop-calculator';
 import {
     documentedSizingOf,
     type PersonalCaps,
@@ -27,6 +33,7 @@ export interface AccountExposure {
     readonly basis: ExposureBasis;
     readonly cushion: number;
     readonly firstTradeRisk: number;
+    readonly losingTradesLeft: null | number;
     readonly maxDailyLoss: number;
     readonly shareOfCushionAtRisk: null | number;
 }
@@ -67,6 +74,10 @@ export interface ExposureUnavailableRow {
     readonly accountId: string;
     readonly reason: AccountExposureUnavailableReason;
 }
+
+type RisksOfDay = (
+    account: ReconstructedFundedOrEvalAccount,
+) => readonly number[];
 
 export function exposureOf(
     rulebook: RulebookParameters,
@@ -144,22 +155,25 @@ function accountExposureOf(
         | 'personalDll'
     >,
 ): AccountExposure {
-    const { sizing } = documentedSizingOf(account, rulebook, {
-        ...(limits.accountPolicy !== undefined && {
-            accountPolicy: limits.accountPolicy,
-        }),
-        paidPayoutsSinceLastLiveAccount:
-            limits.paidPayoutsSinceLastLiveAccount ?? null,
-        personalCaps: limits.personalCaps,
-        personalDll: limits.personalDll ?? null,
-    });
-    const firstTradeRisk = sizing.rungs[0]?.risk ?? 0;
-    const maxDailyLoss = sizing.rungs.reduce((sum, rung) => sum + rung.risk, 0);
+    const risksOfDay: RisksOfDay = (at) =>
+        documentedSizingOf(at, rulebook, {
+            ...(limits.accountPolicy !== undefined && {
+                accountPolicy: limits.accountPolicy,
+            }),
+            paidPayoutsSinceLastLiveAccount:
+                limits.paidPayoutsSinceLastLiveAccount ?? null,
+            personalCaps: limits.personalCaps,
+            personalDll: limits.personalDll ?? null,
+        }).sizing.rungs.map((rung) => rung.risk);
+    const risks = risksOfDay(account);
+    const firstTradeRisk = risks[0] ?? 0;
+    const maxDailyLoss = risks.reduce((sum, risk) => sum + risk, 0);
     return {
         accountId,
         basis: ExposureBasis.DocumentedDollars,
         cushion: account.cushion,
         firstTradeRisk,
+        losingTradesLeft: losingTradesLeftOf(account, risks, risksOfDay),
         maxDailyLoss,
         shareOfCushionAtRisk: shareOf(maxDailyLoss, account.cushion),
     };
@@ -186,6 +200,35 @@ function copyGroupExposureOf(
         shareOfCushionAtRisk: shareOf(maxDailyLoss, totalCushion),
         totalCushion,
     };
+}
+
+function losingTradesLeftOf(
+    account: ReconstructedFundedOrEvalAccount,
+    firstDay: readonly number[],
+    risksOfDay: RisksOfDay,
+): null | number {
+    if (firstDay.length === 0) return null;
+    const { kind: phase, plan } = account;
+    const state: AccountState = { ...account.state };
+    let trades = 0;
+    let risks = firstDay;
+    while (risks.length > 0) {
+        resetForNewDay(state);
+        for (const risk of risks) {
+            trades += 1;
+            state.balance = floorToWholeCents(state.balance - risk);
+            state.todayPnL = floorToWholeCents(state.todayPnL - risk);
+            if (plan.isBust(state, phase)) return trades;
+        }
+        plan.drawdownFor(phase).onDayClose(state);
+        if (plan.isBust(state, phase)) return trades;
+        risks = risksOfDay({
+            ...account,
+            cushion: state.balance - state.threshold,
+            state,
+        });
+    }
+    return trades;
 }
 
 function shareOf(amount: number, basis: number): null | number {

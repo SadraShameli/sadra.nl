@@ -139,6 +139,8 @@ export const accountDetailAdviceViewMessages = {
             'Wait {count, plural, one {{count, number} more day} other {{count, number} more days}}.',
         waitNoEstimate: 'It is not known how long you have to wait.',
         waitProfit: 'You need {amount} more profit.',
+        waitProfitSpread:
+            'You need {amount} more profit, at most {largest} on one day.',
         waitQualifyingDays:
             'You need {count, plural, one {{count, number} more payout day} other {{count, number} more payout days}}.',
     },

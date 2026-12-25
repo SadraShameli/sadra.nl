@@ -11,6 +11,7 @@ import {
     type WeeklyReviewDecisionRow,
     type WeeklyReviewDraft,
     WeeklyReviewEntryKind,
+    type WeeklyReviewModelInput,
     type WeeklyReviewPayoutRow,
     WeeklyReviewSizingKind,
     type WeeklyReviewSnapshotRow,
@@ -18,6 +19,7 @@ import {
     weeklyReviewWindowOf,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/review/weeklyReviewModel';
 import {
+    AccountEventKind,
     AccountReadIssueKind,
     AccountStage,
     AccountStatus,
@@ -116,6 +118,7 @@ function plausibleSnapshotRow(
         asOf,
         balanceAtLastPayoutCents: null,
         balanceCents: 5_040_000,
+        createdAt: new Date(`${asOf}T12:00:00Z`),
         cumulativePayoutCents: null,
         cycleBestDayProfitCents: null,
         dashboardFloorCents: null,
@@ -1875,7 +1878,9 @@ describe('buildWeeklyReview takes payouts off the last balance', () => {
         payouts: readonly WeeklyReviewPayoutRow[],
         overrides: {
             readonly drafts?: ReadonlyMap<string, WeeklyReviewDraft>;
+            readonly events?: WeeklyReviewModelInput['events'];
             readonly snapshot?: Partial<WeeklyReviewSnapshotRow>;
+            readonly stage?: AccountStage;
             readonly today?: string;
         } = {},
     ) {
@@ -1884,10 +1889,12 @@ describe('buildWeeklyReview takes payouts off the last balance', () => {
             ACCOUNTS_TEXT,
             ENGINE_TEXT,
             {
-                accounts: [funded],
+                accounts: [
+                    { ...funded, stage: overrides.stage ?? funded.stage },
+                ],
                 confirmedUnchanged: new Set([funded.id]),
                 drafts: overrides.drafts ?? EMPTY_MAP,
-                events: [],
+                events: overrides.events ?? [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: new Map([
@@ -1956,10 +1963,97 @@ describe('buildWeeklyReview takes payouts off the last balance', () => {
             balanceCents: null,
             cycleBestDayProfitCents: null,
             dashboardFloorCents: null,
-            highestEodBalanceCents: 5_150_000,
+            highestEodBalanceCents: null,
+            highestIntradayBalanceCents: null,
             payoutsTaken: null,
-            tradingDays: 3,
+            tradingDays: null,
         });
+    });
+
+    it('gives no size and prefills nothing from a balance of before a reset', () => {
+        const { row } = reviewOf([], {
+            events: [
+                {
+                    accountId: funded.id,
+                    createdAt: new Date('2026-09-18T12:00:00Z'),
+                    kind: AccountEventKind.FundedReset,
+                    occurredOn: '2026-09-18',
+                },
+            ],
+        });
+        expect(row.sizing.kind).toBe(WeeklyReviewSizingKind.NewBalanceNeeded);
+        expect(row.unchangedBlockReason).toBe(
+            'The account changed stage or was reset after the last balance. Add a new balance.',
+        );
+        expect(row.isRecorded).toBe(false);
+        expect(
+            Object.values(row.prefill).every((value) => value === null),
+        ).toBe(true);
+    });
+
+    it.each([
+        ['reset', AccountStage.Funded, AccountEventKind.FundedReset],
+        ['moved live', AccountStage.Live, AccountEventKind.MovedLive],
+    ])(
+        'gives no size to accept for a typed balance of a day before the account was %s',
+        (_name, stage, kind) => {
+            const { result, row } = reviewOf([], {
+                drafts: new Map([
+                    [
+                        funded.id,
+                        {
+                            balanceCents: 5_150_000,
+                            highestEodBalanceCents: 5_150_000,
+                            payoutsTaken: 0,
+                            tradingDays: 4,
+                        },
+                    ],
+                ]),
+                events: [
+                    {
+                        accountId: funded.id,
+                        createdAt: new Date('2026-09-23T12:00:00Z'),
+                        kind,
+                        occurredOn: '2026-09-23',
+                    },
+                ],
+                stage,
+                today: '2026-09-24',
+            });
+            expect(row.asOf).toBe(REVIEW_ON);
+            expect(row.isRecorded).toBe(true);
+            expect(row.sizing.kind).toBe(
+                WeeklyReviewSizingKind.NewBalanceNeeded,
+            );
+            expect(
+                reviewSubmitPayload(result, new Set([funded.id])).decisions,
+            ).toEqual([]);
+        },
+    );
+
+    it('sizes a balance that is typed on the day of the reset', () => {
+        const { row } = reviewOf([], {
+            drafts: new Map([
+                [
+                    funded.id,
+                    {
+                        balanceCents: 5_000_000,
+                        highestEodBalanceCents: 5_000_000,
+                        payoutsTaken: 0,
+                        tradingDays: 0,
+                    },
+                ],
+            ]),
+            events: [
+                {
+                    accountId: funded.id,
+                    createdAt: new Date(`${REVIEW_ON}T12:00:00Z`),
+                    kind: AccountEventKind.FundedReset,
+                    occurredOn: REVIEW_ON,
+                },
+            ],
+        });
+        expect(row.sizing.kind).toBe(WeeklyReviewSizingKind.Ready);
     });
 
     it('gives no size and refuses unchanged for a payout on the day of the balance, which may be before or after it', () => {

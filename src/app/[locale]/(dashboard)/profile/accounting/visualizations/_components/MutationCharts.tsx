@@ -140,7 +140,13 @@ export function AccountingBookingCharts({
     );
 }
 
-export function AccountingOverview({ view }: { readonly view: MutationView }) {
+export function AccountingOverview({
+    coverage,
+    view,
+}: {
+    readonly coverage: MutationHistoryCoverage;
+    readonly view: MutationView;
+}) {
     const { t } = useText('accounting.visualizations.overview');
     const recordedMetrics: readonly AccountingMetric<MutationPeriod>[] = [
         {
@@ -216,7 +222,7 @@ export function AccountingOverview({ view }: { readonly view: MutationView }) {
                     })}
                 </InfoNote>
             )}
-            {hasCashAmounts ? (
+            {hasCashAmounts && (
                 <>
                     <AccountingChart
                         description={t('movementDescription')}
@@ -231,12 +237,20 @@ export function AccountingOverview({ view }: { readonly view: MutationView }) {
                         title={t('runningNet')}
                     />
                 </>
-            ) : (
+            )}
+            {!isPending && total.cashCount === 0 && (
                 <ToolPanel title={t('movementTitle')}>
-                    <EmptyState
-                        description={t('noAmountsDescription')}
-                        title={t('noAmountsTitle')}
-                    />
+                    {coverage === MutationHistoryCoverage.Invoices ? (
+                        <EmptyState
+                            description={t('paymentsNotShared')}
+                            title={t('paymentsNotSharedTitle')}
+                        />
+                    ) : (
+                        <EmptyState
+                            description={t('noAmountsDescription')}
+                            title={t('noAmountsTitle')}
+                        />
+                    )}
                 </ToolPanel>
             )}
         </div>

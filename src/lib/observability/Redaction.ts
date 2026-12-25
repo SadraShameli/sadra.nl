@@ -69,6 +69,18 @@ export function serializeError(
     return serialized;
 }
 
+export function withoutKeys(text: string, keys: readonly string[]): string {
+    return keys
+        .filter((key) => key !== '')
+        .toSorted((a, b) => b.length - a.length)
+        .flatMap((key) => [
+            key,
+            JSON.stringify(key).slice(1, -1),
+            encodeURIComponent(key),
+        ])
+        .reduce((shown, key) => shown.replaceAll(key, () => FILTERED), text);
+}
+
 export function withoutSecrets(text: string): string {
     return text
         .replace(BOUND_PARAMETERS, '')

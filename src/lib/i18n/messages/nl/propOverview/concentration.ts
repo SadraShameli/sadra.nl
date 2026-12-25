@@ -7,6 +7,8 @@ export const dutchPropOverviewConcentrationMessages: Translated<
     basis: 'Wat je kunt opnemen boven de buffer die je houdt{cushion, select, none {} other { ({cushion})}}, met je laatste saldo’s.',
     caveat: {
         both: '{firm}: {stale, plural, one {{stale, number} account heeft} other {{stale, number} accounts hebben}} een oud saldo en {unreadable, plural, one {{unreadable, number} account kon} other {{unreadable, number} accounts konden}} niet worden gelezen, dus het bedrag kan verouderd zijn.',
+        newBalance:
+            '{firm}: {count, plural, one {{count, number} account heeft een nieuw saldo nodig en telt} other {{count, number} accounts hebben een nieuw saldo nodig en tellen}} niet mee.',
         noBalance:
             '{firm}: {count, plural, one {{count, number} account heeft nog geen saldo en telt} other {{count, number} accounts hebben nog geen saldo en tellen}} niet mee.',
         stale: '{firm}: {stale, plural, one {{stale, number} account heeft} other {{stale, number} accounts hebben}} een oud saldo, dus het bedrag kan verouderd zijn.',

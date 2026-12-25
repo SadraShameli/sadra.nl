@@ -32,6 +32,7 @@ import { propAccountSnapshotOutputSchema } from '~/lib/schemas/propRecordOutputs
 import { createTRPCRouter } from '~/server/api/trpc';
 import {
     propAccountSnapshot,
+    propDpAdvice,
     propSizingDecision,
 } from '~/server/db/schemas/prop';
 
@@ -331,6 +332,15 @@ export const propSnapshotRouter = createTRPCRouter({
                     )
                     .returning();
                 const updated = returnedRowOrThrow(row, PropRecord.Snapshot);
+                await tx
+                    .delete(propDpAdvice)
+                    .where(
+                        and(
+                            eq(propDpAdvice.userId, ctx.userId),
+                            eq(propDpAdvice.accountId, account.id),
+                            eq(propDpAdvice.snapshotId, id),
+                        ),
+                    );
                 await repo.recordEdits(
                     [
                         {

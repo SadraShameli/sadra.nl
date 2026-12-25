@@ -43,10 +43,13 @@ const backend = vi.hoisted(() => {
         deleteRule: vi.fn(),
         isBacktestFetching: false,
         reorderRules: vi.fn(),
+        rule,
         rules: [rule('rule-a', 'amazon', 0), rule('rule-b', 'bol', 1)],
         source: undefined as
             | undefined
             | { id: string; isActive: boolean; kind: string; label: string },
+        taxCodes: [{ code: 'BI_EU_INK', label: 'EU purchase' }] as
+            undefined | { code: string; label: string }[],
         updateRule: vi.fn(),
     };
 });
@@ -90,13 +93,8 @@ vi.mock('~/trpc/react', async () => {
                 taxCodes: {
                     list: {
                         query: () => ({
-                            data: [
-                                {
-                                    code: 'BI_EU_INK',
-                                    label: 'EU purchase',
-                                },
-                            ],
-                            isPending: false,
+                            data: backend.taxCodes,
+                            isPending: backend.taxCodes === undefined,
                         }),
                     },
                 },
@@ -299,6 +297,90 @@ describe('the rules manager rows', () => {
             'Choose a ledger.',
             'Choose a VAT code.',
         ]);
+    });
+
+    function rulesTable(): Element {
+        const found = [
+            ...container.querySelectorAll('[data-slot="data-table"]'),
+        ].at(-1);
+        if (found === undefined) throw new Error('no rules table');
+        return found;
+    }
+
+    function search(text: string): void {
+        const field = rulesTable().querySelector<HTMLInputElement>(
+            ':scope input[type="search"]',
+        );
+        if (field === null) throw new Error('no search field');
+        typeInto(field, text);
+    }
+
+    function matches(): string[] {
+        return [
+            ...rulesTable().querySelectorAll(':scope tbody th[scope="row"]'),
+        ].map((cell) => cell.textContent);
+    }
+
+    function sortByVat(): void {
+        const header = [
+            ...rulesTable().querySelectorAll<HTMLButtonElement>(
+                ':scope thead button',
+            ),
+        ].find((button) => button.textContent.includes('VAT'));
+        act(() => {
+            header?.click();
+        });
+    }
+
+    describe('when the VAT codes arrive after the rules', () => {
+        const [firstRules, firstCodes] = [backend.rules, backend.taxCodes];
+        const VAT = ['4100', '4200'] as const;
+
+        beforeEach(() => {
+            backend.rules = Array.from({ length: 12 }, (_, index) => ({
+                ...backend.rule(`late-${index}`, `shop ${index}`, index),
+                taxCode: index < 6 ? VAT[1] : VAT[0],
+            }));
+            backend.taxCodes = undefined;
+            act(() => {
+                root.render(<RulesManager key="late" />);
+            });
+        });
+
+        afterEach(() => {
+            backend.rules = firstRules;
+            backend.taxCodes = firstCodes;
+        });
+
+        function receiveCodes(): void {
+            backend.taxCodes = [
+                { code: VAT[0], label: 'Zero rate' },
+                { code: VAT[1], label: 'High rate' },
+            ];
+            act(() => {
+                root.render(<RulesManager key="late" />);
+            });
+        }
+
+        it('finds and sorts the rules by the VAT label', () => {
+            receiveCodes();
+            search('high rate');
+            expect(matches()).toHaveLength(6);
+            search('');
+            sortByVat();
+            expect(matches()[0]).toBe('shop 0');
+        });
+
+        it('applies a search and an order that were already on', () => {
+            sortByVat();
+            expect(matches()[0]).toBe('shop 6');
+            search('high rate');
+            expect(matches()).toEqual([]);
+            receiveCodes();
+            expect(matches()).toHaveLength(6);
+            search('');
+            expect(matches()[0]).toBe('shop 0');
+        });
     });
 
     it('asks before deleting a rule', () => {

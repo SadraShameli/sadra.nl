@@ -9,6 +9,8 @@ export const dutchPropOverviewAttemptsMessages: Translated<
     countingNote:
         'Het aantal pogingen telt alles wat je begon, de kosten alleen beëindigde pogingen.',
     durationNote: 'Hoelang een poging duurt, telt niet mee.',
+    endedNote:
+        'Het aantal pogingen telt alleen wat je haalde of verloor, niet de evals die nog lopen. Een account zonder plan uit de lijst telt altijd als één.',
     finished: 'Beëindigde pogingen',
     finishedNote:
         'Een beëindigde poging is een mislukte eval, of een funded account dat meetelt.',

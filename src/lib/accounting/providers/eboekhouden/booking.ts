@@ -6,6 +6,7 @@ import {
     shortBookingDescription,
     shortPaymentReference,
 } from '~/lib/accounting/core/BookingReference';
+import { isRefundBooking } from '~/lib/accounting/core/isRefundBooking';
 import {
     InExVat,
     MutationType,
@@ -20,7 +21,7 @@ export function bookingToMutationPayload(
     const inExVat = requiresExcludingVat(vatCode)
         ? InExVat.Excluding
         : InExVat.Including;
-    const isRefund = booking.isRefund === true;
+    const isRefund = isRefundBooking(booking);
     const type =
         isRefund || booking.direction === 'OUT'
             ? MutationType.MoneySent

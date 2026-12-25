@@ -11,7 +11,7 @@ export const dutchPropOverviewBoardsMessages: Translated<
             live: 'Live',
         },
         disclosure:
-            'Per fase staan de accounts die het dichtst bij de drawdownlimiet zitten bovenaan. “Verliezende trades over” is de buffer gedeeld door het risico van je volgende trade.',
+            'Per fase staan de accounts die het dichtst bij de drawdownlimiet zitten bovenaan. “Verliezende trades over” is het aantal verliezende trades op rij waarna het account verloren is, met de risico’s en de trades per dag uit je regelboek.',
         emptyDescription:
             'Je ziet hier welke accounts het dichtst bij verlies zijn.',
         emptyTitle: 'Vul eerst saldo’s in',
@@ -28,6 +28,8 @@ export const dutchPropOverviewBoardsMessages: Translated<
         firmMinimum:
             'Het minimum van de firm is {minimum}, meer dan jouw {request}.',
         live: '{count, plural, one {{accounts} is live en staat niet in deze tabel. Je krijgt een melding als het kan uitbetalen.} other {{accounts} zijn live en staan niet in deze tabel. Je krijgt een melding als ze kunnen uitbetalen.}}',
+        liveRulesUnknown:
+            '{count, plural, one {{accounts} is live en staat niet in deze tabel. De liveregels van dit plan zijn hier niet bekend, dus je krijgt geen melding.} other {{accounts} zijn live en staan niet in deze tabel. De liveregels van deze plannen zijn hier niet bekend, dus je krijgt geen melding.}}',
         liveTriggersNotChecked:
             'Controleer bij de firm of deze payout het account live zet.',
         netAfterSplit: 'Je ontvangt',

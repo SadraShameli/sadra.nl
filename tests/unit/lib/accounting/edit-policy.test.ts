@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { RunOutcome, RunStatus } from '~/lib/accounting/runs/types';
 
 import { bookingLock } from '~/lib/accounting/runs/edit-policy';
+import { isUnconfirmedRun } from '~/lib/accounting/runs/outcomes';
 import { errorTextIn } from '~/lib/i18n/errorTextIn';
 import { Locale } from '~/lib/i18n/Locale';
 
@@ -58,5 +59,18 @@ describe('bookingLock', () => {
                 't-1': { mayBePosted: true, status: 'failed' },
             }),
         ).toContain('may already be posted');
+    });
+});
+
+describe('isUnconfirmedRun', () => {
+    const refused = { error: 'x', status: 'failed' } as const;
+    const unsure = { ...refused, mayBePosted: true } as const;
+
+    it.each([
+        ['every booking was refused', 'failed', { a: refused }, false],
+        ['a booking may be posted', 'failed', { a: refused, b: unsure }, true],
+        ['part of it is posted', 'partial', { b: unsure }, false],
+    ] as const)('knows when %s', (_name, status, outcomes, isUnconfirmed) => {
+        expect(isUnconfirmedRun({ outcomes, status })).toBe(isUnconfirmed);
     });
 });

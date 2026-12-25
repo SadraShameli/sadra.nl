@@ -25,9 +25,11 @@ import {
 import { ui } from '~/cli/ui';
 import {
     formatCurrency,
+    formatExactPercent,
     formatPercent,
     formatSimulatedShare,
     formatSimulatedShareWithError,
+    formatWholeOrCentsCurrency,
 } from '~/lib/format';
 import { localIsoDate } from '~/lib/localDate';
 import {
@@ -949,7 +951,7 @@ export function swingLines(
     const delta = (to: typeof now) =>
         uncertainCurrency(valueGap(now, to, CreditBasis.CreditFree));
     return [
-        `EV swing at 1:${rr}${whatIf}, credit-free, ${ENGINE_TEXT.t('advisor.value.tradeSwing')}: now ${uncertainCurrency(now.creditFree)}, after a win ${uncertainCurrency(afterWin.creditFree)} (${delta(afterWin)}), after a loss ${uncertainCurrency(afterLoss.creditFree)} (${delta(afterLoss)})${bustNote}, win probability ${formatPercent(outcome.winProbability)}`,
+        `EV swing at 1:${rr}${whatIf}, credit-free, ${ENGINE_TEXT.t('advisor.value.tradeSwing')}: now ${uncertainCurrency(now.creditFree)}, after a win ${uncertainCurrency(afterWin.creditFree)} (${delta(afterWin)}), after a loss ${uncertainCurrency(afterLoss.creditFree)} (${delta(afterLoss)})${bustNote}, win probability ${formatExactPercent(outcome.winProbability)}`,
     ];
 }
 
@@ -1555,7 +1557,10 @@ function payoutWaitLine(wait: PayoutWait): string {
             return 'wait: not computable in closed form';
         }
         case PayoutWaitBasis.Profit: {
-            return `wait: ${formatCurrency(wait.profitStillNeeded)} more profit`;
+            const amount = formatWholeOrCentsCurrency(wait.profitStillNeeded);
+            return wait.largestDayProfit === undefined
+                ? `wait: ${amount} more profit`
+                : `wait: ${amount} more profit, at most ${formatWholeOrCentsCurrency(wait.largestDayProfit)} on one day`;
         }
         case PayoutWaitBasis.QualifyingDays: {
             return `wait: ${wait.daysStillNeeded} qualifying days`;

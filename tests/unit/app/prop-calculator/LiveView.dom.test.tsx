@@ -237,6 +237,29 @@ describe('LiveView (PT-31b)', () => {
         expect(container.querySelector(SKELETON)).toBeNull();
     });
 
+    it('drops a refused stop once the inputs hold another stop', async () => {
+        const inputs = {
+            instrument: InstrumentSymbol.NQ,
+            plan: apexPlan(),
+            trials: 100,
+        };
+        currentState.state = stateWith({ ...inputs, stopPoints: 25 });
+        await render(<LiveView />);
+        const stop = container.querySelector<HTMLInputElement>('#live-stop');
+        if (stop === null) throw new Error('no stop field');
+        typeInto(stop, '');
+        expect(stop.getAttribute('aria-invalid')).toBe('true');
+        currentState.state = stateWith({ ...inputs, stopPoints: 10 });
+        await render(<LiveView />);
+        expect(stop.value).toBe('10');
+        expect(stop.getAttribute('aria-invalid')).toBeNull();
+        currentState.state = stateWith({ ...inputs, stopPoints: 25 });
+        await render(<LiveView />);
+        expect(stop.value).toBe('25');
+        expect(stop.getAttribute('aria-invalid')).toBeNull();
+        expect(container.textContent).toMatch(/chance to lose the account/i);
+    });
+
     it('shows a SimulationFailureNotice, not a crash, when the payout request size is $0', async () => {
         currentState.state = stateWith({
             instrument: InstrumentSymbol.NQ,

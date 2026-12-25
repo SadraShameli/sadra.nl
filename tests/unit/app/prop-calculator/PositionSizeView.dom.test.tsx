@@ -11,6 +11,7 @@ import {
 import { EconomicsDisclosure } from '~/lib/prop-calculator/economics';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { pickOption } from './accounts/pickOption';
 import { statStripCaption, statStripValue } from './statStripValue';
 
 const harness = vi.hoisted(() => ({
@@ -261,6 +262,27 @@ describe('PositionSizeView', () => {
                 ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         });
         expect(field('position-size-retry-fee').value).not.toBe('');
+        expect(positionSection().textContent).toContain('a new attempt costs');
+        expect(ownQuery().has(PositionSizeUrlParameter.RetryFee)).toBe(true);
+    });
+
+    function phaseSelect(): HTMLElement {
+        const select = container.querySelector<HTMLElement>(
+            '#position-size-phase',
+        );
+        if (select === null) throw new Error('no phase select');
+        return select;
+    }
+
+    it('forgets a refused retry fee when the phase changes and back', async () => {
+        const fee = field('position-size-retry-fee').value;
+        typeInto(field('position-size-retry-fee'), 'abc');
+        await pickOption(phaseSelect(), 'Funded');
+        await pickOption(phaseSelect(), 'Eval');
+        expect(field('position-size-retry-fee').value).toBe(fee);
+        expect(
+            field('position-size-retry-fee').getAttribute('aria-invalid'),
+        ).toBeNull();
         expect(positionSection().textContent).toContain('a new attempt costs');
         expect(ownQuery().has(PositionSizeUrlParameter.RetryFee)).toBe(true);
     });

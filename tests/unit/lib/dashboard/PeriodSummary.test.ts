@@ -48,6 +48,28 @@ describe('summarizePeriod', () => {
         expect(resultCount).toBe(3);
     });
 
+    it('puts an evening trade on its New York day, like the calendar', () => {
+        const evening = assessment({
+            createdAt: new Date('2026-12-23T18:30:00-05:00'),
+            outcomeR: 2,
+        });
+        const afterMidnight = assessment({
+            createdAt: new Date('2026-12-23T21:30:00-05:00'),
+            outcomeR: 1,
+        });
+        const { adherence, resultDays } = summarizePeriod(
+            { ...NOTHING, assessments: [afterMidnight, evening] },
+            OverviewPeriod.Days7,
+            NOW,
+        );
+        expect(resultDays).toEqual([
+            { date: new Date(2026, 11, 23), totalR: 3 },
+        ]);
+        expect(adherence.map(({ total }) => total)).toEqual([
+            0, 0, 0, 0, 0, 2, 0,
+        ]);
+    });
+
     it('counts a trade without an outcome nowhere', () => {
         const summary = summarizePeriod(
             {
@@ -74,8 +96,8 @@ describe('summarizePeriod', () => {
 
     it('keeps the first day of the period and drops the day before it', () => {
         const assessments = [
-            assessment({ createdAt: new Date(2026, 11, 18, 0, 0) }),
-            assessment({ createdAt: new Date(2026, 11, 17, 23, 59) }),
+            assessment({ createdAt: new Date('2026-12-18T00:00:00-05:00') }),
+            assessment({ createdAt: new Date('2026-12-17T23:59:00-05:00') }),
         ];
         const outcomesIn = (period: OverviewPeriod) =>
             summarizePeriod({ ...NOTHING, assessments }, period, NOW).outcomes;

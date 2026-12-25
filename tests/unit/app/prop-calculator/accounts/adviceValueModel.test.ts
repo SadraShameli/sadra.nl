@@ -2260,6 +2260,30 @@ describe('riskChecksOf (PT-67 step 3 and review)', () => {
         expect(checks.stopReason).not.toBeNull();
     });
 
+    it.each([
+        ['nothing', '', 0],
+        ['one loss', '1', rungs[0]?.runningLossAfter],
+        [
+            'every planned loss',
+            String(rungs.length),
+            rungs.at(-1)?.runningLossAfter,
+        ],
+        [
+            'more losses than the plan has trades',
+            String(rungs.length + 1),
+            null,
+        ],
+    ])('counts what was lost today after %s', (_name, losses, lostToday) => {
+        const checks = riskChecksOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
+            advisor,
+            decisions: [],
+            inputs: { losses, risk: '100', wins: '' },
+            today: '2026-09-27',
+        });
+
+        expect(checks.lostToday).toBe(lostToday);
+    });
+
     it('has no proposed check and no stop while nothing is entered', () => {
         const checks = riskChecksOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advisor,

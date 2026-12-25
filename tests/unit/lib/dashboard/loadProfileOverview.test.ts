@@ -101,6 +101,44 @@ describe('loadProfileOverview', () => {
         });
     });
 
+    it('still knows the newest trades and workouts after a long break', async () => {
+        const at = new Date('2026-05-01T14:00:00Z');
+        fake.respond = (query) => {
+            const isLimited =
+                query.text.includes('"created_at" >=') ||
+                query.text.includes('"started_at" >=');
+            if (isLimited) return [];
+            if (query.text.includes('from "sadranl_trade_assessment"'))
+                return [
+                    {
+                        created_at: at.toISOString(),
+                        execution_deviations: [],
+                        grade: 'A',
+                        id: 'old-trade',
+                        outcome: 'win',
+                    },
+                ];
+            return query.text.includes('from "sadranl_lifting_workout"')
+                ? [
+                      {
+                          ended_at: at.toISOString(),
+                          id: 'old-workout',
+                          name: 'Leg day',
+                          set_count: 3,
+                          started_at: at.toISOString(),
+                      },
+                  ]
+                : [];
+        };
+        const overview = await loadProfileOverview(ENGLISH, {
+            now: NOW,
+            userId: USER_ID,
+        });
+        expect(overview.assessments.map(({ id }) => id)).toEqual(['old-trade']);
+        expect(overview.workouts.map(({ id }) => id)).toEqual(['old-workout']);
+        for (const query of fake.queries) assertUserScopedWhere(query, USER_ID);
+    });
+
     it('counts paid payouts only and leaves out one without a pay day', async () => {
         const payout = {
             gross_cents: 100_000,

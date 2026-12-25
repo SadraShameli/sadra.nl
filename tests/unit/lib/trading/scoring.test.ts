@@ -136,6 +136,25 @@ describe('scoreAssessment knockouts', () => {
     });
 });
 
+describe('scoreAssessment with a window the plan does not have', () => {
+    const { context } = makeAnswers();
+    const answers = (windowId: null | string) =>
+        makeAnswers({ context: { ...context, windowId } });
+
+    it.each([true, false])(
+        'grades it like a trade outside the hours (rule on: %s)',
+        (outsideMacroWindow) => {
+            const plan = {
+                ...DEFAULT_PLAN,
+                knockouts: { ...DEFAULT_PLAN.knockouts, outsideMacroWindow },
+            };
+            expect(scoreAssessment(plan, answers('w1700000000000'))).toEqual(
+                scoreAssessment(plan, answers(null)),
+            );
+        },
+    );
+});
+
 describe('scoreAssessment grading', () => {
     it('returns no red flags and a positive score on clean inputs', () => {
         const result = scoreAssessment(DEFAULT_PLAN, makeAnswers());

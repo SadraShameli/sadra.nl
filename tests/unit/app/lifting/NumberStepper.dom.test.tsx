@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NumberStepper } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/NumberStepper';
 
-function ControlledStepper() {
-    const [value, setValue] = useState('');
+function ControlledStepper({ start = '' }: { readonly start?: string }) {
+    const [value, setValue] = useState(start);
     return (
         <NumberStepper
             id="weight"
@@ -76,6 +76,16 @@ describe('NumberStepper', () => {
     it('steps once for a key press', () => {
         act(() => button('Increase Weight').click());
         expect(shown()).toBe(2.5);
+    });
+
+    it.each([
+        ['82,5', '85'],
+        ['1,250', '1252.5'],
+        ['heavy', 'heavy'],
+    ])('steps on from %s as it was typed', (typed, expected) => {
+        act(() => root.render(<ControlledStepper key={typed} start={typed} />));
+        act(() => button('Increase Weight').click());
+        expect(container.querySelector('input')?.value).toBe(expected);
     });
 
     it('greys out minus at zero', () => {

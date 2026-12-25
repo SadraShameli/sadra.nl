@@ -16,6 +16,7 @@ import {
     ValueChainStepOutcomeKind,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
 import { accountAlerts } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/accountAlerts';
+import { PENDING_FIGURE } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
 import {
     AccountFromStateViewKind,
     MilestoneValueViewKind,
@@ -964,7 +965,7 @@ describe('buildOverview KPI row', () => {
                 detail: 'Being calculated',
                 label: 'Expected per account per month',
                 state: KpiState.Pending,
-                value: 'Pending',
+                value: PENDING_FIGURE,
             },
             {
                 detail: null,
@@ -1101,12 +1102,12 @@ describe('buildOverview cards', () => {
                 fundedSampleLevel: null,
                 impliedAttempts: PINNED_IMPLIED_ATTEMPTS,
                 key: EVAL_PLAN.serial,
-                modeled: 'Pending',
+                modeled: PENDING_FIGURE,
                 modeledUnavailableReason: null,
                 pendingEvalAccounts: '0',
                 pendingSpend: cents(0),
                 plan,
-                realizedMinusModeled: 'Pending',
+                realizedMinusModeled: PENDING_FIGURE,
                 sortValues: {
                     acquisitionSpend: 35_000,
                     attempts: 2,
@@ -1153,7 +1154,7 @@ describe('buildOverview cards', () => {
             },
         ]);
         expect(cards.cost.disclosures).toEqual([
-            'The number of attempts counts everything you started, the cost only attempts that ended.',
+            'The number of attempts counts only those you passed or lost, not evals that are still open. An account without a listed plan always counts as one.',
             'The expected cost is being calculated.',
         ]);
         expect(cards.outcomes).toEqual({
@@ -1169,9 +1170,9 @@ describe('buildOverview cards', () => {
                     fundedSurvival: NOT_APPLICABLE,
                     fundedSurvivalCounts: '1 account',
                     key: EVAL_PLAN.serial,
-                    modeledFundedSurvival: 'Pending',
-                    modeledPassRate: 'Pending',
-                    modeledSessionsToFunded: 'Pending',
+                    modeledFundedSurvival: PENDING_FIGURE,
+                    modeledPassRate: PENDING_FIGURE,
+                    modeledSessionsToFunded: PENDING_FIGURE,
                     openFunded: '1',
                     passRate: NOT_APPLICABLE,
                     passRateCounts: '2 attempts',
@@ -4882,8 +4883,8 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
         const cards = engineCards(multiSlotRows(), {});
         expect(cards.expectedNet.status).toBe(ExpectedNetStatus.Pending);
         const [row] = cards.expectedNet.rows;
-        expect(row?.documented.creditFree).toBe('Pending');
-        expect(row?.optimum.creditFree).toBe('Pending');
+        expect(row?.documented.creditFree).toBe(PENDING_FIGURE);
+        expect(row?.optimum.creditFree).toBe(PENDING_FIGURE);
     });
 
     it('is failed with the worker failure text when the worker fails before answering', () => {
@@ -4996,7 +4997,7 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
         ).kpis;
         expect(
             pending.find((kpi) => kpi.kind === OverviewKpiKind.ExpectedNet),
-        ).toMatchObject({ state: KpiState.Pending, value: 'Pending' });
+        ).toMatchObject({ state: KpiState.Pending, value: PENDING_FIGURE });
         const failed = engineCards(
             multiSlotRows(),
             {},
@@ -5064,7 +5065,7 @@ describe('buildOverview modeled halves of the cards (F-73, F-78, F-V8, F-V9, F-V
         const row = cards.cost.perPlan.find(
             (candidate) => candidate.key === EVAL_PLAN.serial,
         );
-        expect(row?.modeled).toBe('Pending');
+        expect(row?.modeled).toBe(PENDING_FIGURE);
         expect(
             cards.cost.disclosures.some((text) =>
                 text.includes('The expected cost is being calculated.'),
@@ -5100,9 +5101,9 @@ describe('buildOverview modeled halves of the cards (F-73, F-78, F-V8, F-V9, F-V
 
     it('keeps the modeled outcome columns pending without an answer', () => {
         const row = engineCards(pinnedRows(), {}).outcomes.rows[0];
-        expect(row?.modeledPassRate).toBe('Pending');
-        expect(row?.modeledFundedSurvival).toBe('Pending');
-        expect(row?.modeledSessionsToFunded).toBe('Pending');
+        expect(row?.modeledPassRate).toBe(PENDING_FIGURE);
+        expect(row?.modeledFundedSurvival).toBe(PENDING_FIGURE);
+        expect(row?.modeledSessionsToFunded).toBe(PENDING_FIGURE);
     });
 
     it('shows n/a for the modeled sessions to funded when no simulated attempt passed (PT-113)', () => {
@@ -5428,6 +5429,38 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
         expect(first?.cushion).toBe(cents(12_500));
         expect(first?.lossesLeft).toBe('1');
         expect(second?.lossesLeft).toBe('4');
+        const { balanceCents, highestEodBalanceCents } = near.snapshot;
+        const zeroBasedRows = rowsOf({
+            accounts: [
+                {
+                    ...near.row,
+                    dashboardConvention: DashboardBalanceConvention.ZeroBased,
+                },
+            ],
+            snapshots: [
+                {
+                    ...near.snapshot,
+                    balanceCents: usdCents(balanceCents - 5_000_000),
+                    highestEodBalanceCents: usdCents(
+                        (highestEodBalanceCents ?? 0) - 5_000_000,
+                    ),
+                },
+            ],
+        });
+        const zeroBased = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(zeroBasedRows),
+        ).boards;
+        if (zeroBased.kind !== OverviewSectionStatus.Ready) {
+            throw new Error(`boards not ready: ${zeroBased.kind}`);
+        }
+        expect(zeroBased.cushion.rows[0]).toMatchObject({
+            cushion: first?.cushion,
+            floor: cents(Math.round(near.threshold * 100) - 5_000_000),
+        });
         expect(boards.cushion.unavailable).toEqual([
             {
                 account: 'Balance not known',
@@ -6835,7 +6868,7 @@ describe('buildOverview fresh-start projection (PT-33, F-87)', () => {
         const model = projectionModelOf(undefined);
         expect(model.status).toBe(ExpectedNetStatus.Pending);
         const [row] = model.rows;
-        expect(row?.finalNet.p50).toBe('Pending');
+        expect(row?.finalNet.p50).toBe(PENDING_FIGURE);
         expect(row?.result).toBeNull();
     });
 
@@ -8541,7 +8574,7 @@ describe('a failed request group stays in its own cards (PT-37b)', () => {
         const cards = readyCards(built.ledger);
         expect(cards.expectedNet.status).toBe(ExpectedNetStatus.Pending);
         expect(cards.expectedNet.rows[0]?.documented.creditFree).toBe(
-            'Pending',
+            PENDING_FIGURE,
         );
         expect(cards.cost.disclosures.join(' ')).toContain(
             'The expected cost is being calculated.',
@@ -8554,7 +8587,7 @@ describe('a failed request group stays in its own cards (PT-37b)', () => {
         );
         const projection = readyProjection(built.projection);
         expect(projection.status).toBe(ExpectedNetStatus.Pending);
-        expect(projection.rows[0]?.finalNet.p50).toBe('Pending');
+        expect(projection.rows[0]?.finalNet.p50).toBe(PENDING_FIGURE);
     });
 
     it('names the group that failed in each card, never another group failure', () => {
@@ -9106,8 +9139,8 @@ describe('buildOverview where EV comes from (PT-69, F-V28)', () => {
             ),
         );
         expect(card.plans).toHaveLength(1);
-        expect(card.plans[0]?.modeledConversionEv).toBe('Pending');
-        expect(card.plans[0]?.freshFundedValue).toBe('Pending');
+        expect(card.plans[0]?.modeledConversionEv).toBe(PENDING_FIGURE);
+        expect(card.plans[0]?.freshFundedValue).toBe(PENDING_FIGURE);
     });
 
     it('splits conversion EV per attempt from value held in funded progress, on the credit-free basis with the one attempt cost', () => {
@@ -9305,8 +9338,8 @@ describe('buildOverview where EV comes from (PT-69, F-V28)', () => {
                 },
             ),
         );
-        expect(card.accounts[0]?.valueNow).toBe('Pending');
-        expect(card.accounts[0]?.heldInFundedProgress).toBe('Pending');
+        expect(card.accounts[0]?.valueNow).toBe(PENDING_FIGURE);
+        expect(card.accounts[0]?.heldInFundedProgress).toBe(PENDING_FIGURE);
     });
 
     it('shows realized conversion EV from the ledger beside the modeled one', () => {
@@ -9416,9 +9449,15 @@ describe('buildOverview profit concentration (PT-69, F-V26)', () => {
         const fresh = mffFundedAccount('Fresh', 1800);
         const stale = mffFundedAccount('Out of date', 1500, '2026-08-01');
         const noSnapshot = mffFundedAccount('Unread', 1500);
+        const passed = mffFundedAccount('Passed', 1500, '2026-09-01');
         const rows = rowsOf({
-            accounts: [fresh.row, stale.row, noSnapshot.row],
-            snapshots: [fresh.snapshot, stale.snapshot],
+            accounts: [
+                fresh.row,
+                stale.row,
+                noSnapshot.row,
+                { ...passed.row, fundedOn: TODAY },
+            ],
+            snapshots: [fresh.snapshot, stale.snapshot, passed.snapshot],
         });
         const card = readyConcentration(
             buildOverview(
@@ -9429,10 +9468,34 @@ describe('buildOverview profit concentration (PT-69, F-V26)', () => {
                 inputs(rows),
             ),
         );
-        expect(card.caveats).toHaveLength(2);
+        expect(card.caveats).toHaveLength(3);
         expect(card.caveats[0]).toContain(mffProEntry().firm.displayName);
         expect(card.caveats[0]).toContain('1 account has an old balance');
         expect(card.caveats[1]).toContain('1 account has no balance yet');
+        expect(card.caveats[2]).toContain(
+            '1 account needs a new balance and is not counted.',
+        );
+    });
+
+    it('asks for a balance on the boards when the only account passed after its last balance', () => {
+        const passed = mffFundedAccount('Passed', 1500, '2026-09-01');
+        const { boards } = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(
+                rowsOf({
+                    accounts: [{ ...passed.row, fundedOn: TODAY }],
+                    snapshots: [passed.snapshot],
+                }),
+            ),
+        );
+        if (boards.kind !== OverviewSectionStatus.Ready) {
+            throw new Error(`boards not ready: ${boards.kind}`);
+        }
+        expect(boards.cushion.unavailable).toHaveLength(1);
+        expect(isAwaitingOnlySnapshots(boards.cushion.unavailable)).toBe(true);
     });
 
     it('has no caveat when every account is fresh and readable', () => {
@@ -9665,7 +9728,7 @@ describe('buildOverview worst day and followed recommendations KPIs (PT-69, F-V2
             pendingModel,
             OverviewKpiKind.FollowedRecommendations,
         );
-        expect(pending.value).toBe('Pending');
+        expect(pending.value).toBe(PENDING_FIGURE);
         expect(pending.state).toBe(KpiState.Pending);
         const failedModel = pinnedModelWith({
             [PortfolioSource.Decisions]: {
@@ -11016,12 +11079,12 @@ describe('buildOverview cost card per attempt and fee rows left out (PT-96 steps
         expect(row?.sortValues.impliedAttempts).toBeNull();
     });
 
-    it('says in one line that throughput counts started attempts while cost per attempt counts decided ones', () => {
+    it('says in one line that the attempts next to the costs are the decided ones', () => {
         const { disclosures } = cardsOf(discountedRows()).cost;
         expect(
             disclosures.some((text) =>
                 text.includes(
-                    'The number of attempts counts everything you started, the cost only attempts that ended.',
+                    'The number of attempts counts only those you passed or lost, not evals that are still open.',
                 ),
             ),
         ).toBe(true);

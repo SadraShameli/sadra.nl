@@ -53,6 +53,15 @@ export function AdviceToday() {
     }
 }
 
+function cushionLeftOf({ input, riskCheck }: ReadyAdvice): null | number {
+    const { cushion } = input.account;
+    const { lostToday } = riskCheck;
+    if (cushion === null || lostToday === null) return null;
+    return lostToday > 0 && input.balanceOn === input.today
+        ? null
+        : cushion - lostToday;
+}
+
 function DecisionsCard({ advice }: { readonly advice: ReadyAdvice }) {
     const { t } = useText('propAccountDetail');
     const { decisions, decisionsError } = advice;
@@ -85,7 +94,7 @@ function PayoutPanel({
 }) {
     const { format, t } = useText('propAccountDetail');
     const toolText = useText('propToolPages');
-    const { input, lastValues, riskCheck, state, views } = advice;
+    const { input, riskCheck, state, views } = advice;
     const { account, payoutPlan, spec } = input;
     const path = useMemo(
         () => payoutPathItemsOf(toolText, account, spec),
@@ -131,7 +140,7 @@ function PayoutPanel({
             {payoutAdvice !== null && <PayoutFigures view={payoutAdvice} />}
             {isReady && (
                 <>
-                    {isCalculating && <FiguresRun last={lastValues} />}
+                    {isCalculating && <FiguresRun last={null} />}
                     <PayoutStake
                         excess={riskCheck.flagExcess}
                         isLoading={isCalculating}
@@ -158,6 +167,7 @@ function ReadyToday({ advice }: { readonly advice: ReadyAdvice }) {
     const isWithoutPlan =
         advisor.isSuspended() ||
         advisor.staleness().kind === AdviceStalenessKind.Stale ||
+        isPayoutAfterBalance(advice.input.account) ||
         view.kind !== AdviceDisplayKind.Ready;
     return (
         <>
@@ -251,7 +261,7 @@ function TodayPanels({
                 <ProposedRiskCheck
                     accountId={accountId}
                     check={riskCheck.proposed}
-                    cushion={input.account.cushion}
+                    cushion={cushionLeftOf(advice)}
                     inputMessage={
                         riskCheck.parsedRisk.kind === RiskCheckInputKind.Invalid
                             ? riskCheck.parsedRisk.message

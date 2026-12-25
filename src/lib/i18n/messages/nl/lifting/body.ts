@@ -5,7 +5,7 @@ export const dutchLiftingBodyMessages: Translated<typeof liftingBodyMessages> =
     {
         add: 'Meting toevoegen',
         change: 'Verschil in 30 dagen',
-        changeFrom: 'Vanaf {weight}',
+        changeFrom: 'Vanaf {weight} op {date}',
         changeMissing:
             'Hiervoor is een gewicht nodig van minstens 30 dagen voor het laatste.',
         chooseKind: 'Kies een soort',

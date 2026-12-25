@@ -28,6 +28,7 @@ import {
     updateTradingPlanInputSchema,
 } from '~/lib/schemas/trading';
 import { routes, withQuery } from '~/lib/site/routes';
+import { dateKey } from '~/lib/trading/analytics';
 import { DEFAULT_PLAN, DEFAULT_PLAN_NAME } from '~/lib/trading/defaults';
 import {
     shownPlanName,
@@ -320,6 +321,8 @@ export async function saveAssessment(
 
 export async function savePrep(input: SavePrepInput): Promise<void> {
     const data = savePrepInputSchema.parse(input);
+    if (data.date !== dateKey(new Date()))
+        throw new Error('Only the preparation of today can be saved');
     const userId = await requireUserId();
     const completed = PREP_CHECK_KEYS.filter((k) => data.checks[k]).length;
     const score = (completed / PREP_CHECK_KEYS.length) * 100;

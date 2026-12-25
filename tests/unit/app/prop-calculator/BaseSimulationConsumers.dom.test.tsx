@@ -91,16 +91,6 @@ const BASE_RESULT_READERS = [
         'simulator',
         'SimulatorView.tsx',
     ),
-    path.join(
-        'app',
-        '[locale]',
-        '(dashboard)',
-        'profile',
-        'prop-calculator',
-        '_components',
-        'bankroll',
-        'SetupCard.tsx',
-    ),
 ];
 
 function InputsOnly() {
@@ -213,7 +203,7 @@ describe('the readers of the shared base result', () => {
         await preloadSourceTexts(APP_ROOT);
     });
 
-    it('are exactly the simulator, the analysis page and the bankroll setup card', () => {
+    it('are exactly the simulator and the analysis page', () => {
         const provider = path.join(
             propCalculatorAppDir('_components'),
             'CalculatorProvider.tsx',

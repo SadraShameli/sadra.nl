@@ -4,7 +4,11 @@ import pg from 'pg';
 
 import { environment } from '~/environment';
 
-import { databaseConnectionString, databaseTls } from './DatabaseConnection';
+import {
+    connectionTimeoutFor,
+    databaseConnectionString,
+    databaseTls,
+} from './DatabaseConnection';
 import { databaseSchema } from './databaseSchema';
 import { withCleanQueryErrors } from './queryErrors';
 
@@ -51,7 +55,7 @@ const pool =
         connectionString: databaseUrl
             ? databaseConnectionString(databaseUrl)
             : PLACEHOLDER_DB_URL,
-        connectionTimeoutMillis: 5000,
+        connectionTimeoutMillis: connectionTimeoutFor(process.env.NEXT_PHASE),
         idleTimeoutMillis: 30_000,
         keepAlive: true,
         max: 20,

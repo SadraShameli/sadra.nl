@@ -8,6 +8,7 @@ import {
     PayoutReadinessRowKind,
 } from '~/lib/prop-accounts/metrics';
 import {
+    createInitialLiveAccountState,
     findFirm,
     FirmId,
     FundedCycleTracker,
@@ -16,7 +17,10 @@ import {
 import {
     DEFAULT_RULEBOOK,
     PayoutBlockReasonKind,
+    type ReconstructedLiveAccount,
+    ReconstructedLiveKind,
 } from '~/lib/prop-calculator/advisor';
+import { buildMffuRapidLivePlan } from '~/lib/prop-calculator/firms/mffu/MffuRapidLive';
 
 import {
     evalReconstructed,
@@ -146,6 +150,42 @@ describe('payoutReadinessBoardOf', () => {
         }
         expect(row.firmMinimumNotice).toBeNull();
         expect(row.requestedAmountCents).toEqual(usdCentsFromDollars(5000));
+    });
+
+    it('tells a live account with known live rules from one without them', () => {
+        const plan = mffProPlan();
+        const live: ReconstructedLiveAccount = {
+            assumptions: [],
+            cushion: null,
+            kind: ReconstructedLiveKind.Live,
+            livePlan: null,
+            plan,
+            state: null,
+        };
+        const livePlan = buildMffuRapidLivePlan();
+        const known: ReconstructedLiveAccount = {
+            ...live,
+            livePlan,
+            state: createInitialLiveAccountState(10_000, 8000),
+        };
+        const board = payoutReadinessBoardOf(DEFAULT_RULEBOOK, [
+            reconstructedEntry('unknown', plan, live),
+            reconstructedEntry('known', plan, known),
+        ]);
+        expect(board.notApplicable).toEqual([
+            {
+                accountId: 'unknown',
+                notApplicable: {
+                    kind: PayoutReadinessNotApplicableKind.LiveRulesUnknown,
+                },
+            },
+            {
+                accountId: 'known',
+                notApplicable: {
+                    kind: PayoutReadinessNotApplicableKind.NotFunded,
+                },
+            },
+        ]);
     });
 
     it('lists eval and live accounts as not applicable, and unavailable ones separately', () => {

@@ -7,9 +7,14 @@ import type {
     DecryptedCredential,
     FileCredential,
     FileInput,
+    UnavailableSource,
 } from '~/lib/accounting/runner-types';
 
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
+import {
+    ExplainedError,
+    explanationOf,
+} from '~/lib/accounting/core/ExplainedError';
 import { type RuleSet } from '~/lib/accounting/core/rules/rule-set';
 import {
     CredentialRegistry,
@@ -21,6 +26,7 @@ import { asSseResponse } from '~/lib/accounting/sse';
 import { isRoot } from '~/lib/auth/roles';
 import { getServerSession } from '~/lib/auth/server';
 import { openSecret } from '~/lib/crypto/secrets';
+import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import { captureError } from '~/lib/observability/logger';
 import { isWithinRateLimit } from '~/lib/observability/rate-limit';
 import { runPlanRequestSchema } from '~/lib/schemas/accounting';
@@ -63,44 +69,34 @@ export async function POST(request: NextRequest) {
     }
     const input = parsed.data;
 
+    const unavailableSources: UnavailableSource[] = [];
+    const reportUnavailable = (credentialId: string, error: unknown) => {
+        captureError(error, {
+            fields: { credentialId },
+            tag: 'accounting.run.loadCredential',
+        });
+        unavailableSources.push({
+            credentialId,
+            message: explanationOf(error),
+        });
+    };
+
     const apiCredentials: DecryptedCredential[] = [];
     for (const credentialId of input.apiCredentialIds) {
         try {
-            const cred = await loadCredential(credentialId, userId);
-            if (!cred) continue;
-            const descriptor = CredentialRegistry.instance.get(cred.kind);
-            if (descriptor?.role === CredentialRole.Transactions) {
-                apiCredentials.push(cred);
-            }
+            apiCredentials.push(await loadCredential(credentialId, userId));
         } catch (error) {
-            captureError(error, {
-                fields: { credentialId },
-                tag: 'accounting.run.loadCredential',
-            });
+            reportUnavailable(credentialId, error);
         }
     }
 
     const fileInputs: FileInput[] = [];
-    for (const file of input.files) {
+    for (const { content, credentialId, payer } of input.files) {
         try {
-            const credential = await loadFileCredential(
-                file.credentialId,
-                userId,
-            );
-            if (!credential) continue;
-            const descriptor = CredentialRegistry.instance.get(credential.kind);
-            if (descriptor?.role === CredentialRole.Transactions) {
-                fileInputs.push({
-                    content: file.content,
-                    credential,
-                    payer: file.payer,
-                });
-            }
+            const credential = await loadFileCredential(credentialId, userId);
+            fileInputs.push({ content, credential, payer });
         } catch (error) {
-            captureError(error, {
-                fields: { credentialId: file.credentialId },
-                tag: 'accounting.run.loadFileCredential',
-            });
+            reportUnavailable(credentialId, error);
         }
     }
 
@@ -115,7 +111,12 @@ export async function POST(request: NextRequest) {
         bankAccounts,
         fileInputs,
         ruleSet,
+        sourceIds: [
+            ...input.apiCredentialIds,
+            ...input.files.map(({ credentialId }) => credentialId),
+        ],
         startDate: input.startDate,
+        unavailableSources,
         userId,
     });
 
@@ -125,7 +126,7 @@ export async function POST(request: NextRequest) {
 async function loadCredential(
     id: string,
     userId: string,
-): Promise<DecryptedCredential | null> {
+): Promise<DecryptedCredential> {
     const [row] = await db
         .select({
             ciphertext: accountingCredential.ciphertext,
@@ -141,18 +142,25 @@ async function loadCredential(
             ),
         )
         .limit(1);
-    if (!row) return null;
-    if (row.ciphertext === null) {
-        throw new Error(`Credential "${row.id}" has no secret to open`);
+    if (!row) {
+        throw new ExplainedError(errorText('accounting.runLog.apiSourceGone'));
     }
-    const secret = await openSecret(row.ciphertext);
+    const descriptor = CredentialRegistry.instance.get(row.kind);
+    if (descriptor?.role !== CredentialRole.Transactions) {
+        throw new ExplainedError(
+            errorText('accounting.runLog.apiSourceMissing', {
+                credentialKind: row.kind,
+            }),
+        );
+    }
+    const secret = await openStoredKey(row.ciphertext, descriptor.label);
     return { id: row.id, kind: row.kind, meta: row.meta, secret };
 }
 
 async function loadFileCredential(
     id: string,
     userId: string,
-): Promise<FileCredential | null> {
+): Promise<FileCredential> {
     const [row] = await db
         .select({
             id: accountingCredential.id,
@@ -166,7 +174,18 @@ async function loadFileCredential(
             ),
         )
         .limit(1);
-    return row ? { id: row.id, kind: row.kind } : null;
+    if (!row) {
+        throw new ExplainedError(errorText('accounting.runLog.fileSourceGone'));
+    }
+    const descriptor = CredentialRegistry.instance.get(row.kind);
+    if (descriptor?.role !== CredentialRole.Transactions) {
+        throw new ExplainedError(
+            errorText('accounting.runLog.fileSourceMissing', {
+                credentialKind: row.kind,
+            }),
+        );
+    }
+    return { id: row.id, kind: row.kind };
 }
 
 async function loadRoutingConfig(
@@ -193,6 +212,30 @@ async function loadRoutingConfig(
         })),
         ruleSet,
     };
+}
+
+async function openStoredKey(
+    ciphertext: null | string,
+    label: string,
+): Promise<string> {
+    const failed = (reason: string, cause?: unknown) =>
+        new ExplainedError(
+            errorText('accounting.runLog.apiFetchFailed', {
+                label,
+                reason: errorTextList([reason], ''),
+            }),
+            { cause },
+        );
+    if (ciphertext === null) {
+        throw failed(
+            errorText('accounting.credentialWithoutSecret', { kind: label }),
+        );
+    }
+    try {
+        return await openSecret(ciphertext);
+    } catch (error) {
+        throw failed(errorText('accounting.keyUnreadable'), error);
+    }
 }
 
 export const maxDuration = 60;

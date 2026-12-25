@@ -385,6 +385,20 @@ describe('WeeklyReviewView form', () => {
         await flush();
     }
 
+    function typeAskedAgain() {
+        typeInto(
+            fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'tradingDays')),
+            '5',
+        );
+        typeInto(
+            fieldIn(
+                cardOf('Eval one'),
+                snapshotIdOf(FIRST_ID, 'highestEodBalanceCents'),
+            ),
+            '50600',
+        );
+    }
+
     it('moves focus to the heading of the account that Next account or Previous account shows, so focus never drops to the page', () => {
         pressFocused(cardOf('Eval one'), 'Next account');
         const afterNext = document.activeElement;
@@ -512,6 +526,7 @@ describe('WeeklyReviewView form', () => {
             fieldIn(first, snapshotIdOf(FIRST_ID, 'balanceCents')),
             '50400',
         );
+        typeAskedAgain();
         await submit();
         expect(submitted().snapshots).toMatchObject([
             { accountId: FIRST_ID, asOf: '2026-09-24' },
@@ -615,6 +630,7 @@ describe('WeeklyReviewView form', () => {
             fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'balanceCents')),
             '2400',
         );
+        typeAskedAgain();
         expect(cardOf('Eval one').textContent).toContain(
             'Choose “Starts at $0”',
         );
@@ -626,10 +642,7 @@ describe('WeeklyReviewView form', () => {
     });
 
     it('posts an edited row with its size change versus last week and the accepted size', async () => {
-        typeInto(
-            fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'tradingDays')),
-            '5',
-        );
+        typeAskedAgain();
         expect(cardOf('Eval one').textContent).toContain(
             'compared with last week',
         );
@@ -672,10 +685,7 @@ describe('WeeklyReviewView form', () => {
         expect(
             cardOf('Eval one').querySelector(`#accept-${FIRST_ID}`),
         ).toBeNull();
-        typeInto(
-            fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'tradingDays')),
-            '5',
-        );
+        typeAskedAgain();
         expect(
             cardOf('Eval one').querySelector(`#accept-${FIRST_ID}`),
         ).not.toBeNull();
@@ -744,8 +754,49 @@ describe('WeeklyReviewView form', () => {
                 `#${snapshotIdOf(FIRST_ID, field)}-note`,
             )?.textContent;
         expect(noteOf('balanceCents')).toBeUndefined();
-        expect(noteOf('highestEodBalanceCents')).toBe(still);
+        expect(noteOf('highestEodBalanceCents')).toBe(
+            `On ${formatDisplayDate(PREVIOUS_ON)} this was $50,600.`,
+        );
+        expect(noteOf('tradingDays')).toBe(
+            `On ${formatDisplayDate(PREVIOUS_ON)} this was 3.`,
+        );
+        typeInto(
+            fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'tradingDays')),
+            '3',
+        );
         expect(noteOf('tradingDays')).toBe(still);
+    });
+
+    it('asks for the highest balance and the trading days again once a new balance is typed, and posts nothing without them', async () => {
+        typeInto(
+            fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'balanceCents')),
+            '50450',
+        );
+        const highest = () =>
+            fieldIn(
+                cardOf('Eval one'),
+                snapshotIdOf(FIRST_ID, 'highestEodBalanceCents'),
+            );
+        expect(highest().value).toBe('');
+        leave(highest());
+        expect(highest().getAttribute('aria-invalid')).toBe('true');
+        await submit();
+        expect(harness.mutateAsyncOf('review.submit')).not.toHaveBeenCalled();
+    });
+
+    it('keeps an optional field in place while its amount is typed', () => {
+        typeAskedAgain();
+        const id = snapshotIdOf(FIRST_ID, 'dashboardFloorCents');
+        const input = fieldIn(cardOf('Eval one'), id);
+        act(() => {
+            input.focus();
+        });
+        for (const text of ['4', '48', '48123.', '48123.5', '']) {
+            typeInto(input, text);
+            expect(fieldIn(cardOf('Eval one'), id)).toBe(input);
+            expect(input.closest('.hidden')).toBeNull();
+            expect(document.activeElement).toBe(input);
+        }
     });
 
     it('drops an accept tick when the row stops being ready and does not bring it back at a different size', async () => {
@@ -753,10 +804,7 @@ describe('WeeklyReviewView form', () => {
             /Risk per trade[^$]*\$[\d,]+/.exec(
                 cardOf('Eval one').textContent,
             )?.[0];
-        typeInto(
-            fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'tradingDays')),
-            '5',
-        );
+        typeAskedAgain();
         tick(cardOf('Eval one'), `accept-${FIRST_ID}`);
         const before = headline();
         expect(before).toBeDefined();
@@ -780,10 +828,7 @@ describe('WeeklyReviewView form', () => {
     });
 
     it('keeps the accept tick when the row goes through an invalid entry and comes back at the same size', async () => {
-        typeInto(
-            fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'tradingDays')),
-            '5',
-        );
+        typeAskedAgain();
         tick(cardOf('Eval one'), `accept-${FIRST_ID}`);
         typeInto(
             fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'balanceCents')),
@@ -799,10 +844,7 @@ describe('WeeklyReviewView form', () => {
     });
 
     it('keeps what was typed while the submission is being reloaded and clears it once the reload lands, with the recorded row then reading as already recorded', async () => {
-        typeInto(
-            fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'tradingDays')),
-            '5',
-        );
+        typeAskedAgain();
         const reload = Promise.withResolvers<boolean>();
         harness.invalidate.mockImplementationOnce(async () => {
             await reload.promise;
@@ -849,10 +891,7 @@ describe('WeeklyReviewView form', () => {
         harness
             .mutateAsyncOf('review.submit')
             .mockRejectedValueOnce(new Error('rejected'));
-        typeInto(
-            fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'tradingDays')),
-            '5',
-        );
+        typeAskedAgain();
         await submit();
         expect(
             fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'tradingDays'))
@@ -861,10 +900,7 @@ describe('WeeklyReviewView form', () => {
     });
 
     it('labels the headline as documented for the default rulebook and states what the review does not check', () => {
-        typeInto(
-            fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'tradingDays')),
-            '5',
-        );
+        typeAskedAgain();
         const text = cardOf('Eval one').textContent;
         expect(text).toContain(
             'From your rulebook, which has the standard rules.',
@@ -891,10 +927,7 @@ describe('WeeklyReviewView form', () => {
         act(() => {
             root.render(<GuardedReview />);
         });
-        typeInto(
-            fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'tradingDays')),
-            '5',
-        );
+        typeAskedAgain();
         const text = cardOf('Eval one').textContent;
         expect(text).toContain(
             'From your rulebook. Different from the standard rules:',
@@ -1061,10 +1094,7 @@ describe('WeeklyReviewView form', () => {
     });
 
     it('keeps the submit button disabled until the reload after a save ends, so a second click cannot post the same payload', async () => {
-        typeInto(
-            fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'tradingDays')),
-            '5',
-        );
+        typeAskedAgain();
         const reload = Promise.withResolvers<boolean>();
         harness.invalidate.mockImplementationOnce(async () => {
             await reload.promise;
@@ -1094,10 +1124,7 @@ describe('WeeklyReviewView form', () => {
         harness
             .mutateAsyncOf('review.submit')
             .mockRejectedValueOnce(new Error('rejected'));
-        typeInto(
-            fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'tradingDays')),
-            '5',
-        );
+        typeAskedAgain();
         await submit();
         expect(buttonLabelled(container).disabled).toBe(false);
     });
@@ -1106,10 +1133,7 @@ describe('WeeklyReviewView form', () => {
         harness.invalidate.mockImplementationOnce(() =>
             Promise.reject(new Error('reload failed')),
         );
-        typeInto(
-            fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'tradingDays')),
-            '5',
-        );
+        typeAskedAgain();
         await submit();
         tick(cardOf('Eval two'), `unchanged-${SECOND_ID}`);
         expect(buttonLabelled(container).disabled).toBe(false);

@@ -28,7 +28,9 @@ vi.mock('framer-motion', async () => {
     const { motionStub } = await import('./motionStub');
     return motionStub;
 });
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('sonner', () => ({
+    toast: { dismiss: vi.fn(), error: vi.fn(), success: vi.fn() },
+}));
 vi.mock('next/navigation', () => ({
     unstable_rethrow: vi.fn(),
     usePathname: () => '/section',
@@ -84,7 +86,9 @@ const PREP = (
         date="2026-10-01"
         initialChecks={NO_CHECKS}
         initialNotes=""
+        isDayOver={false}
         isSaved={false}
+        onUnsavedChange={vi.fn()}
         planId={null}
     />
 );

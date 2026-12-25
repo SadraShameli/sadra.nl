@@ -22,6 +22,7 @@ import { ui } from '~/cli/ui';
 import {
     formatConjunctionList,
     formatCurrency,
+    formatExactPercent,
     formatPercent,
     formatSimulatedShareWithError,
 } from '~/lib/format';
@@ -410,10 +411,10 @@ const command = defineCommand({
 
             ui.heading(plan.label);
             ui.muted(
-                `  cushion ${formatPercent(plan.cushionPercent.preLock)} pre-lock / ${formatPercent(plan.cushionPercent.postLock)} post-lock | x${inputs.tradesPerDay}/day 1:${inputs.rrRatio}`,
+                `  cushion ${formatExactPercent(plan.cushionPercent.preLock)} pre-lock / ${formatExactPercent(plan.cushionPercent.postLock)} post-lock | x${inputs.tradesPerDay}/day 1:${inputs.rrRatio}`,
             );
             ui.muted(
-                `  ${(inputs.winrate * 100).toFixed(0)}% WR | idle ${formatPercent(inputs.idleDayProbability ?? 0)} | commission ${formatCurrency(inputs.commissionPerRoundTrip ?? 0, 2)}/rt | seed ${inputs.seed} | ${inputs.horizonDays} live days`,
+                `  ${formatExactPercent(inputs.winrate)} WR | idle ${formatExactPercent(inputs.idleDayProbability ?? 0)} | commission ${formatCurrency(inputs.commissionPerRoundTrip ?? 0, 2)}/rt | seed ${inputs.seed} | ${inputs.horizonDays} live days`,
             );
             const seedReserve = describeSeedReserve(plan);
             if (seedReserve !== null) ui.muted(`  ${seedReserve}`);

@@ -41,7 +41,7 @@ interface ExternalFirmPickerProperties {
     readonly disabled?: boolean;
     readonly error: null | string;
     readonly externalFirms: readonly ExternalFirmName[];
-    readonly onChange: (next: FirmKey) => void;
+    readonly onChange: (next: FirmKey | null) => void;
     readonly onCreate: CreateExternalFirm | null;
     readonly value: FirmKey | null;
 }
@@ -78,9 +78,10 @@ export function ExternalFirmPicker({
                 <Select
                     disabled={disabled}
                     onValueChange={(next) => {
-                        setIsNaming(next === NEW_FIRM);
+                        const isNew = next === NEW_FIRM;
                         const firmKey = firmKeyOfOption(options, next);
-                        if (firmKey !== null) onChange(firmKey);
+                        setIsNaming(isNew);
+                        if (isNew || firmKey !== null) onChange(firmKey);
                     }}
                     value={
                         isNaming

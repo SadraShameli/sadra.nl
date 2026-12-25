@@ -13,6 +13,7 @@ import {
 const harness = vi.hoisted(() => ({
     deleted: [] as unknown[],
     issued: [] as unknown[],
+    locations: undefined as undefined | unknown[],
     query: (data: unknown) => () => ({ data, isLoading: false }),
     recorder: (sink: unknown[]) => () => ({
         isPending: false,
@@ -73,9 +74,10 @@ vi.mock('~/trpc/react', async () => {
             },
             location: {
                 listAdmin: {
-                    query: query([
-                        { id: 7, location_id: 10_001, name: 'Home' },
-                    ]),
+                    query: () => ({
+                        data: harness.locations,
+                        isLoading: false,
+                    }),
                 },
             },
             queryClient: () => ({}),
@@ -100,6 +102,7 @@ describe('DevicesPanel row menu', () => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         harness.deleted.length = 0;
         harness.issued.length = 0;
+        harness.locations = [{ id: 7, location_id: 10_001, name: 'Home' }];
         harness.revoked.length = 0;
         container = document.createElement('div');
         document.body.append(container);
@@ -126,6 +129,23 @@ describe('DevicesPanel row menu', () => {
             'Edit',
             'Delete',
         ]);
+    });
+
+    it('names the location of a device when the locations arrive later', () => {
+        harness.locations = undefined;
+        act(() => {
+            root.render(<DevicesPanel key="late" />);
+        });
+        expect(rowOf(container, 'Hallway board')?.textContent).not.toContain(
+            'Home',
+        );
+        harness.locations = [{ id: 7, location_id: 10_001, name: 'Home' }];
+        act(() => {
+            root.render(<DevicesPanel key="late" />);
+        });
+        expect(rowOf(container, 'Hallway board')?.textContent).toContain(
+            'Home',
+        );
     });
 
     it('revokes a token only after the revoke is confirmed', () => {

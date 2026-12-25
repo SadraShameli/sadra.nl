@@ -52,6 +52,8 @@ import {
     PayoutRequestDecisionKind,
     PayoutSizeSweepResultKind,
     type PayoutSizeSweepRow,
+    type PayoutWait,
+    PayoutWaitBasis,
     personalPayoutOverrideWarningText,
     RetainedCushionBasis,
     RuleSource,
@@ -655,6 +657,17 @@ describe('swingLines (F-V17 addendum: EV swing at --risk)', () => {
         expect(lines[0]).toContain('after a win $1,000');
         expect(lines[0]).toContain('after a loss $600');
         expect(lines[0]).not.toContain('$1,000.00');
+    });
+
+    it('repeats the win rate of the rulebook as it is, not rounded', () => {
+        const [line] = swingLines(
+            { ...SWING_FIXTURE, winProbability: 0.425 },
+            2,
+            2,
+            0,
+        );
+
+        expect(line).toContain('win probability 42.5%');
     });
 
     it('nets the replacement fee on a busting loss, as the web panel does', () => {
@@ -1856,6 +1869,35 @@ describe('prop advise prints the daily card and payout figures the web prints (P
         expect(lines.join('\n')).not.toContain(
             RetainedCushionBasis.RulebookSize,
         );
+    });
+
+    it('names the profit that is still needed to the cent and what one day may add', () => {
+        const { advice } = baseFundedAdvice();
+        const { payoutAdvice } = advice;
+        if (payoutAdvice === null) throw new Error('expected advice');
+        const linesFor = (wait: PayoutWait) =>
+            adviceReportLines({
+                ...advice,
+                payoutAdvice: {
+                    ...payoutAdvice,
+                    documented: {
+                        kind: PayoutRequestDecisionKind.Wait,
+                        sources: [RuleSource.PayoutSize],
+                        wait,
+                    },
+                },
+            });
+
+        expect(
+            linesFor({
+                basis: PayoutWaitBasis.Profit,
+                largestDayProfit: 1040,
+                profitStillNeeded: 2300.4,
+            }),
+        ).toContain('wait: $2,300.40 more profit, at most $1,040 on one day');
+        expect(
+            linesFor({ basis: PayoutWaitBasis.Profit, profitStillNeeded: 200 }),
+        ).toContain('wait: $200 more profit');
     });
 
     it('prints no withdrawable line when the payout is not a request', () => {

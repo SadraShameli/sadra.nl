@@ -48,6 +48,7 @@ import {
 import { ui } from '~/cli/ui';
 import {
     formatCurrency,
+    formatExactPercent,
     formatFiniteCurrency,
     formatOptionalPercent,
     formatPercent,
@@ -269,7 +270,7 @@ const command = defineCommand({
             const rows = top === null ? ranked.rows : ranked.rows.slice(0, top);
 
             ui.heading(
-                `${plans.length} plan(s) · ${run === null ? `${(inputs.winrate * 100).toFixed(0)}% WR · 1:${inputs.rrRatio}` : 'trade replay'} · ${inputs.fundedHorizonDays} funded days · sorted by ${sort}`,
+                `${plans.length} plan(s) · ${run === null ? `${formatExactPercent(inputs.winrate)} WR · 1:${inputs.rrRatio}` : 'trade replay'} · ${inputs.fundedHorizonDays} funded days · sorted by ${sort}`,
             );
             if (run !== null) {
                 for (const line of replayHeaderLines(run)) ui.muted(line);

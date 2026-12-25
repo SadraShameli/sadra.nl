@@ -1,6 +1,10 @@
 import { Locale } from '~/lib/i18n/Locale';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
-import { TypedNumberShape, writeTypedNumber } from '~/lib/i18n/typedNumber';
+import {
+    TypedNumberShape,
+    withoutEnglishGrouping,
+    writeTypedNumber,
+} from '~/lib/i18n/typedNumber';
 import {
     dollars,
     type Dollars,
@@ -38,10 +42,9 @@ const GROUPED_LIST_SEPARATOR: Readonly<Record<Locale, string>> = {
     [Locale.Dutch]: '; ',
     [Locale.English]: ', ',
 };
-const GROUPED_NUMBER = /^\d{1,3}(?:,\d{3})+(?:\.\d*)?$/u;
 const LIST_SEPARATOR = ',';
 const SPACED_SEPARATOR = /,\s+/u;
-const GROUP_WITH_LEADING_ZERO = /,(?=0\d{2}(?!\d))/gu;
+const GROUPS_WITH_LEADING_ZERO = /(?<!\d)[1-9]\d{0,2}(?:,0\d{2})+(?!\d)/gu;
 
 export function checkNumber(text: string, rule: NumberRule): CheckedNumber {
     if (text.trim() === '') return { isRefused: false, value: null };
@@ -113,15 +116,18 @@ export function numberRuleText(
     });
 }
 
-export function withoutGrouping(text: string): string {
-    const trimmed = text.trim();
-    return GROUPED_NUMBER.test(trimmed) ? trimmed.replaceAll(',', '') : text;
-}
-
 export function withoutListGrouping(text: string): string {
-    return SPACED_SEPARATOR.test(text)
-        ? text.split(SPACED_SEPARATOR).map(withoutGrouping).join(', ')
-        : text.replaceAll(GROUP_WITH_LEADING_ZERO, '');
+    if (SPACED_SEPARATOR.test(text)) {
+        return text
+            .split(SPACED_SEPARATOR)
+            .map(withoutEnglishGrouping)
+            .join(', ');
+    }
+    const joined = text.replaceAll(GROUPS_WITH_LEADING_ZERO, (groups) =>
+        withoutEnglishGrouping(groups),
+    );
+    const whole = withoutEnglishGrouping(text);
+    return joined === text || whole === text ? joined : whole;
 }
 
 function isWithin(value: number, { isWhole = false, max, min }: NumberRule) {

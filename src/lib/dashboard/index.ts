@@ -8,6 +8,8 @@ export {
     type OverviewRecord,
     type OverviewWorkout,
     type ProfileOverview,
+    SHOWN_TRADES,
+    SHOWN_WORKOUTS,
 } from './overview';
 export { OverviewPeriod } from './OverviewPeriod';
 export { type PeriodSummary, summarizePeriod } from './PeriodSummary';

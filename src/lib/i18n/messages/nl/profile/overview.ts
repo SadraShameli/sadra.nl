@@ -24,6 +24,8 @@ export const dutchProfileOverviewMessages: Translated<
         day: '{date}: {result}',
         description:
             'Altijd de laatste vijf weken. Verliesdagen zijn gestreept en vandaag heeft een duidelijkere rand. Kies een dag om de trades te zien.',
+        noResult:
+            '{date}: {count, plural, one {# trade} other {# trades}} zonder resultaat in R',
         noTrades: '{date}: geen trades',
         title: 'Resultaat per dag',
     },

@@ -1386,6 +1386,23 @@ describe('prop sim prints the economics after the existing lines (PT-54)', () =>
         expect(await flagsNamedButNotAccepted(simCommand)).toStrictEqual([]);
     });
 
+    it('repeats a typed win rate and loss threshold as they were typed', async () => {
+        const stdout = await capturedSimRun([
+            ...SMALL_SIM,
+            '--winrate',
+            '0.455',
+            '--rr',
+            '2',
+            '--loss-threshold',
+            '0.125',
+        ]);
+        expect(stdout).toContain('45.5% WR');
+        expect(stdout).toContain('with a win rate of 45.5% and 2:1');
+        expect(stdout).toMatch(
+            /at or below 12\.5% from there|no positive edge/,
+        );
+    });
+
     it('prints monthly net first, then the attempt economics and the bankroll lines', async () => {
         const stdout = await capturedSimRun([
             ...SMALL_SIM,

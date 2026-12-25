@@ -161,7 +161,7 @@ describe('Moneybird latestMutationDate', () => {
         expect(api.requests).toHaveLength(4);
     });
 
-    it('counts an invoice dated next year as the latest', async () => {
+    it('leaves out an invoice dated next year, so nothing before today is skipped', async () => {
         FakeMoneybirdApi.serve({
             ...LEDGER,
             externalSalesInvoices: [
@@ -172,7 +172,7 @@ describe('Moneybird latestMutationDate', () => {
 
         const latest = await openSession().latestMutationDate();
 
-        expect(latest).toBe('2027-01-15');
+        expect(latest).toBe('2026-10-10');
     });
 
     it('reports no date for an administration without invoices', async () => {

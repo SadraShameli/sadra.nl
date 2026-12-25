@@ -21,6 +21,7 @@ import { PendingBadge } from '~/app/[locale]/(dashboard)/profile/prop-calculator
 import { PendingSentence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingSentence';
 import { PendingTwoLines } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingTwoLines';
 import {
+    JournalErrorNotice,
     QueryErrorNotice,
     RulebookErrorNotice,
     UnlistedFirmsErrorNotice,
@@ -170,7 +171,7 @@ export function RoundsView({ title }: { readonly title: string }) {
     const isRulebookLoading = rulebookQuery.isPending;
     const rulebook = rulebookQuery.data ?? DEFAULT_RULEBOOK;
     const availableCents = bankrollSummaryQuery.data?.availableCents ?? null;
-    const trades = edgeQuery.data?.summary.sampleSize ?? 0;
+    const trades = edgeQuery.data?.summary.sampleSize;
     const areNextRoundInputsLoading =
         bankrollSummaryQuery.isPending || edgeQuery.isPending;
 
@@ -225,7 +226,7 @@ export function RoundsView({ title }: { readonly title: string }) {
 
     const nextRound = useMemo(
         () =>
-            ledger === null || areNextRoundInputsLoading
+            ledger === null || areNextRoundInputsLoading || trades === undefined
                 ? null
                 : nextRoundCardModelOf(text, accountsText, {
                       availableCents,
@@ -417,9 +418,13 @@ export function RoundsView({ title }: { readonly title: string }) {
                         externalFirmsQuery,
                         rulebookQuery,
                         bankrollSummaryQuery,
+                        edgeQuery,
                     ]}
                     subject="rounds data"
                 />
+                {edgeQuery.isError && edgeQuery.data === undefined && (
+                    <JournalErrorNotice message={edgeQuery.error.message} />
+                )}
                 {externalFirmsQuery.isError &&
                     externalFirmsQuery.data === undefined && (
                         <UnlistedFirmsErrorNotice
@@ -773,6 +778,9 @@ function NextRoundCard({
                         summary={result?.optionB ?? null}
                     />
                 </div>
+            )}
+            {result !== null && result.recommended === null && (
+                <p className="text-sm">{t('nextRound.noRecommendation')}</p>
             )}
             {(result !== null || failureReason === null) && (
                 <p className="text-xs text-muted-foreground">

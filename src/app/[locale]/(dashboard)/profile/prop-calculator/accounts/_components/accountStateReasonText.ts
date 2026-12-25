@@ -20,6 +20,9 @@ export function accountStateUnavailableText(
     reason: AccountStateUnavailableReason,
 ): string {
     switch (reason.kind) {
+        case AccountStateUnavailableKind.AccountRestarted: {
+            return accountsText.t('accountState.accountRestarted');
+        }
         case AccountStateUnavailableKind.FirmCountUnknown: {
             return accountsText.t(
                 `accountState.firmCountUnknown.${reason.reason}`,

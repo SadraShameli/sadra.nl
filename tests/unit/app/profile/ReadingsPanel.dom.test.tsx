@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DashboardPage } from '~/components/dashboard';
 
+import { typeInto } from '../../components/formDialog';
+
 interface NativeSelectProperties {
     readonly control: Control<Record<string, number>>;
     readonly isDisabled?: boolean;
@@ -13,6 +15,8 @@ interface NativeSelectProperties {
     readonly onValueChange?: (value: number) => void;
     readonly options: readonly { label: string; value: number }[];
 }
+
+const harness = vi.hoisted(() => ({ rows: [] as unknown[] }));
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
@@ -71,7 +75,7 @@ vi.mock('~/trpc/react', async () => {
                 createAdmin: { mutation },
                 delete: { mutation },
                 deleteBulk: { mutation },
-                listAdmin: { query: query([]) },
+                listAdmin: { query: () => ({ data: harness.rows }) },
             },
             sensor: {
                 listAdmin: {
@@ -95,12 +99,31 @@ vi.mock('~/trpc/react', async () => {
 const { ReadingsPanel } =
     await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/ReadingsPanel');
 
+const READING_COUNT = 12;
+
 function choose(label: string, value: string) {
     const select = selectOf(label);
     act(() => {
         select.value = value;
         select.dispatchEvent(new Event('change', { bubbles: true }));
     });
+}
+
+function offered(): string | undefined {
+    return [...document.querySelectorAll('button')].find((button) =>
+        /^Delete \d+/u.test(button.textContent),
+    )?.textContent;
+}
+
+function readingsOf(locationId: number) {
+    return Array.from({ length: READING_COUNT }, (_, index) => ({
+        created_at: new Date('2026-12-24T10:00:00Z'),
+        device_id: 1,
+        id: locationId * 100 + index,
+        location_id: locationId,
+        sensor_id: 1,
+        value: 21,
+    }));
 }
 
 function selectOf(label: string): HTMLSelectElement {
@@ -116,6 +139,74 @@ function sensorNames(): string[] {
         .slice(1)
         .map((option) => option.text);
 }
+
+function tickFirst() {
+    act(() =>
+        document
+            .querySelector<HTMLElement>('[aria-label="Select row"]')
+            ?.click(),
+    );
+}
+
+describe('readings ticked for deletion', () => {
+    let root: Root;
+
+    function render() {
+        act(() =>
+            root.render(
+                <DashboardPage description="" title="">
+                    <ReadingsPanel />
+                </DashboardPage>,
+            ),
+        );
+    }
+
+    beforeEach(() => {
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        const container = document.createElement('div');
+        document.body.append(container);
+        root = createRoot(container);
+        harness.rows = readingsOf(1);
+        render();
+    });
+
+    afterEach(() => {
+        act(() => root.unmount());
+        harness.rows = [];
+        document.body.replaceChildren();
+        vi.unstubAllGlobals();
+    });
+
+    it('are let go when another filter shows other readings', () => {
+        tickFirst();
+        expect(offered()).toContain('1');
+        harness.rows = readingsOf(2);
+        render();
+        expect(offered()).toBeUndefined();
+        harness.rows = readingsOf(1);
+        render();
+        expect(
+            document.querySelectorAll(
+                '[role="checkbox"][data-state="checked"]',
+            ),
+        ).toHaveLength(0);
+    });
+
+    it('stay ticked while the same readings are loaded again', () => {
+        tickFirst();
+        harness.rows = readingsOf(1);
+        render();
+        expect(offered()).toContain('1');
+    });
+
+    it('are let go when a search hides them', () => {
+        tickFirst();
+        const search = document.querySelector('input');
+        if (search === null) throw new Error('no search field');
+        typeInto(search, 'nothing like this');
+        expect(offered()).toBeUndefined();
+    });
+});
 
 describe('the new reading form', () => {
     let root: Root;

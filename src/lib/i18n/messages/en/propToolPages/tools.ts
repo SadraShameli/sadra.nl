@@ -38,7 +38,7 @@ export const hubMessages = {
             next: 'Which account to buy next',
         },
     },
-    lead: 'Test a challenge with the real rules of each firm; every tool shares your inputs.',
+    lead: 'Test a challenge with the real rules of each firm; most tools share your inputs.',
     recent: { title: 'Recently used' },
 } as const;
 

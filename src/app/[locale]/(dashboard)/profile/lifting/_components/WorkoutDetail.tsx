@@ -71,10 +71,7 @@ export function WorkoutDetailView({
     const isPending = useIsPagePending();
     const api = useTRPC();
     const workoutQuery = useQuery(
-        api.lifting.workout.get.queryOptions(
-            { id: initial.id },
-            { initialData: isPending ? undefined : initial },
-        ),
+        api.lifting.workout.get.queryOptions({ id: initial.id }),
     );
     const settings = useQuery(api.lifting.settings.get.queryOptions());
     const unitWeight = settings.data?.unitWeight ?? 'kg';
@@ -121,7 +118,10 @@ export function WorkoutDetailView({
             />
             <div className="flex flex-col gap-6">
                 <LoadNotice noun={t('nouns.unitSettings')} query={settings} />
-                <LoadNotice noun={t('nouns.workout')} query={workoutQuery} />
+                <LoadNotice
+                    noun={t('nouns.workout')}
+                    query={{ ...workoutQuery, data: workout }}
+                />
                 <StatStrip
                     isLoading={settings.isPending}
                     items={[
@@ -277,9 +277,10 @@ function WorkoutActions({ workout }: { readonly workout: WorkoutDetail }) {
             onError: (error) => toast.error(error.message),
             onSuccess: async () => {
                 toast.success(t('shared.workoutDeleted'));
-                await queryClient.invalidateQueries(
-                    api.lifting.workout.list.pathFilter(),
-                );
+                await queryClient.invalidateQueries({
+                    ...api.lifting.pathFilter(),
+                    refetchType: 'none',
+                });
                 router.push(routes.lifting.history);
             },
         }),

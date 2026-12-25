@@ -39,6 +39,7 @@ function readiness(
     return {
         disclosure: 'Eligible means the documented request can be made now.',
         liveAccounts: [],
+        liveAccountsWithoutRules: [],
         notFundedCount: 0,
         rows: [],
         unavailable,
@@ -129,6 +130,23 @@ describe('board cards whose every account is unavailable', () => {
         });
         expect(container.textContent).toContain(
             'Bravo is live and not in this table. You get an alert when it can pay out.',
+        );
+    });
+
+    it('promises no alert for a live account whose live rules are not known', () => {
+        act(() => {
+            root.render(
+                <ReadinessBoardCard
+                    model={{
+                        ...readiness([ledgerOnly()]),
+                        liveAccounts: ['Bravo'],
+                        liveAccountsWithoutRules: ['Delta', 'Echo'],
+                    }}
+                />,
+            );
+        });
+        expect(container.textContent).toContain(
+            'Bravo is live and not in this table. You get an alert when it can pay out. Delta, Echo are live and not in this table. The live rules of these plans are not known here, so you get no alert.',
         );
     });
 

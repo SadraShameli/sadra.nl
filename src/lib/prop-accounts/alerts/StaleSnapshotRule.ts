@@ -3,6 +3,10 @@ import {
     AccountStage,
     datePart,
 } from '~/lib/prop-accounts/core';
+import {
+    AccountStateKind,
+    AccountStateUnavailableKind,
+} from '~/lib/prop-accounts/metrics';
 
 import { type AccountAlert } from './AccountAlert';
 import {
@@ -32,6 +36,18 @@ export class StaleSnapshotRule extends AccountAlertRule {
                 monitored,
                 AlertSeverity.Warning,
                 accountsMessage('alerts.staleSnapshot.missing'),
+            );
+        }
+        const { accountState } = monitored;
+        if (
+            accountState?.kind === AccountStateKind.Unavailable &&
+            accountState.reason.kind ===
+                AccountStateUnavailableKind.AccountRestarted
+        ) {
+            return this.alertFor(
+                monitored,
+                AlertSeverity.Warning,
+                accountsMessage('alerts.staleSnapshot.restarted'),
             );
         }
         const { stage } = monitored.account;

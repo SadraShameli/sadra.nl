@@ -89,6 +89,8 @@ export const dutchPropToolsErrorMessages: Translated<
     },
     worker: {
         backgroundFailed: 'De berekening is gestopt. Probeer het opnieuw.',
+        copiesAboveLimit:
+            'Je kopieert je trades naar {copies} accounts, dus vul minstens {copies} accounts tegelijk in.',
         planNotFound: 'Dit plan is niet gevonden. Herlaad de pagina.',
         toolsFailed: 'De berekening is gestopt. Probeer het opnieuw.',
         unavailable:

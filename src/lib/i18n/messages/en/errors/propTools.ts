@@ -82,6 +82,8 @@ export const propToolsErrorMessages = {
     },
     worker: {
         backgroundFailed: 'The calculation stopped. Try again.',
+        copiesAboveLimit:
+            'You copy your trades to {copies} accounts, so fill in at least {copies} accounts at the same time.',
         planNotFound: 'This plan was not found. Reload the page.',
         toolsFailed: 'The calculation stopped. Try again.',
         unavailable:

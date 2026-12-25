@@ -37,6 +37,7 @@ import {
 import { ui } from '~/cli/ui';
 import {
     formatCurrency,
+    formatExactPercent,
     formatPercent,
     formatSimulatedShare,
 } from '~/lib/format';
@@ -180,7 +181,7 @@ export function bundleRenewalNote(
     const bundlePercent = objective.purchaseDiscounts?.bundlePercent ?? 0;
     return bundlePercent <= 0
         ? null
-        : `${objective.plan.label}: with ${objective.copyAccounts} copy-traded accounts, this DP and its simulate() cross-check re-buy all of them together at every renewal and apply the ${formatPercent(bundlePercent / 100)} bundle discount to each renewal cycle's first eval fee and activation fee. The cash-flow timeline instead runs each account slot on its own and gives the bundle discount only to each slot's first purchase, so the two differ on repeat purchases. Which one matches the firm's checkout for a re-purchase is an open question.`;
+        : `${objective.plan.label}: with ${objective.copyAccounts} copy-traded accounts, this DP and its simulate() cross-check re-buy all of them together at every renewal and apply the ${formatExactPercent(bundlePercent / 100)} bundle discount to each renewal cycle's first eval fee and activation fee. The cash-flow timeline instead runs each account slot on its own and gives the bundle discount only to each slot's first purchase, so the two differ on repeat purchases. Which one matches the firm's checkout for a re-purchase is an open question.`;
 }
 
 export const CYCLE_OBJECTIVE_NOT_SIZING_NOTE =
@@ -584,7 +585,7 @@ function flagValueWithDefaultNote(value: number, isDefault: boolean): string {
 }
 
 function liveTransferNotModeledInDpLine(hazard: number): string {
-    return `the live-transfer hazard (${formatPercent(hazard)} per paid payout, your assumption, not a firm rule) is not modeled in the DP: its values and the simulate() cross-check below both assume the account is never sent live`;
+    return `the live-transfer hazard (${formatExactPercent(hazard)} per paid payout, your assumption, not a firm rule) is not modeled in the DP: its values and the simulate() cross-check below both assume the account is never sent live`;
 }
 
 function readOptionalPositiveInteger(

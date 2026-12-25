@@ -49,6 +49,33 @@ describe('resultCalendar', () => {
         ).toBeNull();
     });
 
+    it('leaves the R of a trade that was not taken out', () => {
+        const at = new Date('2026-12-22T15:00:00Z');
+        expect(
+            resultCalendar(
+                [
+                    assessment({
+                        createdAt: at,
+                        outcome: 'no-trade',
+                        outcomeR: 2,
+                    }),
+                ],
+                THURSDAY,
+            )
+                .weeks.flatMap(({ days }) => days)
+                .find(({ date }) => date === '2026-12-22'),
+        ).toMatchObject({ resultR: null, tradeCount: 1 });
+    });
+
+    it('counts the trades of a day that have no R yet', () => {
+        const open = resultOn('2026-12-19T15:00:00Z', null);
+        expect(cellOn('2026-12-19', open, open)).toMatchObject({
+            resultR: null,
+            tradeCount: 2,
+        });
+        expect(resultCalendar([open], THURSDAY).dayCount).toBe(7);
+    });
+
     it('puts a late trade on its trading day in New York', () => {
         const trade = resultOn('2026-12-23T03:00:00Z', 1);
         expect(cellOn('2026-12-22', trade)?.resultR).toBe(1);

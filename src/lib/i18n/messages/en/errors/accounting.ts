@@ -3,12 +3,14 @@ export const accountingErrorMessages = {
         'The connection “{label}” has no accounting software',
     amountRangeReversed: '“Amount from” must not be higher than “Amount to”',
     answer: {
+        inOwnWords: '{refusal} {label} says: “{answer}”.',
         keyRefused:
             '{label} refused the key. Edit the connection and fill in a new key.',
         ledgerBlocked:
             'This ledger account is blocked in {label}. Choose another ledger account.',
         notAccepted:
-            '{label} did not accept this. Check the ledger account, the date and the amount.',
+            '{label} did not accept this. Check the ledger account, the VAT code, the date and the amount.',
+        requestRefused: '{label} did not accept this request.',
         unavailable: '{label} cannot be reached right now. Try again later.',
     },
     bookingLock: {
@@ -57,6 +59,8 @@ export const accountingErrorMessages = {
     historyUnavailable:
         'The entries could not be loaded from your accounting software. Try again later.',
     importFailed: 'The import failed. Try again.',
+    keyUnreadable:
+        'The stored key could not be opened. Edit the connection and fill in a new key.',
     ledgerMovementsUnavailable:
         'The ledger movements could not be loaded from your accounting software. Try again later.',
     ledgerMovementsUnsupported:
@@ -67,7 +71,7 @@ export const accountingErrorMessages = {
     moneybirdAdministrationMissing:
         'Your Moneybird connection has no administration. Edit the connection and choose one.',
     moneybirdFailed:
-        '{status, select, 401 {Moneybird refused the key. Edit the connection and fill in a new key.} 403 {Moneybird refused the key. Edit the connection and fill in a new key.} 408 {Moneybird cannot be reached right now. Try again later.} 500 {Moneybird cannot be reached right now. Try again later.} 502 {Moneybird cannot be reached right now. Try again later.} 503 {Moneybird cannot be reached right now. Try again later.} 504 {Moneybird cannot be reached right now. Try again later.} other {Moneybird did not accept this. Check the ledger account, the date and the amount.}}',
+        '{status, select, 401 {Moneybird refused the key. Edit the connection and fill in a new key.} 403 {Moneybird refused the key. Edit the connection and fill in a new key.} 408 {Moneybird cannot be reached right now. Try again later.} 500 {Moneybird cannot be reached right now. Try again later.} 502 {Moneybird cannot be reached right now. Try again later.} 503 {Moneybird cannot be reached right now. Try again later.} 504 {Moneybird cannot be reached right now. Try again later.} other {Moneybird did not accept this. Check the ledger account, the VAT code, the date and the amount.}}',
     noAnswer: 'There was no answer. Try again later.',
     optionsNotLoaded: 'The choices could not be loaded. Try again.',
     payerMissing:
@@ -124,6 +128,7 @@ export const accountingErrorMessages = {
     providerMissing: 'This connection has no accounting software.',
     providerNotRegistered:
         'This accounting software is not known here: “{provider}”.',
+    refundOut: 'A refund is money that comes in. Choose the direction “In”.',
     requestTimedOut: 'The answer took too long. Try again later.',
     riseAmountUnreadable:
         'The amount “{amount}” of the payout from {payer} cannot be read in the file of Rise.',
@@ -152,6 +157,8 @@ export const accountingErrorMessages = {
         apiFetchStarted: 'Reading the transactions of {label}…',
         apiReturned:
             '{count, plural, one {# transaction} other {# transactions}} read from {label}.',
+        apiSourceGone:
+            'A chosen source does not exist any more, so its transactions were not read. Reload this page.',
         apiSourceMissing:
             'The connection “{credentialKind}” has no transactions to read, so it was skipped.',
         bankAccountsMissing:
@@ -169,6 +176,8 @@ export const accountingErrorMessages = {
         fileParsed:
             '{label} file provided {count, plural, one {# transaction} other {# transactions}}.',
         fileParseFailed: 'The file of {label} could not be read. {reason}',
+        fileSourceGone:
+            'A chosen source for a file does not exist any more, so its file was not read. Reload this page.',
         fileSourceMissing:
             'The connection “{credentialKind}” cannot read files, so it was skipped.',
         fxSkipped:
@@ -202,12 +211,22 @@ export const accountingErrorMessages = {
     secretTooShort: 'Enter the key, at least {min, number} characters',
     sourceMissing: 'The connection “{label}” has no transactions',
     streamOpenFailed: 'The connection could not be opened. Try again.',
+    streamRefused: {
+        connection:
+            'This connection does not exist any more or has no key. Check it under Connections.',
+        signedOut:
+            'You are not logged in any more, or this account may not do this. Log in again.',
+        tooOften:
+            'You did this too many times in the past hour. Try again in an hour.',
+    },
     testProviderNotRegistered:
         'This accounting software is not known here: “{provider}”.',
     unexpected:
         'Something unexpected went wrong. Reload the page and try again.',
     wiseProfileMissing:
         'Your Wise connection has no profile. Edit the connection and choose one.',
+    wiseRequestRefused:
+        'Wise did not accept this request. Edit the connection and choose the profile again.',
     wiseTimedOut: 'Wise took too long to answer. Try again later.',
     wiseUnavailable:
         '{status, select, 401 {Wise refused the key. Edit the connection and fill in a new key.} 403 {Wise refused the key. Edit the connection and fill in a new key.} other {Wise cannot be reached right now. Try again later.}}',

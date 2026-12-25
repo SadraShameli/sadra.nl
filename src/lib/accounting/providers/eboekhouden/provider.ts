@@ -30,6 +30,7 @@ import {
     isMutationOf,
     shortPaymentReference,
 } from '~/lib/accounting/core/BookingReference';
+import { IsoDate } from '~/lib/accounting/core/date';
 import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
 import {
     type LedgerMovement,
@@ -229,7 +230,7 @@ class EBoekhoudenSession extends ProviderSessionBase {
     }
 
     async latestMutationDate(): Promise<null | string> {
-        const [latest] = await this.newestMutations({}, 1);
+        const [latest] = await this.newestMutations({ to: IsoDate.today() }, 1);
         return latest?.date ?? null;
     }
 

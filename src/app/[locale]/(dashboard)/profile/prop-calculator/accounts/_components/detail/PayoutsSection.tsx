@@ -46,6 +46,7 @@ import { TypedNumberUnit } from '~/lib/i18n/typedNumber';
 import { useText } from '~/lib/i18n/useText';
 import {
     EntryTextKind,
+    isPayoutDebited,
     parseMoneyText,
     PayoutStatus,
     summarizeCash,
@@ -527,17 +528,14 @@ function PayoutForm({
                         <Select
                             onValueChange={(next) => {
                                 field.onChange(next);
-                                if (
-                                    statusSchema.parse(next) ===
-                                    PayoutStatus.Paid
-                                ) {
-                                    return;
+                                const chosen = statusSchema.parse(next);
+                                if (chosen === PayoutStatus.Paid) return;
+                                if (!isPayoutDebited(chosen)) {
+                                    form.setValue(
+                                        'approvedOn',
+                                        defaults.approvedOn,
+                                    );
                                 }
-
-                                form.setValue(
-                                    'approvedOn',
-                                    defaults.approvedOn,
-                                );
                                 form.setValue('paidOn', defaults.paidOn);
                                 form.setValue('netCents', defaults.netCents);
                             }}
@@ -569,7 +567,7 @@ function PayoutForm({
                     </Field>
                 )}
             />
-            {(status === PayoutStatus.Paid || hasStoredApproval) && (
+            {(isPayoutDebited(status) || hasStoredApproval) && (
                 <DateField
                     control={form.control}
                     isOptional

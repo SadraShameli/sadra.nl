@@ -9,7 +9,7 @@ import {
     SortableItem,
 } from '~/components/ui/sortable';
 
-import { DragHandle } from './CvListControls';
+import { dismissUndo, DragHandle } from './CvListControls';
 
 export function CvSectionOrder({
     onMove,
@@ -31,9 +31,10 @@ export function CvSectionOrder({
                 getItemLabel={(id) =>
                     sections.find((section) => section.id === id)?.title ?? ''
                 }
-                onMove={({ activeIndex, overIndex }) =>
-                    onMove(activeIndex, overIndex)
-                }
+                onMove={({ activeIndex, overIndex }) => {
+                    dismissUndo();
+                    onMove(activeIndex, overIndex);
+                }}
                 value={sections.map(({ id }) => id)}
             >
                 <SortableContent asChild>

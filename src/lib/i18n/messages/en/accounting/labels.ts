@@ -31,8 +31,7 @@ export const labelMessages = {
         mutations: 'Everything already booked in your accounting software.',
         rules: 'The ledger and VAT code each counterpart is booked on.',
         runs: 'Every import, with what is ready and what is posted.',
-        transactions:
-            'All transactions of your banks and cards, not booked yet.',
+        transactions: 'What your active source reports, whether booked or not.',
         visualizations: 'Your income, spending and bookings in charts.',
     },
     ledgerCategories: LEDGER_CATEGORY_LABEL,
@@ -44,6 +43,7 @@ export const labelMessages = {
     loads: {
         bankAccounts: 'the bank accounts',
         connections: 'your connections',
+        earlierImports: 'your earlier imports',
         entries: 'the entries',
         filters: 'the income and spending filters',
         imports: 'the imports',
@@ -75,6 +75,7 @@ export const labelMessages = {
         planned: 'Planned',
         posted: 'Posted',
         posting: 'Posting',
+        unconfirmed: 'Not confirmed',
     },
     section: 'Accounting',
     vatCodes: VAT_CODE_LABEL,

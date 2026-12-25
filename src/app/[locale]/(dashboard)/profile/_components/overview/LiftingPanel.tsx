@@ -11,6 +11,7 @@ import {
     type OverviewProgram,
     type OverviewRecord,
     type OverviewWorkout,
+    SHOWN_WORKOUTS,
 } from '~/lib/dashboard';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
@@ -22,8 +23,6 @@ import { routes } from '~/lib/site/routes';
 import { OverviewPanel } from './OverviewPanel';
 import { OverviewRows, PendingOverviewRows } from './OverviewRows';
 import { relativeDayLabel } from './overviewText';
-
-const SHOWN_WORKOUTS = 2;
 
 type OverviewText = TextContext<'profile.overview'>;
 

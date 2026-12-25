@@ -55,6 +55,8 @@ export const dutchLiftingErrorMessages: Translated<
         'Deze oefening staat niet meer in de training. Herlaad de pagina.',
     workoutExerciseNotYours:
         'Deze oefening hoort niet bij een training van jou.',
+    workoutNotDiscarded:
+        'Deze training is veranderd en is dus niet verwijderd.',
     workoutNotDuplicated:
         'De training kon niet worden gedupliceerd. Probeer het opnieuw.',
     workoutNotFound: 'Deze training is niet gevonden. Herlaad de pagina.',

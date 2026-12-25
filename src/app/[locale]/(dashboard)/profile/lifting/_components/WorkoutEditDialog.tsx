@@ -67,7 +67,7 @@ export function WorkoutEditDialog({
                 toast.success(t('history.edit.saved'));
                 onClose();
                 await queryClient.invalidateQueries(
-                    api.lifting.workout.list.pathFilter(),
+                    api.lifting.workout.pathFilter(),
                 );
             },
         }),

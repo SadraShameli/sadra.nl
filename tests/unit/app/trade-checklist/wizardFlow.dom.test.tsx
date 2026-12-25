@@ -70,6 +70,7 @@ describe('the answers of the checklist', () => {
     function render(
         initialAnswers: Answers | null,
         onSubmit: (answers: Answers) => void = vi.fn(),
+        plan = PLAN,
     ) {
         act(() => {
             root.render(
@@ -77,7 +78,7 @@ describe('the answers of the checklist', () => {
                     <WizardStepper
                         initialAnswers={initialAnswers}
                         onSubmit={onSubmit}
-                        plan={PLAN}
+                        plan={plan}
                     />
                 </NavigationBlockerProvider>,
             );
@@ -182,8 +183,49 @@ describe('the answers of the checklist', () => {
             ...ANSWERS,
             dol: { ...ANSWERS.dol, type: 'None' },
         });
-        expect(answeredWizard(none).dol.distanceR).toBeNaN();
-        expect(answeredWizard(TARGETED)).toEqual(TARGETED);
+        expect(answeredWizard(none, DEFAULT_PLAN).dol.distanceR).toBeNaN();
+        expect(answeredWizard(TARGETED, DEFAULT_PLAN)).toEqual(TARGETED);
+    });
+
+    it('drop the choices another plan does not have, and ask them again', async () => {
+        const [firstWindow] = DEFAULT_PLAN.windows;
+        if (firstWindow === undefined) throw new Error('no window');
+        render(
+            {
+                ...TARGETED,
+                context: { ...TARGETED.context, windowId: firstWindow.id },
+                entry: { ...TARGETED.entry, confluences: ['FVG', 'BB'] },
+            },
+            vi.fn(),
+            {
+                ...PLAN,
+                config: {
+                    ...DEFAULT_PLAN,
+                    setup: {
+                        ...DEFAULT_PLAN.setup,
+                        allowedConfluences: ['BB'],
+                        allowedDolTypes: ['None'],
+                    },
+                    windows: [{ ...firstWindow, id: 'other' }],
+                },
+            },
+        );
+        expect(
+            Number(
+                container
+                    .querySelector('[role="progressbar"]')
+                    ?.getAttribute('aria-valuenow'),
+            ),
+        ).toBeCloseTo((6 / 9) * 100);
+        await press('Next');
+        expect(container.textContent).toContain('Outside');
+        expect(container.querySelector('[aria-checked="true"]')).not.toBeNull();
+        await press('Next');
+        await press('Next');
+        await press('Next');
+        expect(container.textContent).toContain(
+            'Choose a kind of price target.',
+        );
     });
 
     it('hold the step until its question is answered', async () => {

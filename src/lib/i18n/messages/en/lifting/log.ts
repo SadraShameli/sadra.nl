@@ -21,9 +21,12 @@ export const liftingLogMessages = {
     finish: 'Finish',
     finishAtLastSet: 'It ends at the time of your last set, {date}.',
     finishing: 'Finishing…',
+    finishNow: 'It ends now, so it counts as {duration}.',
     finishOpenSets:
         '{count, plural, one {# set is} other {# sets are}} not ticked off yet.',
     finishTitle: 'Finish “{name}”?',
+    finishUnsavedSets:
+        '{count, plural, one {# set has} other {# sets have}} changes that are not saved. They will be lost.',
     finishWorkout: 'Finish workout',
     foldExercise: 'Fold exercise',
     increase: 'Increase {label}',
@@ -50,6 +53,8 @@ export const liftingLogMessages = {
     setsDone:
         '{done, number} of {total, number} {total, plural, one {set} other {sets}} done',
     skipRest: 'Skip rest',
+    stillOpen:
+        'This workout is still open. Finish it first, then start your routine.',
     tempo: 'Tempo',
     togglePlates: 'Show or hide plates',
     unfoldExercise: 'Unfold exercise',

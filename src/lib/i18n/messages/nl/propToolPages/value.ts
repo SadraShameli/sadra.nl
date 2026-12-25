@@ -32,7 +32,7 @@ export const dutchValueMessages: Translated<typeof valueMessages> = {
     basis: 'Deze cijfers volgen {owner}, niet je invoer hierboven: {strategy}, met {risk} risico per funded trade en {payout} per payout. Daarom verschillen ze van de resultaten.',
     cancelled: 'Gestopt.',
     notCounted:
-        'Kortingen, commissie, gekopieerde accounts, extra pogingen, dagstops en dagen tot nieuwe koop uit je invoer tellen hier niet mee.',
+        'Kortingen, commissie, gekopieerde accounts, extra pogingen, dagstops, dagen zonder trade en dagen tot nieuwe koop uit je invoer tellen hier niet mee.',
     strategy:
         '{winrate} winstpercentage, {ratio}:1 opbrengst/risico, tot {tradesText} {trades, plural, one {trade} other {trades}} per dag',
     unlabelledField: 'Gebruikte regels',

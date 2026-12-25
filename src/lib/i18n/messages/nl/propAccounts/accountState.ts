@@ -4,6 +4,8 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchAccountStateMessages: Translated<
     typeof accountStateMessages
 > = {
+    accountRestarted:
+        'het account ging na het laatste saldo naar een andere fase of kreeg een reset, dus voeg een nieuw saldo toe',
     alertPortfolio: 'Portfolio',
     exposureLiveNotModeled: 'niet berekend voor live accounts',
     firmCountUnknown: {

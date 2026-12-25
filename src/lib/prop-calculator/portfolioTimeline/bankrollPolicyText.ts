@@ -27,7 +27,7 @@ export function bankrollPolicyText(
             ? []
             : [
                   t('portfolio.buyingPolicy.liveTransfer', {
-                      hazard: format.percent(liveTransferHazard),
+                      hazard: format.exactPercent(liveTransferHazard),
                   }),
               ]),
     ].join(' ');

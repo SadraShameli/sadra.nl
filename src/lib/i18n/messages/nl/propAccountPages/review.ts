@@ -71,6 +71,8 @@ export const dutchReviewPageMessages: Translated<typeof reviewPageMessages> = {
     refreshFailed: 'Vernieuwen is niet gelukt',
     refreshFailedDetail:
         'Wat je ziet, kan verouderd zijn. Wat je hebt ingevuld, blijft staan.',
+    restarted:
+        'Het account ging na het laatste saldo naar een andere fase of kreeg een reset. Voeg een nieuw saldo toe.',
     saveFailed: 'De weekreview kon niet worden opgeslagen',
     sizing: {
         assumptions: 'Payouts na dit saldo zijn ervan afgetrokken.',
@@ -78,7 +80,7 @@ export const dutchReviewPageMessages: Translated<typeof reviewPageMessages> = {
         change: '{amount} vergeleken met vorige week',
         notReady: {
             'new-balance-needed':
-                'Nog niet bekend: vul het saldo na de payout in.',
+                'Nog niet bekend: dit saldo is van voor een payout, een reset of een nieuwe fase.',
             'no-eval-advice': 'Niet beschikbaar: dit plan heeft geen eval.',
             'not-modeled': 'Nog niet bekend: vul de velden hierboven in.',
             'reconstruction-failed':

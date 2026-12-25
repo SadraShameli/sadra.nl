@@ -2,6 +2,8 @@
 
 import { useEffect } from 'react';
 
+import { forgetLastFigures } from '~/lib/browserStorage';
+
 import { AccountMenu } from './AccountMenu';
 
 export function SyncedAccountMenu({
@@ -11,6 +13,9 @@ export function SyncedAccountMenu({
     readonly refreshAt: null | number;
     readonly userId: null | string;
 }) {
+    useEffect(() => {
+        if (userId === null) forgetLastFigures();
+    }, [userId]);
     useEffect(() => {
         let revision = 0;
         const check = async () => {

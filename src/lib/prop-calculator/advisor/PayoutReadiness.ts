@@ -1,22 +1,26 @@
 import {
     type AccountState,
     CALENDAR_DAYS_PER_WEEK,
+    CENTS_PER_DOLLAR,
     dollars,
+    type DrawdownState,
     effectivePayoutRequest,
+    floorToWholeCents,
     type FundedCycleTracker,
     isAtOrBelowWithinCentTolerance,
     ladderStepLookup,
     minimumPayoutRequest,
+    ONE_CENT,
     PayoutDayGateBasis,
     type PayoutEvaluation,
     PayoutEvaluationKind,
     PayoutGate,
-    type PayoutProfitBases,
     payoutProfitBases,
     payoutReferenceThreshold,
     PayoutRequestPolicy,
     perRequestCeiling,
     type Plan,
+    postPayoutThreshold,
     requiredDayGateDays,
     SESSION_DAYS_PER_CALENDAR_WEEK,
     sessionDaysForCalendarDays,
@@ -33,6 +37,8 @@ import {
 } from './PayoutBlockReason';
 
 export const DEFAULT_PAYOUT_REQUEST_SIZE = dollars(500);
+
+const MAX_SHORTFALL_SEARCH_CENTS = 100_000_000;
 
 export enum PayoutPathStepUnit {
     Count = 'count',
@@ -84,6 +90,7 @@ export interface NoClosedFormWait {
 
 export interface PayoutPathStep {
     readonly gate: PayoutGate;
+    readonly largestDayProfit?: number;
     readonly remaining: null | number;
     readonly satisfied: boolean;
     readonly unit: PayoutPathStepUnit;
@@ -103,6 +110,7 @@ export type PayoutWait =
 
 export interface ProfitWait {
     readonly basis: PayoutWaitBasis.Profit;
+    readonly largestDayProfit?: number;
     readonly profitStillNeeded: number;
 }
 
@@ -236,6 +244,25 @@ export function liveTriggerBlockReasonFor(
     return null;
 }
 
+export function missingPayoutProfit(
+    input: DocumentedPayoutEvaluationInput,
+): null | ProfitWait {
+    const { plan, state, tracker } = input;
+    const profitStillNeeded = smallestExtraProfit(plan, state, (after) => {
+        const evaluation = evaluateDocumentedPayout({ ...input, state: after });
+        return (
+            evaluation.kind === PayoutEvaluationKind.Eligible &&
+            evaluation.keepsRetainedCushion
+        );
+    });
+    if (profitStillNeeded === null) return null;
+    return {
+        basis: PayoutWaitBasis.Profit,
+        ...largestDayProfitOf(plan, state, tracker, profitStillNeeded),
+        profitStillNeeded,
+    };
+}
+
 export function payoutPath(
     state: AccountState,
     plan: Plan,
@@ -244,6 +271,18 @@ export function payoutPath(
     payoutRequestSize: number = DEFAULT_PAYOUT_REQUEST_SIZE,
 ): readonly PayoutPathStep[] {
     const steps: PayoutPathStep[] = [];
+    const moneyStep = (
+        gate: PayoutGate,
+        remaining: null | number,
+        isSatisfied: boolean,
+    ): PayoutPathStep => ({
+        gate,
+        ...(remaining !== null &&
+            largestDayProfitOf(plan, state, tracker, remaining)),
+        remaining,
+        satisfied: isSatisfied,
+        unit: PayoutPathStepUnit.Dollars,
+    });
 
     const conclusionGate = plan.conclusionGate(
         tracker.payoutsIssued,
@@ -278,17 +317,18 @@ export function payoutPath(
     );
 
     const consistency = plan.fundedConsistencyRule(tracker.payoutsIssued);
-    const cycleProfit = state.balance - tracker.lastPayoutBalance;
-    const isConsistencySatisfied = !(
-        consistency?.isViolated(tracker.cycleBestDayProfit, cycleProfit) ??
-        false
+    const isConsistentAt = (at: AccountState): boolean =>
+        consistency?.isViolated(
+            tracker.cycleBestDayProfit,
+            at.balance - tracker.lastPayoutBalance,
+        ) !== true;
+    steps.push(
+        moneyStep(
+            PayoutGate.FundedConsistency,
+            smallestExtraProfit(plan, state, isConsistentAt),
+            isConsistentAt(state),
+        ),
     );
-    steps.push({
-        gate: PayoutGate.FundedConsistency,
-        remaining: null,
-        satisfied: isConsistencySatisfied,
-        unit: PayoutPathStepUnit.None,
-    });
 
     const dayGate = dayGateProgressOf(plan, state, tracker);
     steps.push({
@@ -298,70 +338,77 @@ export function payoutPath(
         unit: PayoutPathStepUnit.Days,
     });
 
-    const profitWait = profitWaitOf(plan, state, tracker);
-    steps.push({
-        gate: PayoutGate.BelowMinPayoutProfit,
-        remaining: profitWait.profitStillNeeded,
-        satisfied: profitWait.profitStillNeeded <= 0,
-        unit: PayoutPathStepUnit.Dollars,
-    });
+    const requested = effectivePayoutRequest(plan, payoutRequestSize);
+    const hasEnoughProfitAt = (at: AccountState): boolean =>
+        hasMinimumProfit(plan, at, tracker) ||
+        isEarlyWithdrawalPossible(plan, at, tracker, requested);
+    const isProfitEnough = hasEnoughProfitAt(state);
+    steps.push(
+        moneyStep(
+            PayoutGate.BelowMinPayoutProfit,
+            smallestExtraProfit(plan, state, hasEnoughProfitAt),
+            isProfitEnough,
+        ),
+    );
 
     const earlyWithdrawal = earlyWithdrawalStepsOf(
         plan,
         state,
         tracker,
-        profitWait.profitStillNeeded,
-        payoutRequestSize,
+        isProfitEnough,
+        requested,
     );
     steps.push(earlyWithdrawal.floor, earlyWithdrawal.minimum);
 
-    const withdrawable = tracker.withdrawableNow({
-        minRetainedCushion,
-        plan,
-        state,
-    });
-    steps.push({
-        gate: PayoutGate.NothingWithdrawable,
-        remaining: withdrawable > 0 ? null : 0 - withdrawable,
-        satisfied: withdrawable > 0,
-        unit: PayoutPathStepUnit.Dollars,
-    });
-
+    const roomAt = (at: AccountState): number =>
+        payoutRoom(plan, tracker, at, minRetainedCushion);
     const ladderStep = ladderStepLookup(
         plan.payoutLadder,
         tracker.payoutsIssued,
     );
-    const profitShareCap =
-        plan.payoutProfitShare === null
-            ? undefined
-            : plan.payoutProfitShare * cycleProfit;
-    const ceiling = perRequestCeiling({
-        deniesIfUnaffordable: plan.payoutLadder?.deniesIfUnaffordable ?? false,
-        ladderStep,
-        payoutRequestSize: undefined,
-        poolLimit: profitBasesOf(plan, state, tracker).forRequest,
-        profitShareCap,
-        withdrawable,
-    });
-    steps.push({
-        gate: PayoutGate.LadderStepUnaffordable,
-        remaining: null,
-        satisfied: !(
-            ceiling.kind === 'blocked' &&
-            ceiling.gate === PayoutGate.LadderStepUnaffordable
+    const ceilingAt = (at: AccountState) => {
+        const profit = at.balance - tracker.lastPayoutBalance;
+        return perRequestCeiling({
+            deniesIfUnaffordable:
+                plan.payoutLadder?.deniesIfUnaffordable ?? false,
+            ladderStep,
+            payoutRequestSize: undefined,
+            poolLimit: payoutProfitBases(plan, at, profit).forRequest,
+            profitShareCap:
+                plan.payoutProfitShare === null
+                    ? undefined
+                    : plan.payoutProfitShare * profit,
+            withdrawable: roomAt(at),
+        });
+    };
+    const withdrawable = roomAt(state);
+    const ceiling = ceilingAt(state);
+    const hasRoomAt = (at: AccountState): boolean => roomAt(at) > 0;
+    steps.push(
+        moneyStep(
+            PayoutGate.NothingWithdrawable,
+            withdrawable > 0 ||
+                smallestExtraProfit(plan, state, hasRoomAt) === null
+                ? null
+                : smallestExtraProfit(
+                      plan,
+                      state,
+                      (after) => roomAt(after) >= 0,
+                  ),
+            withdrawable > 0,
         ),
-        unit: PayoutPathStepUnit.None,
-    });
+        {
+            gate: PayoutGate.LadderStepUnaffordable,
+            remaining: null,
+            satisfied: !(
+                ceiling.kind === 'blocked' &&
+                ceiling.gate === PayoutGate.LadderStepUnaffordable
+            ),
+            unit: PayoutPathStepUnit.None,
+        },
+    );
 
     const minRequest = minimumPayoutRequest(plan);
-    steps.push({
-        gate: PayoutGate.BelowMinRequest,
-        remaining: Math.max(0, minRequest - withdrawable),
-        satisfied: withdrawable >= minRequest,
-        unit: PayoutPathStepUnit.Dollars,
-    });
-
-    const requested = effectivePayoutRequest(plan, payoutRequestSize);
     const { requestCap } = plan.resolvedPayoutCap(state, tracker.payoutsIssued);
     const stepAmount =
         ladderStep.kind === 'step' ? ladderStep.amount : Infinity;
@@ -370,17 +417,27 @@ export function payoutPath(
         requestCap ?? Infinity,
         stepAmount,
     );
-    steps.push({
-        gate: PayoutGate.BelowFullRequest,
-        remaining:
-            ceiling.kind === 'amount'
-                ? Math.max(0, fullRequestAmount - ceiling.amount)
-                : null,
-        satisfied:
-            ceiling.kind === 'amount' &&
-            isAtOrBelowWithinCentTolerance(fullRequestAmount, ceiling.amount),
-        unit: PayoutPathStepUnit.Dollars,
-    });
+    const isMinimumCoveredAt = (at: AccountState): boolean =>
+        roomAt(at) >= minRequest;
+    const isRequestCoveredAt = (at: AccountState): boolean => {
+        const available = ceilingAt(at);
+        return (
+            available.kind === 'amount' &&
+            isAtOrBelowWithinCentTolerance(fullRequestAmount, available.amount)
+        );
+    };
+    steps.push(
+        moneyStep(
+            PayoutGate.BelowMinRequest,
+            smallestExtraProfit(plan, state, isMinimumCoveredAt),
+            isMinimumCoveredAt(state),
+        ),
+        moneyStep(
+            PayoutGate.BelowFullRequest,
+            smallestExtraProfit(plan, state, isRequestCoveredAt),
+            isRequestCoveredAt(state),
+        ),
+    );
 
     return steps;
 }
@@ -404,30 +461,32 @@ export function payoutReadiness(
         options.payoutRequestSize ?? DEFAULT_PAYOUT_REQUEST_SIZE,
     );
     const { otherAccountsPendingPayoutCount, pendingPayoutCount } = options;
-    const evaluation = evaluateDocumentedPayout({
+    const input: DocumentedPayoutEvaluationInput = {
         minRetainedCushion: options.minRetainedCushion,
         payoutRequestSize: requested,
         plan,
         state,
         tracker,
-    });
+    };
+    const evaluation = evaluateDocumentedPayout(input);
+    const blockedAt = (gate: PayoutGate): BlockedPayoutReadiness => {
+        const liveTriggerReason = isCycleEndingGate(gate)
+            ? null
+            : liveTriggerBlockReasonFor(
+                  tracker.payoutsIssued,
+                  options.liveTrigger,
+                  pendingPayoutCount,
+                  otherAccountsPendingPayoutCount,
+              );
+        return {
+            kind: PayoutReadinessKind.Blocked,
+            reason: liveTriggerReason ?? payoutBlockReasonFromGate(gate),
+            wait: waitFor(input, gate),
+        };
+    };
     switch (evaluation.kind) {
         case PayoutEvaluationKind.Blocked: {
-            const liveTriggerReason = isCycleEndingGate(evaluation.gate)
-                ? null
-                : liveTriggerBlockReasonFor(
-                      tracker.payoutsIssued,
-                      options.liveTrigger,
-                      pendingPayoutCount,
-                      otherAccountsPendingPayoutCount,
-                  );
-            return {
-                kind: PayoutReadinessKind.Blocked,
-                reason:
-                    liveTriggerReason ??
-                    payoutBlockReasonFromGate(evaluation.gate),
-                wait: waitFor(plan, state, tracker, evaluation.gate),
-            };
+            return blockedAt(evaluation.gate);
         }
         case PayoutEvaluationKind.Eligible: {
             const liveTriggerReason = liveTriggerBlockReasonFor(
@@ -443,6 +502,9 @@ export function payoutReadiness(
                     wait: null,
                 };
             }
+            if (!evaluation.keepsRetainedCushion) {
+                return blockedAt(PayoutGate.BelowFullRequest);
+            }
             return {
                 kind: PayoutReadinessKind.Eligible,
                 requestedAmount: evaluation.debited,
@@ -452,15 +514,25 @@ export function payoutReadiness(
     }
 }
 
-export function profitBasesOf(
+export function payoutRoom(
     plan: Plan,
-    state: AccountState,
     tracker: FundedCycleTracker,
-): PayoutProfitBases {
-    return payoutProfitBases(
-        plan,
+    state: AccountState,
+    minRetainedCushion: number,
+): number {
+    const threshold = postPayoutThreshold(
+        plan.fundedDrawdown,
         state,
-        state.balance - tracker.lastPayoutBalance,
+        plan.payoutFloorEffect,
+        plan.accountSize,
+    );
+    return Math.min(
+        tracker.withdrawableNow({ minRetainedCushion, plan, state }),
+        state.balance -
+            plan.payoutBalanceFloor(
+                { ...state, threshold },
+                minRetainedCushion,
+            ),
     );
 }
 
@@ -477,12 +549,12 @@ function earlyWithdrawalStepsOf(
     plan: Plan,
     state: AccountState,
     tracker: FundedCycleTracker,
-    profitStillNeeded: number,
-    payoutRequestSize: number,
+    isProfitEnough: boolean,
+    requested: number,
 ): { readonly floor: PayoutPathStep; readonly minimum: PayoutPathStep } {
     const rule = plan.oneTimeEarlyWithdrawal;
     const isOffered =
-        profitStillNeeded > 0 &&
+        !isProfitEnough &&
         rule !== null &&
         plan.takesOneTimeEarlyWithdrawal &&
         tracker.payoutsIssued === 0;
@@ -497,7 +569,7 @@ function earlyWithdrawalStepsOf(
         };
     }
     const allowance = rule.maxProfitShare * plan.accountProfit(state);
-    const debited = Math.min(payoutRequestSize, allowance);
+    const debited = Math.min(requested, allowance);
     const floorThreshold = payoutReferenceThreshold(plan, state);
     const isFloorSatisfied = state.balance - debited > floorThreshold;
     return {
@@ -518,46 +590,135 @@ function earlyWithdrawalStepsOf(
     };
 }
 
-function profitWaitOf(
+function hasMinimumProfit(
     plan: Plan,
     state: AccountState,
     tracker: FundedCycleTracker,
-): ProfitWait {
+): boolean {
     const required =
         tracker.payoutsIssued === 0
             ? plan.minPayoutProfit
             : (plan.minPayoutProfitPerCycle ?? dollars(0));
-    const { forMinimum } = profitBasesOf(plan, state, tracker);
-    return {
-        basis: PayoutWaitBasis.Profit,
-        profitStillNeeded: Math.max(0, required - forMinimum),
-    };
+    const { forMinimum } = payoutProfitBases(
+        plan,
+        state,
+        state.balance - tracker.lastPayoutBalance,
+    );
+    return forMinimum >= required;
 }
 
-function waitFor(
+function isEarlyWithdrawalPossible(
     plan: Plan,
     state: AccountState,
     tracker: FundedCycleTracker,
+    requested: number,
+): boolean {
+    const rule = plan.oneTimeEarlyWithdrawal;
+    if (
+        rule === null ||
+        !plan.takesOneTimeEarlyWithdrawal ||
+        tracker.payoutsIssued > 0
+    ) {
+        return false;
+    }
+    const allowance = rule.maxProfitShare * plan.accountProfit(state);
+    const debited = Math.min(requested, allowance);
+    return (
+        debited >= rule.minRequest &&
+        isAtOrBelowWithinCentTolerance(requested, allowance) &&
+        state.balance - debited > payoutReferenceThreshold(plan, state)
+    );
+}
+
+function largestDayProfitOf(
+    plan: Plan,
+    state: AccountState,
+    tracker: FundedCycleTracker,
+    extraProfit: number,
+): null | Pick<ProfitWait, 'largestDayProfit'> {
+    const rule = plan.fundedConsistencyRule(tracker.payoutsIssued);
+    const cycleProfit = state.balance + extraProfit - tracker.lastPayoutBalance;
+    if (
+        rule === null ||
+        rule.isViolated(tracker.cycleBestDayProfit, cycleProfit) ||
+        !rule.isViolated(extraProfit, cycleProfit)
+    ) {
+        return null;
+    }
+    const allowed = floorToWholeCents(rule.maxBestDayShare * cycleProfit);
+    return {
+        largestDayProfit: rule.isViolated(allowed, cycleProfit)
+            ? floorToWholeCents(allowed - ONE_CENT)
+            : allowed,
+    };
+}
+
+function smallestExtraProfit(
+    plan: Plan,
+    state: AccountState,
+    isEnough: (after: AccountState) => boolean,
+): null | number {
+    const isEnoughAt = (extraCents: number): boolean =>
+        isEnough(stateAfterProfit(plan, state, extraCents / CENTS_PER_DOLLAR));
+    if (isEnoughAt(0)) return 0;
+    let lo = 0;
+    let hi = 1;
+    while (!isEnoughAt(hi)) {
+        if (hi >= MAX_SHORTFALL_SEARCH_CENTS) return null;
+        lo = hi;
+        hi = Math.min(hi * 2, MAX_SHORTFALL_SEARCH_CENTS);
+    }
+    while (hi - lo > 1) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (isEnoughAt(mid)) {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+    return hi / CENTS_PER_DOLLAR;
+}
+
+function stateAfterProfit(
+    plan: Plan,
+    state: AccountState,
+    extraProfit: number,
+): AccountState {
+    if (extraProfit === 0) return state;
+    const after: DrawdownState = {
+        balance: dollars(state.balance + extraProfit),
+        startingBalance: state.startingBalance,
+        threshold: state.threshold,
+        thresholdLocked: state.thresholdLocked,
+    };
+    plan.fundedDrawdown.onTrade(after, extraProfit);
+    plan.fundedDrawdown.onDayClose(after);
+    return { ...state, ...after };
+}
+
+function waitFor(
+    input: DocumentedPayoutEvaluationInput,
     gate: PayoutGate,
 ): null | PayoutWait {
     switch (gate) {
         case PayoutGate.AccountConcluded:
+        case PayoutGate.LadderExhausted:
+        case PayoutGate.LifetimeDollarCapReached: {
+            return null;
+        }
         case PayoutGate.BelowFullRequest:
+        case PayoutGate.BelowMinPayoutProfit:
         case PayoutGate.BelowMinRequest:
         case PayoutGate.EarlyWithdrawalBelowFloor:
         case PayoutGate.EarlyWithdrawalBelowMinimum:
         case PayoutGate.FundedConsistency:
-        case PayoutGate.LadderExhausted:
         case PayoutGate.LadderStepUnaffordable:
-        case PayoutGate.LifetimeDollarCapReached:
         case PayoutGate.NothingWithdrawable: {
-            return null;
-        }
-        case PayoutGate.BelowMinPayoutProfit: {
-            return profitWaitOf(plan, state, tracker);
+            return missingPayoutProfit(input);
         }
         case PayoutGate.DayGateNotMet: {
-            return dayGateProgressOf(plan, state, tracker).wait;
+            return dayGateProgressOf(input.plan, input.state, input.tracker)
+                .wait;
         }
     }
 }

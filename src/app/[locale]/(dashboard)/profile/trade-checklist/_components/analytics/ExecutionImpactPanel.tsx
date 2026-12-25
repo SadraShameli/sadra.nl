@@ -183,7 +183,9 @@ function cohortCaption(
     { format, t }: TextContext<'tradeChecklist'>,
     { avgR, count }: Cohort,
 ): string {
-    return t('analytics.cohortCaption', { averageR: format.r(avgR), count });
+    return avgR === null
+        ? t('analytics.cohortCaptionWithoutR', { count })
+        : t('analytics.cohortCaption', { averageR: format.r(avgR), count });
 }
 
 function cohortWinRate(

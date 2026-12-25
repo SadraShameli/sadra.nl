@@ -54,7 +54,6 @@ vi.mock(
 vi.mock(
     '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
-        useBaseResult: () => ({ error: null, isPending: false, result: null }),
         useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
     }),
 );

@@ -1,14 +1,17 @@
 import { z } from 'zod';
 
-import { type KeyValueStorage, localStorageOrNull } from '~/lib/browserStorage';
+import {
+    type KeyValueStorage,
+    LAST_FIGURES_KEY,
+    localStorageOrNull,
+} from '~/lib/browserStorage';
+import { compareText } from '~/lib/prop-accounts';
 
 export interface LastFigures<T> {
     readonly figures: T;
     readonly savedAt: string;
     readonly seconds: number;
 }
-
-const LAST_FIGURES_KEY = 'propAccounts.lastFigures.v1';
 
 export const LAST_FIGURES_LIMIT = 40;
 
@@ -21,6 +24,15 @@ const storedEntrySchema = z.object({
 const storedEntriesSchema = z.array(z.tuple([z.string(), storedEntrySchema]));
 
 type StoredEntries = z.output<typeof storedEntriesSchema>;
+
+export function oldestRunOf(
+    runs: readonly (LastFigures<unknown> | null)[],
+): LastFigures<unknown> | null {
+    const [oldest] = runs
+        .filter((run) => run !== null)
+        .toSorted((left, right) => compareText(left.savedAt, right.savedAt));
+    return oldest ?? null;
+}
 
 export function readLastFigures<T>(
     schema: z.ZodType<T>,

@@ -15,6 +15,7 @@ import {
     setActiveTradingPlan,
     updateTradingPlan,
 } from '~/lib/trading/actions';
+import { dateKey } from '~/lib/trading/analytics';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 import { shownPlan } from '~/lib/trading/planText';
 
@@ -247,7 +248,7 @@ describe('mutating trading actions refresh the router', () => {
                         mentalCheckIn: true,
                         setupPlanWritten: false,
                     },
-                    date: '2026-10-15',
+                    date: dateKey(new Date()),
                     notes: null,
                     planId: PLAN_ID,
                 }),
@@ -271,6 +272,27 @@ describe('mutating trading actions refresh the router', () => {
         expect(fake.queries.length).toBeGreaterThan(0);
         expect(refresh).toHaveBeenCalledOnce();
     });
+});
+
+it('refuses the preparation of another day than today', async () => {
+    fake.queries.length = 0;
+    await expect(
+        savePrep({
+            checks: {
+                accountRiskReset: true,
+                economicEventsChecked: true,
+                htfBiasConfirmed: true,
+                journalReviewed: true,
+                keyLevelsMarked: true,
+                mentalCheckIn: true,
+                setupPlanWritten: true,
+            },
+            date: '2026-10-15',
+            notes: null,
+            planId: PLAN_ID,
+        }),
+    ).rejects.toThrow('today');
+    expect(fake.queries).toEqual([]);
 });
 
 describe('the result of a trade', () => {

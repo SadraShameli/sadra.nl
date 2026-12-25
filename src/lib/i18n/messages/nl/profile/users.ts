@@ -26,7 +26,7 @@ export const dutchProfileUsersMessages: Translated<
     password: 'Wachtwoord',
     role: 'Rol',
     roleEffects: {
-        admin: 'Een beheerder kan Gebruikers en Sensor Hub openen en gebruikers verwijderen die geen beheerder zijn.',
+        admin: 'Een beheerder kan Gebruikers en Sensor Hub openen, gebruikers en andere beheerders toevoegen, blokkeren en verwijderen, en hun rol, e-mailadres en wachtwoord wijzigen. Inloggen als een gebruiker die geen beheerder is, kan ook. Alleen de eigenaar is beschermd.',
         user: 'Deze persoon kan Gebruikers en Sensor Hub niet meer openen.',
     },
     roleFailed: 'De rol kon niet worden gewijzigd.',

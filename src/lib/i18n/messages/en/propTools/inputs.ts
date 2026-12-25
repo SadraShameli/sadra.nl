@@ -34,12 +34,12 @@ export const propToolsInputsMessages = {
         fundedResetNote: '{terms} The reset discount applies.',
         idleDay: 'Chance of a day without a trade (%)',
         idleDayInfo:
-            'Only matters for plans that close an account when you do not trade.',
+            'On such a day you take no trade, so everything takes longer. Some plans also close an account when you do not trade.',
         instrumentInfo:
             'With an instrument and a stop, your risk stays within the contract limit of the firm.',
         liveTransferHazard: 'Chance to go live after a payout (%)',
         liveTransferHazardInfo:
-            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
+            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm. Only Strategy lab, Bankroll and Funded optimizer use it.',
         maxAttempts: 'Attempts at most',
         maxEvalDays: 'Eval days at most',
         notTaken: 'Not used',
@@ -69,7 +69,7 @@ export const propToolsInputsMessages = {
         done: 'Done',
         edit: 'Change inputs',
         editDescription:
-            'All tools except the payout planner use these inputs. Changes apply right away.',
+            'All tools except the payout planner and Position size use these inputs. Changes apply right away.',
         field: {
             firm: 'Firm',
             'funded-horizon': 'Funded days',

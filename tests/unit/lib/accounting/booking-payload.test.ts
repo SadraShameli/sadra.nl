@@ -47,6 +47,15 @@ describe('bookingToMutationPayload', () => {
         ).toBe(MutationType.MoneyReceived);
     });
 
+    it('books money out that is still marked as a refund as the table shows it', () => {
+        const payload = bookingToMutationPayload({
+            ...baseBooking,
+            isRefund: true,
+        });
+        expect(payload.type).toBe(MutationType.MoneySent);
+        expect(payload.rows[0]?.amount).toBe(120.5);
+    });
+
     it('marks reverse-charge bookings as inExVat=EX', () => {
         const payload = bookingToMutationPayload(baseBooking);
         expect(payload.inExVat).toBe(InExVat.Excluding);

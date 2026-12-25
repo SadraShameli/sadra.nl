@@ -50,6 +50,10 @@ export const lastOverviewSchema: z.ZodType<LastOverview> = z.object({
     texts: z.record(z.string(), z.string()),
 });
 
+const FIGURES_WITH_OWN_AMOUNTS: ReadonlySet<string> = new Set([
+    'realizedMinusModeled',
+]);
+
 type Columns = ReadonlyMap<string, AccountValueColumns>;
 
 type ShownParts = Pick<OverviewModel, 'evSources' | 'projection'> & {
@@ -165,8 +169,12 @@ function filled<Value>(
     texts: LastOverview['texts'],
 ): Value {
     return mapTexts(value, path, (text, at) =>
-        isPendingFigure(text) ? (texts[at] ?? text) : text,
+        isPendingFigure(text) && isKept(at) ? (texts[at] ?? text) : text,
     ) as Value;
+}
+
+function isKept(path: string): boolean {
+    return !FIGURES_WITH_OWN_AMOUNTS.has(path.slice(path.lastIndexOf('/') + 1));
 }
 
 function mapTexts(
@@ -220,7 +228,9 @@ function textsAt(
 ): Record<string, string> {
     const texts: Record<string, string> = {};
     eachText(parts, (text, path) => {
-        if (paths.has(path) && !isMissingFigure(text)) texts[path] = text;
+        if (paths.has(path) && isKept(path) && !isMissingFigure(text)) {
+            texts[path] = text;
+        }
     });
     return texts;
 }

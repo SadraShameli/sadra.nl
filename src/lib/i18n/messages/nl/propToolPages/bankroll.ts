@@ -46,6 +46,8 @@ export const dutchBankrollMessages: Translated<typeof bankrollMessages> = {
         description: '× {multiple} per {days} handelsdagen',
         heading: 'Vergelijken met je eigen groei',
     },
+    evalLadder:
+        'Je evalladder bepaalt het risico in de eval, dus een ander risico of aantal trades verandert alleen de funded fase.',
     field: {
         bankroll: {
             info: 'Elke kaart op deze pagina gebruikt dit bedrag. De knop vult in wat je prop-accounts beschikbaar hebben.',

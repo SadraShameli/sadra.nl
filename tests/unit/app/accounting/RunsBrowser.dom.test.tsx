@@ -13,6 +13,7 @@ const RUN = vi.hoisted(() => ({
     createdAt: new Date('2026-10-01T09:30:00Z'),
     id: '00000000-0000-4000-8000-0000000000aa',
     isInterrupted: false,
+    isUnconfirmed: false,
     startDate: '2026-09-01',
     status: 'planned',
     totals: { inEur: 100, outEur: 58, resultEur: 42 },
@@ -136,3 +137,18 @@ it('names an interrupted run in the list', () => {
     Object.assign(RUN, { isInterrupted, status });
     expect(html).toContain('Interrupted, check it');
 });
+
+it.each([
+    ['may be posted', true, 'Not confirmed', 'Failed'],
+    ['was refused', false, 'Failed', 'Not confirmed'],
+])(
+    'names a run in the list whose booking %s',
+    (_name, isUnconfirmed, shown, hidden) => {
+        const { status } = RUN;
+        Object.assign(RUN, { isUnconfirmed, status: 'failed' });
+        const html = renderToString(<RunsBrowser />);
+        Object.assign(RUN, { isUnconfirmed: false, status });
+        expect(html).toContain(shown);
+        expect(html).not.toContain(hidden);
+    },
+);

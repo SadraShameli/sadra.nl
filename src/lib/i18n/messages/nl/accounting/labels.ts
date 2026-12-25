@@ -35,7 +35,7 @@ export const dutchLabelMessages: Translated<typeof labelMessages> = {
         rules: 'Op welke grootboekrekening en btw-code elke tegenpartij komt.',
         runs: 'Alle imports, met wat er is klaargezet en geboekt.',
         transactions:
-            'Alle transacties van je banken en kaarten, nog niet geboekt.',
+            'Wat je actieve bron doorgeeft, of het nu geboekt is of niet.',
         visualizations: 'Je inkomsten, uitgaven en boekingen in grafieken.',
     },
     ledgerCategories: {
@@ -59,6 +59,7 @@ export const dutchLabelMessages: Translated<typeof labelMessages> = {
     loads: {
         bankAccounts: 'de bankrekeningen',
         connections: 'je koppelingen',
+        earlierImports: 'je eerdere imports',
         entries: 'de mutaties',
         filters: 'de filters voor inkomsten en uitgaven',
         imports: 'de imports',
@@ -90,6 +91,7 @@ export const dutchLabelMessages: Translated<typeof labelMessages> = {
         planned: 'Gepland',
         posted: 'Geboekt',
         posting: 'Wordt geboekt',
+        unconfirmed: 'Niet bevestigd',
     },
     section: 'Boekhouding',
     vatCodes: {

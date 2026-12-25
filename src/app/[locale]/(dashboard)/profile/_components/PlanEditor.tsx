@@ -158,7 +158,7 @@ export function PlanEditor({ plan }: { plan: TradingPlanRow }) {
                             {config.windows.map((w, index) => (
                                 <SortableWindowRow
                                     canDelete={config.windows.length > 1}
-                                    error={windowErrors?.[index]?.start}
+                                    errors={windowErrors?.[index]}
                                     key={w.id}
                                     onChange={(patch) =>
                                         updateConfig(
@@ -450,13 +450,15 @@ export function PlanEditor({ plan }: { plan: TradingPlanRow }) {
 
 function SortableWindowRow({
     canDelete,
-    error,
+    errors,
     onChange,
     onDelete,
     window,
 }: {
     canDelete: boolean;
-    error: undefined | { readonly message?: string };
+    errors:
+        | Partial<Record<keyof TimeWindow, { readonly message?: string }>>
+        | undefined;
     onChange: (patch: Partial<TimeWindow>) => void;
     onDelete: () => void;
     window: TimeWindow;
@@ -480,6 +482,7 @@ function SortableWindowRow({
                     </Button>
                 </SortableItemHandle>
                 <Input
+                    aria-invalid={errors?.label !== undefined}
                     aria-label={t('windowName')}
                     className="min-w-0 flex-1"
                     onChange={(event) =>
@@ -514,7 +517,10 @@ function SortableWindowRow({
                     value={window.end}
                 />
             </div>
-            <FieldError className="md:order-last" errors={[error]} />
+            <FieldError
+                className="md:order-last"
+                errors={[errors?.label, errors?.start, errors?.end]}
+            />
         </SortableItem>
     );
 }

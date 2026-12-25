@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { errorText } from '~/lib/i18n/ErrorText';
+import { tooLongText } from '~/lib/schemas/formText';
 import {
     ACCOUNT_TYPE_VALUES,
     BIAS_DIRECTION_VALUES,
@@ -63,11 +64,15 @@ const CONFLUENCE_KEY_VALUES = [
 
 export const confluenceKeySchema = z.enum(CONFLUENCE_KEY_VALUES);
 
+const WINDOW_NAME_LIMIT = 64;
+
 export const timeWindowSchema = z
     .object({
         end: z.string().regex(/^\d{2}:\d{2}$/, errorText('trading.timeFormat')),
         id: z.string().min(1),
-        label: z.string().max(64),
+        label: z
+            .string()
+            .max(WINDOW_NAME_LIMIT, { error: tooLongText(WINDOW_NAME_LIMIT) }),
         start: z
             .string()
             .regex(/^\d{2}:\d{2}$/, errorText('trading.timeFormat')),

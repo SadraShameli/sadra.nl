@@ -20,7 +20,7 @@ export const profileUsersMessages = {
     password: 'Password',
     role: 'Role',
     roleEffects: {
-        admin: 'An admin can open Users and Sensor Hub, and delete users who are not an admin.',
+        admin: 'An admin can open Users and Sensor Hub. They can add, block and delete users, other admins too, and change their role, email and password. They can also log in as a user who is not an admin. Only the owner is protected.',
         user: 'This person can no longer open Users and Sensor Hub.',
     },
     roleFailed: 'Could not update role.',

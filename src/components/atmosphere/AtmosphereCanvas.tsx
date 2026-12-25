@@ -10,6 +10,8 @@ import { FrameLoop } from '~/lib/site/atmosphere/FrameLoop';
 import { openPointRenderer } from '~/lib/site/atmosphere/openPointRenderer';
 import { ColorMode, parseColorMode } from '~/lib/theme';
 
+import { useIsAtmosphereCovered } from './atmosphereCover';
+
 const POINTER_EASE = 0.045;
 const STILL_SECONDS = 12;
 const LOOK: Readonly<
@@ -23,8 +25,10 @@ export function AtmosphereCanvas() {
     const reference = useRef<HTMLCanvasElement>(null);
     const colorMode = parseColorMode(useTheme().resolvedTheme);
     const isStill = useIsReducedMotion();
+    const isCovered = useIsAtmosphereCovered();
 
     useEffect(() => {
+        if (isCovered) return;
         const renderer = openPointRenderer(
             reference.current,
             (canvas, gl) => new AtmosphereRenderer(canvas, gl),
@@ -77,7 +81,7 @@ export function AtmosphereCanvas() {
             frames.stop();
             renderer.dispose();
         };
-    }, [colorMode, isStill]);
+    }, [colorMode, isCovered, isStill]);
 
     return <canvas className="absolute inset-0 size-full" ref={reference} />;
 }

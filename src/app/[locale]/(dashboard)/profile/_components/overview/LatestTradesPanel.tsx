@@ -10,15 +10,15 @@ import {
     DataTableKind,
 } from '~/components/ui/data-table';
 import { EmptyState } from '~/components/ui/empty-state';
-import { type OverviewAssessment } from '~/lib/dashboard';
+import { type OverviewAssessment, SHOWN_TRADES } from '~/lib/dashboard';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { routes, withQuery } from '~/lib/site/routes';
 import { dateKey, GRADE_RANK } from '~/lib/trading/analytics';
+import { planMoment } from '~/lib/trading/planTime';
 
 import { OverviewPanel } from './OverviewPanel';
 
-const SHOWN_TRADES = 6;
 const NEWEST_FIRST = [{ desc: true, id: 'when' }];
 
 export function LatestTradesPanel({
@@ -78,11 +78,14 @@ export function LatestTradesPanel({
             },
             {
                 accessorFn: ({ createdAt }) => createdAt.getTime(),
-                cell: ({ row: { original: trade } }) => (
-                    <span className="text-muted-foreground tabular-nums">
-                        {format.dayMonthTime(trade.createdAt)}
-                    </span>
-                ),
+                cell: ({ row: { original: trade } }) => {
+                    const { day, time } = planMoment(trade.createdAt);
+                    return (
+                        <span className="text-muted-foreground tabular-nums">
+                            {`${format.dayMonth(day)}, ${time}`}
+                        </span>
+                    );
+                },
                 header: t('when'),
                 id: 'when',
                 meta: { align: DataTableAlign.End },

@@ -72,6 +72,7 @@ export const dutchBookingMessages: Translated<typeof bookingMessages> = {
         ledger: 'Grootboekrekening',
         ledgerOf: 'Grootboekrekening van {counterpart}',
         noun: 'boekingen',
+        postedEarlier: 'Al geboekt met de import van {date}, op {ledger}.',
         reference: 'Kenmerk',
         row: '{counterpart}, {date}',
         savedAtOnce: 'Je keuze wordt meteen opgeslagen.',

@@ -542,6 +542,23 @@ describe('FirmsView', () => {
         );
     });
 
+    it('keeps what was chosen when a refresh of the firm statuses fails', () => {
+        harness.queries.set(
+            'account.list',
+            answer([account(ALPHA_ID, 'Alpha')]),
+        );
+        render();
+        openFirmForm();
+        chooseSelectValue(document.body, 'paused');
+        harness.queries.set('firmEngagement.list', {
+            ...answer([]),
+            error: { message: 'refresh down' },
+            isError: true,
+        });
+        render();
+        expect(firmStatusSelect().value).toBe('paused');
+    });
+
     it('disables every status-form field, not only Save, when the firm-status query failed', () => {
         harness.queries.set(
             'account.list',

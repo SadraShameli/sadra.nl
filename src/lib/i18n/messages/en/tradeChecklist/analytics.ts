@@ -6,6 +6,8 @@ export const tradeChecklistAnalyticsMessages = {
     calibrationTitle: 'Average result per grade (R)',
     cohortCaption:
         '{count, plural, one {# trade} other {# trades}} · {averageR} on average',
+    cohortCaptionWithoutR:
+        '{count, plural, one {# trade} other {# trades}} without a result in R',
     cohortsMissing:
         'Needs at least 3 results where you followed the plan and 3 where you did not.',
     cohortsMissingDetail:

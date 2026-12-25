@@ -39,12 +39,12 @@ export const dutchPropToolsInputsMessages: Translated<
         fundedResetNote: '{terms} De resetkorting geldt.',
         idleDay: 'Kans op een dag zonder trade (%)',
         idleDayInfo:
-            'Telt alleen bij plannen die een account sluiten als je niet handelt.',
+            'Op zo’n dag neem je geen trade, dus alles duurt langer. Sommige plannen sluiten ook een account als je niet handelt.',
         instrumentInfo:
             'Met een instrument en een stop blijft je risico binnen de contractlimiet van de firm.',
         liveTransferHazard: 'Kans om live te gaan na een payout (%)',
         liveTransferHazardInfo:
-            'Hoe vaak je verwacht dat de firm een account na een payout live zet. Dit is je eigen schatting, geen regel van de firm, en alleen het strategielab gebruikt die.',
+            'Hoe vaak je verwacht dat de firm een account na een payout live zet. Dit is je eigen schatting, geen regel van de firm. Alleen Strategielab, Bankroll en Optimizer gebruiken die.',
         maxAttempts: 'Hoogstens aantal pogingen',
         maxEvalDays: 'Hoogstens aantal evaldagen',
         notTaken: 'Niet gebruikt',
@@ -74,7 +74,7 @@ export const dutchPropToolsInputsMessages: Translated<
         done: 'Klaar',
         edit: 'Invoer aanpassen',
         editDescription:
-            'Alle tools behalve de payoutplanner gebruiken deze invoer. Wijzigingen gelden direct.',
+            'Alle tools behalve de payoutplanner en Positiegrootte gebruiken deze invoer. Wijzigingen gelden direct.',
         field: {
             firm: 'Firm',
             'funded-horizon': 'Funded dagen',

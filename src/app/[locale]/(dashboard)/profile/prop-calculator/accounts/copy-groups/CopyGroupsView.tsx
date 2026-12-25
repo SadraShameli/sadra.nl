@@ -44,6 +44,7 @@ import { ConfirmDialog } from '~/components/ui/confirm-dialog';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { WarningNote } from '~/components/WarningNote';
+import { errorMessage } from '~/lib/errorMessage';
 import { Link } from '~/lib/i18n/navigation';
 import { sentenceOf } from '~/lib/i18n/sentenceOf';
 import { useText } from '~/lib/i18n/useText';
@@ -784,7 +785,13 @@ function UnassignedSection({
     const { t } = useText('propAccountPages.copyGroups');
     const headingId = useId();
     const assign = useAssignAccount();
-    const [openedId, setOpenedId] = useState<null | string>(null);
+    const [opened, setOpened] = useState<null | {
+        readonly hasGroups: boolean;
+        readonly memberId: string;
+    }>(null);
+    const closeUnless = (isOpen: boolean) => {
+        if (!isOpen) setOpened(null);
+    };
     return (
         <section aria-labelledby={headingId}>
             <ToolPanel title={t('unassignedTitle')} titleId={headingId}>
@@ -793,6 +800,7 @@ function UnassignedSection({
                         const fitting = groups.filter((row) =>
                             doesFit(row, member),
                         );
+                        const isOpened = opened?.memberId === member.id;
                         return (
                             <Fragment key={member.id}>
                                 <MemberItem
@@ -805,7 +813,10 @@ function UnassignedSection({
                                                 : 'members.addToGroup',
                                         ),
                                         onSelect: () => {
-                                            setOpenedId(member.id);
+                                            setOpened({
+                                                hasGroups: fitting.length > 0,
+                                                memberId: member.id,
+                                            });
                                         },
                                     }}
                                     isPending={assign.isPending || isOutdated}
@@ -813,20 +824,19 @@ function UnassignedSection({
                                     member={member}
                                 />
                                 <GroupNameDialog
-                                    isOpen={
-                                        fitting.length === 0 &&
-                                        openedId === member.id
-                                    }
+                                    isOpen={isOpened && !opened.hasGroups}
                                     isOutdated={isOutdated}
-                                    onOpenChange={(isOpen) => {
-                                        setOpenedId(isOpen ? member.id : null);
-                                    }}
+                                    onOpenChange={closeUnless}
                                     onSave={async (name) => {
                                         const group = await onCreate(name);
-                                        await assign.mutateAsync({
-                                            accountId: member.id,
-                                            copyGroupId: group.id,
-                                        });
+                                        try {
+                                            await assign.mutateAsync({
+                                                accountId: member.id,
+                                                copyGroupId: group.id,
+                                            });
+                                        } catch (error) {
+                                            toast.error(errorMessage(error));
+                                        }
                                     }}
                                     submitLabel={t('create.submit')}
                                     title={t('members.addAccountToNewGroup', {
@@ -834,10 +844,7 @@ function UnassignedSection({
                                     })}
                                 />
                                 <AssignAccountDialog
-                                    isOpen={
-                                        fitting.length > 0 &&
-                                        openedId === member.id
-                                    }
+                                    isOpen={isOpened && opened.hasGroups}
                                     isOutdated={isOutdated}
                                     label={t('members.group')}
                                     onAssign={(copyGroupId) =>
@@ -846,9 +853,7 @@ function UnassignedSection({
                                             copyGroupId,
                                         })
                                     }
-                                    onOpenChange={(isOpen) => {
-                                        setOpenedId(isOpen ? member.id : null);
-                                    }}
+                                    onOpenChange={closeUnless}
                                     options={fitting.map(({ group }) => ({
                                         label: group.name,
                                         value: group.id,

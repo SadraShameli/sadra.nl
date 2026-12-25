@@ -5,6 +5,7 @@ import type { DateFilter } from '~/lib/accounting/providers/date-filter';
 import type { EBoekhoudenClient } from '~/lib/accounting/providers/eboekhouden/client';
 import type { MutationDateRange } from '~/lib/accounting/providers/provider';
 
+import { RequestPurpose } from '~/lib/accounting/core/answerText';
 import {
     type AdministrationResponse,
     administrationSchema,
@@ -128,6 +129,7 @@ export class MutationsResource {
         payload.rows = rows.map((row) => omitNullish(row));
         const body = await this.client.request('POST', '/mutation', {
             json: payload,
+            purpose: RequestPurpose.Booking,
         });
         return mutationCreatedSchema.parse(body);
     }

@@ -1,11 +1,14 @@
 'use client';
 
 import { Minus, Plus } from 'lucide-react';
+import { useLocale } from 'next-intl';
 import { type FocusEvent, useEffect, useRef } from 'react';
 
 import { useIsPagePending } from '~/components/PendingPage';
 import { TypedNumberInput } from '~/components/TypedNumberInput';
 import { Button } from '~/components/ui/button';
+import { type Locale } from '~/lib/i18n/Locale';
+import { typedNumberValue } from '~/lib/i18n/typedNumber';
 import { useText } from '~/lib/i18n/useText';
 
 interface NumberStepperProperties {
@@ -36,6 +39,7 @@ export function NumberStepper({
     value,
 }: NumberStepperProperties) {
     const { t } = useText('lifting');
+    const locale = useLocale();
     const isPending = useIsPagePending();
     const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
     const latest = useRef({ onChange, value });
@@ -47,7 +51,7 @@ export function NumberStepper({
     useEffect(() => () => clearTimeout(hold.current), []);
 
     const apply = (change: number) => {
-        const next = stepped(latest.current.value, change);
+        const next = stepped(locale, latest.current.value, change);
         latest.current.value = next;
         latest.current.onChange(next);
     };
@@ -56,7 +60,8 @@ export function NumberStepper({
         apply(change);
         let steps = 0;
         const repeat = () => {
-            if (change < 0 && numberOf(latest.current.value) <= 0) return;
+            if (change < 0 && numberOf(locale, latest.current.value) <= 0)
+                return;
             steps++;
             apply(steps > STEPS_BEFORE_DOUBLE_SPEED ? change * 2 : change);
             hold.current = setTimeout(repeat, HOLD_REPEAT_MS);
@@ -83,7 +88,7 @@ export function NumberStepper({
         >
             <Button
                 aria-label={t('log.decrease', { label })}
-                disabled={!isPending && numberOf(value) <= 0}
+                disabled={!isPending && numberOf(locale, value) <= 0}
                 {...holdProperties(-step)}
             >
                 <Minus />
@@ -109,16 +114,18 @@ export function NumberStepper({
     );
 }
 
-function numberOf(value: string): number {
+function numberOf(locale: Locale, value: string): number {
     const number = Number(value);
-    return Number.isFinite(number) ? number : 0;
+    return Number.isNaN(number) ? typedNumberValue(locale, value) : number;
 }
 
 function selectAll({ currentTarget }: FocusEvent<HTMLInputElement>): void {
     currentTarget.select();
 }
 
-function stepped(value: string, change: number): string {
-    const next = Math.max(0, numberOf(value) + change);
+function stepped(locale: Locale, value: string, change: number): string {
+    const number = numberOf(locale, value);
+    if (!Number.isFinite(number)) return value;
+    const next = Math.max(0, number + change);
     return String(Number(next.toFixed(FRACTION_DIGITS)));
 }

@@ -1,9 +1,15 @@
 import 'server-only';
 import { z } from 'zod';
 
+import {
+    FIRST_SERVER_ERROR,
+    REQUEST_TIMEOUT,
+} from '~/lib/accounting/core/answerText';
 import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
+import { TOO_MANY_REQUESTS } from '~/lib/accounting/core/provider-error';
 import { errorText } from '~/lib/i18n/ErrorText';
 
+const KEY_REFUSALS: ReadonlySet<number> = new Set([401, 403]);
 const PAGE_SIZE = 100;
 const TAG_RE = /<[^>]+>/g;
 
@@ -162,14 +168,9 @@ export class WiseClient {
                 signal: controller.signal,
             });
             if (!resp.ok) {
-                throw new ExplainedError(
-                    errorText('accounting.wiseUnavailable', {
-                        status: String(resp.status),
-                    }),
-                    {
-                        cause: new Error(`${resp.status} ${resp.statusText}`),
-                    },
-                );
+                throw new ExplainedError(refusalText(resp.status), {
+                    cause: new Error(`${resp.status} ${resp.statusText}`),
+                });
             }
             return (await resp.json()) as T;
         } finally {
@@ -367,4 +368,14 @@ function parseIncomingTransferPage(
         });
     }
     return { isStop, transfers };
+}
+
+function refusalText(status: number): string {
+    const isTemporary =
+        status === REQUEST_TIMEOUT ||
+        status === TOO_MANY_REQUESTS ||
+        status >= FIRST_SERVER_ERROR;
+    return isTemporary || KEY_REFUSALS.has(status)
+        ? errorText('accounting.wiseUnavailable', { status: String(status) })
+        : errorText('accounting.wiseRequestRefused');
 }

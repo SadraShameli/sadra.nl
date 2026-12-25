@@ -1040,7 +1040,9 @@ function LedgerOnlyPlanFields({
                 error={form.formState.errors.ledgerFirmId?.message ?? null}
                 externalFirms={externalFirms}
                 onChange={(next) => {
-                    if (next.kind === FirmKeyKind.External) {
+                    if (next === null) {
+                        setFirm('', '');
+                    } else if (next.kind === FirmKeyKind.External) {
                         setFirm('', next.externalFirmId);
                     } else {
                         setFirm(next.firmId, '');

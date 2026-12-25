@@ -203,6 +203,7 @@ describe('an unknown firm count is a typed reason on the account state (PT-36n, 
                 events: [
                     {
                         accountId: ACCOUNT_ID,
+                        createdAt: new Date('2026-09-18T12:00:00Z'),
                         kind: AccountEventKind.MovedLive,
                         occurredOn: 'sometime',
                         userId: USER_ID,

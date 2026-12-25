@@ -49,7 +49,7 @@ export const dutchHubMessages: Translated<typeof hubMessages> = {
             next: 'Welk account je hierna het beste koopt',
         },
     },
-    lead: 'Reken een challenge door met de echte regels van elke firm; elke tool deelt je invoer.',
+    lead: 'Reken een challenge door met de echte regels van elke firm; de meeste tools delen je invoer.',
     recent: { title: 'Laatst gebruikt' },
 };
 

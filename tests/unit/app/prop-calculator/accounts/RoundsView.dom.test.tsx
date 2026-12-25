@@ -538,6 +538,30 @@ describe('RoundsView', () => {
         expect(isDialogOpen()).toBe(false);
     });
 
+    it('lists the archived accounts of a suggestion, so each can be taken out', async () => {
+        const archived = account(BRAVO_ID, 'Bravo', {
+            archivedAt: new Date('2026-07-01T12:00:00Z'),
+            purchasedOn: '2026-06-01',
+        });
+        harness.queries.set(
+            'account.list',
+            answer([
+                account(ALPHA_ID, 'Alpha', { purchasedOn: '2026-06-01' }),
+                archived,
+            ]),
+        );
+        render();
+        clickButton('Add this round');
+        expect(
+            dialogTitled('Add round').querySelectorAll('[role="checkbox"]'),
+        ).toHaveLength(2);
+        toggleAccount('Bravo');
+        await save('Add round');
+        expect(harness.create).toHaveBeenCalledWith(
+            expect.objectContaining({ accountIds: [ALPHA_ID] }),
+        );
+    });
+
     it('creates a round through round.create with the picked firm', async () => {
         openAddDialog();
         chooseSelectValue(document.body, FIRM_VALUE);
@@ -938,6 +962,7 @@ describe('RoundsView', () => {
 
         expect(container.textContent).toContain('Not filled in');
         expect(container.textContent).toContain('Recommended');
+        expect(container.textContent).not.toContain('No recommendation');
         expect(container.textContent).toContain(
             'You hold at most 3 at once, the most this plan allows, and buy a new one when you can also pay for its activation.',
         );
@@ -978,6 +1003,44 @@ describe('RoundsView', () => {
             expect(postedRequests()).toHaveLength(1);
         },
     );
+
+    it('says that the journal is missing instead of calculating "Next round" without trades', () => {
+        harness.queries.set(
+            'round.list',
+            answer([
+                roundListRow(ROUND_ID, 'Q1 push', {
+                    closedOn: '2026-07-01',
+                    status: RoundStatus.Closed,
+                }),
+            ]),
+        );
+        harness.queries.set(
+            'account.list',
+            answer([account(ALPHA_ID, 'Alpha', { roundId: ROUND_ID })]),
+        );
+        harness.queries.set('edge.summary', {
+            data: undefined,
+            error: new Error('journal down'),
+            isError: true,
+            isPending: false,
+        });
+        render();
+        expect(container.textContent).toContain(
+            'Your journal could not be loaded',
+        );
+        expect(container.textContent).not.toContain('Next round');
+        expect(postedRequests()).toHaveLength(0);
+
+        harness.queries.set('edge.summary', {
+            data: { summary: { sampleSize: 0 } },
+            error: new Error('refresh down'),
+            isError: true,
+            isPending: false,
+        });
+        render();
+        expect(container.textContent).toContain('Next round');
+        expect(container.textContent).toContain('refresh down');
+    });
 
     it('prices the "Next round" request at the measured rebuy lag and states it on the card (PT-111, F-76)', () => {
         harness.queries.set(

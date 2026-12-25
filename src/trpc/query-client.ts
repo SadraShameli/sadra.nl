@@ -7,22 +7,12 @@ import SuperJSON from 'superjson';
 
 import type { AppRouter } from '~/server/api/root';
 
+const LIFTING_KEY = [['lifting']];
 const MAX_RETRIES = 3;
 const TEMPORARY_CLIENT_STATUSES: ReadonlySet<number> = new Set([408, 429]);
 
-function isRefusedForGood(error: Error): boolean {
-    if (!isTRPCClientError<AppRouter>(error)) return false;
-    const status = error.data?.httpStatus;
-    return (
-        status !== undefined &&
-        status >= 400 &&
-        status < 500 &&
-        !TEMPORARY_CLIENT_STATUSES.has(status)
-    );
-}
-
-export const createQueryClient = () =>
-    new QueryClient({
+export function createQueryClient(): QueryClient {
+    const client = new QueryClient({
         defaultOptions: {
             dehydrate: {
                 serializeData: SuperJSON.serialize,
@@ -42,3 +32,19 @@ export const createQueryClient = () =>
             },
         },
     });
+    client.setQueryDefaults(LIFTING_KEY, {
+        refetchOnMount: ({ state }) => state.isInvalidated,
+    });
+    return client;
+}
+
+function isRefusedForGood(error: Error): boolean {
+    if (!isTRPCClientError<AppRouter>(error)) return false;
+    const status = error.data?.httpStatus;
+    return (
+        status !== undefined &&
+        status >= 400 &&
+        status < 500 &&
+        !TEMPORARY_CLIENT_STATUSES.has(status)
+    );
+}

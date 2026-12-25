@@ -30,7 +30,7 @@ import {
     AdviceKind,
     useAdvice,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdviceProvider';
-import { type LastFigures } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/lastFigures';
+import { oldestRunOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/lastFigures';
 import { reconstructedMaxRiskOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/personalRuleOptions';
 import { FiguresRun } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FiguresRun';
 import {
@@ -163,10 +163,7 @@ import {
     StoredRecordNotice,
 } from './StoredRecordNotice';
 import { UpgradeDialog } from './UpgradeDialog';
-import {
-    type ShownAccountFigures,
-    useAccountFigures,
-} from './useAccountFigures';
+import { useAccountFigures } from './useAccountFigures';
 import { useRecordDialog } from './useRecordDialog';
 import { KeepOrStartAgain, ValueNow } from './ValueOutlook';
 import { ViolationsSection } from './ViolationsSection';
@@ -586,7 +583,8 @@ export function AccountDetailView({
     const isActive = isActiveAccount(account);
     const externalFirms = externalFirmsQuery.data ?? [];
     const ready = state?.view.kind === StateCardKind.Ready ? state.view : null;
-    const room = ready === null ? null : accountRoomOf(ready.account, ready);
+    const room =
+        ready === null ? null : accountRoomOf(ready.account, ready.input);
     const shownAlerts =
         alerts.kind === OverviewSectionStatus.Ready ? alerts.alerts : [];
     const urgent = isActive ? urgentAlertOf(shownAlerts) : null;
@@ -720,7 +718,10 @@ export function AccountDetailView({
             <>
                 {isRunning && (
                     <FiguresRun
-                        last={olderRunOf(figures, adviceRun?.last ?? null)}
+                        last={oldestRunOf([
+                            figures.isRunning ? figures.last : null,
+                            adviceRun?.last ?? null,
+                        ])}
                     />
                 )}
                 {figures.outlook === null ? (
@@ -1234,13 +1235,6 @@ function EndedNotice({
 
 function ignore(): void {
     return;
-}
-
-function olderRunOf(
-    { isRunning, last }: ShownAccountFigures,
-    adviceLast: LastFigures<unknown> | null,
-): LastFigures<unknown> | null {
-    return isRunning ? last : adviceLast;
 }
 
 function performanceTextOf(

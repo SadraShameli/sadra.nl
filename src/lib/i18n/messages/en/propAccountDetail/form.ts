@@ -151,6 +151,7 @@ export const accountDetailFormMessages = {
         ledgerOnlyNotice:
             'You only keep track of the money here, so this balance is not checked against plan rules.',
         misfit: 'This balance does not fit the account',
+        previousValue: 'On {date} this was {value}.',
         saveFailed: 'The account was saved, but its balance was not: {reason}',
         showOptional:
             '{count, plural, one {Show {count, number} optional figure} other {Show {count, number} optional figures}}',

@@ -1,5 +1,6 @@
 'use client';
 
+import { isPayoutAfterBalance } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/isPayoutAfterBalance';
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
@@ -22,7 +23,7 @@ import {
 } from './adviceValueModel';
 import { AdviceDisplayKind } from './adviceViewModel';
 import { AssumptionsList } from './AssumptionsList';
-import { type LastFigures } from './lastFigures';
+import { type LastFigures, oldestRunOf } from './lastFigures';
 import { DpAdviceSection, OptimaTable } from './OptimaTable';
 import { type ValueFigures } from './outlookFigures';
 import { ReasonsList } from './ReasonsList';
@@ -60,15 +61,21 @@ export function AdviceOutlook() {
 }
 
 export function adviceRunOf(advice: AdviceModel): AdviceRun | null {
-    if (advice.kind !== AdviceKind.Ready) return null;
+    if (
+        advice.kind !== AdviceKind.Ready ||
+        isPayoutAfterBalance(advice.input.account)
+    ) {
+        return null;
+    }
     const isOptimaRunning = advice.state.optima.phase === OptimaPhase.Loading;
     const isValueRunning =
         advice.state.values.phase === AdviceValuesPhase.Loading;
     if (!isOptimaRunning && !isValueRunning) return null;
     return {
-        last: isOptimaRunning
-            ? (advice.lastOptima ?? advice.lastValues)
-            : advice.lastValues,
+        last: oldestRunOf([
+            isOptimaRunning ? advice.lastOptima : null,
+            isValueRunning ? advice.lastValues : null,
+        ]),
     };
 }
 
@@ -86,7 +93,12 @@ function ReadyOutlook({ advice }: { readonly advice: ReadyAdvice }) {
     const engineText = useText('propEngine');
     const { dpAdvice, input, lastOptima, lastValues, state, views } = advice;
     const { view } = views;
-    if (view.kind !== AdviceDisplayKind.Ready) return null;
+    if (
+        view.kind !== AdviceDisplayKind.Ready ||
+        isPayoutAfterBalance(input.account)
+    ) {
+        return null;
+    }
     const { optima, values } = state;
     const { trials } = view.provenance;
     const outcome =

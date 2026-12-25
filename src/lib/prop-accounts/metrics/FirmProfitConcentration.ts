@@ -43,6 +43,7 @@ export interface FirmConcentration {
     readonly inProfitAccounts: number;
     readonly payoutsSinceLastMovedLive: PayoutsSinceMovedLive;
     readonly recentPayouts: PayoutWindow;
+    readonly restartedAccounts: number;
     readonly staleAccounts: number;
     readonly unknownPersonalCushions: number;
     readonly unreadableAccounts: number;
@@ -176,9 +177,16 @@ function draftOf(
     const payouts = members.flatMap((member) => member.paidPayouts);
     const sinceOn = latestOf(members.map((member) => member.movedLiveOn));
     const windowStart = addIsoDays(options.today, -options.recentDays);
-    const withoutBalance = active.filter(({ state }) => hasNoBalance(state));
+    const countOf = (kind: AccountStateUnavailableKind) =>
+        active.filter(({ state }) => isUnavailableFor(state, kind)).length;
+    const accountsWithoutBalance = countOf(
+        AccountStateUnavailableKind.NoSnapshot,
+    );
+    const restartedAccounts = countOf(
+        AccountStateUnavailableKind.AccountRestarted,
+    );
     return {
-        accountsWithoutBalance: withoutBalance.length,
+        accountsWithoutBalance,
         firmId,
         fundedAccounts: funded.length,
         inProfitAccountIds: inProfit.map(({ member }) => member.accountId),
@@ -198,15 +206,17 @@ function draftOf(
                     isOnOrAfter(payout.paidOn, windowStart),
             ),
         ),
+        restartedAccounts,
         staleAccounts: funded.filter(({ member }) => member.isStale).length,
         unknownPersonalCushions: inProfit.filter(
             ({ member }) => member.isPersonalCushionUnknown,
         ).length,
-        unreadableAccounts: active.filter(
-            ({ state }) =>
-                state.kind !== AccountStateKind.Reconstructed &&
-                !hasNoBalance(state),
-        ).length,
+        unreadableAccounts:
+            active.filter(
+                ({ state }) => state.kind !== AccountStateKind.Reconstructed,
+            ).length -
+            accountsWithoutBalance -
+            restartedAccounts,
         withdrawableCents: sumUsdCents(
             inProfit.map(({ figures }) => figures.withdrawableCents),
         ),
@@ -237,15 +247,18 @@ function fundedReconstructedOf(
     return reconstructed.kind === TradingPhase.Funded ? reconstructed : null;
 }
 
-function hasNoBalance(state: AccountStateResult): boolean {
-    return (
-        state.kind === AccountStateKind.Unavailable &&
-        state.reason.kind === AccountStateUnavailableKind.NoSnapshot
-    );
-}
-
 function isOnOrAfter(paidOn: null | string, start: string): boolean {
     return paidOn !== null && compareText(paidOn, start) >= 0;
+}
+
+function isUnavailableFor(
+    state: AccountStateResult,
+    kind: AccountStateUnavailableKind,
+): boolean {
+    return (
+        state.kind === AccountStateKind.Unavailable &&
+        state.reason.kind === kind
+    );
 }
 
 function latestOf(dates: readonly (null | string)[]): null | string {

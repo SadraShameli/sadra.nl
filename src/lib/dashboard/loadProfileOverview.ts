@@ -1,5 +1,5 @@
 import { subDays } from 'date-fns';
-import { and, count, desc, eq, gte, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, isNull, type SQL, sql } from 'drizzle-orm';
 import 'server-only';
 
 import type { UnitWeight } from '~/lib/lifting/types';
@@ -53,6 +53,7 @@ import type {
 } from './overview';
 
 import { listAttention } from './AttentionList';
+import { SHOWN_TRADES, SHOWN_WORKOUTS } from './overview';
 
 const WINDOW_DAYS = 92;
 
@@ -124,24 +125,28 @@ async function loadAssessments(
     userId: string,
     since: Date,
 ): Promise<OverviewAssessment[]> {
-    const rows = await db
-        .select({
-            createdAt: tradeAssessments.createdAt,
-            executionDeviations: tradeAssessments.executionDeviations,
-            followedPlan: tradeAssessments.followedPlan,
-            grade: tradeAssessments.grade,
-            id: tradeAssessments.id,
-            outcome: tradeAssessments.outcome,
-            outcomeR: tradeAssessments.outcomeR,
-        })
-        .from(tradeAssessments)
-        .where(
-            and(
-                eq(tradeAssessments.userId, userId),
-                gte(tradeAssessments.createdAt, since),
-            ),
-        )
-        .orderBy(desc(tradeAssessments.createdAt));
+    const newestFirst = (isListed: SQL | undefined) =>
+        db
+            .select({
+                createdAt: tradeAssessments.createdAt,
+                executionDeviations: tradeAssessments.executionDeviations,
+                followedPlan: tradeAssessments.followedPlan,
+                grade: tradeAssessments.grade,
+                id: tradeAssessments.id,
+                outcome: tradeAssessments.outcome,
+                outcomeR: tradeAssessments.outcomeR,
+            })
+            .from(tradeAssessments)
+            .where(isListed)
+            .orderBy(desc(tradeAssessments.createdAt));
+    const isOwn = eq(tradeAssessments.userId, userId);
+    const recent = await newestFirst(
+        and(isOwn, gte(tradeAssessments.createdAt, since)),
+    );
+    const rows =
+        recent.length < SHOWN_TRADES
+            ? await newestFirst(isOwn).limit(SHOWN_TRADES)
+            : recent;
     return rows.map((row) => ({
         ...row,
         executionDeviations:
@@ -329,31 +334,36 @@ async function loadWorkouts(
     userId: string,
     since: Date,
 ): Promise<OverviewWorkout[]> {
-    const rows = await db
-        .select({
-            endedAt: liftingWorkout.endedAt,
-            id: liftingWorkout.id,
-            name: liftingWorkout.name,
-            setCount: count(liftingSet.id).as('set_count'),
-            startedAt: liftingWorkout.startedAt,
-        })
-        .from(liftingWorkout)
-        .leftJoin(
-            liftingWorkoutExercise,
-            eq(liftingWorkoutExercise.workoutId, liftingWorkout.id),
-        )
-        .leftJoin(
-            liftingSet,
-            eq(liftingSet.workoutExerciseId, liftingWorkoutExercise.id),
-        )
-        .where(
-            and(
-                eq(liftingWorkout.userId, userId),
-                gte(liftingWorkout.startedAt, since),
-            ),
-        )
-        .groupBy(liftingWorkout.id)
-        .orderBy(desc(liftingWorkout.startedAt));
+    const newestFirst = (isListed: SQL | undefined) =>
+        db
+            .select({
+                endedAt: liftingWorkout.endedAt,
+                id: liftingWorkout.id,
+                name: liftingWorkout.name,
+                setCount: count(liftingSet.id).as('set_count'),
+                startedAt: liftingWorkout.startedAt,
+            })
+            .from(liftingWorkout)
+            .leftJoin(
+                liftingWorkoutExercise,
+                eq(liftingWorkoutExercise.workoutId, liftingWorkout.id),
+            )
+            .leftJoin(
+                liftingSet,
+                eq(liftingSet.workoutExerciseId, liftingWorkoutExercise.id),
+            )
+            .where(isListed)
+            .groupBy(liftingWorkout.id)
+            .orderBy(desc(liftingWorkout.startedAt));
+    const isOwn = eq(liftingWorkout.userId, userId);
+    const recent = await newestFirst(
+        and(isOwn, gte(liftingWorkout.startedAt, since)),
+    );
+    const finished = recent.filter(({ endedAt }) => endedAt !== null);
+    const rows =
+        finished.length < SHOWN_WORKOUTS
+            ? await newestFirst(isOwn).limit(SHOWN_WORKOUTS + 1)
+            : recent;
     return rows.map((row) => ({ ...row, name: workoutName(text, row) }));
 }
 

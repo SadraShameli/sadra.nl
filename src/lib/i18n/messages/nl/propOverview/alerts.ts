@@ -7,6 +7,7 @@ export const dutchPropOverviewAlertsMessages: Translated<
     about: 'Hoe dit wordt gecontroleerd',
     action: {
         account: 'Account openen',
+        accounts: 'Accounts tonen',
         balance: 'Saldo invullen',
         bankroll: 'Bankroll tonen',
         caps: 'Limieten tonen',

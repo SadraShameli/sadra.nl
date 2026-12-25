@@ -158,6 +158,7 @@ export const dutchAccountDetailFormMessages: Translated<
         ledgerOnlyNotice:
             'Je houdt hier alleen het geld bij, dus dit saldo wordt niet met planregels vergeleken.',
         misfit: 'Dit saldo past niet bij het account',
+        previousValue: 'Op {date} was dit {value}.',
         saveFailed: 'Het account is opgeslagen, maar het saldo niet: {reason}',
         showOptional:
             '{count, plural, one {{count, number} optioneel cijfer tonen} other {{count, number} optionele cijfers tonen}}',

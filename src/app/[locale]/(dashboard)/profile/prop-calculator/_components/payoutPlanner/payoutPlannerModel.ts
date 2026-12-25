@@ -90,6 +90,7 @@ const AMOUNT_GATES: ReadonlySet<PayoutGate> = new Set([
     PayoutGate.BelowFullRequest,
     PayoutGate.BelowMinRequest,
     PayoutGate.LadderStepUnaffordable,
+    PayoutGate.NothingWithdrawable,
 ]);
 
 export enum PayoutPlannerMissingInput {
@@ -211,6 +212,7 @@ export function joinedPayoutPath(
     const isOpen = (gate: PayoutGate) =>
         path.some((step) => step.gate === gate && !step.satisfied);
     const leading = [
+        PayoutGate.BelowMinPayoutProfit,
         PayoutGate.NothingWithdrawable,
         PayoutGate.BelowMinRequest,
     ].find(isOpen);
@@ -219,22 +221,27 @@ export function joinedPayoutPath(
         !step.satisfied &&
         step.gate !== leading &&
         AMOUNT_GATES.has(step.gate) &&
-        (leading === PayoutGate.NothingWithdrawable ||
+        (leading !== PayoutGate.BelowMinRequest ||
             step.gate === PayoutGate.BelowFullRequest);
-    const joined = path.filter(isJoined);
+    const [largest] = path
+        .filter(
+            (step) =>
+                step.unit === PayoutPathStepUnit.Dollars &&
+                (step.gate === leading || isJoined(step)),
+        )
+        .toSorted(
+            (a, b) => (b.remaining ?? Infinity) - (a.remaining ?? Infinity),
+        );
     return path
         .filter((step) => !isJoined(step))
-        .map((step) =>
-            step.gate === leading
-                ? {
-                      ...step,
-                      remaining: Math.max(
-                          step.remaining ?? 0,
-                          ...joined.map(({ remaining }) => remaining ?? 0),
-                      ),
-                  }
-                : step,
-        );
+        .map((step) => {
+            if (step.gate === leading) {
+                return { ...(largest ?? step), gate: leading };
+            }
+            return step.gate === PayoutGate.EarlyWithdrawalBelowMinimum
+                ? { ...step, remaining: null }
+                : step;
+        });
 }
 
 export function payoutBlockReasonText(
@@ -300,10 +307,16 @@ export function payoutPathStepText(
         }
         case PayoutPathStepUnit.Dollars: {
             if (step.remaining < 1) return gate;
-            return t('payoutGate.step.dollars', {
-                amount: format.currency(Math.ceil(step.remaining)),
-                gate,
-            });
+            const amount = format.currency(Math.ceil(step.remaining));
+            return step.largestDayProfit === undefined
+                ? t('payoutGate.step.dollars', { amount, gate })
+                : t('payoutGate.step.dollarsSpread', {
+                      amount,
+                      gate,
+                      largest: format.currency(
+                          Math.floor(step.largestDayProfit),
+                      ),
+                  });
         }
         case PayoutPathStepUnit.None: {
             return gate;
@@ -315,9 +328,11 @@ export function payoutWaitText(
     { format, t }: ToolPagesText,
     wait: null | PayoutWait,
     reason: PayoutBlockReason,
-    path: readonly PayoutPathStep[] = [],
 ): string {
-    const resolved = wait ?? unmeasuredWaitFor(reason);
+    const resolved =
+        reason.kind === PayoutBlockReasonKind.WouldTriggerLive
+            ? null
+            : (wait ?? unmeasuredWaitFor(reason));
     if (resolved === null) return t('payoutGate.wait.never');
     switch (resolved.basis) {
         case PayoutWaitBasis.CalendarDays: {
@@ -330,18 +345,14 @@ export function payoutWaitText(
             return t('payoutGate.wait.noClosedForm');
         }
         case PayoutWaitBasis.Profit: {
-            const missing = Math.max(
-                resolved.profitStillNeeded,
-                ...path.flatMap(({ remaining, satisfied, unit }) =>
-                    satisfied || unit !== PayoutPathStepUnit.Dollars
-                        ? []
-                        : [remaining ?? 0],
-                ),
-            );
-            return missing < 1
-                ? t('payoutGate.wait.someProfit')
-                : t('payoutGate.wait.profit', {
-                      amount: format.currency(Math.ceil(missing)),
+            const { largestDayProfit, profitStillNeeded } = resolved;
+            if (profitStillNeeded < 1) return t('payoutGate.wait.someProfit');
+            const amount = format.currency(Math.ceil(profitStillNeeded));
+            return largestDayProfit === undefined
+                ? t('payoutGate.wait.profit', { amount })
+                : t('payoutGate.wait.profitSpread', {
+                      amount,
+                      largest: format.currency(Math.floor(largestDayProfit)),
                   });
         }
         case PayoutWaitBasis.QualifyingDays: {
@@ -492,7 +503,6 @@ export function planPayoutReadiness(
                     text,
                     readiness.wait,
                     readiness.reason,
-                    path,
                 ),
             };
         }

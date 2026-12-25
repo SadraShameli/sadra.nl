@@ -144,7 +144,7 @@ export interface NextRoundResultSummary {
     readonly buyingPolicyText: string;
     readonly optionA: NextRoundOptionSummary;
     readonly optionB: NextRoundOptionSummary;
-    readonly recommended: NextRoundRecommendation;
+    readonly recommended: NextRoundRecommendation | null;
 }
 
 export interface RoundRow {
@@ -358,12 +358,15 @@ export function nextRoundResultSummaryOf(
         optionBBudget,
         scaleGateNoteFor(text, scaleGate),
     );
-    const recommended =
+    const isLargerBetter =
         scaleGate.status === ScaleGateStatus.Ready &&
         medianMonthlyNetOf(optionBResult, dayBudget) >
-            medianMonthlyNetOf(optionAResult, dayBudget)
-            ? NextRoundRecommendation.OptionB
-            : NextRoundRecommendation.OptionA;
+            medianMonthlyNetOf(optionAResult, dayBudget);
+    const better = isLargerBetter ? optionB : optionA;
+    const betterNet = medianMonthlyNetOf(
+        isLargerBetter ? optionBResult : optionAResult,
+        dayBudget,
+    );
     return {
         assumptionsText: projectionAssumptionsText(
             engineText,
@@ -375,7 +378,12 @@ export function nextRoundResultSummaryOf(
         ),
         optionA,
         optionB,
-        recommended,
+        recommended:
+            better.nothingBought !== null || betterNet <= 0
+                ? null
+                : isLargerBetter
+                  ? NextRoundRecommendation.OptionB
+                  : NextRoundRecommendation.OptionA,
     };
 }
 

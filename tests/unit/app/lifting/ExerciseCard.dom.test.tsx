@@ -2,6 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { type UnitWeight } from '~/lib/lifting/types';
+
 import {
     chooseRowAction,
     confirmRowAction,
@@ -120,6 +122,7 @@ describe('ExerciseCard', () => {
     function renderCard(
         onRequestRest: (seconds: number) => void,
         completedAt: Date | null = null,
+        unitWeight: UnitWeight = 'kg',
     ) {
         act(() => {
             root.render(
@@ -129,8 +132,9 @@ describe('ExerciseCard', () => {
                         barWeightKg={20}
                         defaultRestSeconds={90}
                         onRequestRest={onRequestRest}
+                        onUnsavedChange={vi.fn()}
                         unitDistance="m"
-                        unitWeight="kg"
+                        unitWeight={unitWeight}
                         workoutExercise={
                             copiedWorkoutExercise(completedAt) as never
                         }
@@ -139,6 +143,20 @@ describe('ExerciseCard', () => {
             );
         });
     }
+
+    it('shows and stores the same weight after a change from kg to lb', async () => {
+        renderCard(vi.fn());
+        renderCard(vi.fn(), null, 'lb');
+        const [weight] = container.querySelectorAll('input');
+        expect(weight?.value).toBe('220.46');
+        await act(async () => {
+            container.querySelector('form')?.requestSubmit();
+            await Promise.resolve();
+        });
+        expect(harness.updated).toEqual([
+            expect.objectContaining({ weightKg: 100 }),
+        ]);
+    });
 
     it('persists completion when a pending copied set is completed', async () => {
         const onRequestRest = vi.fn();

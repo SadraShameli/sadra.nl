@@ -17,6 +17,8 @@ const actions = vi.hoisted(() => ({
     setActiveTradingPlan: vi.fn(() => Promise.resolve()),
 }));
 
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+
 vi.mock('framer-motion', async () => {
     const { motionStub } = await import('../motionStub');
     return motionStub;
@@ -24,7 +26,7 @@ vi.mock('framer-motion', async () => {
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('next/navigation', () => ({
     unstable_rethrow: vi.fn(),
-    useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+    useRouter: () => router,
 }));
 vi.mock('~/lib/trading/actions', () => actions);
 
@@ -137,6 +139,7 @@ describe('switching what a changed checklist form belongs to', () => {
         });
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         actions.setActiveTradingPlan.mockClear();
+        router.refresh.mockClear();
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
@@ -172,6 +175,63 @@ describe('switching what a changed checklist form belongs to', () => {
         expect(container.textContent).toContain('Preparation for');
         click(otherDay);
         expect(isAsking()).toBe(false);
+    });
+
+    it('starts a new preparation when the New York day changes', () => {
+        const prepOf = (today: string) => (
+            <PrepView
+                activePlanId="one"
+                history={[PAST_PREP]}
+                today={today}
+                windows={DEFAULT_WINDOWS}
+            />
+        );
+        vi.setSystemTime(new Date('2026-10-15T02:00:00Z'));
+        render(prepOf(PAST_PREP.date));
+        expect(container.textContent).toContain('4 of 7 done');
+        expect(router.refresh).not.toHaveBeenCalled();
+        act(() => root.unmount());
+        root = createRoot(container);
+        vi.setSystemTime(new Date('2026-10-15T14:00:00Z'));
+        render(prepOf(PAST_PREP.date));
+        expect(router.refresh).toHaveBeenCalledOnce();
+        render(prepOf(TODAY));
+        expect(container.textContent).toContain('Today’s preparation');
+        expect(container.textContent).toContain('0 of 7 done');
+    });
+
+    it('keeps typed notes on their own day until the user starts today', () => {
+        const prepOf = (today: string) => (
+            <PrepView
+                activePlanId="one"
+                history={[PAST_PREP]}
+                today={today}
+                windows={DEFAULT_WINDOWS}
+            />
+        );
+        const notes = () => container.querySelector('textarea')?.value;
+        const save = () =>
+            [...container.querySelectorAll('button')].find(
+                ({ textContent }) => textContent === 'Save',
+            );
+        render(prepOf(PAST_PREP.date));
+        const field = container.querySelector('textarea');
+        if (field === null) throw new Error('no notes');
+        typeInto(field, 'Typed before midnight');
+        render(prepOf(TODAY));
+        expect(notes()).toBe('Typed before midnight');
+        expect(container.textContent).toContain('Preparation for 14 Oct 2026');
+        expect(container.textContent).toContain('A new day has started');
+        expect(save()?.disabled).toBe(true);
+        click('button', 'Start today’s preparation');
+        expect(isAsking()).toBe(true);
+        answer('Keep editing');
+        expect(notes()).toBe('Typed before midnight');
+        click('button', 'Start today’s preparation');
+        answer('Discard');
+        expect(notes()).toBe('');
+        expect(container.textContent).toContain('Today’s preparation');
+        expect(container.textContent).not.toContain('A new day has started');
     });
 
     it('asks before another plan restarts a started checklist', () => {

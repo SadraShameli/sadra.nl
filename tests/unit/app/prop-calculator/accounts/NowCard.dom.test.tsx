@@ -3,6 +3,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+    type AccountValueColumns,
+    AtRiskKind,
+    EvPerAttemptKind,
+    ExpectedPayoutsKind,
     type NextActionView,
     NextPayoutKind,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountValueColumns';
@@ -141,6 +145,100 @@ describe('the top of an account page', () => {
         });
         expect(container.textContent).toContain(
             'Cushion-Enter a balance first',
+        );
+    });
+
+    describe('the cost of losing an eval', () => {
+        const EVAL_COLUMNS: AccountValueColumns = {
+            action: TRADE,
+            atRisk: {
+                amount: null,
+                kind: AtRiskKind.AtLeast,
+                note: null,
+                text: 'At least $100',
+            },
+            evPerAttempt: {
+                kind: EvPerAttemptKind.Unavailable,
+                reason: 'New run',
+            },
+            expectedPayouts: {
+                amount: '$700',
+                creditFree: 700,
+                kind: ExpectedPayoutsKind.Ready,
+                margin: '$40',
+                text: '$700',
+            },
+            nextPayout: {
+                days: null,
+                detail: null,
+                headline: null,
+                isSoon: false,
+                kind: NextPayoutKind.NotFunded,
+                note: null,
+                payingShare: null,
+                text: '',
+            },
+        };
+
+        function renderStrip(
+            atRisk: AccountValueColumns['atRisk'],
+            hasLast: boolean,
+        ) {
+            act(() => {
+                root.render(
+                    <AccountStrip
+                        columns={{ ...EVAL_COLUMNS, atRisk }}
+                        last={
+                            hasLast
+                                ? {
+                                      figures: {
+                                          atRisk: {
+                                              amount: '$450',
+                                              kind: AtRiskKind.Exact,
+                                              note: null,
+                                              text: '$450',
+                                          },
+                                          expected: {
+                                              amount: '$691',
+                                              margin: '$44',
+                                          },
+                                          nextPayout: EVAL_COLUMNS.nextPayout,
+                                      },
+                                      savedAt: '2026-12-24T10:00:00.000Z',
+                                      seconds: 60,
+                                  }
+                                : null
+                        }
+                        room={ROOM}
+                    />,
+                );
+            });
+        }
+
+        it('says from when a kept amount is while the new one is still calculated', () => {
+            renderStrip(EVAL_COLUMNS.atRisk, true);
+            expect(container.textContent).toContain('$450From 24 Dec 2026');
+            expect(container.textContent).not.toContain('New run');
+            expect(container.textContent).toContain('$700± $40');
+        });
+
+        it.each([true, false])(
+            'leaves the amount out when it cannot be calculated (kept figures: %s)',
+            (hasLast) => {
+                renderStrip(
+                    {
+                        amount: null,
+                        kind: AtRiskKind.Unavailable,
+                        note: null,
+                        text: 'Not known',
+                    },
+                    hasLast,
+                );
+                expect(container.textContent).not.toContain('$450');
+                expect(container.textContent).not.toContain(
+                    'Cost if you lose it',
+                );
+            },
         );
     });
 

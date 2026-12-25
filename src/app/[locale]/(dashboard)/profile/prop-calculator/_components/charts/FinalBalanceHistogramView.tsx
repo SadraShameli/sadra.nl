@@ -20,11 +20,15 @@ export default function FinalBalanceHistogramView({ result }: Properties) {
     const marks = useMemo(
         () => [
             { at: accountSize, id: 'start', label: t('line.start') },
-            {
-                at: accountSize + profitTarget,
-                id: 'target',
-                label: t('line.target'),
-            },
+            ...(profitTarget > 0
+                ? [
+                      {
+                          at: accountSize + profitTarget,
+                          id: 'target',
+                          label: t('line.target'),
+                      },
+                  ]
+                : []),
         ],
         [accountSize, profitTarget, t],
     );

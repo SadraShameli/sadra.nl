@@ -470,7 +470,7 @@ export function FirmsView() {
                             editing.firmKey,
                             externalFirms,
                         )}
-                        key={String(canEditEngagement)}
+                        key={String(engagementsQuery.data !== undefined)}
                         onClose={() => {
                             setEditing(null);
                         }}

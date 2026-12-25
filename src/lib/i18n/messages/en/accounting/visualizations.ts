@@ -136,6 +136,9 @@ export const visualizationMessages = {
         noAmountsDescription: 'Payments in this period appear here.',
         noAmountsTitle: 'No payments',
         payments: 'Paid',
+        paymentsNotShared:
+            'Your accounting software does not share payments here. The invoices are under Bookings.',
+        paymentsNotSharedTitle: 'Payments not available',
         receipts: 'Received',
         runningDescription:
             'Received minus paid, added up from the start of this period.',

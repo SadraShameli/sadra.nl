@@ -58,10 +58,18 @@ export function LiveView() {
     const { t: fixFieldText } = useText('propToolPages.payoutPlanner');
     const { state } = useCalculatorInputs();
     const { rulebook, source, status } = useToolRulebook();
-    const [refusedStop, setRefusedStop] = useState<null | string>(null);
+    const [refused, setRefused] = useState<null | {
+        readonly stopPoints: null | number;
+        readonly text: string;
+    }>(null);
+    if (refused !== null && refused.stopPoints !== state.stopPoints) {
+        setRefused(null);
+    }
+    const refusedStop = refused?.text ?? null;
     const isRulebookLoading = status === ToolRulebookStatus.Loading;
 
     const modelInputs: LiveToolCalculatorInputs = {
+        idleDayProbability: state.idleDayProbability,
         instrument: state.instrument,
         payoutRequestSize: state.payoutRequestSize,
         plan: state.plan,
@@ -156,7 +164,17 @@ export function LiveView() {
                         ) : (
                             <>
                                 <LiveSizingFields
-                                    onRefusedStop={setRefusedStop}
+                                    onRefusedStop={(text) =>
+                                        setRefused(
+                                            text === null
+                                                ? null
+                                                : {
+                                                      stopPoints:
+                                                          state.stopPoints,
+                                                      text,
+                                                  },
+                                        )
+                                    }
                                     refusedStop={refusedStop}
                                 />
                                 {refusedStop === null ? (

@@ -505,6 +505,23 @@ describe('the account form in ledger-only mode', () => {
         expect(container.textContent).toContain('Enter the name of the plan.');
     });
 
+    it('does not save under the firm chosen before while the name of a new one is not added yet', async () => {
+        toggleLedgerOnly();
+        pickListedFirm();
+        typeInto(input(container, 'input[name="ledgerSize"]'), '100000');
+        typeInto(input(container, 'input[name="planLabel"]'), 'Seat 100K');
+        chooseSelectValue(container, 'new');
+        typeInto(input(container, '#account-new-firm'), 'Funded Seat');
+        skipSnapshot();
+        await submitForm(container);
+        expect(
+            harness.mutateAsyncOf('propAccounts.account.create'),
+        ).not.toHaveBeenCalled();
+        expect(container.textContent).toContain(
+            'Enter the name of the firm and add it.',
+        );
+    });
+
     it('offers only copy groups in the stage of the account', () => {
         harness.queries.set(
             'propAccounts.copyGroup.list',

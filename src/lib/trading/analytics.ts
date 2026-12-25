@@ -162,6 +162,12 @@ interface ImpactBucket {
     wins: number;
 }
 
+interface ImpactSummary {
+    readonly avgR: null | number;
+    readonly count: number;
+    readonly winRate: number;
+}
+
 export function calendarWeeks(
     monthIso: string,
     rows: LightAssessment[],
@@ -538,8 +544,8 @@ export function equityCurveFromR(
 }
 
 export function executionImpactByGrade(rows: LightAssessment[]): {
-    deviated: { avgR: number; count: number; winRate: number };
-    followed: { avgR: number; count: number; winRate: number };
+    deviated: ImpactSummary;
+    followed: ImpactSummary;
 }[] {
     const counted = rows.filter(
         (r) =>
@@ -611,8 +617,8 @@ export function filterAssessments<
             (criteria.dateTo && dateKey(r.createdAt) > criteria.dateTo)
         )
             return false;
-        if (criteria.query && criteria.query.trim().length > 0) {
-            const q = criteria.query.toLowerCase();
+        const q = criteria.query?.trim().toLowerCase();
+        if (q) {
             const haystack = (r.notesSnippet ?? '').toLowerCase();
             if (!haystack.includes(q)) return false;
         }
@@ -804,14 +810,12 @@ function isCountedOutcome(o: null | string): o is Outcome {
     return (COUNTED_OUTCOMES as readonly (null | string)[]).includes(o);
 }
 
-function summarizeImpactBucket(b: ImpactBucket): {
-    avgR: number;
-    count: number;
-    winRate: number;
-} {
+function summarizeImpactBucket(b: ImpactBucket): ImpactSummary {
     return {
         avgR:
-            b.rs.length > 0 ? b.rs.reduce((s, x) => s + x, 0) / b.rs.length : 0,
+            b.rs.length > 0
+                ? b.rs.reduce((s, x) => s + x, 0) / b.rs.length
+                : null,
         count: b.total,
         winRate: b.total > 0 ? b.wins / b.total : 0,
     };

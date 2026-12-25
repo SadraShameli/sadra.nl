@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,6 +27,7 @@ vi.mock('~/trpc/react', async () => {
             accounting: {
                 credentials: { list: failed },
                 ledgers: { list: failed },
+                mutations: { latestDate: failed },
                 rules: { list: failed },
                 runs: { get: failed, updateBooking: idle },
                 taxCodes: { list: failed },
@@ -74,7 +76,9 @@ const WORKOUT = {
 const CASES: readonly [string, ReactNode, readonly string[]][] = [
     [
         'run without readable totals',
-        <RunDetail initial={RUN} key="run" />,
+        <QueryClientProvider client={new QueryClient()} key="run">
+            <RunDetail initial={RUN} />
+        </QueryClientProvider>,
         [
             'Could not refresh this import.',
             'Could not load your connections.',

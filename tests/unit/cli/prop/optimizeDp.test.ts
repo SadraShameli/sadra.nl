@@ -2651,8 +2651,9 @@ describe('optimize dp does not model the live-transfer hazard (PT-73, B-V3)', ()
         const stdout = await capturedDpPreamble([
             ...alphaZeroArgv,
             '--live-transfer-hazard',
-            '0.2',
+            '0.125',
         ]);
+        expect(stdout).toContain('hazard (12.5% per paid payout');
         expect(stdout).toContain('not modeled in the DP');
         expect(stdout).toContain('your assumption, not a firm rule');
     });

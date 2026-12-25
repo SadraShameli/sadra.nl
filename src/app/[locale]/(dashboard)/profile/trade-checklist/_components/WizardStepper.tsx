@@ -34,6 +34,7 @@ import { findCurrentWindow, scoreAssessment } from '~/lib/trading/scoring';
 import { ChecklistFrame } from './ChecklistFrame';
 import {
     answeredWizard,
+    answersOutsidePlan,
     emptyWizard,
     wizardSchema,
     type WizardValues,
@@ -62,7 +63,7 @@ export function WizardStepper({
                     ? emptyWizard(
                           isPending ? null : findCurrentWindow(plan.config),
                       )
-                    : answeredWizard(initialAnswers),
+                    : answeredWizard(initialAnswers, plan.config),
             [initialAnswers, isPending, plan],
         ),
         mode: 'onChange',
@@ -72,9 +73,11 @@ export function WizardStepper({
         methods.formState.isDirty || initialAnswers !== null,
     );
     const [step, setStep] = useState<WizardStep>(WIZARD_STEPS[0]);
-    const [doneSteps, setDoneSteps] = useState<ReadonlySet<WizardStep>>(
-        () => new Set(initialAnswers === null ? [] : WIZARD_STEPS),
-    );
+    const [doneSteps, setDoneSteps] = useState<ReadonlySet<WizardStep>>(() => {
+        if (initialAnswers === null) return new Set();
+        const lost = answersOutsidePlan(initialAnswers, plan.config);
+        return new Set(WIZARD_STEPS.filter((id) => !lost.has(id)));
+    });
     const titleReference = useRef<HTMLHeadingElement>(null);
     const stepIndex = WIZARD_STEPS.indexOf(step);
     const previousStep = WIZARD_STEPS[stepIndex - 1];

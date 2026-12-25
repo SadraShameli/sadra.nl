@@ -1,4 +1,7 @@
-import { payoutPathStepText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import {
+    joinedPayoutPath,
+    payoutPathStepText,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPagesText';
 import { sentenceOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
 import { TradingPhase } from '~/lib/prop-calculator';
@@ -29,15 +32,17 @@ export function payoutPathItemsOf(
         return [];
     }
     const { enginePolicy, rulebook } = spec;
-    return payoutPath(
-        account.state,
-        account.plan,
-        account.fundedTracker,
-        resolveDocumentedRetainedCushion(enginePolicy, rulebook.payout),
-        resolveDocumentedPayoutRequestSize(
+    return joinedPayoutPath(
+        payoutPath(
+            account.state,
             account.plan,
-            enginePolicy,
-            rulebook.payout,
+            account.fundedTracker,
+            resolveDocumentedRetainedCushion(enginePolicy, rulebook.payout),
+            resolveDocumentedPayoutRequestSize(
+                account.plan,
+                enginePolicy,
+                rulebook.payout,
+            ),
         ),
     )
         .map((step) => ({

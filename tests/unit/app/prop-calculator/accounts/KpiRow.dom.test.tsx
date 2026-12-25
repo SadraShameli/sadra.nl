@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PENDING_FIGURE } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
 import { KpiRow } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/KpiRow';
 import {
     KpiState,
@@ -93,7 +94,7 @@ describe('KpiRow', () => {
             kpi({
                 kind: OverviewKpiKind.ExpectedNet,
                 label: 'Expected per account per month',
-                value: 'Pending',
+                value: PENDING_FIGURE,
             }),
         ]);
         const [value, detail] = container.querySelectorAll('dd');

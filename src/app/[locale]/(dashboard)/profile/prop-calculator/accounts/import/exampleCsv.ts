@@ -1,4 +1,4 @@
-import { AccountStage } from '~/lib/prop-accounts';
+import { AccountStage, planNameOf } from '~/lib/prop-accounts';
 import {
     REQUIRED_ACCOUNT_CSV_COLUMNS,
     REQUIRED_SNAPSHOT_CSV_COLUMNS,
@@ -15,7 +15,7 @@ const { accountSize } = plan.id;
 export const EXAMPLE_ACCOUNT_CSV = csvOf(REQUIRED_ACCOUNT_CSV_COLUMNS, [
     EXAMPLE_LABEL,
     firm.displayName,
-    plan.label,
+    planNameOf(plan.label),
     accountSize,
     AccountStage.Eval,
     EXAMPLE_DATE,

@@ -22,6 +22,7 @@ import {
     AccountTracking,
     type ModeledAccountRow,
     PayoutStatus,
+    type RecordedEvent,
     usdCents,
 } from '~/lib/prop-accounts/core';
 import {
@@ -164,7 +165,7 @@ function snapshotRow(
     };
 }
 
-const NO_EVENTS: readonly SnapshotEventRow[] = [];
+const NO_EVENTS: readonly (RecordedEvent & SnapshotEventRow)[] = [];
 const NO_PAYOUTS: readonly SnapshotPayoutRow[] = [];
 
 function firmCountOf(id: PlanId): FirmPayoutCount {

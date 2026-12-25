@@ -72,6 +72,11 @@ interface EntryWording<Field extends string> {
 
 type ParameterRead<T> = { issue: string } | { value: T };
 
+interface SavedScenarioDecode {
+    readonly cleared: readonly LinkParameter[];
+    readonly state: CalculatorState;
+}
+
 type SharedLab = Pick<CalculatorState, 'labLink' | 'labScenarios'>;
 
 const UNREADABLE_LAB_PARAMETER = unreadableParameter(LAB_URL_PARAMETER);
@@ -83,6 +88,8 @@ const NOT_A_PORTFOLIO = errorText('propTools.link.notPortfolio');
 const UNKNOWN_DAY_STOP = errorText('propTools.link.unknownDayStop');
 const UNUSABLE_EVAL_LADDER = errorText('propTools.link.unusableEvalLadder');
 const UNKNOWN_FIRM = errorText('propTools.link.unknownFirm');
+
+const LINK_PARAMETERS: readonly LinkParameter[] = Object.values(LinkParameter);
 
 const INSTRUMENT_SYMBOLS: readonly InstrumentSymbol[] =
     Object.values(InstrumentSymbol);
@@ -254,6 +261,11 @@ function entryIssue(item: EntryItem, index: number, issue: string): string {
     });
 }
 
+function exactText(value: number, digits: number): string {
+    const text = value.toFixed(digits);
+    return Number(text) === value ? text : String(value);
+}
+
 function isObjectiveWritten(
     objective: SizingObjective,
     mode: ObjectiveUrlMode = ObjectiveUrlMode.Natural,
@@ -404,6 +416,26 @@ export function decodeLabLink(
     return { ...linkOutcome(decoded), scenarios: valueOr(decoded, fallback) };
 }
 
+export function decodeSavedScenario(
+    params: string,
+    firms: readonly TradingFirm[],
+    current: CalculatorState,
+): SavedScenarioDecode {
+    const parameters = new URLSearchParams(params);
+    const shown = encodeState(current);
+    return {
+        cleared: LINK_PARAMETERS.filter(
+            (parameter) => shown.has(parameter) && !parameters.has(parameter),
+        ),
+        state: decodeState(parameters, firms, {
+            ...current,
+            dayStop: { kind: DayStopRuleKind.None },
+            evalDayPolicy: null,
+            portfolio: [],
+        }),
+    };
+}
+
 export function decodeState(
     parameters: URLSearchParams,
     firms: readonly TradingFirm[],
@@ -537,6 +569,17 @@ export function decodeState(
     });
 }
 
+export function encodeSavedScenario(
+    state: CalculatorState,
+    options: EncodeStateOptions = {},
+): string {
+    const parameters = encodeState(state, options);
+    for (const parameter of LINK_PARAMETERS) {
+        if (!parameters.has(parameter)) parameters.set(parameter, '');
+    }
+    return parameters.toString();
+}
+
 export function encodeState(
     state: CalculatorState,
     options: EncodeStateOptions = {},
@@ -544,12 +587,12 @@ export function encodeState(
     const p = new URLSearchParams();
     p.set(CalculatorUrlParameter.Firm, state.firm.id);
     p.set(CalculatorUrlParameter.Plan, serializePlanId(state.plan.id));
-    p.set('wr', state.winrate.toFixed(3));
-    p.set('rr', state.rrRatio.toFixed(2));
+    p.set('wr', exactText(state.winrate, 3));
+    p.set('rr', exactText(state.rrRatio, 2));
     p.set('tpd', String(state.tradesPerDay));
     p.set('mode', state.sizingMode);
     p.set('rd', String(state.riskDollars));
-    p.set('rp', state.riskPercent.toFixed(3));
+    p.set('rp', exactText(state.riskPercent, 3));
     p.set('seed', String(state.seed));
     p.set('trials', String(state.trials));
     p.set('eval', String(state.evalDiscountPercent));
@@ -564,7 +607,7 @@ export function encodeState(
     p.set('fundedDays', String(state.fundedHorizonDays));
     p.set(
         CalculatorUrlParameter.IdleDayProbability,
-        state.idleDayProbability.toFixed(3),
+        exactText(state.idleDayProbability, 3),
     );
     if (state.liveTransferHazard > 0) {
         p.set('lth', String(state.liveTransferHazard));

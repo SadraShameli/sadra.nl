@@ -67,6 +67,8 @@ export const reviewPageMessages = {
     refreshFailed: 'Could not refresh',
     refreshFailedDetail:
         'What you see may be out of date. What you filled in is kept.',
+    restarted:
+        'The account changed stage or was reset after the last balance. Add a new balance.',
     saveFailed: 'Could not save this review',
     sizing: {
         assumptions: 'Payouts after this balance are taken off.',
@@ -74,7 +76,7 @@ export const reviewPageMessages = {
         change: '{amount} compared with last week',
         notReady: {
             'new-balance-needed':
-                'Not known yet: enter the balance after the payout.',
+                'Not known yet: this balance is from before a payout, a reset or a new stage.',
             'no-eval-advice': 'Not available: this plan has no eval.',
             'not-modeled': 'Not known yet: fill in the fields above.',
             'reconstruction-failed':

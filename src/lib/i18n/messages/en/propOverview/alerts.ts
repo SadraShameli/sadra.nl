@@ -2,6 +2,7 @@ export const propOverviewAlertsMessages = {
     about: 'How this is checked',
     action: {
         account: 'Open account',
+        accounts: 'Show accounts',
         balance: 'Enter balance',
         bankroll: 'Show bankroll',
         caps: 'Show limits',

@@ -3,10 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useCallback, useMemo } from 'react';
 
-import {
-    useBaseResult,
-    useCalculatorInputs,
-} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
+import { useCalculatorInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
 import { SAMPLE_COUNT } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/pendingSamples';
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPagesText';
 import { type ToolsText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolsText';
@@ -39,6 +36,7 @@ import {
 } from '~/lib/prop-calculator';
 import { type SampleThresholds } from '~/lib/prop-calculator/advisor';
 import {
+    bankrollAttempts,
     EconomicsReason,
     economicsReasonText,
     independentBatches,
@@ -73,6 +71,7 @@ import { BankrollSection } from './BankrollSection';
 import { readyValue } from './bankrollStatItems';
 import { FoldedFields } from './FoldedFields';
 import { isRulebookLoading, rulebookOwnerOf } from './rulebookSource';
+import { useBankrollAttempts } from './useBankrollAttempts';
 import { type BankrollFields } from './useBankrollFields';
 import { useBankrollVariant } from './useBankrollVariant';
 import {
@@ -110,8 +109,9 @@ export function SetupCard({
     const toolsText = useText('propTools');
     const { format, t } = useText('propToolPages.bankroll.setup');
     const api = useTRPC();
-    const { rulebook, rulebookSource } = useBankrollVariant();
-    const baseResult = useBaseResult();
+    const { rulebook, rulebookSource, variant } = useBankrollVariant();
+    const { outcomes: out, state: attemptsState } =
+        useBankrollAttempts(variant);
     const { state: calculatorState } = useCalculatorInputs();
     const session = useSession();
     const userId = session.data?.user.id;
@@ -122,8 +122,9 @@ export function SetupCard({
         }),
     );
 
-    const out = baseResult.result;
-    const rulebookThreshold = rulebook.bankroll.lossRiskThreshold;
+    const rulebookThreshold = hasRefused([BankrollNumberId.LossThreshold])
+        ? null
+        : rulebook.bankroll.lossRiskThreshold;
     const lossThreshold =
         values.lossThreshold ??
         (rulebookThreshold === null ? null : fraction(rulebookThreshold));
@@ -139,10 +140,10 @@ export function SetupCard({
             : null;
     const canPrice =
         out !== null &&
-        !baseResult.isPending &&
         budget !== null &&
+        (bankrollAttempts(out, budget) ?? 0) >= 1 &&
         summary?.status === BankrollSetupStatus.Priced;
-    const seed = calculatorState.seed;
+    const { seed } = variant.base;
     const distributionKey = useMemo(
         () =>
             out === null
@@ -182,10 +183,9 @@ export function SetupCard({
     const availableCents = bankrollSummaryQuery.data?.availableCents ?? null;
     const isAvailablePending =
         session.isPending || (hasSession && bankrollSummaryQuery.isPending);
-    const isBasePending = out === null && baseResult.error === null;
+    const isBasePending = isAwaitingToolsResult(attemptsState);
     const isBatchPending =
-        baseResult.isPending ||
-        (requestKey !== null && isAwaitingToolsResult(worker.state));
+        requestKey !== null && isAwaitingToolsResult(worker.state);
 
     const thresholdHint = t('lossThresholdHint', {
         owner: rulebookOwnerOf(rulebookSource),
@@ -320,7 +320,7 @@ export function SetupCard({
                     tone={StatusTone.Warn}
                 />
             ) : pricing === null ? (
-                isBasePending ? null : (
+                isBasePending || out === null ? null : (
                     <BankrollEmptyResult
                         isRefused={hasRefused([BankrollNumberId.Bankroll])}
                         text={t('empty')}
@@ -344,6 +344,7 @@ export function SetupCard({
                     tone={StatusTone.Fail}
                 />
             ) : null}
+            <BankrollRunFailure state={attemptsState} />
             <BankrollRunFailure state={worker.state} />
             {isBasePending && (session.isPending || hasSession) && (
                 <PendingRealizedRisk samples={rulebook.samples} />

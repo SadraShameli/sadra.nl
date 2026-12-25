@@ -83,9 +83,9 @@ export function ResultCalendarPanel({
 
 function DayCell({ cell }: { readonly cell: ResultCell }) {
     const { format, t } = useText('profile.overview.calendar');
-    const { date, isToday, resultR } = cell;
+    const { date, isToday, resultR, tradeCount } = cell;
     const className = cn(CELL_CLASS);
-    if (resultR === null)
+    if (tradeCount === 0)
         return (
             <span className={cn(className, isToday && TODAY_CLASS)}>
                 <span className="sr-only">
@@ -93,22 +93,33 @@ function DayCell({ cell }: { readonly cell: ResultCell }) {
                 </span>
             </span>
         );
-    const result = format.r(resultR, 1);
+    const result = resultR === null ? '-' : format.r(resultR, 1);
     return (
         <Link
-            aria-label={t('day', { date: format.dayMonth(date), result })}
+            aria-label={
+                resultR === null
+                    ? t('noResult', {
+                          count: tradeCount,
+                          date: format.dayMonth(date),
+                      })
+                    : t('day', { date: format.dayMonth(date), result })
+            }
             className={cn(
                 className,
                 'transition-colors hover:border-ink focus-camel motion-reduce:transition-none',
-                resultR > 0
+                resultR !== null && resultR > 0
                     ? 'border-transparent font-medium text-ink'
                     : 'text-ink',
                 isToday && TODAY_CLASS,
             )}
             href={withQuery(routes.tradeChecklist.journal, { date })}
-            style={{ background: fillOf(resultR) }}
+            style={{
+                background: resultR === null ? undefined : fillOf(resultR),
+            }}
         >
-            <span className="md:hidden">{format.signed(resultR, 1)}</span>
+            <span className="md:hidden">
+                {resultR === null ? result : format.signed(resultR, 1)}
+            </span>
             <span className="max-md:hidden">{result}</span>
         </Link>
     );

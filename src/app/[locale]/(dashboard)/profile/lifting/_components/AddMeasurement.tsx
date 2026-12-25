@@ -90,9 +90,7 @@ function MeasurementDialog({ onClose }: { readonly onClose: () => void }) {
             onSuccess: async () => {
                 toast.success(t('body.saved'));
                 onClose();
-                await queryClient.invalidateQueries(
-                    api.lifting.measurement.list.pathFilter(),
-                );
+                await queryClient.invalidateQueries(api.lifting.pathFilter());
             },
         }),
     );

@@ -256,14 +256,16 @@ function simulatedItemsOf(
         columns?.expectedPayouts.kind === ExpectedPayoutsKind.Ready
             ? columns.expectedPayouts
             : last?.expected;
-    const isAtRiskKept = columns?.atRisk?.amount == null;
-    const atRisk = isAtRiskKept ? last?.atRisk : columns.atRisk;
-    const keptText =
-        isPending && lastFigures !== null
-            ? t('figuresRun.from', {
+    const isAtRiskPending =
+        columns === undefined || columns.atRisk?.kind === AtRiskKind.AtLeast;
+    const atRisk = isAtRiskPending ? last?.atRisk : columns.atRisk;
+    const lastText =
+        lastFigures === null
+            ? null
+            : t('figuresRun.from', {
                   date: format.dateTime(new Date(lastFigures.savedAt)),
-              })
-            : null;
+              });
+    const keptText = isPending ? lastText : null;
     const isAskingBalance =
         columns?.action.action === AccountAction.EnterSnapshot &&
         nextPayout?.headline == null;
@@ -276,8 +278,8 @@ function simulatedItemsOf(
                 ? []
                 : [
                       {
-                          caption: isAtRiskKept
-                              ? (keptText ?? '')
+                          caption: isAtRiskPending
+                              ? (lastText ?? '')
                               : perAttemptTextOf(columns),
                           id: 'at-risk',
                           info: atRisk?.note ?? undefined,

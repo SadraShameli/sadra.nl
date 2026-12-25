@@ -179,6 +179,84 @@ describe('accountStatesOf', () => {
         ).toBeNull();
     });
 
+    it.each([
+        [
+            'moved live the day after',
+            AccountStage.Live,
+            AccountEventKind.MovedLive,
+            '2026-09-24',
+            '2026-09-24T09:00:00Z',
+        ],
+        [
+            'passed on the closing balance of the same day',
+            AccountStage.Funded,
+            AccountEventKind.EvalPassed,
+            ASOF,
+            '2026-09-23T18:00:00Z',
+        ],
+        [
+            'was reset the same day',
+            AccountStage.Funded,
+            AccountEventKind.FundedReset,
+            ASOF,
+            '2026-09-23T18:00:00Z',
+        ],
+    ])(
+        'does not use the balance of an account that %s',
+        (_name, stage, kind, occurredOn, createdAt) => {
+            const [entry] = accountStatesOf(
+                USER_ID,
+                '2026-09-24',
+                rowsOf({
+                    accounts: [accountRow({ stage })],
+                    events: [
+                        {
+                            accountId: ACCOUNT_ID,
+                            createdAt: new Date(createdAt),
+                            kind,
+                            occurredOn,
+                            userId: USER_ID,
+                        },
+                    ],
+                }),
+            );
+            expect(entry?.state).toEqual({
+                kind: AccountStateKind.Unavailable,
+                reason: { kind: AccountStateUnavailableKind.AccountRestarted },
+            });
+        },
+    );
+
+    it('does not use an eval balance once the account is funded without a recorded pass', () => {
+        const [entry] = accountStatesOf(
+            USER_ID,
+            '2026-09-24',
+            rowsOf({ accounts: [accountRow({ fundedOn: '2026-09-24' })] }),
+        );
+        expect(entry?.state).toMatchObject({
+            reason: { kind: AccountStateUnavailableKind.AccountRestarted },
+        });
+    });
+
+    it('uses the first balance of the new account on the day of the pass', () => {
+        const [entry] = accountStatesOf(
+            USER_ID,
+            ASOF,
+            rowsOf({
+                events: [
+                    {
+                        accountId: ACCOUNT_ID,
+                        createdAt: new Date('2026-09-23T11:00:00Z'),
+                        kind: AccountEventKind.EvalPassed,
+                        occurredOn: ASOF,
+                        userId: USER_ID,
+                    },
+                ],
+            }),
+        );
+        expect(entry?.state.kind).toBe(AccountStateKind.Reconstructed);
+    });
+
     it('skips a ledger-only account with a typed reason instead of reconstructing it', () => {
         const [entry] = accountStatesOf(
             USER_ID,
@@ -361,6 +439,7 @@ function fundedStateOf(rows: AccountStatesRows) {
 function movedLive(accountId: string): AccountStateEventRow {
     return {
         accountId,
+        createdAt: new Date('2026-09-18T12:00:00Z'),
         kind: AccountEventKind.MovedLive,
         occurredOn: '2026-09-18',
         userId: USER_ID,

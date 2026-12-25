@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,11 +16,6 @@ import { formatDisplayDateTime } from '~/lib/format';
 import { routes } from '~/lib/site/routes';
 
 import {
-    dialogField,
-    submitDialog,
-    typeInto,
-} from '../../components/formDialog';
-import {
     chooseRowAction,
     confirmRowAction,
 } from '../../components/rowActionsMenu';
@@ -29,17 +25,10 @@ type Run = NonNullable<ComponentProps<typeof RunDetail>['initial']>;
 const harness = vi.hoisted(() => {
     const page: { run: unknown } = { run: null };
     return {
-        invalidate: vi.fn(),
         page,
         start: vi.fn(),
-        toast: vi.fn(),
-        update: vi.fn(),
     };
 });
-
-vi.mock('sonner', () => ({
-    toast: { error: harness.toast, success: vi.fn(), warning: vi.fn() },
-}));
 
 vi.mock(
     '~/app/[locale]/(dashboard)/profile/accounting/_components/useImportStream',
@@ -77,6 +66,11 @@ vi.mock('~/trpc/react', async () => {
                     },
                 },
                 ledgers: { list: empty },
+                mutations: {
+                    latestDate: {
+                        query: () => ({ data: null, refetch: vi.fn() }),
+                    },
+                },
                 rules: { list: empty },
                 runs: {
                     get: {
@@ -86,25 +80,16 @@ vi.mock('~/trpc/react', async () => {
                         }),
                     },
                     updateBooking: {
-                        mutation: () => ({ mutateAsync: harness.update }),
+                        mutation: () => ({ mutate: vi.fn() }),
                     },
                 },
                 taxCodes: { list: empty },
             },
-            queryClient: () => ({
-                accounting: {
-                    runs: { get: { invalidate: harness.invalidate } },
-                },
-            }),
         },
     });
 });
 
 const LEDGER = { id: LedgerId('99'), label: 'Software' };
-
-function counterpartIn(container: HTMLElement): string | undefined {
-    return container.querySelector(':scope tbody th[scope="row"]')?.textContent;
-}
 
 function runOf(fields: Partial<Run>): Run {
     return {
@@ -130,6 +115,7 @@ function runOf(fields: Partial<Run>): Run {
         id: RunId('run-1'),
         isInterrupted: false,
         outcomes: {},
+        postedEarlier: {},
         startDate: '2026-09-01',
         status: 'planned',
         summary: {
@@ -169,6 +155,7 @@ function timesFirstReferenceShows(): number {
 }
 
 describe('the run page', () => {
+    const client = new QueryClient();
     let container: HTMLDivElement;
     let root: Root;
 
@@ -191,7 +178,11 @@ describe('the run page', () => {
     function render(run: Run) {
         harness.page.run = run;
         act(() => {
-            root.render(<RunDetail initial={run} />);
+            root.render(
+                <QueryClientProvider client={client}>
+                    <RunDetail initial={run} />
+                </QueryClientProvider>,
+            );
         });
     }
 
@@ -425,6 +416,27 @@ describe('the run page', () => {
         expect(container.querySelector('.app-row-actions')).toBeNull();
     });
 
+    it.each([
+        ['may be posted', true, 'Not confirmed', 'Failed'],
+        ['was refused', undefined, 'Failed', 'Not confirmed'],
+    ] as const)(
+        'says the same in the title as in the row of a booking that %s',
+        (_name, mayBePosted, shown, hidden) => {
+            render(
+                runOf({
+                    outcomes: {
+                        'card-1': { error: 'x', mayBePosted, status: 'failed' },
+                    },
+                    status: 'failed',
+                }),
+            );
+            expect(container.querySelector('header')?.textContent).toContain(
+                shown,
+            );
+            expect(container.textContent).not.toContain(hidden);
+        },
+    );
+
     it('counts what was skipped for its currency and for a missing bank account', () => {
         const run = runOf({});
         render({
@@ -460,29 +472,5 @@ describe('the run page', () => {
         const back = container.querySelector(':scope header a');
         expect(back?.textContent).toBe('Imports');
         expect(back?.getAttribute('href')).toBe(routes.accounting.runs);
-    });
-
-    it('takes a refused edit back and says why', async () => {
-        const answer = Promise.withResolvers<never>();
-        harness.update.mockReturnValue(answer.promise);
-        render(runOf({}));
-        chooseRowAction('Topstep, 1 Oct 2026', 'Edit');
-        typeInto(dialogField('Counterpart'), 'Tradeify');
-        await submitDialog(
-            'Save',
-            () => new Promise((resolve) => setTimeout(resolve, 0)),
-        );
-        expect(counterpartIn(container)).toBe('Tradeify');
-
-        await act(async () => {
-            answer.reject(new Error('This booking is already posted.'));
-            await Promise.resolve();
-        });
-
-        expect(counterpartIn(container)).toBe('Topstep');
-        expect(harness.toast).toHaveBeenCalledWith(
-            'This booking is already posted.',
-        );
-        expect(harness.invalidate).toHaveBeenCalledWith({ id: 'run-1' });
     });
 });

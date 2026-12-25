@@ -6,10 +6,13 @@ import { liftingProgramRouter } from '~/server/api/routers/lifting/program';
 import { createCallerFactory, createTRPCRouter } from '~/server/api/trpc';
 
 import {
+    assertUserScopedWhere,
     createFakeDatabase,
     type FakeRow,
     type IssuedQuery,
     readTable,
+    TransactionStep,
+    transactionSteps,
     writeTable,
 } from '../fakeDatabase';
 
@@ -219,5 +222,54 @@ describe('changing an own program', () => {
         );
         expect(moved?.params).toContain(USER_ID);
         expect(moved?.params.slice(0, 2)).toEqual([1, 1]);
+    });
+});
+
+describe('resuming a paused program', () => {
+    const ENROLLMENT_ID = '00000000-0000-4000-8000-000000000002';
+
+    function callerWithEnrollment(isOwned: boolean) {
+        const { database, queries } = createFakeDatabase((query) =>
+            isOwned && /returning/iu.test(query.text)
+                ? [{ id: ENROLLMENT_ID }]
+                : [],
+        );
+        const caller = createCallerFactory(liftingProgramRouter)({
+            db: database,
+            headers: new Headers(),
+            session: { user: { id: USER_ID, role: 'user' } } as never,
+        });
+        return { caller, queries };
+    }
+
+    it('pauses the other active program of the user with it', async () => {
+        const { caller, queries } = callerWithEnrollment(true);
+        await caller.updateEnrollment({ id: ENROLLMENT_ID, status: 'active' });
+        const writes = writesOf(queries);
+        expect(writes).toHaveLength(2);
+        for (const write of writes) assertUserScopedWhere(write, USER_ID);
+        const paused = writes.find(({ params }) => params.includes('paused'));
+        expect(paused?.text).toMatch(/"id" <> \$\d+/u);
+        expect(paused?.params).toEqual(
+            expect.arrayContaining(['active', ENROLLMENT_ID]),
+        );
+        expect(transactionSteps(queries)).toEqual([
+            TransactionStep.Begin,
+            TransactionStep.Commit,
+        ]);
+    });
+
+    it('leaves the other program alone when the enrollment is not found', async () => {
+        const { caller, queries } = callerWithEnrollment(false);
+        await expect(
+            caller.updateEnrollment({ id: ENROLLMENT_ID, status: 'active' }),
+        ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+        expect(writesOf(queries)).toHaveLength(1);
+    });
+
+    it('leaves the other program alone when only the maxes change', async () => {
+        const { caller, queries } = callerWithEnrollment(true);
+        await caller.updateEnrollment({ id: ENROLLMENT_ID, oneRepMaxes: {} });
+        expect(writesOf(queries)).toHaveLength(1);
     });
 });

@@ -129,14 +129,14 @@ describe('eBoekhouden latestMutationDate', () => {
         expect(api.mutationRequests.length).toBeLessThanOrEqual(4);
     });
 
-    it('counts a booking dated in the future as the latest', async () => {
+    it('leaves out a booking dated in the future, so nothing before today is skipped', async () => {
         FakeEBoekhoudenApi.serve([...LEDGER, { date: '2026-12-31', id: 9999 }]);
         const session = await openSession('latest-future');
 
         const latest = await session.latestMutationDate();
         await session.close();
 
-        expect(latest).toBe('2026-12-31');
+        expect(latest).toBe('2026-10-07');
     });
 
     it('reports no date for an empty ledger', async () => {

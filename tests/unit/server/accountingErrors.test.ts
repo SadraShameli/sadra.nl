@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Locale } from '~/lib/i18n/Locale';
 import { LOCALE_HEADER } from '~/lib/i18n/localeHeader';
 import { accountingRouter } from '~/server/api/routers/accounting';
-import { createTRPCRouter } from '~/server/api/trpc';
+import { createCallerFactory, createTRPCRouter } from '~/server/api/trpc';
 
 import { createFakeDatabase } from './fakeDatabase';
 
@@ -70,5 +70,29 @@ describe('a rule the server refuses', () => {
             'error.json.message',
             expect.not.stringContaining('error-text:'),
         );
+    });
+});
+
+function editBooking(patch: object) {
+    const { database } = createFakeDatabase(() => [{ id: 'run-1' }]);
+    const { accounting } = createCallerFactory(
+        createTRPCRouter({ accounting: accountingRouter }),
+    )({
+        db: database,
+        headers: new Headers(),
+        session: ROOT as never,
+    });
+    return accounting.runs.updateBooking({
+        patch,
+        runId: REVERSED_AMOUNTS.credentialId,
+        txnId: 'card-1',
+    });
+}
+
+describe('an edit of a booking that turns a refund into money out', () => {
+    it('is refused, because it would be posted with the opposite sign', async () => {
+        await expect(
+            editBooking({ direction: 'OUT', isRefund: true }),
+        ).rejects.toThrow('refundOut');
     });
 });

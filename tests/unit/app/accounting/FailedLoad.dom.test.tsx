@@ -106,6 +106,7 @@ vi.mock('~/trpc/react', async () => {
                         ],
                         totalCount: 1,
                     }),
+                    unread: loads('unread', []),
                     updateBooking: idle,
                 },
                 taxCodes: { list: loads('taxCodes', []) },

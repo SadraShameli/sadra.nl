@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { captureError } from '~/lib/observability/logger';
 import {
+    DpAdviceBalanceChangedError,
     DpAdviceRepo,
     MAX_DP_ADVICE_ROWS_PER_ACCOUNT,
     PROP_QUOTA_LIMITS,
@@ -32,6 +33,8 @@ import {
     type FakeRow,
     type IssuedQuery,
     readTable,
+    TransactionStep,
+    transactionSteps,
 } from '../fakeDatabase';
 import {
     accountRow,
@@ -70,6 +73,7 @@ const NEWER_SNAPSHOT_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const OTHER_ACCOUNT_ID = IDS.otherAccount;
 const STALE_FINGERPRINT = 'f'.repeat(64);
 
+const SNAPSHOT_UPDATED_AT = new Date(String(snapshotRow().updated_at));
 const TABLE_CONFIG = getTableConfig(propDpAdvice);
 const DIALECT = new PgDialect();
 
@@ -105,10 +109,11 @@ function limitParameter(query: IssuedQuery | undefined): unknown {
     return match?.[1] ? query?.params[Number(match[1]) - 1] : undefined;
 }
 
-function repoOver(rows: FakeRow[]) {
-    const { database, queries } = createFakeDatabase((query) =>
-        insertsInto([query], TABLES.dpAdvice).length > 0 ? rows : [],
-    );
+function repoOver(rows: FakeRow[], snapshots: FakeRow[] = [snapshotRow()]) {
+    const { database, queries } = createFakeDatabase((query) => {
+        if (readTable(query) === TABLES.snapshot) return snapshots;
+        return insertsInto([query], TABLES.dpAdvice).length > 0 ? rows : [];
+    });
     return { queries, repo: new DpAdviceRepo(database, USER_ID) };
 }
 
@@ -443,7 +448,12 @@ describe('propAccounts.dpAdvice.latestForAll', () => {
 describe('DpAdviceRepo.record', () => {
     it('inserts under the repository user, skips an existing key, and returns the stored row', async () => {
         const { queries, repo } = repoOver([dpAdviceRow()]);
-        const stored = await repo.record(IDS.account, storedRow(), []);
+        const stored = await repo.record(
+            IDS.account,
+            storedRow(),
+            [],
+            SNAPSHOT_UPDATED_AT,
+        );
         expect(stored?.id).toBe(IDS.dpAdvice);
         const [insert] = insertsInto(queries, TABLES.dpAdvice);
         expect(insert?.text).toMatch(/\son conflict do nothing\s/);
@@ -462,7 +472,7 @@ describe('DpAdviceRepo.record', () => {
 
     it('stores the gate failure, its result text and the instrument and stop the solve assumed', async () => {
         const { queries, repo } = repoOver([dpAdviceRow()]);
-        await repo.record(IDS.account, storedRow(), []);
+        await repo.record(IDS.account, storedRow(), [], SNAPSHOT_UPDATED_AT);
         const [insert] = insertsInto(queries, TABLES.dpAdvice);
         expect(insert?.text).toContain('"gate_failure"');
         expect(insert?.text).toContain('"gate_result"');
@@ -490,15 +500,58 @@ describe('DpAdviceRepo.record', () => {
                 gateResult: null,
             },
             [],
+            SNAPSHOT_UPDATED_AT,
         );
         const [insert] = insertsInto(queries, TABLES.dpAdvice);
         expect(insert?.params).not.toContain(InstrumentSymbol.MNQ);
         expect(insert?.params).not.toContain(12.5);
     });
 
+    it('reads the balance again under a lock, scoped by its owner, in the transaction that stores the row', async () => {
+        const { queries, repo } = repoOver([dpAdviceRow()]);
+        await repo.record(IDS.account, storedRow(), [], SNAPSHOT_UPDATED_AT);
+        expect(transactionSteps(queries)).toEqual([
+            TransactionStep.Begin,
+            TransactionStep.Commit,
+        ]);
+        const [begin, read, insert, commit] = queries;
+        expect(queries).toHaveLength(4);
+        expect(
+            transactionSteps([defined(begin), defined(commit)]),
+        ).toHaveLength(2);
+        expect(readTable(defined(read))).toBe(TABLES.snapshot);
+        assertUserScopedWhere(defined(read), USER_ID);
+        expect(read?.params).toEqual(
+            expect.arrayContaining([IDS.snapshot, IDS.account, USER_ID]),
+        );
+        expect(read?.text).toMatch(/ for share$/);
+        expect(insertsInto([defined(insert)], TABLES.dpAdvice)).toHaveLength(1);
+    });
+
+    it.each([
+        ['edited', [snapshotRow({ updated_at: '2026-10-02T12:00:00.001Z' })]],
+        ['removed', []],
+    ])(
+        'refuses to store when the balance was %s after it was read',
+        async (_name, snapshots) => {
+            const { queries, repo } = repoOver([dpAdviceRow()], snapshots);
+            await expect(
+                repo.record(IDS.account, storedRow(), [], SNAPSHOT_UPDATED_AT),
+            ).rejects.toBeInstanceOf(DpAdviceBalanceChangedError);
+            expect(insertsInto(queries, TABLES.dpAdvice)).toHaveLength(0);
+        },
+    );
+
     it('returns null when the idempotency key already holds a row', async () => {
         const { repo } = repoOver([]);
-        expect(await repo.record(IDS.account, storedRow(), [])).toBeNull();
+        expect(
+            await repo.record(
+                IDS.account,
+                storedRow(),
+                [],
+                SNAPSHOT_UPDATED_AT,
+            ),
+        ).toBeNull();
     });
 });
 

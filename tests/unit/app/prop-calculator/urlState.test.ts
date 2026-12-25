@@ -602,6 +602,21 @@ describe('idleDayProbability round-trip through the URL (PT-11j)', () => {
         expect(decoded.idleDayProbability).toBe(0.25);
     });
 
+    it.each([
+        { idleDayProbability: 0.0004 },
+        { idleDayProbability: 2.26 / 100 },
+        { riskPercent: 0.1234 },
+        { winrate: 0.42357 },
+        { rrRatio: 1.875 },
+    ])('keeps the exact value of %j', (patch) => {
+        const decoded = decodeState(
+            encodeState({ ...fallbackState(), ...patch }),
+            ALL_FIRMS,
+            fallbackState(),
+        );
+        expect(decoded).toMatchObject(patch);
+    });
+
     it('writes the idle-day probability under the CalculatorUrlParameter key only', () => {
         const parameters = encodeState({
             ...fallbackState(),

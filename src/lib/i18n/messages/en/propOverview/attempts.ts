@@ -4,6 +4,8 @@ export const propOverviewAttemptsMessages = {
     countingNote:
         'The number of attempts counts everything you started, the cost only attempts that ended.',
     durationNote: 'How long an attempt takes does not count.',
+    endedNote:
+        'The number of attempts counts only those you passed or lost, not evals that are still open. An account without a listed plan always counts as one.',
     finished: 'Ended attempts',
     finishedNote:
         'An ended attempt is a failed eval, or a funded account that counts.',

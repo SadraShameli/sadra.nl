@@ -35,7 +35,11 @@ import {
     unrestatedLines,
 } from '~/cli/commands/prop/shared';
 import { ui } from '~/cli/ui';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import {
+    formatCurrency,
+    formatExactPercent,
+    formatPercent,
+} from '~/lib/format';
 import {
     type DayStopRule,
     edgeModelFromSpec,
@@ -553,7 +557,7 @@ function sortOfObjective(objective: SizingObjective): FundedSortKey {
 function takeProfitRowCells(row: TakeProfitWhatIfRow): string[] {
     return [
         `1:${row.rrRatio}`,
-        formatPercent(row.winrate),
+        formatExactPercent(row.winrate),
         shareOfTrialsText(
             ENGINE_TEXT.format,
             row.out,

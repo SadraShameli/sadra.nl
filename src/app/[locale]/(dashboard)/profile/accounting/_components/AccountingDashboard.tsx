@@ -6,7 +6,6 @@ import { AlertCircle, ChevronDown, Download, StopCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { type ReactNode, useEffect, useId, useMemo, useState } from 'react';
-import { toast } from 'sonner';
 
 import type { RunId } from '~/lib/accounting/core/ids';
 import type {
@@ -14,6 +13,7 @@ import type {
     LedgerReference,
 } from '~/lib/accounting/core/types';
 import type { ImportEvent, Stage } from '~/lib/accounting/runner-types';
+import type { UnreadImport } from '~/lib/accounting/runs/unreadImport';
 
 import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { LoadNotice } from '~/components/LoadedContent';
@@ -32,6 +32,7 @@ import {
 import { EmptyState } from '~/components/ui/empty-state';
 import {
     Field,
+    FieldDescription,
     FieldError,
     FieldLabel,
     FieldLegend,
@@ -52,6 +53,7 @@ import {
 import { STAGES } from '~/lib/accounting/runner-types';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { Link } from '~/lib/i18n/navigation';
+import { sentenceOf } from '~/lib/i18n/sentenceOf';
 import { useErrorText, useText } from '~/lib/i18n/useText';
 import { DurationFormat } from '~/lib/lifting/format';
 import { localIsoDate, parseLocalDate } from '~/lib/localDate';
@@ -70,12 +72,19 @@ import {
     UnknownsTable,
 } from './ResultTables';
 import { RunFigures } from './RunFigures';
-import { PostingQuestion, PostingReport, PostRunButton } from './RunPosting';
+import {
+    PostingQuestion,
+    PostingReport,
+    PostRunButton,
+    RunFailureAlert,
+} from './RunPosting';
 import { type StageState, StageStepper } from './StageStepper';
 import { useActiveCredentials } from './useActiveCredentials';
 import { useBookingEdits } from './useBookingEdits';
 import { useImportStream } from './useImportStream';
-import { type PostingCounts, useRunPosting } from './useRunPosting';
+import { useNewestEntry } from './useNewestEntry';
+import { useRunPosting } from './useRunPosting';
+import { useSentToast } from './useSentToast';
 
 const ResultsCharts = dynamic(
     async () => {
@@ -155,7 +164,10 @@ export function AccountingDashboard() {
         sources,
     } = useActiveCredentials();
     const accountingCredentialId = accounting?.id ?? '';
+    const api = useTRPC();
+    const queryClient = useQueryClient();
     const startDateId = useId();
+    const startDateNoteId = useId();
     const todayDate = useToday();
     const today = todayDate && localIsoDate(todayDate);
     const [isChecked, setIsChecked] = useState(false);
@@ -165,9 +177,12 @@ export function AccountingDashboard() {
         latestDateQuery,
         setStartDate,
         startDate,
+        unreadImportQuery,
     } = useRunStartDate(accountingCredentialId, isLoading);
     const [result, setResult] = useState<ConversionResult | null>(null);
     const [runId, setRunId] = useState<null | RunId>(null);
+    const [importCount, setImportCount] = useState(0);
+    const [importedFrom, setImportedFrom] = useState<string>();
 
     const stream = useImportStream<ImportEvent>();
 
@@ -216,15 +231,18 @@ export function AccountingDashboard() {
             STAGES.map((id) => [id, IDLE_STAGE_STATE]),
         ) as Record<Stage, StageState>;
         for (const event of stream.events) {
-            if (event.kind === 'stage') {
-                init[event.stage] = {
-                    durationMs: event.durationMs,
-                    status: event.status,
-                };
+            if (event.kind !== 'stage') {
+                continue;
             }
+
+            const isStopped = !stream.running && event.status === 'started';
+            init[event.stage] = {
+                durationMs: event.durationMs,
+                status: isStopped ? 'idle' : event.status,
+            };
         }
         return init;
-    }, [stream.events]);
+    }, [stream.events, stream.running]);
 
     const logLines = useMemo<LogLine[]>(() => {
         const out: LogLine[] = [];
@@ -296,10 +314,10 @@ export function AccountingDashboard() {
                 : [];
         }),
     );
+    const isStartDateUnreadable =
+        startDate === undefined || parseLocalDate(startDate) === undefined;
     const isStartDateWrong =
-        startDate === undefined ||
-        parseLocalDate(startDate) === undefined ||
-        (today !== undefined && startDate > today);
+        isStartDateUnreadable || (today !== undefined && startDate > today);
     const isReady =
         !isStartDateWrong &&
         apiCredentialIds.length > 0 &&
@@ -310,6 +328,8 @@ export function AccountingDashboard() {
         if (!isReady) return;
         setResult(null);
         setRunId(null);
+        setImportedFrom(startDate);
+        setImportCount((count) => count + 1);
         const selectedApiIds = apiCredentialIds.filter(
             (id) => !fileSourceIds.has(id),
         );
@@ -331,6 +351,9 @@ export function AccountingDashboard() {
             method: 'POST',
             url: apiRoutes.accounting.run,
         });
+        await queryClient.refetchQueries(
+            api.accounting.runs.unread.pathFilter(),
+        );
     };
     const hasStarted = stream.running || stream.events.length > 0;
 
@@ -358,6 +381,7 @@ export function AccountingDashboard() {
                                 </div>
                             ) : (
                                 <IsoDatePicker
+                                    aria-describedby={startDateNoteId}
                                     aria-invalid={isChecked && isStartDateWrong}
                                     id={startDateId}
                                     max={today}
@@ -367,13 +391,14 @@ export function AccountingDashboard() {
                             )}
                             {isChecked && isStartDateWrong && (
                                 <FieldError>
-                                    {errorText('validation.enterDate')}
+                                    {isStartDateUnreadable
+                                        ? errorText('validation.enterDate')
+                                        : t('startDateInFuture')}
                                 </FieldError>
                             )}
-                            <LoadNotice
-                                noun={loads('latestBooking')}
-                                query={latestDateQuery}
-                            />
+                            <FieldDescription id={startDateNoteId}>
+                                {t('startDateNote')}
+                            </FieldDescription>
                         </Field>
 
                         <FieldSet className="min-w-0 gap-3">
@@ -442,6 +467,21 @@ export function AccountingDashboard() {
                             )}
                         </FieldSet>
                     </div>
+                    <LoadNotice
+                        noun={loads('latestBooking')}
+                        query={latestDateQuery}
+                    />
+                    <LoadNotice
+                        noun={loads('earlierImports')}
+                        query={unreadImportQuery}
+                    />
+                    {unreadImportQuery.data?.map((unread, index) => (
+                        <UnreadImportNotice
+                            key={index}
+                            onStart={setStartDate}
+                            unread={unread}
+                        />
+                    ))}
                     <div className="flex justify-end gap-2">
                         {stream.running ? (
                             <Button onClick={stream.abort} variant="outline">
@@ -462,6 +502,7 @@ export function AccountingDashboard() {
                 <PanelErrorBoundary section={progressText('title')}>
                     <RunProgress
                         isRunning={stream.running}
+                        key={importCount}
                         lines={logLines}
                         state={stageState}
                     />
@@ -480,6 +521,7 @@ export function AccountingDashboard() {
                     accountingCredentialId={accountingCredentialId}
                     result={result}
                     runId={runId}
+                    startDate={importedFrom}
                     targetLabel={
                         accounting?.label ?? label('accountingBackend')
                     }
@@ -512,21 +554,32 @@ function ResultsView({
     accountingCredentialId,
     result,
     runId,
+    startDate,
     targetLabel,
 }: {
     accountingCredentialId: string;
     result: ConversionResult;
     runId: null | RunId;
+    startDate: string | undefined;
     targetLabel: string;
 }) {
     const t = useTranslations('accounting.runs.results');
-    const pushText = useTranslations('accounting.runs.push');
     const loads = useTranslations('accounting.labels.loads');
     const api = useTRPC();
-    const queryClient = useQueryClient();
     const isPostable = accountingCredentialId.length > 0;
 
-    const { bookings, editBooking } = useBookingEdits(result.bookings, runId);
+    const runQ = useQuery(
+        api.accounting.runs.get.queryOptions(
+            { id: runId ?? '' },
+            { enabled: runId !== null },
+        ),
+    );
+    const { bookings, editBooking, isSaving } = useBookingEdits(
+        runQ.data?.bookings ?? result.bookings,
+        runId,
+    );
+    const newestEntry = useNewestEntry(accountingCredentialId, startDate);
+    const shown = useMemo(() => ({ ...result, bookings }), [bookings, result]);
     const [view, setView] = useState(ResultView.Bookings);
 
     const ledgersQ = useQuery(
@@ -541,12 +594,6 @@ function ResultsView({
             { enabled: isPostable },
         ),
     );
-    const runQ = useQuery(
-        api.accounting.runs.get.queryOptions(
-            { id: runId ?? '' },
-            { enabled: runId !== null },
-        ),
-    );
     const ledgerOptions = useMemo<LedgerReference[]>(
         () =>
             (ledgersQ.data ?? []).map((l) => ({
@@ -556,15 +603,11 @@ function ResultsView({
         [ledgersQ.data],
     );
 
-    const handlePosted = async ({ failed, posted }: PostingCounts) => {
-        if (failed > 0) toast.warning(pushText('partly', { failed, posted }));
-        else if (posted > 0) toast.success(pushText('done', { posted }));
-        await queryClient.invalidateQueries(api.accounting.runs.pathFilter());
-    };
     const posting = useRunPosting({
         accountingCredentialId,
         bookings,
-        onCompleted: (sent) => void handlePosted(sent),
+        isSavingEdits: isSaving,
+        onCompleted: useSentToast(),
         runId,
     });
     const hasBookingsLeft = posting.counts.posted < bookings.length;
@@ -590,6 +633,7 @@ function ResultsView({
                         isPostable && hasBookingsLeft ? (
                             <PostRunButton
                                 bookingCount={bookings.length}
+                                newestEntry={newestEntry}
                                 posting={posting}
                                 question={PostingQuestion.Post}
                                 targetLabel={targetLabel}
@@ -614,6 +658,9 @@ function ResultsView({
                     )}
                     <LoadNotice noun={loads('rules')} query={rulesQ} />
                     <PostingReport posting={posting} />
+                    {posting.isReadAgain && runQ.data && (
+                        <RunFailureAlert run={runQ.data} />
+                    )}
                     {result.unknowns.length > 0 && (
                         <StatusRow
                             actions={
@@ -691,16 +738,15 @@ function ResultsView({
                                         bookings={bookings}
                                         credentialId={accountingCredentialId}
                                         ledgerOptions={ledgerOptions}
-                                        onEdit={(txnId, patch) =>
-                                            void editBooking(txnId, patch)
-                                        }
+                                        onEdit={editBooking}
+                                        postedEarlier={runQ.data?.postedEarlier}
                                         postings={posting.byTxnId}
                                         rules={rulesQ.data ?? []}
                                     />
                                 )}
                             </TabsContent>
                             <TabsContent value={ResultView.PerCounterpart}>
-                                <PerCounterpartTable result={result} />
+                                <PerCounterpartTable result={shown} />
                             </TabsContent>
                             <TabsContent value={ResultView.Audit}>
                                 <MatchAuditTable result={result} />
@@ -724,7 +770,7 @@ function ResultsView({
             </PanelErrorBoundary>
             {result.bookings.length > 0 && (
                 <PanelErrorBoundary section={t('charts')}>
-                    <ResultsCharts result={result} />
+                    <ResultsCharts result={shown} />
                 </PanelErrorBoundary>
             )}
         </div>
@@ -742,13 +788,14 @@ function RunProgress({
 }) {
     const t = useTranslations('accounting.runs.progress');
     const [choice, setChoice] = useState<boolean | null>(null);
-    const hasProblem = lines.some((line) => line.level !== 'info');
+    const errors = lines.filter(({ level }) => level === 'error');
+    const warnings = lines.filter(({ level }) => level === 'warn');
     return (
         <Collapsible
             asChild
             className="group/log"
             onOpenChange={setChoice}
-            open={choice ?? (isRunning || hasProblem)}
+            open={choice ?? isRunning}
         >
             <ToolPanel
                 actions={
@@ -771,6 +818,14 @@ function RunProgress({
                     }))}
                     state={state}
                 />
+                {errors.map(({ message }, index) => (
+                    <StatusRow
+                        key={index}
+                        title={message}
+                        tone={StatusTone.Fail}
+                    />
+                ))}
+                {warnings.length > 0 && <EventLog lines={warnings} />}
                 <CollapsibleContent>
                     <EventLog lines={lines} />
                 </CollapsibleContent>
@@ -853,6 +908,45 @@ function SourceOption({
     );
 }
 
+function UnreadImportNotice({
+    onStart,
+    unread: { failedSources, skippedNoBank, startDate, unknownNames },
+}: {
+    readonly onStart: (startDate: string) => void;
+    readonly unread: UnreadImport;
+}) {
+    const { format, t } = useText('accounting.runs.plan.unread');
+    const date = format.date(startDate);
+    const reasons = [
+        ...(unknownNames > 0
+            ? [t('unknownNames', { count: unknownNames })]
+            : []),
+        ...(failedSources > 0
+            ? [t('failedSources', { count: failedSources })]
+            : []),
+        ...(skippedNoBank > 0
+            ? [t('skippedNoBank', { count: skippedNoBank })]
+            : []),
+    ];
+    return (
+        <StatusRow
+            actions={
+                <Button
+                    onClick={() => onStart(startDate)}
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                >
+                    {t('startFrom', { date })}
+                </Button>
+            }
+            detail={sentenceOf(format.conjunctionList(reasons))}
+            title={t('title', { date })}
+            tone={StatusTone.Warn}
+        />
+    );
+}
+
 function useRunStartDate(
     accountingCredentialId: string,
     isConnectionsLoading: boolean,
@@ -865,13 +959,22 @@ function useRunStartDate(
             { enabled: !!accountingCredentialId },
         ),
     );
+    const unreadImportQ = useQuery(
+        api.accounting.runs.unread.queryOptions(
+            { credentialId: accountingCredentialId },
+            { enabled: !!accountingCredentialId },
+        ),
+    );
     const [chosenStartDate, setChosenStartDate] = useState<null | string>(null);
     const latest = latestDateQ.data;
     const isUnknown = latestDateQ.isError && latest === undefined;
-    const suggestedStartDate = isUnknown
-        ? undefined
-        : ((latest ? dayAfter(latest) : undefined) ??
-          (today && startOfYear(today)));
+    const next =
+        (latest ? dayAfter(latest) : undefined) ??
+        (today && startOfYear(today));
+    const lastDay = today && localIsoDate(today);
+    const isAhead =
+        next !== undefined && lastDay !== undefined && next > lastDay;
+    const suggestedStartDate = isAhead ? lastDay : next;
     return {
         isResolving:
             isConnectionsLoading ||
@@ -879,6 +982,8 @@ function useRunStartDate(
             (!!accountingCredentialId && latestDateQ.isPending),
         latestDateQuery: latestDateQ,
         setStartDate: setChosenStartDate,
-        startDate: chosenStartDate ?? suggestedStartDate,
+        startDate:
+            chosenStartDate ?? (isUnknown ? undefined : suggestedStartDate),
+        unreadImportQuery: unreadImportQ,
     };
 }

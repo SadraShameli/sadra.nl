@@ -113,6 +113,17 @@ describe('the tools worker answers a lab request (PT-73e)', () => {
         expect(result.result.lifetimeCapPoolingGap).toBeNull();
     });
 
+    it('skips the trades of the days without a trade', () => {
+        const everyDay = labResult(labRequest(9010));
+        const halfTheDays = labResult(
+            labRequest(9010, { run: { idleDayProbability: 0.5 } }),
+        );
+
+        expect(halfTheDays.result.expectedMonthlyNet).toBeLessThan(
+            everyDay.result.expectedMonthlyNet,
+        );
+    });
+
     it('is deterministic for one request', () => {
         expect(labResult(labRequest(9002)).result).toStrictEqual(
             labResult(labRequest(9002)).result,

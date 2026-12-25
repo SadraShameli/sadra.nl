@@ -1,12 +1,18 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { addDays } from 'date-fns';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ConversionResult } from '~/lib/accounting/core/types';
+import type { UnreadImport } from '~/lib/accounting/runs/unreadImport';
 
 import { AccountingDashboard } from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingDashboard';
 import { isoDateSchema } from '~/lib/accounting/core/date';
 import { formatDisplayDate } from '~/lib/format';
+import { localIsoDate } from '~/lib/localDate';
+
+import { typeInto } from '../../components/formDialog';
 
 const harness = vi.hoisted(() => ({
     credentials: {
@@ -26,7 +32,10 @@ const harness = vi.hoisted(() => ({
         ],
         isPending: false,
     },
+    lastImport: undefined as
+        undefined | { hasUnreadTransactions: boolean; startDate: string },
     latestDate: { data: undefined as string | undefined, isPending: true },
+    unread: [] as UnreadImport[],
 }));
 
 vi.mock('next/link', () => ({
@@ -71,8 +80,11 @@ vi.mock('~/trpc/react', async () => {
                             isError: false,
                         }),
                     },
+                    unread: {
+                        query: () => ({ data: harness.unread, isError: false }),
+                    },
                     updateBooking: {
-                        mutation: () => ({ mutateAsync: vi.fn() }),
+                        mutation: () => ({ mutate: vi.fn() }),
                     },
                 },
                 taxCodes: {
@@ -97,6 +109,7 @@ describe('the new run start date', () => {
 
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        harness.unread = [];
         harness.latestDate = { data: undefined, isPending: true };
         container = document.createElement('div');
         document.body.append(container);
@@ -113,7 +126,11 @@ describe('the new run start date', () => {
 
     function render() {
         act(() => {
-            root.render(<AccountingDashboard />);
+            root.render(
+                <QueryClientProvider client={new QueryClient()}>
+                    <AccountingDashboard />
+                </QueryClientProvider>,
+            );
         });
     }
 
@@ -140,6 +157,171 @@ describe('the new run start date', () => {
             )?.value,
         ).toBe(formatDisplayDate(new Date(2026, 9, 7)));
         expect(runButton(container).disabled).toBe(false);
+    });
+
+    function proposedDate(): string | undefined {
+        return container.querySelector<HTMLInputElement>(
+            ':scope [data-slot="iso-date-input"]',
+        )?.value;
+    }
+
+    it('says next to the date that older transactions are not read', () => {
+        harness.latestDate = { data: '2026-10-06', isPending: false };
+        render();
+        const note = container
+            .querySelector(':scope [data-slot="iso-date-input"]')
+            ?.getAttribute('aria-describedby');
+        expect(
+            container.querySelector(`#${CSS.escape(note ?? '')}`)?.textContent,
+        ).toBe(
+            'Older transactions are not read. Entries made by hand can be booked twice.',
+        );
+    });
+
+    it('says which import left transactions out and goes back only when asked', () => {
+        harness.unread = [
+            {
+                failedSources: 1,
+                skippedNoBank: 0,
+                startDate: '2026-09-01',
+                unknownNames: 3,
+            },
+            {
+                failedSources: 0,
+                skippedNoBank: 2,
+                startDate: '2026-08-01',
+                unknownNames: 0,
+            },
+        ];
+        harness.latestDate = { data: '2026-10-06', isPending: false };
+        render();
+        expect(proposedDate()).toBe(formatDisplayDate(new Date(2026, 9, 7)));
+        expect(container.textContent).toContain(
+            'The import from 1 Sep 2026 left transactions out',
+        );
+        expect(container.textContent).toContain(
+            '3 names had no booking rule and 1 source could not be read.',
+        );
+        expect(container.textContent).toContain('Start from 1 Aug 2026');
+        act(() => {
+            [...container.querySelectorAll('button')]
+                .find(
+                    ({ textContent }) =>
+                        textContent === 'Start from 1 Sep 2026',
+                )
+                ?.click();
+        });
+        expect(proposedDate()).toBe(formatDisplayDate(new Date(2026, 8, 1)));
+    });
+
+    it('says nothing about earlier imports when they were complete', () => {
+        harness.latestDate = { data: '2026-10-06', isPending: false };
+        render();
+        expect(container.textContent).not.toContain('left transactions out');
+    });
+
+    it.each([
+        ['today', 0],
+        ['in the future', 9],
+    ])(
+        'proposes today, not a later day, when the latest entry is %s',
+        (_name, days) => {
+            const today = new Date();
+            harness.latestDate = {
+                data: localIsoDate(addDays(today, days)),
+                isPending: false,
+            };
+            render();
+            expect(proposedDate()).toBe(formatDisplayDate(today));
+        },
+    );
+
+    it('says that a date is in the future instead of asking for a date', () => {
+        harness.latestDate = { data: '2026-10-06', isPending: false };
+        const request = vi.fn();
+        vi.stubGlobal('fetch', request);
+        render();
+        const field = container.querySelector<HTMLInputElement>(
+            ':scope [data-slot="iso-date-input"]',
+        );
+        if (field === null) throw new Error('no start date');
+        const inThreeDays = addDays(new Date(), 3);
+        typeInto(field, localIsoDate(inThreeDays));
+        act(() => {
+            runButton(container).click();
+        });
+        expect(container.textContent).toContain(
+            'This date is in the future. Choose today or an earlier day.',
+        );
+        expect(container.textContent).not.toContain('Enter a date like');
+        expect(request).not.toHaveBeenCalled();
+    });
+
+    async function runWith(events: readonly object[]): Promise<void> {
+        vi.stubGlobal('fetch', () =>
+            Promise.resolve(
+                new Response(
+                    events
+                        .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+                        .join(''),
+                ),
+            ),
+        );
+        await act(async () => {
+            runButton(container).click();
+            await new Promise((resolve) => setTimeout(resolve, 10));
+        });
+    }
+
+    function logButton(): HTMLButtonElement | undefined {
+        return [...container.querySelectorAll('button')].find(
+            ({ textContent }) => textContent === 'Log',
+        );
+    }
+
+    it('reports a failed source also when the log was closed in an earlier import', async () => {
+        harness.latestDate = { data: '2026-10-06', isPending: false };
+        render();
+        await runWith([{ kind: 'done' }]);
+        act(() => logButton()?.click());
+        act(() => logButton()?.click());
+        await runWith([
+            {
+                kind: 'log',
+                level: 'error',
+                message: 'The transactions of Wise could not be read.',
+            },
+            { kind: 'log', level: 'warn', message: 'No transactions found.' },
+            { kind: 'log', level: 'info', message: 'Only in the log.' },
+            { kind: 'done' },
+        ]);
+        expect(container.textContent).toContain(
+            'The transactions of Wise could not be read.',
+        );
+        expect(container.textContent).toContain('No transactions found.');
+        expect(container.textContent).not.toContain('Only in the log.');
+    });
+
+    it('does not keep a step busy after the import has stopped', async () => {
+        harness.latestDate = { data: '2026-10-06', isPending: false };
+        render();
+        await runWith([
+            { kind: 'stage', stage: 'fetch-fx', status: 'started' },
+            {
+                kind: 'log',
+                level: 'error',
+                message: 'The exchange rates could not be loaded.',
+            },
+            { kind: 'done' },
+        ]);
+        expect(
+            container.querySelector(
+                ':scope [data-slot="stepper-indicator"] [role="status"]',
+            ),
+        ).toBeNull();
+        expect(container.textContent).toContain(
+            'The exchange rates could not be loaded.',
+        );
     });
 
     it('asks for a source instead of a grey button', () => {

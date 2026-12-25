@@ -75,7 +75,7 @@ export const dutchAccountDetailStateMessages: Translated<
         riskPerTrade: 'Risico per trade',
         yes: 'Ja',
     },
-    locked: 'Verschuift niet meer',
+    locked: 'Verschuift niet',
     moneyOnly: {
         detail: 'De regels van dit account zijn hier niet bekend, dus er is geen advies. Payouts en kosten tellen wel mee.',
         title: 'Je houdt alleen het geld bij',

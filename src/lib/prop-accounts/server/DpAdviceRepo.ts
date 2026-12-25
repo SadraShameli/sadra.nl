@@ -13,7 +13,11 @@ import {
     dpValueSamplesSchema,
     PropQuota,
 } from '~/lib/schemas/propAccountOutputs';
-import { propDpAdvice, type PropDpAdviceRow } from '~/server/db/schemas/prop';
+import {
+    propAccountSnapshot,
+    propDpAdvice,
+    type PropDpAdviceRow,
+} from '~/server/db/schemas/prop';
 
 import { PROP_QUOTA_LIMITS } from './PropAccountQuotas';
 import { type PropDatabase } from './PropAccountRepo';
@@ -30,6 +34,13 @@ export type DpAdviceRecord = Omit<
     readonly samples: z.output<typeof dpAdviceSamplesSchema>;
     readonly valueSamples: z.output<typeof dpValueSamplesSchema>;
 };
+
+export class DpAdviceBalanceChangedError extends Error {
+    constructor() {
+        super('The balance was changed or removed after it was read');
+        this.name = 'DpAdviceBalanceChangedError';
+    }
+}
 
 export class DpAdviceRepo {
     constructor(
@@ -70,34 +81,52 @@ export class DpAdviceRepo {
         accountId: string,
         row: DpAdviceRow,
         valueSamples: readonly DpValueSample[],
+        snapshotUpdatedAt: Date,
     ): Promise<DpAdviceRecord | null> {
-        const [stored] = await this.database
-            .insert(propDpAdvice)
-            .values({
-                accountId,
-                assumedInstrument: row.assumedInstrument,
-                assumedStopPoints: row.assumedStopPoints,
-                configKey: row.configKey,
-                eligible: row.eligible,
-                gaps: row.gaps,
-                gateFailure: row.gateFailure,
-                gateResult: row.gateResult,
-                ineligibleReason: row.ineligibleReason,
-                objective: row.objective,
-                planRulesFingerprint: row.planRulesFingerprint,
-                planSerial: row.planSerial,
-                runtimeMs: row.runtimeMs,
-                samples: row.samples,
-                snapshotId: row.snapshotId,
-                solvedAt: new Date(row.solvedAt),
-                solverVersion: row.solverVersion,
-                userId: this.userId,
-                validated: row.validated,
-                validationRef: row.validationRef,
-                valueSamples,
-            })
-            .onConflictDoNothing()
-            .returning();
+        const stored = await this.database.transaction(async (tx) => {
+            const [snapshot] = await tx
+                .select({ updatedAt: propAccountSnapshot.updatedAt })
+                .from(propAccountSnapshot)
+                .where(
+                    and(
+                        eq(propAccountSnapshot.id, row.snapshotId),
+                        eq(propAccountSnapshot.accountId, accountId),
+                        eq(propAccountSnapshot.userId, this.userId),
+                    ),
+                )
+                .for('share');
+            if (snapshot?.updatedAt.getTime() !== snapshotUpdatedAt.getTime()) {
+                throw new DpAdviceBalanceChangedError();
+            }
+            const [inserted] = await tx
+                .insert(propDpAdvice)
+                .values({
+                    accountId,
+                    assumedInstrument: row.assumedInstrument,
+                    assumedStopPoints: row.assumedStopPoints,
+                    configKey: row.configKey,
+                    eligible: row.eligible,
+                    gaps: row.gaps,
+                    gateFailure: row.gateFailure,
+                    gateResult: row.gateResult,
+                    ineligibleReason: row.ineligibleReason,
+                    objective: row.objective,
+                    planRulesFingerprint: row.planRulesFingerprint,
+                    planSerial: row.planSerial,
+                    runtimeMs: row.runtimeMs,
+                    samples: row.samples,
+                    snapshotId: row.snapshotId,
+                    solvedAt: new Date(row.solvedAt),
+                    solverVersion: row.solverVersion,
+                    userId: this.userId,
+                    validated: row.validated,
+                    validationRef: row.validationRef,
+                    valueSamples,
+                })
+                .onConflictDoNothing()
+                .returning();
+            return inserted;
+        });
         return stored === undefined ? null : readRecord(stored);
     }
 }

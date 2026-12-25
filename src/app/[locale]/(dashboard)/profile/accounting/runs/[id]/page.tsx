@@ -51,6 +51,7 @@ async function AccountingRunDetailContent({
     const { id } = await params;
     const [run] = await Promise.all([
         loadRun(id),
+        prefetch(trpc.accounting.runs.get.queryOptions({ id })),
         prefetch(trpc.accounting.credentials.list.queryOptions()),
     ]);
     return (

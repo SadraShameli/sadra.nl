@@ -340,6 +340,37 @@ describe('propAccounts.snapshot', () => {
         );
         expect(accountId).toBe(IDS.account);
         expect(source).toBe(SnapshotSource.WeeklyReview);
+        const removal = defined(
+            queries.find((query) =>
+                query.text.startsWith('delete from "sadranl_prop_dp_advice"'),
+            ),
+        );
+        assertUserScopedWhere(removal, USER_ID);
+        expect(removal.text).toContain('"snapshot_id" =');
+        expect(removal.params).toEqual(
+            expect.arrayContaining([IDS.account, IDS.snapshot, USER_ID]),
+        );
+        expect(transactionSteps(queries)).toEqual([
+            TransactionStep.Begin,
+            TransactionStep.Commit,
+        ]);
+    });
+
+    it('update keeps the saved calculations of a balance that did not change', async () => {
+        const { caller, queries } = callerFor(SIGNED_IN, tableResponder());
+        const [stored] = await caller.snapshot.listForAccount({
+            id: IDS.account,
+        });
+        const {
+            accountId: _accountId,
+            createdAt: _createdAt,
+            source: _source,
+            updatedAt: _updatedAt,
+            userId: _userId,
+            ...unchanged
+        } = defined(stored);
+        await caller.snapshot.update(unchanged);
+        expect(propWrites(queries)).toHaveLength(0);
     });
 
     it('update writes nothing for a balance the plan rules do not allow', async () => {

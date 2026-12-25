@@ -287,6 +287,7 @@ import {
     labelledAssumptionLines,
     type LifetimePayoutCapBasis,
     LiveTriggerCoverage,
+    nominalBalanceOf,
     payoutPolicySensitivity,
     type PayoutPolicySensitivityPlanEntry,
     type PayoutPolicySensitivityRankedEntry,
@@ -892,6 +893,7 @@ export interface PurchaseCohortRow {
 export interface ReadinessBoardCardModel {
     readonly disclosure: string;
     readonly liveAccounts: readonly string[];
+    readonly liveAccountsWithoutRules: readonly string[];
     readonly notFundedCount: number;
     readonly rows: readonly ReadinessRow[];
     readonly unavailable: readonly UnavailableAccountRow[];
@@ -1127,7 +1129,11 @@ interface ExposureAccountRow {
     readonly maxDailyLoss: string;
     readonly shareOfCushionAtRisk: string;
     readonly sortValues: SortValues<
-        'cushion' | 'firstTradeRisk' | 'maxDailyLoss' | 'shareOfCushionAtRisk'
+        | 'cushion'
+        | 'firstTradeRisk'
+        | 'losingTradesLeft'
+        | 'maxDailyLoss'
+        | 'shareOfCushionAtRisk'
     >;
 }
 
@@ -3613,6 +3619,14 @@ function concentrationCaveatOf(
                       firm: values.firm,
                   }),
               ]),
+        ...(firm.restartedAccounts === 0
+            ? []
+            : [
+                  text.t('concentration.caveat.newBalance', {
+                      count: firm.restartedAccounts,
+                      firm: values.firm,
+                  }),
+              ]),
         ...(firm.unknownPersonalCushions === 0
             ? []
             : [
@@ -3898,7 +3912,7 @@ function costCardDisclosures(
 ): string[] {
     const ready = readyDocumentedFigures(engine);
     return [
-        text.t('attempts.countingNote'),
+        text.t('attempts.endedNote'),
         ready === null
             ? engine.failure === null
                 ? text.t('costs.modeledCost.pending')
@@ -3929,7 +3943,7 @@ function cushionBoardCard(
                     accounts.get(row.accountId),
                     row.reason,
                 ),
-                isNoSnapshot(row.reason),
+                isNewBalanceNeeded(row.reason),
             ),
         ),
     };
@@ -3940,15 +3954,29 @@ function cushionBoardRow(
     row: CushionBoardEntry,
     accounts: ReadonlyMap<string, OverviewAccountRow>,
 ): CushionBoardRow {
+    const account = accounts.get(row.accountId);
     return {
-        account: accounts.get(row.accountId)?.label ?? row.accountId,
+        account: account?.label ?? row.accountId,
         asOf: row.asOf,
         basis: text.t(`boards.cushion.basis.${row.ratio.basis}`),
         cushion: optionalCents(text, row.cushionCents),
-        floor: optionalCents(text, row.floorCents),
+        floor: optionalCents(text, dashboardCentsOf(account, row.floorCents)),
         key: row.accountId,
         lossesLeft: text.format.notApplicable,
     };
+}
+
+function dashboardCentsOf(
+    account: OverviewAccountRow | undefined,
+    nominal: null | UsdCents,
+): null | UsdCents {
+    if (nominal === null || account === undefined) return nominal;
+    const zero = nominalBalanceOf(
+        dollars(0),
+        account.dashboardConvention,
+        dollars(account.accountSize),
+    );
+    return usdCents(nominal - usdCentsFromDollars(zero));
 }
 
 function decisionsLoad(
@@ -4702,6 +4730,7 @@ function exposureAccountRow(
         sortValues: {
             cushion: row.cushion,
             firstTradeRisk: row.firstTradeRisk,
+            losingTradesLeft: row.losingTradesLeft,
             maxDailyLoss: row.maxDailyLoss,
             shareOfCushionAtRisk: row.shareOfCushionAtRisk,
         },
@@ -4740,7 +4769,7 @@ function exposureCard(
                     row.reason,
                 ),
                 row.reason.kind === ExposureUnavailableKind.Reconstruction &&
-                    isNoSnapshot(row.reason.reason),
+                    isNewBalanceNeeded(row.reason.reason),
             ),
         ),
     };
@@ -5866,8 +5895,11 @@ function isLiveTriggerListChecked(
     );
 }
 
-function isNoSnapshot(reason: AccountStateUnavailableReason): boolean {
-    return reason.kind === AccountStateUnavailableKind.NoSnapshot;
+function isNewBalanceNeeded(reason: AccountStateUnavailableReason): boolean {
+    return (
+        reason.kind === AccountStateUnavailableKind.AccountRestarted ||
+        reason.kind === AccountStateUnavailableKind.NoSnapshot
+    );
 }
 
 function isRateMeasured(
@@ -7868,6 +7900,13 @@ function readinessBoardCard(
         liveAccounts: board.notApplicable
             .filter((row) => isLiveRow(row))
             .map((row) => labelOf(row.accountId)),
+        liveAccountsWithoutRules: board.notApplicable
+            .filter(
+                (row) =>
+                    row.notApplicable.kind ===
+                    PayoutReadinessNotApplicableKind.LiveRulesUnknown,
+            )
+            .map((row) => labelOf(row.accountId)),
         notFundedCount: board.notApplicable.filter(
             (row) =>
                 row.notApplicable.kind ===
@@ -7903,7 +7942,7 @@ function readinessBoardCard(
                               accounts.get(row.accountId),
                               row.notApplicable.reason,
                           ),
-                          isNoSnapshot(row.notApplicable.reason),
+                          isNewBalanceNeeded(row.notApplicable.reason),
                       ),
                   ]
                 : [],
@@ -9309,17 +9348,10 @@ function withLossesLeft(
         cushion: {
             ...boards.cushion,
             rows: boards.cushion.rows.map((row) => {
-                const known = byAccount.get(row.key);
-                const cushion = known?.cushion ?? null;
-                const risk = known?.firstTradeRisk ?? 0;
-                return cushion === null || risk <= 0
+                const trades = byAccount.get(row.key)?.losingTradesLeft ?? null;
+                return trades === null
                     ? row
-                    : {
-                          ...row,
-                          lossesLeft: text.format.count(
-                              Math.floor(cushion / risk),
-                          ),
-                      };
+                    : { ...row, lossesLeft: text.format.count(trades) };
             }),
         },
     };

@@ -23,7 +23,7 @@ export const descriptionMessages = {
             'What you spend on average, resets included. The second amount is enough in 9 out of 10 cases.',
         finalBalance: 'Where the balance ends in all simulations.',
         firstPayout:
-            'The average calendar day of the first payout, counted from the start of the eval.',
+            'The average trading day of the first payout, counted from the start of the eval.',
         fundedSurvival:
             'How many simulations pass the eval and then keep the funded account.',
         maxDrawdown:
@@ -75,7 +75,7 @@ export const descriptionMessages = {
         returnsBreakdown:
             'What you earn per year, month and week, and what one pass takes.',
         riskReturn:
-            'Compares what you earn with how much the balance moves and falls. Higher is better.',
+            'Compares what you earn with how much the balance moves and falls. Higher is better, except for the Ulcer index: there lower is better.',
         ruleStressTest:
             'Your net per month with lower limits, a higher target and a smaller share of payouts.',
         sensitivityFundedSurvival:

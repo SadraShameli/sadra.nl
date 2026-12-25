@@ -1650,6 +1650,7 @@ describe('OverviewView', () => {
 
         const heldDone: (() => void)[] = [];
         let created = 0;
+        let isFailing = false;
         let isHoldingEveryAnswer = false;
         let isStreamingProgress = false;
 
@@ -1675,11 +1676,17 @@ describe('OverviewView', () => {
                 );
                 const done = () => {
                     this.listener?.({
-                        data: {
-                            kind: 'done',
-                            result: { outcomes },
-                            runId: message.runId,
-                        },
+                        data: isFailing
+                            ? {
+                                  kind: 'failed',
+                                  reason: 'out of memory',
+                                  runId: message.runId,
+                              }
+                            : {
+                                  kind: 'done',
+                                  result: { outcomes },
+                                  runId: message.runId,
+                              },
                     });
                 };
                 if (isHoldingEveryAnswer) {
@@ -1711,6 +1718,7 @@ describe('OverviewView', () => {
             posted.length = 0;
             heldDone.length = 0;
             created = 0;
+            isFailing = false;
             isHoldingEveryAnswer = false;
             isStreamingProgress = false;
             isAnsweringAccountFromState = false;
@@ -1862,6 +1870,25 @@ describe('OverviewView', () => {
             openOverviewTab(container, OverviewTab.Today);
             expect(sectionNamed('First steps')?.textContent).toContain(
                 'of 5 steps done',
+            );
+        });
+
+        it('keeps the figures of last time when a calculation fails', async () => {
+            vi.stubGlobal('Worker', FakeWorker);
+            answerEverything([heldFundedAccount()]);
+            renderWithCache(root, new ComputationCache());
+            await settle();
+            const kept = localStorage.getItem('propAccounts.lastFigures.v1');
+            expect(kept).toContain('$1,111');
+            act(() => {
+                root.unmount();
+            });
+            root = createRoot(container);
+            isFailing = true;
+            renderWithCache(root, new ComputationCache());
+            await settle();
+            expect(localStorage.getItem('propAccounts.lastFigures.v1')).toBe(
+                kept,
             );
         });
 

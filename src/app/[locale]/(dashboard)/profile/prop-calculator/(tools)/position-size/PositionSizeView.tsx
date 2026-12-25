@@ -709,7 +709,9 @@ function PositionSizeTool({ search }: { readonly search: string }) {
         if (patch.unit !== undefined) setIsUnitChosen(true);
         const isRetryFeeReset =
             patch.plan !== undefined && patch.retryFee === undefined;
-        if (isRetryFeeReset) {
+        const isPhaseChanged =
+            patch.phase !== undefined && patch.phase !== state.phase;
+        if (isRetryFeeReset || isPhaseChanged) {
             changeValidity(PositionSizeUrlParameter.RetryFee, true);
         }
         setInputs((current) => {

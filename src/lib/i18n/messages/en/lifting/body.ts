@@ -1,7 +1,7 @@
 export const liftingBodyMessages = {
     add: 'Add measurement',
     change: 'Change in 30 days',
-    changeFrom: 'From {weight}',
+    changeFrom: 'From {weight} on {date}',
     changeMissing:
         'Needs a weight from at least 30 days before the latest one.',
     chooseKind: 'Choose a type',

@@ -836,6 +836,15 @@ describe('prop compare run (PT-54)', () => {
         );
     });
 
+    it('repeats a typed win rate as it was typed', async () => {
+        const stdout = await capturedCompareRun([
+            ...SMALL_COMPARE,
+            '--winrate',
+            '0.425',
+        ]);
+        expect(stdout).toContain('42.5% WR');
+    });
+
     it('flags an implausible edge', async () => {
         const stdout = await capturedCompareRun([
             ...SMALL_COMPARE,

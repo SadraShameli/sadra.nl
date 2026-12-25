@@ -69,6 +69,7 @@ export const bookingMessages = {
         ledger: 'Ledger',
         ledgerOf: 'Ledger of {counterpart}',
         noun: 'bookings',
+        postedEarlier: 'Already posted by the import of {date}, on {ledger}.',
         reference: 'Reference',
         row: '{counterpart}, {date}',
         savedAtOnce: 'Your choice is saved right away.',

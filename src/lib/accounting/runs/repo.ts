@@ -1,3 +1,4 @@
+import { subDays } from 'date-fns';
 import {
     and,
     asc,
@@ -6,6 +7,8 @@ import {
     eq,
     gt,
     gte,
+    inArray,
+    lt,
     lte,
     notInArray,
     or,
@@ -40,6 +43,7 @@ import {
     type RunOutcomes,
     uncertainElsewhere,
 } from '~/lib/accounting/runs/outcomes';
+import { type PostedImport } from '~/lib/accounting/runs/postedEarlier';
 import {
     interruptedBefore,
     isInterruptedRun,
@@ -47,8 +51,13 @@ import {
 } from '~/lib/accounting/runs/PostingLease';
 import { readRunSummary } from '~/lib/accounting/runs/readRunSummary';
 import { INTERRUPTED_STATUS } from '~/lib/accounting/runs/types';
+import { type ImportRecord } from '~/lib/accounting/runs/unreadImport';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { accountingCredential, accountingRun, db } from '~/server/db';
+
+const RECENT_DAYS = 90;
+
+const HOLDS_POSTED = ['partial', 'posted', 'posting'] as const;
 
 const POSTING_LOCK_PREFIX = 'accounting-posting:';
 
@@ -252,6 +261,55 @@ export class AccountingRunRepo {
         return rows.map(toAccountingRun);
     }
 
+    async postedBefore({
+        accountingCredentialId,
+        createdAt,
+        userId,
+    }: AccountingRun): Promise<PostedImport[]> {
+        if (accountingCredentialId === null) return [];
+        return db
+            .select({
+                bookings: accountingRun.bookings,
+                createdAt: accountingRun.createdAt,
+                outcomes: accountingRun.outcomes,
+            })
+            .from(accountingRun)
+            .where(
+                and(
+                    runListCondition(userId, { accountingCredentialId }),
+                    lt(accountingRun.createdAt, createdAt),
+                    inArray(accountingRun.status, [...HOLDS_POSTED]),
+                ),
+            )
+            .orderBy(asc(accountingRun.createdAt));
+    }
+
+    async recentImports(
+        userId: UserId,
+        accountingCredentialId: CredentialId,
+    ): Promise<ImportRecord[]> {
+        const since = subDays(new Date(), RECENT_DAYS);
+        const rows = await db
+            .select({
+                apiCredentialIds: accountingRun.apiCredentialIds,
+                startDate: accountingRun.startDate,
+                status: accountingRun.status,
+                summary: accountingRun.summary,
+            })
+            .from(accountingRun)
+            .where(
+                and(
+                    runListCondition(userId, { accountingCredentialId }),
+                    gte(accountingRun.createdAt, since),
+                ),
+            )
+            .orderBy(desc(accountingRun.createdAt));
+        return rows.map((row) => ({
+            ...row,
+            summary: readRunSummary(row.summary),
+        }));
+    }
+
     async recordOutcome(
         id: RunId,
         userId: UserId,
@@ -289,37 +347,53 @@ export class AccountingRunRepo {
             >
         >,
     ): Promise<void> {
-        const edited = await db
-            .update(accountingRun)
-            .set({
-                bookings: sql`(
-                    select coalesce(
-                        jsonb_agg(
-                            case
-                                when entry.element ->> 'txnId' = ${txnId}
-                                then entry.element || ${JSON.stringify(patch)}::jsonb
-                                else entry.element
-                            end
-                            order by entry.position
-                        ),
-                        '[]'::jsonb
-                    )
-                    from jsonb_array_elements(${accountingRun.bookings})
-                        with ordinality as entry(element, position)
-                )`,
-                updatedAt: new Date(),
-            })
-            .where(
-                and(
-                    eq(accountingRun.id, id),
-                    eq(accountingRun.userId, userId),
-                    notInArray(accountingRun.status, [...LOCKED_RUN_STATUSES]),
-                    sql`coalesce(${accountingRun.outcomes} -> ${txnId} ->> 'status', '') <> ${POSTED_OUTCOME}`,
-                    sql`coalesce(${accountingRun.outcomes} -> ${txnId} ->> 'mayBePosted', '') <> 'true'`,
-                ),
-            )
-            .returning({ id: accountingRun.id });
-        if (edited.length > 0) return;
+        const isEdited = await db.transaction(async (transaction) => {
+            const [stored] = await transaction
+                .select({ bookings: accountingRun.bookings })
+                .from(accountingRun)
+                .where(
+                    and(
+                        eq(accountingRun.id, id),
+                        eq(accountingRun.userId, userId),
+                    ),
+                )
+                .for('update');
+            assertNoRefundOut(stored?.bookings, txnId, patch);
+            const edited = await transaction
+                .update(accountingRun)
+                .set({
+                    bookings: sql`(
+                        select coalesce(
+                            jsonb_agg(
+                                case
+                                    when entry.element ->> 'txnId' = ${txnId}
+                                    then entry.element || ${JSON.stringify(patch)}::jsonb
+                                    else entry.element
+                                end
+                                order by entry.position
+                            ),
+                            '[]'::jsonb
+                        )
+                        from jsonb_array_elements(${accountingRun.bookings})
+                            with ordinality as entry(element, position)
+                    )`,
+                    updatedAt: new Date(),
+                })
+                .where(
+                    and(
+                        eq(accountingRun.id, id),
+                        eq(accountingRun.userId, userId),
+                        notInArray(accountingRun.status, [
+                            ...LOCKED_RUN_STATUSES,
+                        ]),
+                        sql`coalesce(${accountingRun.outcomes} -> ${txnId} ->> 'status', '') <> ${POSTED_OUTCOME}`,
+                        sql`coalesce(${accountingRun.outcomes} -> ${txnId} ->> 'mayBePosted', '') <> 'true'`,
+                    ),
+                )
+                .returning({ id: accountingRun.id });
+            return edited.length > 0;
+        });
+        if (isEdited) return;
         const run = await this.get(id, userId);
         if (!run) {
             throw new ExplainedError(errorText('accounting.runNotFound'));
@@ -327,6 +401,20 @@ export class AccountingRunRepo {
         throw new ExplainedError(
             bookingLock(run, txnId) ?? errorText('accounting.runChanged'),
         );
+    }
+}
+
+function assertNoRefundOut(
+    bookings: readonly Booking[] | undefined,
+    txnId: string,
+    patch: Partial<Booking>,
+): void {
+    if (patch.direction === undefined && patch.isRefund === undefined) return;
+    const booking = bookings?.find((stored) => stored.txnId === txnId);
+    const direction = patch.direction ?? booking?.direction;
+    const isRefund = patch.isRefund ?? booking?.isRefund;
+    if (direction === 'OUT' && isRefund === true) {
+        throw new ExplainedError(errorText('accounting.refundOut'));
     }
 }
 

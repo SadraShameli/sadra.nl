@@ -21,6 +21,15 @@ describe('readRunSummary', () => {
         expect(readRunSummary(summary)).toEqual(summary);
     });
 
+    it('keeps which sources failed and which were chosen', () => {
+        const summary = {
+            ...SUMMARY,
+            failedSourceIds: ['wise'],
+            sourceIds: ['wise'],
+        };
+        expect(readRunSummary(summary)).toEqual(summary);
+    });
+
     it.each([
         ['null', null],
         ['empty', {}],

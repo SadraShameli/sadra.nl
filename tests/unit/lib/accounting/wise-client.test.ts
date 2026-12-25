@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { explanationOf } from '~/lib/accounting/core/ExplainedError';
 import { WiseClient } from '~/lib/accounting/wise/client';
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { Locale } from '~/lib/i18n/Locale';
 
 const FROM = '2026-01-01';
 const TO = '2026-01-31';
@@ -146,5 +149,43 @@ describe('WiseClient.listActivityTransactions', () => {
             currency: 'USD',
             payer: 'Rise Works  Inc.',
         });
+    });
+});
+
+describe('a request that Wise refuses', () => {
+    const inEnglish = errorTextIn(Locale.English);
+
+    async function refusedWith(status: number): Promise<string> {
+        const client = new WiseClient('tok', {
+            fetch: vi.fn().mockResolvedValue(new Response(null, { status })),
+        });
+        const [refused] = await Promise.allSettled([client.profiles()]);
+        return refused.status === 'rejected'
+            ? inEnglish(explanationOf(refused.reason))
+            : '';
+    }
+
+    it.each([400, 404, 422])(
+        'asks for another profile after %i, instead of waiting for Wise',
+        async (status) => {
+            expect(await refusedWith(status)).toBe(
+                'Wise did not accept this request. Edit the connection and choose the profile again.',
+            );
+        },
+    );
+
+    it.each([408, 429, 500, 503, 522])(
+        'says that Wise cannot be reached after %i',
+        async (status) => {
+            expect(await refusedWith(status)).toBe(
+                'Wise cannot be reached right now. Try again later.',
+            );
+        },
+    );
+
+    it.each([401, 403])('asks for a new key after %i', async (status) => {
+        expect(await refusedWith(status)).toBe(
+            'Wise refused the key. Edit the connection and fill in a new key.',
+        );
     });
 });

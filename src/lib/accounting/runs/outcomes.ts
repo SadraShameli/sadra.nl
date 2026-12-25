@@ -40,6 +40,19 @@ export function interruptedOutcomes({
     );
 }
 
+export function isUnconfirmedRun({
+    outcomes,
+    status,
+}: {
+    readonly outcomes: RunOutcomes;
+    readonly status: RunStatus;
+}): boolean {
+    return (
+        status === 'failed' &&
+        Object.values(outcomes).some(({ mayBePosted }) => mayBePosted === true)
+    );
+}
+
 export function mergedOutcomes(
     stored: RunOutcomes,
     latest: RunOutcomes,

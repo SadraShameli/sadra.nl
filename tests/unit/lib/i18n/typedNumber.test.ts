@@ -15,6 +15,7 @@ import {
 import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import { localeFormat } from '~/lib/i18n/LocaleFormat';
 import {
+    groupTypedNumber,
     readTypedNumber,
     TypedNumberShape,
     writeTypedNumber,
@@ -191,6 +192,24 @@ describe('a refused Dutch text', () => {
                 ).toBe(text);
             }
         }
+    });
+});
+
+describe('groupTypedNumber', () => {
+    const many = '1'.repeat(120);
+
+    it.each([
+        [Locale.Dutch, '1200', '1.200'],
+        [Locale.Dutch, '-1200.50', '-1.200,50'],
+        [Locale.Dutch, '-0.5', '-0,5'],
+        [Locale.Dutch, `1200.${many}`, `1.200,${many}`],
+        [Locale.English, '1200.50', '1,200.50'],
+        [Locale.English, `0.${many}`, `0.${many}`],
+        [Locale.English, '12345678901234567890', '12,345,678,901,234,567,890'],
+        [Locale.English, 'x', 'x'],
+        [Locale.English, '', ''],
+    ])('writes the %s number %s as %s', (locale, canonical, grouped) => {
+        expect(groupTypedNumber(locale, canonical)).toBe(grouped);
     });
 });
 

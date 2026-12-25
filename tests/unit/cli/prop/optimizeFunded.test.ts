@@ -1460,9 +1460,9 @@ describe('printTakeProfitWhatIf and the full CLI run (PT-64a, F-V23, video figur
             },
             rrCandidates: [1, 2, 3],
         });
-        expect(stdout).toContain('55%');
-        expect(stdout).toContain('40%');
-        expect(stdout).toContain('33%');
+        expect(stdout).toMatch(/1:1 +54\.86% /);
+        expect(stdout).toMatch(/1:2 +40% /);
+        expect(stdout).toMatch(/1:3 +32\.71% /);
     });
 
     it('the full CLI run prints the ranked rows under --edge-model drift --edge-anchor-rr 2 --rr-candidates 1,1.5,2,3', async () => {
@@ -1714,10 +1714,10 @@ describe('optimize funded prices the live-transfer hazard as your own assumption
             '--rr-candidates',
             '1,2',
             '--live-transfer-hazard',
-            '0.3',
+            '0.125',
         ]);
         expect(stdout).toContain(
-            'Chance to go live after a payout: 30% (your own guess).',
+            'Chance to go live after a payout: 12.5% (your own guess).',
         );
     });
 });

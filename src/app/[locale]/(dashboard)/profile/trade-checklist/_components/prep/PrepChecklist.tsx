@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Save, Trash2 } from 'lucide-react';
-import { type ReactNode, useTransition } from 'react';
+import { type ReactNode, useEffect, useTransition } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -36,13 +36,17 @@ export function PrepChecklist({
     date,
     initialChecks,
     initialNotes,
+    isDayOver,
     isSaved,
+    onUnsavedChange,
     planId,
 }: {
     readonly date: string;
     readonly initialChecks: PrepChecks;
     readonly initialNotes: string;
+    readonly isDayOver: boolean;
     readonly isSaved: boolean;
+    readonly onUnsavedChange: (isUnsaved: boolean) => void;
     readonly planId: null | string;
 }) {
     const { format, t } = useText('tradeChecklist');
@@ -55,6 +59,10 @@ export function PrepChecklist({
     });
     const { isDirty } = form.formState;
     useBlockNavigationWhile(isDirty);
+    useEffect(() => {
+        onUnsavedChange(isDirty);
+        return () => onUnsavedChange(false);
+    }, [isDirty, onUnsavedChange]);
     const checks = useWatch({ control: form.control, name: 'checks' });
     const done = PREP_CHECK_KEYS.filter((key) => checks[key]).length;
 
@@ -158,7 +166,7 @@ export function PrepChecklist({
                         {isDirty && t('prep.unsaved')}
                     </span>
                 </p>
-                {isSaved && (
+                {isSaved && !isDayOver && (
                     <ConfirmDialog
                         confirmLabel={t('prep.delete')}
                         description={t('prep.deleteDescription')}
@@ -178,7 +186,10 @@ export function PrepChecklist({
                         </Button>
                     </ConfirmDialog>
                 )}
-                <Button disabled={isBusy || !isDirty} type="submit">
+                <Button
+                    disabled={isBusy || isDayOver || !isDirty}
+                    type="submit"
+                >
                     <Save />
                     {t('prep.save')}
                 </Button>

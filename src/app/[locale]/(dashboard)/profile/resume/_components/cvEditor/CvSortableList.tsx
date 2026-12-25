@@ -10,7 +10,12 @@ import {
 } from '~/components/ui/sortable';
 import { cn } from '~/lib/utilities';
 
-import { AddItemButton, DragHandle, RemoveItemButton } from './CvListControls';
+import {
+    AddItemButton,
+    dismissUndo,
+    DragHandle,
+    RemoveItemButton,
+} from './CvListControls';
 
 export enum CvSortableVariant {
     Card = 'card',
@@ -67,9 +72,10 @@ export function CvSortableList<Item extends { id: string }>({
                             fields.findIndex((field) => field.id === id),
                         )
                     }
-                    onMove={({ activeIndex, overIndex }) =>
-                        onMove(activeIndex, overIndex)
-                    }
+                    onMove={({ activeIndex, overIndex }) => {
+                        dismissUndo();
+                        onMove(activeIndex, overIndex);
+                    }}
                     value={fields.map((field) => field.id)}
                 >
                     <SortableContent asChild>

@@ -2,6 +2,7 @@
 
 import { toCouponDiscounts } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/couponDiscounts';
 import { describeSimulationFailure } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/simulationFailure';
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     CorrelationMode,
     dollars,
@@ -54,6 +55,8 @@ import { type BankrollTimelineResult } from '~/lib/prop-calculator/portfolioTime
 
 import { resolvePlanReference } from './simulationInputs';
 import {
+    type AttemptOutcomesToolsRequest,
+    type BankrollAttemptOutcomes,
     type BankrollLeverRowSummary,
     type BankrollPlanVariantInputs,
     type BatchToolsRequest,
@@ -100,6 +103,9 @@ const labBaselines = new Map<string, number>();
 export function computeToolsResult(rawRequest: unknown): ToolsWorkerResult {
     const request = parseToolsRequest(rawRequest);
     switch (request.kind) {
+        case ToolsRequestKind.AttemptOutcomes: {
+            return finishAttemptOutcomes(request);
+        }
         case ToolsRequestKind.Batch: {
             return finishBatch(request);
         }
@@ -236,8 +242,23 @@ function batchSummaryOf(
     };
 }
 
+function computeAttemptOutcomes(
+    request: AttemptOutcomesToolsRequest,
+): BankrollAttemptOutcomes | null {
+    const resolved = resolveBankrollVariant(request.variant);
+    if (resolved === null) return null;
+    const { attemptPaysProbability, costPerAttempt, estimates, netValues } =
+        simulate(resolved.simInputs);
+    return {
+        attemptPaysProbability,
+        costPerAttempt,
+        estimates: { attemptPaysProbability: estimates.attemptPaysProbability },
+        netValues,
+    };
+}
+
 function computeBatch(request: BatchToolsRequest): BatchToolsSummary | null {
-    const resolved = resolveVariant(request.variant);
+    const resolved = resolveBankrollVariant(request.variant);
     if (resolved === null) return null;
     const { simInputs } = resolved;
     const out = simulate(simInputs);
@@ -296,7 +317,7 @@ function computeLab(request: LabToolsRequest): LabScenarioResult | null {
 function computeLevers(
     request: LeversToolsRequest,
 ): null | readonly BankrollLeverRowSummary[] {
-    const resolved = resolveVariant(request.variant);
+    const resolved = resolveBankrollVariant(request.variant);
     if (resolved === null) return null;
     const { simInputs } = resolved;
     const baseOut = simulate(simInputs);
@@ -344,15 +365,24 @@ function computeProjection(
         dayBudget: number;
     },
 ): BankrollTimelineResult | null {
-    const resolved = resolveVariant(variant);
+    const resolved = resolveBankrollVariant(variant);
     if (resolved === null) return null;
+    const { copyAccounts = 1 } = variant;
+    const { maxConcurrentAccounts } = request.bankroll;
+    if (
+        maxConcurrentAccounts !== null &&
+        maxConcurrentAccounts < copyAccounts
+    ) {
+        throw new Error(
+            errorText('propTools.worker.copiesAboveLimit', {
+                copies: String(copyAccounts),
+            }),
+        );
+    }
     return simulateBankrollTimeline({
         ...resolved.simInputs,
         bankroll: request.bankroll,
         dayBudget: request.dayBudget,
-        ...(variant.liveTransferHazard !== undefined && {
-            liveTransferHazard: fraction(variant.liveTransferHazard),
-        }),
     });
 }
 
@@ -361,7 +391,7 @@ function computeSameEvOutcome(
     bankroll: number,
     seed: number,
 ): null | SameEvOutcome {
-    const resolved = resolveVariant(variant);
+    const resolved = resolveBankrollVariant(variant);
     if (resolved === null) return null;
     const out = simulate(resolved.simInputs);
     const risk = bankrollRisk(out, dollars(bankroll), seed);
@@ -381,7 +411,7 @@ function computeSameEvOutcome(
 function computeSpendPayoutCurve(
     request: SpendPayoutCurveToolsRequest,
 ): null | Pick<SpendPayoutCurveToolsResult, 'attemptCost' | 'rows'> {
-    const resolved = resolveVariant(request.variant);
+    const resolved = resolveBankrollVariant(request.variant);
     if (resolved === null) return null;
     const { simInputs } = resolved;
     const out = simulate(simInputs);
@@ -423,6 +453,18 @@ const PLAN_NOT_FOUND_REASON =
 
 function fail(runId: number, reason: string): ToolsWorkerResult {
     return { kind: ToolsResponseKind.Failed, reason, runId };
+}
+
+function finishAttemptOutcomes(
+    request: AttemptOutcomesToolsRequest,
+): ToolsWorkerResult {
+    const outcomes = computeAttemptOutcomes(request);
+    if (outcomes === null) return fail(request.runId, PLAN_NOT_FOUND_REASON);
+    return parseToolsResult({
+        kind: ToolsResponseKind.AttemptOutcomes,
+        outcomes,
+        runId: request.runId,
+    });
 }
 
 function finishBatch(request: BatchToolsRequest): ToolsWorkerResult {
@@ -626,6 +668,7 @@ function labPortfolioInputs(
         }),
         fundedHorizonDays: run.fundedHorizonDays,
         groups: scenario.groups,
+        idleDayProbability: run.idleDayProbability,
         instrument: scenario.instrument ?? undefined,
         maxAttempts: 1,
         maxEvalDays: run.maxEvalDays,
@@ -677,13 +720,37 @@ function rememberLabBaseline(
     return monthlyNet;
 }
 
-function resolveVariant(
+function resolveBankrollVariant(
     variant: BankrollPlanVariantInputs,
+): null | ResolvedVariant {
+    const {
+        copyAccounts,
+        discounts,
+        evalDayPolicy,
+        liveTransferHazard,
+        rungSizing,
+    } = variant;
+    return resolveVariant(variant, {
+        copyAccounts,
+        discounts,
+        evalDayPolicy,
+        liveTransferHazard:
+            liveTransferHazard === undefined
+                ? undefined
+                : fraction(liveTransferHazard),
+        rungSizing,
+    });
+}
+
+function resolveVariant(
+    variant: Pick<BankrollPlanVariantInputs, 'base' | 'plan' | 'policy'>,
+    applied: Partial<SimInputs> = {},
 ): null | ResolvedVariant {
     const plan = resolvePlanReference(variant.plan);
     if (plan === null) return null;
     const simInputs = applyEnginePolicy(plan, variant.policy, {
         ...variant.base,
+        ...applied,
         plan,
     });
     return { simInputs };

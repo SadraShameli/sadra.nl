@@ -104,6 +104,48 @@ describe('ending a workout', () => {
     });
 });
 
+describe('ending a workout that has ended already', () => {
+    it('keeps the end that is stored', async () => {
+        const { caller, queries } = callerWith((query) =>
+            readTable(query) === 'sadranl_lifting_workout'
+                ? [{ ended_at: EARLIER }]
+                : [],
+        );
+        await expect(caller.workout.end({ id: WORKOUT_ID })).resolves.toEqual({
+            endedAt: EARLIER,
+        });
+        const [update, read] = queries;
+        if (update === undefined || read === undefined)
+            throw new Error('expected an update and a read');
+        expect(update.text).toContain('"ended_at" is null');
+        assertUserScopedWhere(read, USER_ID);
+    });
+});
+
+describe('discarding an empty workout', () => {
+    it('deletes it only while it has no sets', async () => {
+        const { caller, queries } = callerWith(() => [{ id: WORKOUT_ID }]);
+        await expect(
+            caller.workout.discard({ id: WORKOUT_ID }),
+        ).resolves.toEqual({ ok: true });
+        expect(queries).toHaveLength(1);
+        const [removal] = queries;
+        if (removal === undefined) throw new Error('nothing was deleted');
+        expect(writeTable(removal)).toBe('sadranl_lifting_workout');
+        assertUserScopedWhere(removal, USER_ID);
+        expect(removal.text).toMatch(
+            /not exists \(select .* from "sadranl_lifting_set"/u,
+        );
+    });
+
+    it('refuses a workout that got sets on another device', async () => {
+        const { caller } = callerWith(() => []);
+        await expect(
+            caller.workout.discard({ id: WORKOUT_ID }),
+        ).rejects.toMatchObject({ code: 'CONFLICT' });
+    });
+});
+
 it('adds a set that still has to be done', async () => {
     vi.spyOn(PrSyncService.prototype, 'resolveExerciseId').mockResolvedValue(
         EXERCISE_ID,

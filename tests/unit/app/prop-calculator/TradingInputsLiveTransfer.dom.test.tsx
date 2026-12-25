@@ -73,7 +73,7 @@ describe('TradingInputs live-transfer hazard input (PT-73, F-V26)', () => {
         );
         expect(label?.textContent).toContain('Chance to go live');
         expect(infoText(document.body, HAZARD_LABEL)).toContain(
-            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
+            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm. Only Strategy lab, Bankroll and Funded optimizer use it.',
         );
     });
 
@@ -95,17 +95,17 @@ describe('TradingInputs live-transfer hazard input (PT-73, F-V26)', () => {
         expect(onChange).toHaveBeenCalledWith(0.3);
     });
 
-    it('says only the strategy lab prices it and that the results and the other tools stay unpriced', () => {
+    it('names the tools that use it and does not name the results', () => {
         act(() => {
             root.render(renderInputs(0.2, vi.fn()));
         });
         openAdvanced();
         const text = infoText(document.body, HAZARD_LABEL);
         expect(text).toContain(
-            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
+            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm. Only Strategy lab, Bankroll and Funded optimizer use it.',
         );
         expect(text).toContain(
-            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
+            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm. Only Strategy lab, Bankroll and Funded optimizer use it.',
         );
         expect(text).not.toContain('The results and the strategy lab use it');
     });
@@ -117,10 +117,10 @@ describe('TradingInputs live-transfer hazard input (PT-73, F-V26)', () => {
         openAdvanced();
         const text = infoText(document.body, HAZARD_LABEL);
         expect(text).toContain(
-            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
+            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm. Only Strategy lab, Bankroll and Funded optimizer use it.',
         );
         expect(text).toContain(
-            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
+            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm. Only Strategy lab, Bankroll and Funded optimizer use it.',
         );
     });
 

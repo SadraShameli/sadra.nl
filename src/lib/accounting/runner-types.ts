@@ -58,7 +58,7 @@ export type ImportEvent =
           stage: Stage;
           status: Exclude<StageStatus, 'idle'>;
       }
-    | { error: string; kind: 'failed'; txnId: string }
+    | { error: string; kind: 'failed'; mayBePosted?: true; txnId: string }
     | { externalId: ExternalId; kind: 'posted'; txnId: string }
     | { kind: 'done' }
     | { kind: 'log'; level: LogLevel; message: string }
@@ -74,7 +74,9 @@ export interface PlanInput {
     fetchImpl?: typeof fetch;
     fileInputs: FileInput[];
     ruleSet: RuleSet;
+    sourceIds: readonly string[];
     startDate: ISODate;
+    unavailableSources?: readonly UnavailableSource[];
     userId: string;
 }
 
@@ -82,4 +84,9 @@ export interface PushInput {
     accountingCredential: DecryptedCredential;
     runId: RunId;
     userId: string;
+}
+
+export interface UnavailableSource {
+    credentialId: string;
+    message: string;
 }

@@ -118,6 +118,12 @@ describe('prop bankroll farm', () => {
         expect(lines.join('\n')).toContain('forbidden by the firms');
     });
 
+    it('repeats the refused share of a farm as it was given', async () => {
+        await farm(cell({ refusedShare: 0.125 }));
+        expect(failures).toEqual([]);
+        expect(lines.join('\n')).toContain('; 12.5% of payouts refused');
+    });
+
     it('writes the run settings and each farm once, and goes on where it stopped', async () => {
         const out = path.join(folder, 'out.jsonl');
         await farm(cell(), '--out', out);

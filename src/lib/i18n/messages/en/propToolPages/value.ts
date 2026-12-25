@@ -24,7 +24,7 @@ export const valueMessages = {
     basis: 'These figures follow {owner}, not your inputs above: {strategy}, with {risk} risk per funded trade and {payout} per payout. That is why they differ from the results.',
     cancelled: 'Stopped.',
     notCounted:
-        'Discounts, commission, copied accounts, extra attempts, day stops and days until rebuy from your inputs do not count here.',
+        'Discounts, commission, copied accounts, extra attempts, day stops, days without a trade and days until rebuy from your inputs do not count here.',
     strategy:
         '{winrate} win rate, {ratio}:1 reward to risk, up to {tradesText} {trades, plural, one {trade} other {trades}} a day',
     unlabelledField: 'Rules used',

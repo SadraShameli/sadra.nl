@@ -33,6 +33,7 @@ export const liftingProgramsMessages = {
     },
     clone: 'Duplicate',
     cloned: 'Program duplicated. Change it to your liking.',
+    completed: 'Program completed.',
     copyName: '{name} (copy)',
     day: 'Day {day, number}',
     dayDone: 'Done',

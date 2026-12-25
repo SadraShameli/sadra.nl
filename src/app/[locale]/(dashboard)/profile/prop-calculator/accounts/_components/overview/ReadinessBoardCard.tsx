@@ -36,13 +36,20 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
 }) {
     const isPending = useIsPagePending();
     const { format, t } = useText('propOverview');
+    const liveNotes = [
+        { accounts: model.liveAccounts, key: 'live' },
+        { accounts: model.liveAccountsWithoutRules, key: 'liveRulesUnknown' },
+    ] as const;
+    const liveSentences = liveNotes.flatMap(({ accounts, key }) =>
+        accounts.length === 0
+            ? []
+            : t(`boards.readiness.${key}`, {
+                  accounts: accounts.join(', '),
+                  count: accounts.length,
+              }),
+    );
     const liveNote =
-        model.liveAccounts.length === 0
-            ? null
-            : t('boards.readiness.live', {
-                  accounts: model.liveAccounts.join(', '),
-                  count: model.liveAccounts.length,
-              });
+        liveSentences.length === 0 ? null : liveSentences.join(' ');
     if (
         !isPending &&
         model.rows.length === 0 &&

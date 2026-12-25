@@ -142,6 +142,27 @@ describe('saving a trading plan', () => {
         expect(isLeavingBlocked()).toBe(false);
     });
 
+    it('says that the name of a window is too long instead of doing nothing', async () => {
+        const label = container.querySelector<HTMLInputElement>(
+            'input[aria-label="Window name"]',
+        );
+        if (label === null) throw new Error('no window name field');
+        typeInto(label, 'x'.repeat(65));
+        await act(async () => {
+            container
+                .querySelector('form')
+                ?.dispatchEvent(
+                    new Event('submit', { bubbles: true, cancelable: true }),
+                );
+            await settle();
+        });
+        expect(harness.update).not.toHaveBeenCalled();
+        expect(label.getAttribute('aria-invalid')).toBe('true');
+        expect(
+            container.querySelector('[role="alert"]')?.textContent,
+        ).toContain('64');
+    });
+
     it('keeps an emptied amount empty and asks for a number instead of saving 0', async () => {
         const risk = container.querySelector<HTMLInputElement>(
             'input[name="config.risk.fundedDollars"]',

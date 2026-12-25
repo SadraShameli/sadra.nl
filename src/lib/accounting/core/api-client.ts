@@ -1,12 +1,15 @@
 import 'server-only';
 
+import { RequestPurpose } from '~/lib/accounting/core/answerText';
 import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
 import {
     RateLimitError,
     TOO_MANY_REQUESTS,
 } from '~/lib/accounting/core/provider-error';
 import { errorText } from '~/lib/i18n/ErrorText';
+import { withoutKeys } from '~/lib/observability/Redaction';
 
+const FIRST_ERROR = 400;
 const LONGEST_WAIT_MS = 5000;
 const DEFAULT_RETRY_AFTER_MS = 1000;
 const MAX_WAITS = 3;
@@ -20,6 +23,7 @@ export interface ApiClientOptions {
 export interface ApiRequestOptions {
     json?: unknown;
     params?: Record<string, string | undefined>;
+    purpose?: RequestPurpose;
     requiresAuth?: boolean;
     signal?: AbortSignal;
 }
@@ -73,7 +77,11 @@ export abstract class AccountingApiClientBase {
                         : AbortSignal.any([controller.signal, signal]),
             });
             let body: unknown = null;
-            const text = await response.text();
+            const answer = await response.text();
+            const text =
+                response.status < FIRST_ERROR
+                    ? answer
+                    : withoutKeys(answer, this.keys());
             if (text) {
                 try {
                     body = JSON.parse(text);
@@ -114,7 +122,13 @@ export abstract class AccountingApiClientBase {
                 options,
             );
             if (status !== TOO_MANY_REQUESTS) {
-                if (status >= 400) this.raiseError(status, body);
+                if (status >= FIRST_ERROR) {
+                    this.raiseError(
+                        status,
+                        body,
+                        options.purpose ?? RequestPurpose.Other,
+                    );
+                }
                 return body;
             }
             this.blockedUntil = Math.max(
@@ -128,7 +142,13 @@ export abstract class AccountingApiClientBase {
     protected abstract authHeader():
         Promise<Record<string, string>> | Record<string, string>;
 
-    protected abstract raiseError(status: number, body: unknown): never;
+    protected abstract keys(): readonly string[];
+
+    protected abstract raiseError(
+        status: number,
+        body: unknown,
+        purpose: RequestPurpose,
+    ): never;
 }
 
 function retryAfterOf(response: Response): number {

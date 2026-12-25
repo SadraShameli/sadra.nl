@@ -57,6 +57,7 @@ export const propToolsPlanningMessages = {
         netPerFee: 'Net per $1 of fees',
         noiseNote:
             'For rows marked “can be chance”, the difference with the best row is too small to be sure of.',
+        previous: 'These are the last figures, for your earlier inputs.',
         refused: 'Not possible: {reason}',
         refusedWithoutReason: 'Not possible:',
         row: '{count, plural, one {# account} other {# accounts}} at {risk}',
@@ -144,6 +145,13 @@ export const propToolsPlanningMessages = {
         accountHeading: 'Saved to your account',
         clearAll: 'Delete all scenarios',
         clearAllTitle: 'Delete all saved scenarios?',
+        cleared:
+            'This older scenario does not say whether it had {parts}, so that was cleared.',
+        clearedPart: {
+            dp: 'an eval ladder',
+            ds: 'a stop for the day',
+            pf: 'a portfolio',
+        },
         clearFailed: 'Could not delete your saved scenarios: {error}',
         clearLocalWarning:
             'Every scenario in this browser is deleted for good, also those of other tools.',

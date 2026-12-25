@@ -11,6 +11,7 @@ import {
     type FirmPayoutCount,
     firmPayoutCounts,
     fundedConsistencyStatus,
+    hasRestartedAfter,
     type ModeledAccountRow,
     type OrderedSnapshot,
     type PerformanceEventRow,
@@ -19,6 +20,7 @@ import {
     type PerformanceSinceSnapshot,
     PortfolioLedger,
     type PortfolioLedgerRows,
+    type RecordedEvent,
     type SnapshotAccountRow,
     type SnapshotEventRow,
     type SnapshotFirmCount,
@@ -318,13 +320,18 @@ export function stateCardOf(
     plan: Plan,
     account: ModeledAccountRow<SnapshotAccountRow>,
     snapshot: DetailSnapshotRow | null,
-    events: readonly SnapshotEventRow[],
+    events: readonly (RecordedEvent & SnapshotEventRow)[],
     payouts: readonly SnapshotPayoutRow[],
     asOf: string,
     firmCount: SnapshotFirmCount,
     liveCushionPercent: LiveCushionPercent,
 ): StateCardView {
-    if (snapshot === null) return { kind: StateCardKind.NoSnapshot };
+    if (
+        snapshot === null ||
+        hasRestartedAfter(account, plan, events, snapshot)
+    ) {
+        return { kind: StateCardKind.NoSnapshot };
+    }
     const { assumptions, input, pendingPayoutCounts, personalMaxRiskPerTrade } =
         snapshotInputFrom(
             plan,

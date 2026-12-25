@@ -10,8 +10,12 @@ import { Button } from '~/components/ui/button';
 import { ConfirmDialog, ConfirmTone } from '~/components/ui/confirm-dialog';
 import { Progress } from '~/components/ui/progress';
 import { Spinner } from '~/components/ui/spinner';
+import { Link } from '~/lib/i18n/navigation';
 import { useErrorText } from '~/lib/i18n/useText';
+import { routes } from '~/lib/site/routes';
 
+import { useFailureText } from './useFailureText';
+import { type NewestEntry } from './useNewestEntry';
 import { type RunPosting } from './useRunPosting';
 
 export enum PostingQuestion {
@@ -43,6 +47,7 @@ export function PostingReport({
                             {t('counts', {
                                 failed: counts.failed,
                                 posted: counts.posted,
+                                unconfirmed: counts.unconfirmed,
                             })}
                         </span>
                     </div>
@@ -75,18 +80,24 @@ export function PostingReport({
 
 export function PostRunButton({
     bookingCount,
-    posting: { canSend, counts, isSending, send },
-    question,
+    newestEntry: { isReading, isWithinBooks, read },
+    posting: { canSend, counts, isCutOff, isSending, send },
+    question: usualQuestion,
     targetLabel,
 }: {
     readonly bookingCount: number;
+    readonly newestEntry: NewestEntry;
     readonly posting: RunPosting;
     readonly question: PostingQuestion;
     readonly targetLabel: string;
 }) {
     const t = useTranslations('accounting.runs.push');
     const left = bookingCount - counts.posted;
+    const question = isCutOff ? PostingQuestion.Continue : usualQuestion;
     const handleSend = () => void send();
+    const handleOpenChange = (isOpen: boolean) => {
+        if (isOpen) read();
+    };
     const button = (
         <Button disabled={!canSend}>
             {isSending ? <Spinner /> : <Send />}
@@ -100,10 +111,13 @@ export function PostRunButton({
             return (
                 <ConfirmDialog
                     confirmLabel={t('continue')}
-                    description={t('continueDescription', {
-                        target: targetLabel,
-                    })}
+                    description={[
+                        t('continueDescription', { target: targetLabel }),
+                        ...(isWithinBooks ? [t('handWarning')] : []),
+                    ].join(' ')}
+                    isBlocked={isReading}
                     onConfirm={handleSend}
+                    onOpenChange={handleOpenChange}
                     title={t('continueTitle')}
                     tone={ConfirmTone.Default}
                 >
@@ -115,8 +129,15 @@ export function PostRunButton({
             return (
                 <ConfirmDialog
                     confirmLabel={t('postTo', { target: targetLabel })}
-                    description={t('postDescription', { target: targetLabel })}
+                    description={[
+                        t('postDescription', { target: targetLabel }),
+                        ...(isWithinBooks
+                            ? [t('recognizedNote'), t('handWarning')]
+                            : []),
+                    ].join(' ')}
+                    isBlocked={isReading}
                     onConfirm={handleSend}
+                    onOpenChange={handleOpenChange}
                     title={t('postTitle', { count: left, target: targetLabel })}
                     tone={ConfirmTone.Default}
                 >
@@ -125,4 +146,32 @@ export function PostRunButton({
             );
         }
     }
+}
+
+export function RunFailureAlert({
+    run: { errorMessage, summary },
+}: {
+    readonly run: {
+        readonly errorMessage: null | string;
+        readonly summary: null | { readonly errorText?: string };
+    };
+}) {
+    const t = useTranslations('accounting.runs.detail');
+    const failureText = useFailureText();
+    if (errorMessage === null) return null;
+    return (
+        <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertDescription>
+                <p className="m-0">
+                    {failureText(summary?.errorText ?? errorMessage)}
+                </p>
+                <Button asChild className="mt-1" size="sm" variant="outline">
+                    <Link href={routes.accounting.connections}>
+                        {t('checkConnection')}
+                    </Link>
+                </Button>
+            </AlertDescription>
+        </Alert>
+    );
 }

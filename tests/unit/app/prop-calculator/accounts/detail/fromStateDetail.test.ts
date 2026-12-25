@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { joinedPayoutPath } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import {
     type OverviewOutcome,
     OverviewOutcomeKind,
@@ -27,6 +28,7 @@ import {
     dollars,
     findFirm,
     FirmId,
+    LucidVariant,
     NO_PLAN_OPT_INS,
     type Plan,
     serializePlanId,
@@ -546,18 +548,20 @@ describe('payoutPathItemsOf (PT-37)', () => {
             throw new Error('expected a funded-account');
         }
         const { spec } = requests.account;
-        const expected = payoutPath(
-            account.state,
-            account.plan,
-            account.fundedTracker,
-            resolveDocumentedRetainedCushion(
-                spec.enginePolicy,
-                spec.rulebook.payout,
-            ),
-            resolveDocumentedPayoutRequestSize(
+        const expected = joinedPayoutPath(
+            payoutPath(
+                account.state,
                 account.plan,
-                spec.enginePolicy,
-                spec.rulebook.payout,
+                account.fundedTracker,
+                resolveDocumentedRetainedCushion(
+                    spec.enginePolicy,
+                    spec.rulebook.payout,
+                ),
+                resolveDocumentedPayoutRequestSize(
+                    account.plan,
+                    spec.enginePolicy,
+                    spec.rulebook.payout,
+                ),
             ),
         );
         const items = payoutPathItemsOf(TOOL_PAGES_TEXT, account, spec);
@@ -568,6 +572,43 @@ describe('payoutPathItemsOf (PT-37)', () => {
                 .map(({ satisfied }) => satisfied)
                 .toSorted((a, b) => Number(a) - Number(b)),
         );
+    });
+
+    it('names one amount on the account page, after which the payout is possible', () => {
+        const plan = findFirm(FirmId.Lucid)?.findPlan({
+            accountSize: 50_000,
+            firm: FirmId.Lucid,
+            variant: LucidVariant.Pro,
+        });
+        if (plan === undefined) throw new Error('no plan');
+        const requests = requestsFor(FUNDED);
+        if (requests === null) throw new Error('no requests');
+        const openAt = (balance: number) =>
+            payoutPathItemsOf(
+                TOOL_PAGES_TEXT,
+                AccountReconstruction.rebuild(
+                    {
+                        ...FUNDED,
+                        balance: dollars(balance),
+                        cycleBestDayProfit: dollars(100),
+                        highestEodBalance: dollars(balance),
+                        highestIntradayBalance: dollars(balance),
+                        qualifyingDaysSinceLastPayout: 20,
+                    },
+                    plan,
+                    null,
+                    NO_PENDING_PAYOUT_COUNTS,
+                    DEFAULT_RULEBOOK.live.cushionPercent,
+                ),
+                requests.account.spec,
+            )
+                .filter(({ isMet }) => !isMet)
+                .map(({ text }) => text);
+
+        expect(openAt(50_300)).toEqual([
+            'The profit is still too low for a payout: $2,300 more needed, at most $1,040 on one day.',
+        ]);
+        expect(openAt(52_600)).toEqual([]);
     });
 
     it('has no payout path for an eval account', () => {

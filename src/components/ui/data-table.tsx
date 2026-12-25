@@ -10,7 +10,7 @@ import {
     type SortingState,
     useTable,
 } from '@tanstack/react-table';
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useIsPagePending } from '~/components/PendingPage';
 import { Button } from '~/components/ui/button';
@@ -216,11 +216,15 @@ export function DataTable<TData extends RowData>({
         onSortingChange?.(next);
     };
 
+    const readableRows = useMemo(
+        () => rowsReadBy(columns, data),
+        [columns, data],
+    );
     const table = useTable({
         autoResetExpanded: false,
         autoResetPageIndex: false,
         columns: columns.map(withMissingLast),
-        data,
+        data: readableRows,
         defaultColumn: { sortUndefined: 'last' },
         enableMultiSort: false,
         enableRowSelection: enableSelection,
@@ -280,6 +284,16 @@ export function DataTable<TData extends RowData>({
             sorting,
         },
     });
+
+    const foundRows = table.getFilteredRowModel().rows;
+    useEffect(() => {
+        const ticked = Object.values(rowSelection).filter(Boolean).length;
+        if (ticked === 0) return;
+        const kept = foundRows.filter(({ id }) => rowSelection[id]);
+        if (kept.length === ticked) return;
+        setRowSelection(Object.fromEntries(kept.map(({ id }) => [id, true])));
+        onRowSelectionChange?.(kept.map(({ original }) => original));
+    }, [foundRows, onRowSelectionChange, rowSelection]);
 
     const lastPageIndex = Math.max(0, table.getPageCount() - 1);
     if (!isServerPaged && page.index > lastPageIndex)
@@ -562,6 +576,13 @@ function renderDataTableSlot<TData extends RowData>(
     table: ReactTable<typeof dataTableFeatures, TData>,
 ): React.ReactNode {
     return typeof slot === 'function' ? slot(table) : slot;
+}
+
+function rowsReadBy<TData extends RowData>(
+    columns: readonly DataTableColumn<TData>[],
+    data: TData[],
+): TData[] {
+    return columns.some((column) => 'accessorFn' in column) ? [...data] : data;
 }
 
 function serverTotalOf(

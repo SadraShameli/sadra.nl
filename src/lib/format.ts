@@ -23,6 +23,7 @@ export const {
     dayMonthTime: formatDisplayDayMonthTime,
     days: formatDays,
     delta: formatDelta,
+    exactPercent: formatExactPercent,
     finiteCurrency: formatFiniteCurrency,
     month: formatDisplayMonth,
     multiple: formatMultiple,

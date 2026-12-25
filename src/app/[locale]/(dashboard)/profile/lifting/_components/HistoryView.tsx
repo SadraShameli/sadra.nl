@@ -70,9 +70,7 @@ export function HistoryView() {
             onError: (error) => toast.error(error.message),
             onSuccess: async () => {
                 toast.success(t('shared.workoutDeleted'));
-                await queryClient.invalidateQueries(
-                    api.lifting.workout.list.pathFilter(),
-                );
+                await queryClient.invalidateQueries(api.lifting.pathFilter());
             },
         }),
     );
