@@ -36,6 +36,7 @@ export interface EvaluationAnswer {
     readonly outOfDays: EvaluationShare;
     readonly pass: EvaluationShare;
     readonly plan: string;
+    readonly rules: EvaluationRules;
     readonly seed: number;
     readonly signals: null | SignalShares;
     readonly start: EvaluationStart;
@@ -60,6 +61,14 @@ interface EvaluationRows {
     readonly days: readonly SummaryRow[];
     readonly pass: SummaryRow;
     readonly timeout: SummaryRow;
+}
+
+interface EvaluationRules {
+    readonly drawdown: DrawdownKind;
+    readonly hasConsistencyRule: boolean;
+    readonly maxConsecutiveIdleDays: null | number;
+    readonly maxEvalTradingDays: null | number;
+    readonly minTradingDays: number;
 }
 
 interface EvaluationShare {
@@ -101,7 +110,7 @@ export const jsonArgument = {
     json: {
         default: false,
         description:
-            'Print only JSON, unrounded: how the evaluation ends (pass, lose, outOfDays, as shares of the trials with their standard error, or with the bound the trials allow when none or all of them ended so), daysToPass (null when no trial passed), the state it started from (null for a figure that was not given) and the signals of the evaluation',
+            'Print only JSON, unrounded: how the evaluation ends (pass, lose, outOfDays, as shares of the trials with their standard error, or with the bound the trials allow when none or all of them ended so), daysToPass (null when no trial passed), the rules of the plan that say which figures a state needs, the state it started from (null for a figure that was not given) and the signals of the evaluation',
         type: 'boolean',
     },
 } satisfies ArgsDef;
@@ -148,6 +157,7 @@ export function evaluationAnswer(
         outOfDays: shareOf(out.timeoutProbability, trials),
         pass: shareOf(out.evalPassProbability, trials),
         plan: serializePlanId(plan.id),
+        rules: evaluationRulesOf(plan),
         seed,
         signals: replayTally?.shares() ?? null,
         start: evaluationStartOf(
@@ -225,6 +235,18 @@ function boundOf(value: number, trials: number): EvaluationShare['bound'] {
     return value <= 0
         ? { share: points / 100, side: ShareBoundSide.Under }
         : { share: (100 - points) / 100, side: ShareBoundSide.Over };
+}
+
+function evaluationRulesOf(plan: Plan): EvaluationRules {
+    return {
+        drawdown: plan.drawdown.kind,
+        hasConsistencyRule: plan.evalConsistencyRule() !== null,
+        maxConsecutiveIdleDays: plan.maxConsecutiveIdleDaysFor(
+            TradingPhase.Eval,
+        ),
+        maxEvalTradingDays: plan.maxEvalTradingDays,
+        minTradingDays: plan.minTradingDays,
+    };
 }
 
 function evaluationStartOf(

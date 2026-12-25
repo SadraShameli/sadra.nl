@@ -8,6 +8,7 @@ import { z } from 'zod';
 import simCommand from '~/cli/commands/prop/sim/command';
 import makeCommand from '~/cli/commands/prop/trades/make';
 import { ui } from '~/cli/ui';
+import { DrawdownKind } from '~/lib/prop-calculator';
 
 import { restoreExitCode } from './exitCode';
 
@@ -34,6 +35,13 @@ const answerSchema = z.strictObject({
     outOfDays: shareSchema,
     pass: shareSchema,
     plan: z.string(),
+    rules: z.strictObject({
+        drawdown: z.enum(DrawdownKind),
+        hasConsistencyRule: z.boolean(),
+        maxConsecutiveIdleDays: z.number().nullable(),
+        maxEvalTradingDays: z.number().nullable(),
+        minTradingDays: z.number(),
+    }),
     seed: z.number(),
     signals: z.record(z.string(), z.number()).nullable(),
     start: z.strictObject({
@@ -528,6 +536,64 @@ describe('prop sim from the state of an account', () => {
         expect(start.highestBalance).toBe(53_500);
         await run(...flags, ...startFlags(52_000, 53_500, 7, 800));
         expect(failures.join('\n')).toContain('had already passed');
+    });
+
+    it.each([
+        [
+            FIXED_PLAN,
+            {
+                drawdown: DrawdownKind.Static,
+                hasConsistencyRule: false,
+                maxConsecutiveIdleDays: 7,
+                maxEvalTradingDays: null,
+                minTradingDays: 0,
+            },
+        ],
+        [
+            EOD_PLAN,
+            {
+                drawdown: DrawdownKind.EodTrailing,
+                hasConsistencyRule: true,
+                maxConsecutiveIdleDays: 30,
+                maxEvalTradingDays: null,
+                minTradingDays: 3,
+            },
+        ],
+        [
+            INTRADAY_PLAN,
+            {
+                drawdown: DrawdownKind.IntradayTrailing,
+                hasConsistencyRule: false,
+                maxConsecutiveIdleDays: 30,
+                maxEvalTradingDays: 21,
+                minTradingDays: 0,
+            },
+        ],
+        [
+            DOUBLE_TARGET_PLAN,
+            {
+                drawdown: DrawdownKind.EodTrailing,
+                hasConsistencyRule: true,
+                maxConsecutiveIdleDays: null,
+                maxEvalTradingDays: null,
+                minTradingDays: 3,
+            },
+        ],
+    ])('says what the evaluation of %j reads', async (plan, rules) => {
+        const fresh = await answer(...plan);
+        expect(fresh.rules).toEqual(rules);
+    });
+
+    it('does not speak of a funded phase it does not play', async () => {
+        const start = startFlags(51_000, 51_500, 4, 700);
+        await run(...EOD_PLAN, ...start);
+        await runCommand(simCommand, {
+            rawArgs: [...EOD_PLAN, ...start, '--trials', '50'],
+        });
+        expect(failures).toEqual([]);
+        const text = lines.join('\n');
+        expect(text.match(/eval risk flat/g)).toHaveLength(2);
+        expect(text).not.toMatch(/funded/i);
     });
 
     it('takes a high during a session above the target, which passes nothing', async () => {
