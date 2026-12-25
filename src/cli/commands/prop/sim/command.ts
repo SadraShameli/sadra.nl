@@ -101,6 +101,11 @@ import {
     type SummaryRow,
 } from './evaluationRun';
 
+enum HeaderPhases {
+    Eval = 'eval',
+    EvalAndFunded = 'eval-and-funded',
+}
+
 export interface GranularityRow {
     out: SimOutputs;
     stepsPerR: number;
@@ -320,17 +325,21 @@ export function granularityTableRow({
 export function simHeaderLines(
     inputs: TradingInputs,
     plan?: Plan,
+    phases: HeaderPhases = HeaderPhases.EvalAndFunded,
 ): readonly [risk: string, run: string] {
+    const whenFunded = (text: string): string =>
+        phases === HeaderPhases.EvalAndFunded ? text : '';
+    const fundedDays = whenFunded(` | ${inputs.fundedHorizonDays} funded days`);
     const fundedRisk = inputs.fundedRiskPerTrade ?? inputs.riskPerTrade;
     if (inputs.replayRun !== undefined) {
         const evalRisk = inputs.ladder
             ? `ladder [${inputs.ladder.join(', ')}]`
             : `flat $${inputs.riskPerTrade}`;
         return [
-            `  eval risk ${evalRisk} stop ${describeStopRule(inputs.dayStop)} | funded flat $${fundedRisk}, whole contracts from the stop of each trade | commission $${inputs.commissionPerRoundTrip} a contract`,
+            `  eval risk ${evalRisk} stop ${describeStopRule(inputs.dayStop)}${whenFunded(` | funded flat $${fundedRisk}`)}, whole contracts from the stop of each trade | commission $${inputs.commissionPerRoundTrip} a contract`,
             [
                 ...replayHeaderLines(inputs.replayRun),
-                `  max attempts ${inputs.maxAttempts} | seed ${inputs.seed} | ${inputs.fundedHorizonDays} funded days`,
+                `  max attempts ${inputs.maxAttempts} | seed ${inputs.seed}${fundedDays}`,
             ].join('\n'),
         ];
     }
@@ -340,8 +349,8 @@ export function simHeaderLines(
         ? `ladder [${inputs.ladder.join(', ')}]`
         : `flat $${inputs.riskPerTrade} x${inputs.tradesPerDay}/day`;
     return [
-        `  eval risk ${evalRisk} stop ${describeStopRule(inputs.dayStop)} | funded flat $${fundedRisk}${placedFundedRiskNote(inputs, plan)} x${fundedTpd}/day 1:${fundedRr}`,
-        `  ${(inputs.winrate * 100).toFixed(0)}% WR | eval 1:${inputs.rrRatio} | max attempts ${inputs.maxAttempts} | seed ${inputs.seed} | ${inputs.fundedHorizonDays} funded days`,
+        `  eval risk ${evalRisk} stop ${describeStopRule(inputs.dayStop)}${whenFunded(` | funded flat $${fundedRisk}${placedFundedRiskNote(inputs, plan)} x${fundedTpd}/day 1:${fundedRr}`)}`,
+        `  ${(inputs.winrate * 100).toFixed(0)}% WR | eval 1:${inputs.rrRatio} | max attempts ${inputs.maxAttempts} | seed ${inputs.seed}${fundedDays}`,
     ];
 }
 
@@ -792,7 +801,7 @@ function printEvaluation(
     const { maxEvalDays, plan, replayTally } = simInputs;
     ui.heading(plan.label);
     const lines = [
-        ...simHeaderLines(inputs, plan),
+        ...simHeaderLines(inputs, plan, HeaderPhases.Eval),
         ...evaluationStartLines(plan, start, maxEvalDays),
         ...(replayTally === undefined ? [] : replayTallyLines(replayTally)),
     ];
