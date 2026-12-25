@@ -118,7 +118,7 @@ export const dutchTradeChecklistWizardMessages: Translated<
         },
         entry: {
             subtitle:
-                'Hoe meer redenen op dezelfde prijs, hoe hoger het cijfer.',
+                'Hoe meer redenen op dezelfde prijs, hoe hoger de beoordeling.',
             title: 'Instap',
         },
         finals: {
@@ -167,4 +167,6 @@ export const dutchTradeChecklistWizardMessages: Translated<
         oneHour: '1 uur',
         weekly: 'Week',
     },
+    windowClosed: 'Dit tijdvak is nu niet open',
+    windowClosedDetail: 'De checklist telt het als binnen je handelstijden.',
 };

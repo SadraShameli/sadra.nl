@@ -602,7 +602,7 @@ describe('an instrument and its stop points are set together (PT-53g)', () => {
 
     it('states the rule in plain words', () => {
         expect(englishOf(INSTRUMENT_STOP_PAIR_RULE)).toBe(
-            'instrument and stop points must both be set or both be empty',
+            'fill in both the instrument and the stop, or leave both empty',
         );
     });
 });

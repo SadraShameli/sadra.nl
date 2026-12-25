@@ -4,7 +4,7 @@ import { type TextContext } from '~/lib/i18n/Translator';
 
 import { type Enrollment } from './useEnrollment';
 
-export function enrollmentText(
+export function enrollmentFacts(
     { format, t }: TextContext<'lifting'>,
     {
         currentDay,
@@ -12,11 +12,13 @@ export function enrollmentText(
         startDate,
     }: Pick<Enrollment, 'currentDay' | 'currentWeek' | 'startDate'>,
     lengthWeeks: number,
-): string {
-    return t('programs.positionStarted', {
-        date: format.date(parseISO(startDate)),
-        day: currentDay,
-        week: currentWeek,
-        weeks: lengthWeeks,
-    });
+): readonly string[] {
+    return [
+        t('programs.position', {
+            day: currentDay,
+            week: currentWeek,
+            weeks: lengthWeeks,
+        }),
+        t('programs.startedOn', { date: format.date(parseISO(startDate)) }),
+    ];
 }

@@ -149,25 +149,25 @@ const VIEWS: readonly {
     readonly View: ComponentType;
 }[] = [
     {
-        failure: 'Could not fetch ledgers',
+        failure: 'Could not load the ledger accounts.',
         loaded: 'Wise EUR',
         stale: 'The ledger accounts could not be refreshed',
         View: LedgersBrowser,
     },
     {
-        failure: 'Could not fetch the entries',
+        failure: 'Could not load the entries.',
         loaded: 'Hosting October',
         stale: 'The entries could not be refreshed',
         View: MutationsBrowser,
     },
     {
-        failure: 'Could not fetch imports',
+        failure: 'Could not load the imports.',
         loaded: '+€42',
         stale: 'The imports could not be refreshed',
         View: RunsBrowser,
     },
     {
-        failure: 'Could not fetch transactions',
+        failure: 'Could not load the transactions.',
         loaded: 'Anthropic',
         stale: 'The transactions could not be refreshed',
         View: TransactionsBrowser,

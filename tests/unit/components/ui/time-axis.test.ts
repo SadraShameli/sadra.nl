@@ -36,6 +36,21 @@ describe('a time axis for a chart of measurements', () => {
         ]);
     });
 
+    it('writes the date of a measurement near the middle', () => {
+        const axis = timeAxisOf(FORMAT, [
+            at(1, 8),
+            at(12, 8),
+            at(16, 8),
+            at(29, 8),
+        ]);
+        expect(axis?.ticks).toEqual([at(1, 8), at(16, 8), at(29, 8)]);
+        expect(labelsOf(at(1, 8), at(3, 8), at(29, 8))).toEqual([
+            '1 May',
+            '15 May',
+            '29 May',
+        ]);
+    });
+
     it('names the hours of one day and the day once there are two', () => {
         expect(labelsOf(at(14, 1), at(14, 19))).toEqual([
             '01:00',
@@ -46,6 +61,15 @@ describe('a time axis for a chart of measurements', () => {
             '14 May, 22:00',
             '03:00',
             '15 May, 08:00',
+        ]);
+    });
+
+    it('keeps the middle of an hour in the middle', () => {
+        const start = at(14, 18) + 59 * 60_000;
+        expect(labelsOf(start, start + 60 * 60_000)).toEqual([
+            '18:59',
+            '19:29',
+            '19:59',
         ]);
     });
 

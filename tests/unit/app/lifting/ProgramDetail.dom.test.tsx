@@ -244,6 +244,13 @@ describe('the page of a program', () => {
         expect(day?.textContent).toContain('As many reps as possible');
     });
 
+    it('keeps a refused 1RM out of the schedule', async () => {
+        render();
+        await typeIn(maxField(), '99999');
+        expect(container.textContent).toContain('65% of 1RM');
+        expect(container.textContent).not.toContain('kg (65%)');
+    });
+
     it('marks a wrong 1RM with its own message', async () => {
         render();
         await typeIn(maxField(), '-5');

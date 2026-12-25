@@ -33,7 +33,7 @@ describe('errorText', () => {
             start: 2000,
         });
         expect(errorTextIn(Locale.English)(text)).toBe(
-            'A live account after Plan starts at $2,000, not $1,234.50.',
+            'A live account after Plan starts at $2,000, not at $1,234.50.',
         );
         expect(errorTextIn(Locale.Dutch)(text)).toMatch(
             /\$\u{A0}2\.000\b.*\$\u{A0}1\.234,50/u,
@@ -53,12 +53,12 @@ describe('errorText', () => {
     });
 
     it('translates the error texts inside a list with a separator', () => {
-        const text = errorText('propAccounts.csv.atPath', {
-            path: 'row 2',
-            problem: errorTextList(
+        const text = errorText('propAccounts.planOptInNotOffered', {
+            optIn: errorTextList(
                 [errorText('propAccounts.lifecycle.not-active'), 'Topstep'],
                 '; ',
             ),
+            problem: 'row 2',
         });
         expect(errorTextIn(Locale.English)(text)).toBe(
             'row 2: This account is not active; Topstep',
@@ -69,13 +69,13 @@ describe('errorText', () => {
     });
 
     it('joins a list without a separator as the reader would write it', () => {
-        const text = errorText('propAccounts.csv.atPath', {
-            path: 'row 2',
-            problem: errorTextList([
+        const text = errorText('propAccounts.planOptInNotOffered', {
+            optIn: errorTextList([
                 errorText('propAccounts.stage.eval'),
                 errorText('propAccounts.stage.funded'),
                 errorText('propAccounts.stage.live'),
             ]),
+            problem: 'row 2',
         });
         expect(errorTextIn(Locale.English)(text)).toBe(
             'row 2: Eval, Funded and Live',
@@ -106,9 +106,9 @@ describe('errorText', () => {
             optIn: errorTextList([optIn]),
             problem: errorTextList([problem]),
         });
-        const text = errorText('propAccounts.csv.atPath', {
-            path: 'row 2',
-            problem: errorTextList([refusal]),
+        const text = errorText('propAccounts.planOptInNotOffered', {
+            optIn: errorTextList([refusal]),
+            problem: 'row 2',
         });
         expect(errorTextIn(Locale.English)(text)).toBe(
             'row 2: The firm “nope” is not known: one early withdrawal',
@@ -118,11 +118,26 @@ describe('errorText', () => {
         );
     });
 
+    it('writes dates and plan names in the notation of the reader', () => {
+        const stored = errorText('propAccounts.snapshot.alreadyStored', {
+            account: 'Apex 1',
+            asOf: '2026-12-24',
+        });
+        const refused = errorText('propTools.copyGroup.planNotFound', {
+            firm: 'Topstep',
+            plan: '$50K · Standard',
+        });
+        expect(errorTextIn(Locale.English)(stored)).toContain('24 Dec 2026');
+        expect(errorTextIn(Locale.Dutch)(stored)).toContain('24 dec 2026');
+        expect(errorTextIn(Locale.English)(refused)).toContain('“$50K ·');
+        expect(errorTextIn(Locale.Dutch)(refused)).toContain('“$\u{A0}50K ·');
+    });
+
     it('leaves a plain value that looks like an error text alone', () => {
         const label = errorText('propAccounts.lifecycle.not-active');
         const text = errorText('propAccounts.round.closed', { round: label });
         expect(errorTextIn(Locale.English)(text)).toBe(
-            `Round "${label}" is closed; open a new round or pick another`,
+            `Round “${label}” is closed. Open a new round or choose another one`,
         );
     });
 });

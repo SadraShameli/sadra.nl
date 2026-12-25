@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { NotebookPen } from 'lucide-react';
+import { ListChecks } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
@@ -16,6 +16,7 @@ import { MissingValue } from '~/components/MissingValue';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
@@ -25,6 +26,7 @@ import { FieldError } from '~/components/ui/field';
 import { FilterIsoDateRange } from '~/components/ui/filter-iso-date-range';
 import InfoPopover from '~/components/ui/info-popover';
 import { SkeletonText } from '~/components/ui/skeleton';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { Link } from '~/lib/i18n/navigation';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
@@ -33,10 +35,12 @@ import {
     MIN_ACCOUNT_DATE_YEAR,
     sampleAdequacy,
     SampleKind,
+    SampleLevel,
 } from '~/lib/prop-accounts';
 import {
     checkEdgeRange,
     DRIFT_STANDARD_ERRORS,
+    EdgeDrift,
     type EdgeMetric,
     type EdgeRange,
     MAX_EDGE_TRADES,
@@ -47,8 +51,10 @@ import {
     DEFAULT_RULEBOOK,
     type SampleThresholds,
 } from '~/lib/prop-calculator/advisor';
+import { NINETY_FIVE_PERCENT_Z } from '~/lib/prop-calculator/stats';
 import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';
 import { type PathWithQuery, routes } from '~/lib/site/routes';
+import { cn } from '~/lib/utilities';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 type EdgeReport = RouterOutputs['propAccounts']['edge']['summary'];
@@ -57,6 +63,11 @@ interface IntervalText {
     readonly lower: string;
     readonly upper: string;
 }
+
+const FEW_TRADES_DRIFTS: ReadonlySet<EdgeDrift> = new Set([
+    EdgeDrift.NoTrades,
+    EdgeDrift.TooFewTrades,
+]);
 
 const EARLIEST_DATE = `${String(MIN_ACCOUNT_DATE_YEAR)}-01-01`;
 const LATEST_DATE = `${String(MAX_ACCOUNT_DATE_YEAR)}-12-31`;
@@ -138,7 +149,18 @@ export function EdgeView() {
                 />
             )}
             {summaryQuery.data !== undefined && (
-                <EdgeResult hasRange={hasRange} report={summaryQuery.data} />
+                <EdgeResult
+                    hasRange={hasRange}
+                    isSampleTold={
+                        !rulebookQuery.isPending &&
+                        sampleAdequacy(
+                            SampleKind.Trades,
+                            summaryQuery.data.summary.sampleSize,
+                            sampleThresholds,
+                        ) === SampleLevel.Low
+                    }
+                    report={summaryQuery.data}
+                />
             )}
         </div>
     );
@@ -149,6 +171,7 @@ function EdgeMetricPanel({
     format,
     formatError,
     interval = null,
+    isSampleTold,
     metric,
     title,
 }: {
@@ -156,6 +179,7 @@ function EdgeMetricPanel({
     readonly format: (value: number) => string;
     readonly formatError: (value: number) => string;
     readonly interval?: IntervalText | null;
+    readonly isSampleTold: boolean;
     readonly metric: EdgeMetric;
     readonly title: string;
 }) {
@@ -163,7 +187,14 @@ function EdgeMetricPanel({
     return (
         <ToolPanel
             actions={
-                <span className="flex items-center gap-2">
+                <span
+                    className={cn(
+                        'flex items-center gap-2',
+                        isSampleTold &&
+                            FEW_TRADES_DRIFTS.has(metric.drift) &&
+                            'invisible',
+                    )}
+                >
                     <Badge>{t(`drift.${metric.drift}`)}</Badge>
                     <InfoPopover title={t('driftInfo.title')}>
                         <p>
@@ -224,9 +255,11 @@ function edgeRange(from: string, to: string): EdgeRange {
 
 function EdgeResult({
     hasRange,
+    isSampleTold,
     report,
 }: {
     readonly hasRange: boolean;
+    readonly isSampleTold: boolean;
     readonly report: EdgeReport;
 }) {
     const text = useText('propAccountPages.edge');
@@ -251,7 +284,7 @@ function EdgeResult({
                 {hasRange ? (
                     <EmptyStatePanel
                         description={t('emptyRange.description')}
-                        icon={NotebookPen}
+                        icon={THING_ICON[Thing.Trade]}
                         title={t('emptyRange.title')}
                     />
                 ) : (
@@ -259,12 +292,13 @@ function EdgeResult({
                         action={
                             <Button asChild>
                                 <Link href={routes.tradeChecklist.index}>
+                                    <ListChecks />
                                     {t('runChecklist')}
                                 </Link>
                             </Button>
                         }
                         description={t('emptyDescription')}
-                        icon={NotebookPen}
+                        icon={THING_ICON[Thing.Trade]}
                         title={t('emptyTitle')}
                     />
                 )}
@@ -291,13 +325,16 @@ function EdgeResult({
                                   ),
                               }
                     }
+                    isSampleTold={isSampleTold}
                     metric={summary.winRate}
                     title={t('winRate.title')}
                 />
                 <EdgeMetricPanel
                     description={t('expectancy.description')}
-                    format={(value) => format.r(value)}
-                    formatError={(value) => `${format.number(value, 2)}R`}
+                    format={(value) => evenR(format, value)}
+                    formatError={(value) => `${format.fixed(value, 2)}R`}
+                    interval={expectancyIntervalOf(format, summary.expectancyR)}
+                    isSampleTold={isSampleTold}
                     metric={summary.expectancyR}
                     title={t('expectancy.title')}
                 />
@@ -325,6 +362,23 @@ function EdgeResult({
             )}
         </div>
     );
+}
+
+function evenR(format: LocaleFormat, value: number): string {
+    const amount = format.fixed(value, 2);
+    return `${value > 0 && amount !== format.fixed(0, 2) ? '+' : ''}${amount}R`;
+}
+
+function expectancyIntervalOf(
+    format: LocaleFormat,
+    { observed, standardError }: EdgeMetric,
+): IntervalText | null {
+    if (observed === null || standardError === null) return null;
+    const margin = NINETY_FIVE_PERCENT_Z * standardError;
+    return {
+        lower: evenR(format, observed - margin),
+        upper: evenR(format, observed + margin),
+    };
 }
 
 function measuredEdgeCalculatorHref(

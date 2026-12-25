@@ -12,6 +12,7 @@ import {
     ToolsWorkerPhase,
     type ToolsWorkerState,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
+import { withMargin } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/withMargin';
 import {
     type BankrollPlanReference,
     type FundedValueEstimateToolsRequest,
@@ -27,11 +28,13 @@ import {
     withPlanOptIns,
 } from '~/lib/prop-calculator';
 import {
+    assumptionText,
     buildEnginePolicy,
     type CumulativePayoutTriggerAssumption,
     type DocumentedPolicySpec,
     type EnginePolicy,
     enginePolicySchema,
+    liveTransferAssumptionLines,
     type LiveTransferHazardAssumption,
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
@@ -40,6 +43,7 @@ import {
     type FundedValueSampleRange,
     VALUE_CHAIN_STEP_ORDER,
     type ValueAssumption,
+    valueAssumptionText,
     type ValueChainResult,
     type ValueChainStepKind,
     valueGap,
@@ -184,6 +188,53 @@ export function signedCurrencyText(
     return format.signedCurrency(amount);
 }
 
+export function splitSharedLines<
+    Step extends { readonly lines: readonly string[] },
+>(
+    steps: readonly Step[],
+): { readonly shared: readonly string[]; readonly steps: readonly Step[] } {
+    const [first, ...others] = steps;
+    const shared =
+        first === undefined || others.length === 0
+            ? []
+            : first.lines.filter((line) =>
+                  others.every(({ lines }) => lines.includes(line)),
+              );
+    return {
+        shared,
+        steps: steps.map((step) => ({
+            ...step,
+            lines: step.lines.filter((line) => !shared.includes(line)),
+        })),
+    };
+}
+
+export function stepAssumptionLines(
+    engineText: EngineText,
+    {
+        assumptions,
+        cumulativePayoutTrigger,
+        liveTransfer,
+    }: Pick<
+        ValueChainCardStep,
+        'assumptions' | 'cumulativePayoutTrigger' | 'liveTransfer'
+    >,
+): readonly string[] {
+    return [
+        ...new Set([
+            ...assumptions.map((assumption) =>
+                valueAssumptionText(engineText, assumption),
+            ),
+            ...(liveTransfer === undefined
+                ? []
+                : liveTransferAssumptionLines(engineText, liveTransfer)),
+            ...(cumulativePayoutTrigger === undefined
+                ? []
+                : [assumptionText(engineText, cumulativePayoutTrigger)]),
+        ]),
+    ];
+}
+
 export function toolsWorkerCancelledText(
     { t }: ToolPagesText,
     state: ToolsWorkerState,
@@ -205,7 +256,10 @@ export function uncertainCountText(
 ): string {
     return value.standardError === null
         ? format.number(value.value, 2)
-        : `${format.number(value.value, 2)} ± ${format.number(value.standardError, 2)}`;
+        : withMargin(
+              format.number(value.value, 2),
+              format.number(value.standardError, 2),
+          );
 }
 
 export function uncertainCurrencyText(
@@ -214,7 +268,10 @@ export function uncertainCurrencyText(
 ): string {
     return value.standardError === null
         ? format.currency(value.value)
-        : `${format.currency(value.value)} ± ${format.currency(value.standardError)}`;
+        : withMargin(
+              format.currency(value.value),
+              format.currency(value.standardError),
+          );
 }
 
 export function valueBasisText(

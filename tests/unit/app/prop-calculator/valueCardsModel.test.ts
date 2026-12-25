@@ -13,6 +13,7 @@ import {
     parseFundedValueSampleSizeField,
     sampleRangeText,
     signedCurrencyText,
+    splitSharedLines,
     toolsWorkerCancelledText,
     toolsWorkerFailureReason,
     uncertainCountText,
@@ -180,7 +181,7 @@ describe('valueCardsInputFor (PT-66)', () => {
                 ? englishOf(input.reason)
                 : '';
         expect(reason).toContain('Amount per payout ($)');
-        expect(reason).toContain('must be more than zero');
+        expect(reason).toContain('must be above 0');
         expect(reason).not.toContain('payoutRequestOverride');
     });
 
@@ -503,7 +504,7 @@ describe('value figure text (PT-66)', () => {
                 standardError: 5,
                 value: 100,
             }),
-        ).toBe('$100 ± $5');
+        ).toBe('$100\u{A0}±\u{A0}$5');
     });
 
     it('omits the standard error when it is null', () => {
@@ -527,7 +528,7 @@ describe('value figure text (PT-66)', () => {
                 standardError: 0.041,
                 value: 1.234,
             }),
-        ).toBe('1.23 ± 0.04');
+        ).toBe('1.23\u{A0}±\u{A0}0.04');
         expect(
             uncertainCountText(TOOL_PAGES_TEXT.format, {
                 standardError: null,
@@ -722,7 +723,7 @@ describe('valueChainCardSteps keeps each step live-transfer assumption (PT-63d, 
             'utf8',
         );
         expect(source).not.toContain('result.steps');
-        expect(source).toContain('step.liveTransfer');
+        expect(source).toContain('stepAssumptionLines(engineText, step)');
     });
 });
 
@@ -809,5 +810,43 @@ describe('valueBasisText (PT-119)', () => {
                 RulebookSource.DefaultSignedOut,
             ),
         ).toContain(TOOL_PAGES_TEXT.t('bankroll.rulebook.owner.default'));
+    });
+});
+
+describe('splitSharedLines', () => {
+    it('lists a line of every step once and keeps the rest at its step', () => {
+        expect(
+            splitSharedLines([
+                { kind: 'eval', lines: ['same', 'only here'] },
+                { kind: 'funded', lines: ['same'] },
+            ]),
+        ).toEqual({
+            shared: ['same'],
+            steps: [
+                { kind: 'eval', lines: ['only here'] },
+                { kind: 'funded', lines: [] },
+            ],
+        });
+    });
+
+    it('keeps every line at its step when there is only one step', () => {
+        expect(splitSharedLines([{ kind: 'funded', lines: ['a'] }])).toEqual({
+            shared: [],
+            steps: [{ kind: 'funded', lines: ['a'] }],
+        });
+    });
+});
+
+describe('the label of the range that n accounts could show', () => {
+    it.each([
+        [1, 'Paid out per account with 1 account, usually'],
+        [5, 'Paid out per account with 5 accounts, usually'],
+    ])('writes %s in the right number', (accounts, label) => {
+        expect(
+            TOOL_PAGES_TEXT.t('fundedValue.dollarRange', {
+                accounts,
+                count: String(accounts),
+            }),
+        ).toBe(label);
     });
 });

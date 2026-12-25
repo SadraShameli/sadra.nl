@@ -228,7 +228,7 @@ const PINNED_PANEL_PROPS: Readonly<Record<string, readonly string[]>> = {
         'baseInputs={simInputs}firmDisplayName={state.firm.displayName}maxAccounts={state.firm.maxFundedAccounts(state.plan)}',
     ],
     ChartPanel: [
-        'accountSize={state.plan.accountSize}chartType={chartType}maxEvalDays={state.maxEvalDays}onChartTypeChange={setChartType}result={result}totalTrials={state.trials}',
+        'accountSize={state.plan.accountSize}chartType={chartType}evalDayCap={state.plan.evalDayCap(state.maxEvalDays)}hasEval={!state.plan.isInstantFunded}isOutdated={isOutdated}onChartTypeChange={setChartType}result={result}totalTrials={state.trials}',
     ],
     DrawdownDurationPanel: ['result={current}'],
     FirmComparisonTable: [
@@ -238,7 +238,7 @@ const PINNED_PANEL_PROPS: Readonly<Record<string, readonly string[]>> = {
         'activePolicy={state.evalDayPolicy}baseInputs={simInputs}onApply={setEvalDayPolicy}',
     ],
     OptimalRiskTable: [
-        'bankroll={roundBudgetCents===null?null:dollars(roundBudgetCents/CENTS_PER_DOLLAR)}baseInputs={simInputs}currentRiskPercent={state.sizingMode===SizingMode.Percent?state.riskPercent:riskDollarsToPercent(state.riskDollars,state.plan.accountSize)}isBankrollPending={status===ToolRulebookStatus.Loading}plan={state.plan}',
+        'bankroll={roundBudgetCents===null?null:dollars(roundBudgetCents/CENTS_PER_DOLLAR)}baseInputs={simInputs}currentRiskPercent={state.sizingMode===SizingMode.Percent?state.riskPercent:riskDollarsToPercent(state.riskDollars,state.plan.accountSize)}plan={state.plan}',
     ],
     PlanComparisonTable: [
         'activePlan={state.plan}firm={state.firm}request={request}',
@@ -248,7 +248,7 @@ const PINNED_PANEL_PROPS: Readonly<Record<string, readonly string[]>> = {
     ],
     ResiliencePanel: ['baseInputs={simInputs}result={current}'],
     ResultsPanel: [
-        'fundedHorizonDays={state.fundedHorizonDays}isPending={isPending}maxAttempts={state.maxAttempts}onPin={()=>{if(result!==null)pinScenario(state,result);}}onUnpin={unpinScenario}pinned={pinned}plan={state.plan}result={result}',
+        'fundedHorizonDays={state.fundedHorizonDays}isOutdated={isOutdated}isPending={isPending}maxAttempts={state.maxAttempts}onPin={()=>{if(result!==null)pinScenario(state,result);}}onUnpin={unpinScenario}pinned={pinned}plan={state.plan}result={result}',
     ],
     RuleStressTestPanel: ['baseInputs={simInputs}'],
     SensitivityHeatmap: [
@@ -780,7 +780,13 @@ describe('the position-size tool page (PT-25a)', () => {
 
     it('starts with ToolPageHeading for position size, sharing its own query', () => {
         const source = view();
-        expect(firstJsxTagAfterReturn(source)).toBe('ToolPageHeading');
+        const tool = source.indexOf('function PositionSizeTool(');
+        expect(tool).toBeGreaterThan(-1);
+        expect(source.slice(0, tool)).toContain('<PositionSizeTool ');
+        expect(firstJsxTagAfterReturn(source.slice(tool))).toBe(
+            'ToolPageHeading',
+        );
+        expect(jsxAttributes(source, 'ToolPageHeading')).toHaveLength(1);
         const heading = normalizedProps(
             jsxAttributes(source, 'ToolPageHeading')[0] ?? '',
         );

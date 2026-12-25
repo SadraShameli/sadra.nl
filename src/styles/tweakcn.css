@@ -50,4 +50,8 @@
     body {
         letter-spacing: var(--tracking-normal);
     }
+
+    .dark body {
+        --shadow-md: 0 0 #0000;
+    }
 }

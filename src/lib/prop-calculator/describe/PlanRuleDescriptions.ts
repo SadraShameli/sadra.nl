@@ -1,5 +1,6 @@
 import {
     type AccountConclusionSource,
+    CALENDAR_DAYS_PER_WEEK,
     type ConsistencyRule,
     type ContractLimitConfig,
     ContractLimitKind,
@@ -22,6 +23,7 @@ import {
     PayoutGate,
     type Plan,
     retryPath,
+    SESSION_DAYS_PER_CALENDAR_WEEK,
     TradingPhase,
 } from '~/lib/prop-calculator/core';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
@@ -43,6 +45,7 @@ export enum PlanRuleSegmentKind {
     EvalDailyLossLimit = 'eval-daily-loss-limit',
     EvalDrawdown = 'eval-drawdown',
     EvalFee = 'eval-fee',
+    EvalTime = 'eval-time',
     FirstPayoutGate = 'first-payout-gate',
     FundedBreach = 'funded-breach',
     FundedConsistency = 'funded-consistency',
@@ -211,6 +214,7 @@ export function describePlanRules(
                       })
                     : String(plan.minTradingDays),
             ),
+            ...evalTimeSegments(text, plan),
         ],
         ...(hasSeparateFundedDrawdown
             ? [
@@ -411,6 +415,23 @@ export function describeShare(
         consistencyShareLabel(text, rule) ??
         text.t('describe.segmentValue.none')
     );
+}
+
+export function evalTimeText(
+    { format, t }: EngineText,
+    { maxEvalTradingDays }: Pick<Plan, 'maxEvalTradingDays'>,
+): null | string {
+    return maxEvalTradingDays === null
+        ? null
+        : t('describe.segmentValue.evalTime', {
+              calendarDays: format.count(
+                  Math.ceil(
+                      (maxEvalTradingDays * CALENDAR_DAYS_PER_WEEK) /
+                          SESSION_DAYS_PER_CALENDAR_WEEK,
+                  ),
+              ),
+              tradingDays: format.count(maxEvalTradingDays),
+          });
 }
 
 export function formatPlanRuleLine(line: PlanRuleLine): string {
@@ -637,6 +658,22 @@ function dollarCapScopeNote(
             return t('describe.lifetimeCapScope.unconfirmed');
         }
     }
+}
+
+function evalTimeSegments(
+    text: EngineText,
+    plan: Plan,
+): readonly PlanRuleSegment[] {
+    const value = evalTimeText(text, plan);
+    return value === null
+        ? []
+        : [
+              segment(
+                  PlanRuleSegmentKind.EvalTime,
+                  text.t('describe.segmentTerm.evalTime'),
+                  value,
+              ),
+          ];
 }
 
 function payoutCapSegment(

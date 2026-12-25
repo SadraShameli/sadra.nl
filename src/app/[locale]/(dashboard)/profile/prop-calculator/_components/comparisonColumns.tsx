@@ -57,9 +57,9 @@ export function comparisonFigureColumns<Row extends ComparisonRow>(
             ? []
             : [screenHourColumn<Row>(toolsText, screenTime)]),
         netColumn<Row>(toolsText, SimOutputColumn.CycleNet),
-        chanceColumn<Row>(toolsText, SimOutputColumn.EvalPass),
+        chanceColumn<Row>(toolsText, SimOutputColumn.EvalPass, hasNoEval),
         chanceColumn<Row>(toolsText, SimOutputColumn.FundedSurvive),
-        passDaysColumn<Row>(toolsText, ({ plan }) => plan.isInstantFunded),
+        passDaysColumn<Row>(toolsText, hasNoEval),
         {
             accessorFn: (row) => row.out.expectedTotalCost,
             cell: ({ row }) =>
@@ -109,6 +109,10 @@ export function ComparisonName({
             {isBest && <Badge>{t('comparison.best')}</Badge>}
         </span>
     );
+}
+
+function hasNoEval({ plan }: ComparisonRow): boolean {
+    return plan.isInstantFunded;
 }
 
 function noPayoutColumn<Row extends ComparisonRow>({

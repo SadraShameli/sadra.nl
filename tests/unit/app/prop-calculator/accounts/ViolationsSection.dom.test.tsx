@@ -278,7 +278,7 @@ describe('ViolationsSection', () => {
         render([]);
         const dialog = openAddDialog();
         await pickOption(
-            inputLabelled(dialog, 'Type'),
+            inputLabelled(dialog, 'Kind'),
             'Took more risk to win back a loss',
         );
         expect(dialog.textContent).toContain(
@@ -299,7 +299,7 @@ describe('ViolationsSection', () => {
     it('shows only the plain kind label for a kind with no disclaimer', async () => {
         render([]);
         const dialog = openAddDialog();
-        await pickOption(inputLabelled(dialog, 'Type'), 'Position too large');
+        await pickOption(inputLabelled(dialog, 'Kind'), 'Position too large');
         expect(dialog.textContent).not.toContain(
             'A larger step of your ladder is allowed.',
         );
@@ -309,7 +309,7 @@ describe('ViolationsSection', () => {
         render([]);
         const dialog = openAddDialog();
         await pickOption(
-            inputLabelled(dialog, 'Type'),
+            inputLabelled(dialog, 'Kind'),
             'Took an extra trade to win back a loss',
         );
         typeInto(inputLabelled(dialog, 'Date'), '2026-09-15');
@@ -332,7 +332,7 @@ describe('ViolationsSection', () => {
             inputLabelled(dialog, 'Decision'),
             `Decision on ${formatDisplayDate(decision().decidedOn)}`,
         );
-        await pickOption(inputLabelled(dialog, 'Type'), 'Position too large');
+        await pickOption(inputLabelled(dialog, 'Kind'), 'Position too large');
         typeInto(inputLabelled(dialog, 'Date'), '2026-09-15');
         await submit(dialog, 'Add violation');
         expect(harness.mutateAsyncOf('violation.create')).toHaveBeenCalledWith(
@@ -348,7 +348,7 @@ describe('ViolationsSection', () => {
             '50',
         );
         typeInto(inputLabelled(dialog, 'Note'), 'edited note');
-        await submit(dialog, 'Save violation');
+        await submit(dialog, 'Save');
         expect(harness.mutateAsyncOf('violation.update')).toHaveBeenCalledWith({
             costCents: 5000,
             decisionId: null,

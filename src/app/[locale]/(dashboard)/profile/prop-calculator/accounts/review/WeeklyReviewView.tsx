@@ -14,9 +14,10 @@ import {
     Circle,
     CircleAlert,
     CircleCheck,
-    ClipboardList,
+    CircleDashed,
     Pencil,
     Plus,
+    Save,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -44,16 +45,17 @@ import {
 import { SaveBar } from '~/components/dashboard';
 import { DetailList } from '~/components/DetailList';
 import { InfoNote } from '~/components/InfoNote';
+import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
 import { PendingPage, useIsPagePending } from '~/components/PendingPage';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { TextWithInfo } from '~/components/TextWithInfo';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { CheckboxCard } from '~/components/ToggleCard';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
-import { FieldError } from '~/components/ui/field';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { WarningNote } from '~/components/WarningNote';
@@ -111,6 +113,7 @@ const EMPTY_STAGES: { accountId: string; stage: AccountStage }[] = [];
 const EMPTY_VIOLATIONS: WeeklyReviewViolationRow[] = [];
 
 enum ReviewRowStatus {
+    Incomplete = 'incomplete',
     NeedsFixes = 'needs-fixes',
     NotUpdated = 'not-updated',
     Ready = 'ready',
@@ -158,6 +161,8 @@ export function WeeklyReviewView() {
     const [confirmedUnchanged, setConfirmedUnchanged] = useState<
         ReadonlySet<string>
     >(new Set());
+    const [leftFields, setLeftFields] =
+        useState<ReadonlyMap<string, ReadonlySet<string>>>(EMPTY_MAP);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const isSubmittingReference = useRef(false);
     const [loggingAccountId, setLoggingAccountId] = useState<null | string>(
@@ -356,6 +361,19 @@ export function WeeklyReviewView() {
         valuesByAccount,
     ]);
 
+    const isUnrecorded = (accountId: string) =>
+        !alreadyRecordedIds.has(accountId);
+    useBlockNavigationWhile(
+        valuesByAccount
+            .entries()
+            .some(
+                ([accountId, values]) =>
+                    isUnrecorded(accountId) && isAnyValueTyped(values),
+            ) ||
+            confirmedUnchanged.values().some(isUnrecorded) ||
+            acceptedHeadlines.keys().some(isUnrecorded),
+    );
+
     const events = eventsQuery.data;
     const hasEveryStage = plansById.keys().every((id) => stagesOnAsOf.has(id));
 
@@ -472,6 +490,13 @@ export function WeeklyReviewView() {
               );
     };
 
+    const shownIssuesOf = (
+        row: WeeklyReviewAccountRow,
+    ): readonly SnapshotFieldIssue[] =>
+        row.parseIssues.filter(
+            ({ field }) => leftFields.get(row.accountId)?.has(field) === true,
+        );
+
     const onFieldChange = (
         accountId: string,
         field: SnapshotField,
@@ -573,7 +598,7 @@ export function WeeklyReviewView() {
             {activeRow === undefined ? (
                 <EmptyStatePanel
                     action={
-                        <Button asChild size="sm">
+                        <Button asChild>
                             <Link href={routes.propCalculator.accounts.new}>
                                 <Plus />
                                 {t('emptyAction')}
@@ -581,7 +606,7 @@ export function WeeklyReviewView() {
                         </Button>
                     }
                     description={t('emptyDescription')}
-                    icon={ClipboardList}
+                    icon={THING_ICON[Thing.WeeklyReview]}
                     title={t('emptyTitle')}
                 />
             ) : (
@@ -590,7 +615,13 @@ export function WeeklyReviewView() {
                         activeAccountId={activeRow.accountId}
                         onSelect={setActiveAccountId}
                         rows={result.rows}
-                        typedAccountIds={valuesByAccount}
+                        statusOf={(row) =>
+                            reviewRowStatusOf(
+                                row,
+                                valuesByAccount,
+                                shownIssuesOf(row),
+                            )
+                        }
                     />
                     <div className="min-w-0">
                         {result.rows.map((row, index) => {
@@ -686,57 +717,84 @@ export function WeeklyReviewView() {
                                             />
                                         </>
                                     ) : (
-                                        <SnapshotFields
-                                            fieldWarnings={
-                                                areWarningsShown
-                                                    ? row.fieldWarnings
-                                                    : []
-                                            }
-                                            formIssues={row.blockedMessages}
-                                            formWarnings={
-                                                areWarningsShown
-                                                    ? row.formWarnings
-                                                    : []
-                                            }
-                                            hintDisplay={
-                                                SnapshotHintDisplay.Popover
-                                            }
-                                            idPrefix={row.accountId}
-                                            issues={row.parseIssues}
-                                            labelOf={(field) =>
-                                                entryFieldLabelOf(
-                                                    text,
-                                                    accountsText,
-                                                    field,
-                                                    row.asOf,
-                                                    result.asOf,
-                                                )
-                                            }
-                                            noteOf={(field) =>
-                                                previousSnapshot !==
-                                                    undefined &&
-                                                previousValues !== null &&
-                                                values[field] !== '' &&
-                                                values[field] ===
-                                                    previousValues[field]
-                                                    ? t('stillFrom', {
-                                                          date: format.date(
-                                                              previousSnapshot.asOf,
-                                                          ),
-                                                      })
-                                                    : null
-                                            }
-                                            onChange={(field, value) => {
-                                                onFieldChange(
-                                                    row.accountId,
-                                                    field,
-                                                    value,
+                                        <div
+                                            onBlur={({ target }) => {
+                                                const field = rules.find(
+                                                    (rule) =>
+                                                        target.id ===
+                                                        `snapshot-${row.accountId}-${rule.field}`,
+                                                )?.field;
+                                                if (field === undefined) return;
+                                                setLeftFields((current) =>
+                                                    new Map(current).set(
+                                                        row.accountId,
+                                                        new Set(
+                                                            current.get(
+                                                                row.accountId,
+                                                            ),
+                                                        ).add(field),
+                                                    ),
                                                 );
                                             }}
-                                            rules={rules}
-                                            tracking={AccountTracking.Modeled}
-                                            values={values}
-                                        />
+                                        >
+                                            <SnapshotFields
+                                                areOptionalFieldsFolded
+                                                fieldWarnings={
+                                                    areWarningsShown
+                                                        ? row.fieldWarnings
+                                                        : []
+                                                }
+                                                formIssues={row.blockedMessages}
+                                                formWarnings={
+                                                    areWarningsShown
+                                                        ? row.formWarnings
+                                                        : []
+                                                }
+                                                hintDisplay={
+                                                    SnapshotHintDisplay.Popover
+                                                }
+                                                idPrefix={row.accountId}
+                                                issues={shownIssuesOf(row)}
+                                                labelOf={(field) =>
+                                                    entryFieldLabelOf(
+                                                        text,
+                                                        accountsText,
+                                                        field,
+                                                        row.asOf,
+                                                        result.asOf,
+                                                    )
+                                                }
+                                                noteOf={(field) =>
+                                                    previousSnapshot !==
+                                                        undefined &&
+                                                    previousValues !== null &&
+                                                    values[field] !== '' &&
+                                                    values[field] ===
+                                                        previousValues[field]
+                                                        ? t('stillFrom', {
+                                                              date: format.date(
+                                                                  previousSnapshot.asOf,
+                                                              ),
+                                                          })
+                                                        : null
+                                                }
+                                                onChange={(field, value) => {
+                                                    onFieldChange(
+                                                        row.accountId,
+                                                        field,
+                                                        value,
+                                                    );
+                                                }}
+                                                rules={rules}
+                                                tracking={
+                                                    AccountTracking.Modeled
+                                                }
+                                                unfoldedFields={filledFieldsOf(
+                                                    row.prefill,
+                                                )}
+                                                values={values}
+                                            />
+                                        </div>
                                     )}
                                     {row.entryKind ===
                                         WeeklyReviewEntryKind.Unchanged && (
@@ -916,7 +974,7 @@ export function WeeklyReviewView() {
             )}
             {activeRow !== undefined && (
                 <SaveBar
-                    note={t('progress', progress)}
+                    message={t('progress', progress)}
                     save={
                         <Button
                             disabled={
@@ -953,7 +1011,12 @@ export function WeeklyReviewView() {
                             (event) =>
                                 event.accountId === correcting.account.id,
                         ),
+                        payouts: (payouts ?? []).filter(
+                            (payout) =>
+                                payout.accountId === correcting.account.id,
+                        ),
                         plan: plansById.get(correcting.account.id) ?? null,
+                        previous: null,
                     }}
                     editing={correcting.snapshot}
                     isOpen
@@ -1054,6 +1117,16 @@ function fieldTextOf(input: SnapshotInputKind, value: number | string): string {
     return typeof value === 'string' || input !== SnapshotInputKind.Money
         ? String(value)
         : usdCentsToText(usdCents(value));
+}
+
+function filledFieldsOf(
+    draft: WeeklyReviewSnapshotValues,
+): ReadonlySet<SnapshotField> {
+    return new Set(
+        Object.values(SnapshotField).filter(
+            (field) => field !== SnapshotField.AsOf && draft[field] !== null,
+        ),
+    );
 }
 
 function formValuesFromDraft(
@@ -1212,9 +1285,9 @@ function MissingFieldsLine({
     const { t } = useText('propAccountPages.review');
     if (!isShown || labels.length === 0) return null;
     return (
-        <FieldError>
+        <p className="m-0 text-sm text-ink-muted">
             {t('missingFields', { fields: labels.join('; ') })}
-        </FieldError>
+        </p>
     );
 }
 
@@ -1228,6 +1301,12 @@ const PENDING_SNAPSHOT_RULES: readonly SnapshotFieldRule[] = (
 
 function ignoreFieldChange(): void {
     return;
+}
+
+function isAnyValueTyped(values: SnapshotFormValues): boolean {
+    return Object.values(SnapshotField).some(
+        (field) => field !== SnapshotField.AsOf && values[field] !== '',
+    );
 }
 
 function PendingReviewAccount() {
@@ -1244,6 +1323,7 @@ function PendingReviewAccount() {
             title={<SkeletonText className="w-40" />}
         >
             <SnapshotFields
+                areOptionalFieldsFolded
                 fieldWarnings={[]}
                 formIssues={[]}
                 formWarnings={[]}
@@ -1255,10 +1335,6 @@ function PendingReviewAccount() {
                 rules={PENDING_SNAPSHOT_RULES}
                 values={emptySnapshotFormValues('')}
             />
-            <p className="text-sm">
-                <SkeletonText className="w-96" />{' '}
-                <SkeletonText className="w-40 md:hidden" />
-            </p>
             <div className="flex flex-col gap-1 border-t border-border pt-4 text-sm">
                 <p>{t('sizing.title')}</p>
                 <p className="text-2xl font-semibold">
@@ -1301,7 +1377,7 @@ function PendingWeeklyReview() {
             <div className="grid gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
                 <div className="md:hidden">
                     <Button
-                        className="w-full justify-start"
+                        className="h-14 w-full justify-start"
                         disabled
                         type="button"
                         variant="outline"
@@ -1328,7 +1404,7 @@ function PendingWeeklyReview() {
                 </div>
             </div>
             <SaveBar
-                note={<SkeletonText className="w-40" />}
+                message={<SkeletonText className="w-40" />}
                 save={<Button disabled>{t('submit')}</Button>}
             />
         </div>
@@ -1542,11 +1618,14 @@ function WeekViolations({
 }
 
 const REVIEW_ROW_STATUS_ICON: Readonly<Record<ReviewRowStatus, ReactNode>> = {
+    [ReviewRowStatus.Incomplete]: (
+        <CircleDashed aria-hidden className="size-4" />
+    ),
     [ReviewRowStatus.NeedsFixes]: (
         <CircleAlert aria-hidden className="size-4" />
     ),
     [ReviewRowStatus.NotUpdated]: <Circle aria-hidden className="size-4" />,
-    [ReviewRowStatus.Ready]: <Check aria-hidden className="size-4" />,
+    [ReviewRowStatus.Ready]: <Save aria-hidden className="size-4" />,
     [ReviewRowStatus.Recorded]: <Check aria-hidden className="size-4" />,
 };
 
@@ -1554,19 +1633,19 @@ function ReviewAccountNav({
     activeAccountId,
     onSelect,
     rows,
-    typedAccountIds,
+    statusOf,
 }: {
     readonly activeAccountId: string;
     readonly onSelect: (accountId: string) => void;
     readonly rows: readonly WeeklyReviewAccountRow[];
-    readonly typedAccountIds: ReadonlyMap<string, SnapshotFormValues>;
+    readonly statusOf: (row: WeeklyReviewAccountRow) => ReviewRowStatus;
 }) {
     const { t } = useText('propAccountPages.review');
     return (
         <>
             <div className="md:hidden">
                 <ToolbarSelect
-                    className="w-full max-w-none justify-between py-2 text-left whitespace-normal md:w-full [&>span]:line-clamp-none [&>span]:whitespace-normal"
+                    className="h-14 w-full max-w-none justify-between py-2 text-left whitespace-normal md:h-14 md:w-full [&>span]:line-clamp-none [&>span]:whitespace-normal"
                     label={t('navigation.select')}
                     onValueChange={onSelect}
                     options={rows.map((row) => ({
@@ -1576,9 +1655,7 @@ function ReviewAccountNav({
                                     {row.label}
                                 </span>
                                 <span className="text-xs text-muted-foreground">
-                                    {t(
-                                        `navigation.status.${reviewRowStatusOf(row, typedAccountIds)}`,
-                                    )}
+                                    {t(`navigation.status.${statusOf(row)}`)}
                                 </span>
                             </span>
                         ),
@@ -1590,7 +1667,7 @@ function ReviewAccountNav({
             <nav aria-label={t('navigation.label')} className="max-md:hidden">
                 <ol className="flex flex-col gap-1">
                     {rows.map((row) => {
-                        const status = reviewRowStatusOf(row, typedAccountIds);
+                        const status = statusOf(row);
                         const isActive = row.accountId === activeAccountId;
                         return (
                             <li key={row.accountId}>
@@ -1643,12 +1720,16 @@ function reviewProgressOf(rows: readonly WeeklyReviewAccountRow[]) {
 function reviewRowStatusOf(
     row: WeeklyReviewAccountRow,
     typedAccountIds: ReadonlyMap<string, SnapshotFormValues>,
+    shownIssues: readonly SnapshotFieldIssue[],
 ): ReviewRowStatus {
     if (row.entryKind === WeeklyReviewEntryKind.AlreadyRecorded) {
         return ReviewRowStatus.Recorded;
     }
     if (row.isRecorded) return ReviewRowStatus.Ready;
-    return row.isBlocked && typedAccountIds.has(row.accountId)
+    if (!row.isBlocked || !typedAccountIds.has(row.accountId)) {
+        return ReviewRowStatus.NotUpdated;
+    }
+    return shownIssues.length > 0 || row.blockedMessages.length > 0
         ? ReviewRowStatus.NeedsFixes
-        : ReviewRowStatus.NotUpdated;
+        : ReviewRowStatus.Incomplete;
 }

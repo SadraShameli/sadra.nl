@@ -1,7 +1,7 @@
 'use client';
 
 import { eachDayOfInterval, getDay } from 'date-fns';
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { HEAT_LEVEL_CLASS } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/heatLevelClass';
 import { WEEKDAY_HINTS } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/weekdayHints';
@@ -154,14 +154,28 @@ function HeatmapFrame({
     readonly weekStart: WeekStart;
 }) {
     const { format, t } = useText('lifting');
+    const [isAtStart, setIsAtStart] = useState(false);
     return (
         <TooltipProvider delayDuration={100}>
             <div className="@container flex flex-col gap-2">
-                <div className="flex flex-row-reverse overflow-x-auto">
+                <div
+                    className="flex flex-row-reverse overflow-x-auto"
+                    onScroll={({ currentTarget }) =>
+                        setIsAtStart(
+                            currentTarget.clientWidth +
+                                Math.abs(currentTarget.scrollLeft) >=
+                                currentTarget.scrollWidth - 1,
+                        )
+                    }
+                >
                     <div className="flex min-w-full shrink-0">
                         <div
                             aria-hidden
-                            className="sticky left-0 z-10 grid w-9 grid-rows-[1rem_repeat(7,minmax(0,1fr))] gap-1 bg-card type-micro text-muted-foreground"
+                            className={cn(
+                                'sticky left-0 z-10 grid w-9 grid-rows-[1rem_repeat(7,minmax(0,1fr))] gap-1 bg-card type-micro text-muted-foreground',
+                                !isAtStart &&
+                                    'after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-10 after:bg-linear-to-r after:from-card after:to-transparent @2xl:after:hidden',
+                            )}
                         >
                             <span />
                             {WEEKDAYS_FROM[weekStart].map((day) => (

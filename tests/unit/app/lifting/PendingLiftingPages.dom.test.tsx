@@ -183,7 +183,12 @@ const SCREENS: readonly {
     {
         name: 'goals',
         screen: <GoalsView />,
-        texts: ['Achievement rate', 'All goals', 'Target dates', 'Mo'],
+        texts: [
+            'Achievement rate',
+            'All goals',
+            'The target dates of your goals.',
+            'Mon',
+        ],
     },
     {
         name: 'a workout',

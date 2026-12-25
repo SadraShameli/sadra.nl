@@ -16,6 +16,7 @@ import { SeriesLook } from '~/components/ui/chart/series-look';
 interface ReturnPoint extends AccountingChartPeriod {
     readonly net: number;
     readonly rate: null | number;
+    readonly soFar: number;
 }
 
 const POINTS: readonly ReturnPoint[] = [
@@ -24,6 +25,7 @@ const POINTS: readonly ReturnPoint[] = [
         label: 'Jan 2026',
         net: -125,
         rate: -0.25,
+        soFar: -125,
         to: '2026-01-31',
     },
     {
@@ -31,6 +33,7 @@ const POINTS: readonly ReturnPoint[] = [
         label: 'Feb 2026',
         net: 80,
         rate: null,
+        soFar: -45,
         to: '2026-02-28',
     },
 ];
@@ -45,14 +48,21 @@ const METRICS: readonly AccountingMetric<ReturnPoint>[] = [
         value: (point) => point.net,
     },
     {
-        key: MetricKey.Return,
-        label: 'Return',
-        look: SeriesLook.Dotted,
+        key: MetricKey.CumulativeNet,
+        label: 'So far',
+        look: SeriesLook.Dashed,
         style: MetricStyle.Line,
-        unit: MetricUnit.Percent,
-        value: (point) => point.rate,
+        unit: MetricUnit.Euros,
+        value: (point) => point.soFar,
     },
 ];
+
+const RETURN = {
+    key: MetricKey.Return,
+    label: 'Return',
+    unit: MetricUnit.Percent,
+    value: (point: ReturnPoint) => point.rate,
+};
 
 it('keeps the data and the chosen series when bars become lines', () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -80,6 +90,7 @@ it('keeps the data and the chosen series when bars become lines', () => {
                     description="Return over time"
                     metrics={METRICS}
                     points={POINTS}
+                    tableMetrics={[RETURN]}
                     title="Returns"
                 />,
             );
@@ -98,12 +109,12 @@ it('keeps the data and the chosen series when bars become lines', () => {
 
         const net = click('Net');
         expect(net.getAttribute('aria-pressed')).toBe('false');
-        expect(tableText()).not.toContain('-€125');
+        expect(tableText()).not.toContain('€80');
         expect(tableText()).toContain('-25%');
 
-        const rate = click('Return');
+        const soFar = click('So far');
         expect(net.getAttribute('aria-pressed')).toBe('true');
-        expect(rate.getAttribute('aria-pressed')).toBe('true');
+        expect(soFar.getAttribute('aria-pressed')).toBe('true');
         expect(tableText()).toBe(allValues);
     } finally {
         act(() => {

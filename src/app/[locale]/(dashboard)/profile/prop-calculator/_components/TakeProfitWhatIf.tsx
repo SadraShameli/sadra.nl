@@ -20,6 +20,7 @@ import {
     DataTableKind,
 } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
+import { binomialStandardError } from '~/lib/prop-calculator/stats';
 import { stableJson } from '~/lib/stableJson';
 
 import { SimOutputColumn } from './simOutputColumns';
@@ -29,12 +30,15 @@ import {
     type TakeProfitWhatIfRowView,
     takeProfitWhatIfRowViews,
 } from './takeProfitWhatIfModel';
+import { type ToolsText } from './ToolsText';
 
 const NUMBER = { kind: DataTableColumnKind.Number } as const;
 
 export default function TakeProfitWhatIf() {
-    const { format, t } = useText('propTools');
+    const toolsText = useText('propTools');
+    const { format, t } = toolsText;
     const { state: calculatorState } = useCalculatorInputs();
+    const hasEval = !calculatorState.plan.isInstantFunded;
     const { variant } = useBankrollVariant();
     const cardInputs = useMemo(
         () => defaultTakeProfitWhatIfInputs(calculatorState.rrRatio),
@@ -96,30 +100,16 @@ export default function TakeProfitWhatIf() {
             },
             {
                 cell: ({ row: { original: row } }) =>
-                    format.exactPercent(row.winrate),
+                    row.isAnchor
+                        ? format.exactPercent(row.winrate)
+                        : format.percent(row.winrate),
                 header: t('inputs.winrate'),
                 id: 'win-rate',
                 meta: NUMBER,
             },
-            {
-                cell: ({ row: { original: row } }) =>
-                    format.simulatedShare(
-                        row.attemptPassProbability,
-                        row.trials,
-                    ),
-                header: t('column.evalPass'),
-                id: SimOutputColumn.EvalPass,
-                meta: NUMBER,
-            },
-            {
-                cell: ({ row: { original: row } }) =>
-                    format.days(row.daysToPassP50),
-                header: t('column.days'),
-                id: SimOutputColumn.Days,
-                meta: NUMBER,
-            },
+            ...(hasEval ? evalColumns(toolsText) : []),
         ],
-        [format, t],
+        [format, hasEval, t, toolsText],
     );
 
     return (
@@ -148,4 +138,33 @@ export default function TakeProfitWhatIf() {
             </ToolPanel>
         </section>
     );
+}
+
+function evalColumns({
+    format,
+    t,
+}: ToolsText): DataTableColumn<TakeProfitWhatIfRowView>[] {
+    return [
+        {
+            cell: ({ row: { original: row } }) =>
+                format.simulatedShareWithError(
+                    row.attemptPassProbability,
+                    binomialStandardError(
+                        row.attemptPassProbability,
+                        row.trials,
+                    ),
+                    row.trials,
+                ),
+            header: t('column.evalPass'),
+            id: SimOutputColumn.EvalPass,
+            meta: NUMBER,
+        },
+        {
+            cell: ({ row: { original: row } }) =>
+                format.days(row.daysToPassP50),
+            header: t('column.days'),
+            id: SimOutputColumn.Days,
+            meta: NUMBER,
+        },
+    ];
 }

@@ -3,6 +3,7 @@
 import { type RowData } from '@tanstack/react-table';
 import { Columns3 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { type Ref } from 'react';
 
 import { Button } from '~/components/ui/button';
 import {
@@ -50,7 +51,7 @@ export function DataTableColumnsMenu<TData extends RowData>({
                     aria-label={isIconOnly ? t('columns') : undefined}
                     className={cn(
                         FILTER_CONTROL_CLASS,
-                        'shrink-0 px-3',
+                        'shrink-0 px-3 font-normal',
                         className,
                     )}
                     type="button"
@@ -60,7 +61,11 @@ export function DataTableColumnsMenu<TData extends RowData>({
                     {!isIconOnly && t('columns')}
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" aria-label={t('columns')}>
+            <DropdownMenuContent
+                align="end"
+                aria-label={t('columns')}
+                className="max-h-[min(var(--radix-dropdown-menu-content-available-height),24rem)] scroll-cue"
+            >
                 {fixedFields.map(({ id, name }) => (
                     <DropdownMenuCheckboxItem checked disabled key={id}>
                         {name}
@@ -81,6 +86,20 @@ export function DataTableColumnsMenu<TData extends RowData>({
                 ))}
             </DropdownMenuContent>
         </DropdownMenu>
+    );
+}
+
+export function DataTableColumnsMenuPlace({
+    ref,
+}: {
+    readonly ref: Ref<HTMLSpanElement>;
+}) {
+    return (
+        <span
+            className="hidden h-8 min-w-28 justify-end md:flex print:hidden"
+            data-slot="columns-menu-place"
+            ref={ref}
+        />
     );
 }
 

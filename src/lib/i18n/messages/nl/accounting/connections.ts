@@ -19,12 +19,12 @@ export const dutchConnectionMessages: Translated<typeof connectionMessages> = {
         none: 'Kies een bestaande tegenpartij',
     },
     credentials: {
-        eboekhoudenSecret: 'Toegangstoken',
+        eboekhoudenSecret: 'Sleutel (toegangstoken)',
         eboekhoudenSource: 'Naam van deze koppeling in eBoekhouden',
         eboekhoudenSourceDescription:
             'De naam waarmee deze site daar inlogt. Je kunt hem zo laten.',
         moneybirdAdministration: 'Administratie',
-        moneybirdSecret: 'Persoonlijk toegangstoken',
+        moneybirdSecret: 'Sleutel (persoonlijk toegangstoken)',
         planeDescription:
             'Boekt payouts van Plane.com. Bij elke CSV kies je welke firm heeft betaald.',
         riseDescription:
@@ -34,7 +34,7 @@ export const dutchConnectionMessages: Translated<typeof connectionMessages> = {
             'Een payout die al in een CSV van Plane of Rise staat, wordt overgeslagen.',
         wiseProfile: 'Profiel',
         wiseSandbox: 'Testomgeving',
-        wiseSecret: 'API-token',
+        wiseSecret: 'Sleutel (API-token)',
     },
     form: {
         add: 'Koppeling toevoegen',
@@ -49,8 +49,9 @@ export const dutchConnectionMessages: Translated<typeof connectionMessages> = {
         pickOne: 'Kies er een',
         provider: 'Aanbieder',
         refresh: 'Vernieuwen',
-        secretSaved: 'Opgeslagen. Vul alleen in om te vervangen.',
-        tokenFirst: 'Vul eerst het token in',
+        secretHint: 'Vul alleen iets in als je het wilt vervangen.',
+        secretSaved: 'Opgeslagen',
+        tokenFirst: 'Vul eerst de sleutel in',
     },
     manager: {
         activated: '{label} is nu actief.',

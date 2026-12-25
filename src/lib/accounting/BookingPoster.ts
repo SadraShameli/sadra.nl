@@ -13,7 +13,8 @@ import {
     HeldBookingError,
     PausedRunError,
 } from '~/lib/accounting/core/BookingLookup';
-import { explanationOf, reasonOf } from '~/lib/accounting/core/ExplainedError';
+import { explanationOf } from '~/lib/accounting/core/ExplainedError';
+import { loggedReasonOf } from '~/lib/accounting/core/loggedReasonOf';
 import {
     isRefusedByProvider,
     RateLimitError,
@@ -48,7 +49,7 @@ class BookingAttempt implements PostingAttempt {
         if (minutes > 0) {
             throw new HeldBookingError(
                 errorText('accounting.posting.mayStillArrive', {
-                    minutes: String(minutes),
+                    minutes,
                     settleMinutes: String(SETTLE_MINUTES),
                 }),
             );
@@ -57,6 +58,10 @@ class BookingAttempt implements PostingAttempt {
 
     get isResend(): boolean {
         return this.previous?.mayBePosted === true;
+    }
+
+    get txnId(): string {
+        return this.booking.txnId;
     }
 
     async assertMayCreate(): Promise<void> {
@@ -98,7 +103,9 @@ export class BookingPoster {
         attempt: BookingAttempt,
         previous: RunOutcome | undefined,
     ): null | RunOutcome {
-        const reason = reasonOf(error);
+        const reason = loggedReasonOf(error, 'post', {
+            txnId: attempt.txnId,
+        });
         const isCutOff = error instanceof PausedRunError;
         if (isCutOff && attempt.hasSent) return this.uncertainOutcome(reason);
         if (isCutOff || error instanceof RateLimitError) {
@@ -106,7 +113,15 @@ export class BookingPoster {
             return null;
         }
         if (isRefusedByProvider(error)) {
-            return { ...failureOf(explanationOf(error)), status: 'failed' };
+            return {
+                ...failureOf(
+                    errorText('accounting.posting.refused', {
+                        label: this.label,
+                        reason,
+                    }),
+                ),
+                status: 'failed',
+            };
         }
         if (error instanceof HeldBookingError) {
             const now = new Date().toISOString();

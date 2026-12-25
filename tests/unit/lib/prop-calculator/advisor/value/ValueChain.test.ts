@@ -872,10 +872,10 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
                 ValueChainStepKind.PostFirstPayout,
             ]);
             expect(englishOf(result.failedSteps[0]?.reason)).toMatch(
-                /no first-payout-eligible account/,
+                /no account of 50000 dollars still meets the payout rules/,
             );
             expect(englishOf(result.failedSteps[1]?.reason)).toMatch(
-                /first-payout-eligible step failed/,
+                /the first payout cannot be calculated/,
             );
         });
 
@@ -904,7 +904,7 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
                     spec,
                 ),
             ),
-        ).toThrow(/no first-payout-eligible account/);
+        ).toThrow(/no account of 50000 dollars still meets the payout rules/);
     });
 
     describe('the first-payout-eligible step states how it was built (PT-67d)', () => {
@@ -930,7 +930,7 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
             for (const step of valueChain(plan, spec).steps) {
                 const text = assumptionLines(step);
                 expect(text).toContain(
-                    `${spec.run.trials} simulations (number ${spec.run.seed}) of 90 funded days and up to 40 eval days`,
+                    `${spec.run.trials} simulations of 90 funded days and up to 40 eval days`,
                 );
                 expect(text).toContain(
                     `${spec.enginePolicy.fundedHorizonDays} funded days`,
@@ -1060,7 +1060,7 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
             );
 
             expect(text).toContain(
-                `Payouts of ${formatCurrency(request, 2)} (from your rulebook)`,
+                `Payouts of ${formatCurrency(request, 2)} (from the rules)`,
             );
             expect(text).toContain(
                 `${formatCurrency(milestone.debited, 2)} leaves the account and you receive $450`,
@@ -1080,9 +1080,9 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
             );
 
             expect(text).toContain(
-                `${formatCurrency(cushion, 2)} stays in the account after a payout (from your rulebook)`,
+                `${formatCurrency(cushion, 2)} stays in the account after a payout (from the rules)`,
             );
-            expect(text).toContain('from your rulebook');
+            expect(text).toContain('from the rules');
             expect(text).not.toContain(HARD_RULE_2_BASIS_TEXT);
             expect(text).not.toContain('your own choice');
         });
@@ -1134,9 +1134,9 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
 
             const text = assumptionLines(step);
             expect(text).toContain(
-                '$3,000 stays in the account after a payout (from your rulebook)',
+                '$3,000 stays in the account after a payout (from the rules)',
             );
-            expect(text).toContain('from your rulebook');
+            expect(text).toContain('from the rules');
             expect(text).not.toContain(HARD_RULE_2_BASIS_TEXT);
         });
 
@@ -1167,11 +1167,11 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
 
             const text = assumptionLines(step);
             expect(text).toContain(
-                '$2,000 stays in the account after a payout (from your rulebook)',
+                '$2,000 stays in the account after a payout (from the rules)',
             );
-            expect(text).toContain('from your rulebook');
+            expect(text).toContain('from the rules');
             expect(text).toContain(
-                '$2,000 stays in the account after a payout (from your rulebook), because the plan asks for more than $1,000',
+                '$2,000 stays in the account after a payout (from the rules), because the plan asks for more than $1,000',
             );
             expect(text).not.toContain(HARD_RULE_2_BASIS_TEXT);
         });
@@ -1182,7 +1182,7 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
             const plan = rapidEodPlan();
 
             expect(eligibleText(plan, specFor(plan))).toContain(
-                'Payouts of $500 (from your rulebook)',
+                'Payouts of $500 (from the rules)',
             );
         });
 
@@ -1208,7 +1208,7 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
             const text = eligibleText(plan, specFor(plan));
 
             expect(text).toContain(
-                'Payouts of $1,000, the minimum of the firm, instead of $500 (from your rulebook)',
+                'Payouts of $1,000, the minimum of the firm, instead of $500 (from the rules)',
             );
         });
     });
@@ -1275,7 +1275,7 @@ describe('the value chain prints the funded sizing it simulates at the personal 
             /per day is \d+ wins? of \$200, more than your 2 trades a day/,
         );
         expect(text).toContain(
-            'Your rulebook: win rate 40%, 2:1, risk $100 and take profit $200 per trade, up to 2 trades a day',
+            'The rules: win rate 40%, 2:1, risk $100 and take profit $200 per trade, up to 2 trades a day',
         );
     });
 
@@ -1298,7 +1298,7 @@ describe('the value chain prints the funded sizing it simulates at the personal 
         expect(spec.rulebook.strategy.rr).not.toBe(3);
         for (const step of valueChain(plan, spec).steps) {
             expect(assumptionLines(step)).toContain(
-                'Your rulebook: win rate 40%, 2:1, risk $100 and take profit $300 per trade, up to 4 trades a day',
+                'The rules: win rate 40%, 2:1, risk $100 and take profit $300 per trade, up to 4 trades a day',
             );
         }
         expect(
@@ -1321,7 +1321,7 @@ describe('the value chain prints the funded sizing it simulates at the personal 
         };
 
         expect(textOf(plan, spec, ValueChainStepKind.FreshFunded)).toContain(
-            'Your rulebook: win rate 40%, 2:1, risk $250 and take profit $750 per trade, up to 4 trades a day',
+            'The rules: win rate 40%, 2:1, risk $250 and take profit $750 per trade, up to 4 trades a day',
         );
     });
 

@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { startOfDay } from 'date-fns';
+import { addMonths, startOfDay } from 'date-fns';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -48,6 +48,8 @@ const EXAMPLE_TARGETS: Readonly<Record<GoalKind, number>> = {
     weekly_frequency: 3,
 };
 
+const EXAMPLE_MONTHS_AHEAD = 3;
+
 const EMPTY_GOAL: GoalFormValues = {
     exerciseId: null,
     kind: null,
@@ -72,7 +74,7 @@ export function AddGoal() {
 }
 
 function GoalDialog({ onClose }: { readonly onClose: () => void }) {
-    const { t } = useText('lifting');
+    const { format, t } = useText('lifting');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const today = useToday();
@@ -145,7 +147,7 @@ function GoalDialog({ onClose }: { readonly onClose: () => void }) {
                     placeholder={
                         kind === null
                             ? undefined
-                            : String(Math.round(EXAMPLE_TARGETS[kind] * scale))
+                            : format.count(EXAMPLE_TARGETS[kind] * scale)
                     }
                     scale={scale}
                 />
@@ -183,6 +185,10 @@ function GoalDialog({ onClose }: { readonly onClose: () => void }) {
                         onBlur={field.onBlur}
                         onChange={(date) =>
                             field.onChange(date === '' ? null : date)
+                        }
+                        placeholder={
+                            today &&
+                            format.date(addMonths(today, EXAMPLE_MONTHS_AHEAD))
                         }
                         ref={field.ref}
                         value={field.value}

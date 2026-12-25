@@ -1,3 +1,8 @@
+html:has([data-slot='save-bar']),
+html:has([data-slot='save-bar']) main {
+    scroll-padding-bottom: 8rem;
+}
+
 body:has(.app-dashboard) {
     --font-serif: var(--font-sans);
     --radius: 0.5rem;
@@ -185,6 +190,27 @@ body:has(.app-dashboard) {
         }
     }
 
+    @media (width < 48rem) {
+        [data-slot='card']
+            :not([data-slot='card-content'], [data-slot='tabs-content'])
+            > [data-slot='data-table']
+            > [data-slot='data-table-frame'] {
+            --table-gutter: var(--card-gutter);
+
+            border-inline: 0;
+            border-radius: 0;
+            margin-inline: calc(-1 * var(--table-gutter));
+
+            :is(td, th):first-child {
+                padding-left: var(--table-gutter);
+            }
+
+            :is(td, th):last-child {
+                padding-right: var(--table-gutter);
+            }
+        }
+    }
+
     [data-slot='card-content']:first-child
         > [data-slot='data-table']:first-child
         > [data-slot='data-table-frame']:first-child {
@@ -244,6 +270,10 @@ body:has(.app-dashboard) {
             [data-slot='data-table-pager'] > :not([aria-live])
         ) {
         display: none;
+    }
+
+    .app-dashboard thead {
+        display: table-row-group;
     }
 
     .app-dashboard .recharts-responsive-container > div {

@@ -145,7 +145,7 @@ describe('DeleteAccountDialog', () => {
             error: {
                 code: AuthErrorCode.SessionExpired,
                 message:
-                    'Session expired. Re-authenticate to perform this action.',
+                    'You are not logged in any more. Log in again to do this.',
             },
         });
         const assign = stubLocationAssign();
@@ -156,7 +156,7 @@ describe('DeleteAccountDialog', () => {
         expect(assign).not.toHaveBeenCalled();
         expect(cachedQueryCount(client)).toBe(2);
         expect(toast.error).toHaveBeenCalledWith(
-            'Session expired. Re-authenticate to perform this action.',
+            'You are not logged in any more. Log in again to do this.',
         );
     });
 });

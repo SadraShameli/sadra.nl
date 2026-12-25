@@ -48,6 +48,6 @@ export function bankrollBudgetShortText(
     return t('bankroll.setup.budgetShort', {
         attempts: check.attempts,
         attemptsText: String(check.attempts),
-        budget: format.wholeOrCentsCurrency(check.minimumBudget),
+        budget: format.currency(Math.ceil(check.minimumBudget)),
     });
 }

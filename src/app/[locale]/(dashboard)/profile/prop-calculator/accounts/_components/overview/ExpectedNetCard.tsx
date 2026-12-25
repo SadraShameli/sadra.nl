@@ -1,5 +1,5 @@
 import { Sigma } from 'lucide-react';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 
 import { type ToolsText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolsText';
 import {
@@ -9,12 +9,14 @@ import {
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
 import { useIsPagePending } from '~/components/PendingPage';
 import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
+import { DataTableColumnsMenuPlace } from '~/components/ui/data-table-columns-menu';
 import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
 
+import { CalculationNotes } from './CalculationNotes';
 import { ModelFailureNote, ModelStatusPanel } from './ModelStatusPanel';
 import { type ExpectedNetCardModel, ExpectedNetStatus } from './overviewModel';
-import { InfoLines, InfoStack, OverviewPanel } from './OverviewPanel';
+import { OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
 import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
@@ -149,6 +151,7 @@ export const ExpectedNetCard = memo(function ExpectedNetCard({
 }: {
     readonly model: ExpectedNetCardModel;
 }) {
+    const [columnsPlace, setColumnsPlace] = useState<HTMLElement | null>(null);
     const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
@@ -172,8 +175,9 @@ export const ExpectedNetCard = memo(function ExpectedNetCard({
     );
     return (
         <OverviewPanel
+            actions={<DataTableColumnsMenuPlace ref={setColumnsPlace} />}
             hasCalculatedFigures
-            info={<ExpectedNetInfo model={model} />}
+            info={t('expectedNet.info')}
             section={OverviewSectionId.ExpectedNet}
         >
             <ModelFailureNote
@@ -196,6 +200,7 @@ export const ExpectedNetCard = memo(function ExpectedNetCard({
                         },
                     ),
                 ]}
+                columnsMenuPlace={columnsPlace}
                 data={[...model.rows]}
                 hasColumnsMenu
                 initialColumnVisibility={HIDDEN_AT_FIRST}
@@ -205,6 +210,23 @@ export const ExpectedNetCard = memo(function ExpectedNetCard({
                 isLoading={model.rows.length === 0}
                 kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
+            />
+            <CalculationNotes
+                lines={model.disclosures}
+                plans={model.rows.map(
+                    ({ labels, liveTransferNotes, plan }) => ({
+                        facts: [
+                            labels.startBasis,
+                            labels.trials,
+                            labels.retainedCushion,
+                            labels.payoutPolicy,
+                            labels.lifetimeCapBasis,
+                            labels.creditBasis,
+                            ...liveTransferNotes,
+                        ],
+                        plan,
+                    }),
+                )}
             />
             {isOrderSensitive && (
                 <WarningNote className="text-xs">
@@ -223,33 +245,3 @@ export const ExpectedNetCard = memo(function ExpectedNetCard({
         </OverviewPanel>
     );
 });
-
-function ExpectedNetInfo({ model }: { readonly model: ExpectedNetCardModel }) {
-    const { t } = useText('propOverview');
-    return (
-        <InfoStack>
-            {model.rows.map((row) => (
-                <p key={row.key}>
-                    {row.plan}: {row.labels.startBasis}, {row.labels.trials};{' '}
-                    {row.labels.retainedCushion}; {row.labels.payoutPolicy};{' '}
-                    {row.labels.lifetimeCapBasis}. {row.labels.creditBasis}
-                </p>
-            ))}
-            {model.rows.some((row) => row.liveTransferNotes.length > 0) && (
-                <ul
-                    aria-label={t('expectedNet.assumptionsLabel')}
-                    className="flex flex-col gap-1"
-                >
-                    {model.rows.flatMap((row) =>
-                        row.liveTransferNotes.map((note) => (
-                            <li key={`${row.key}-${note}`}>
-                                {row.plan}: {note}
-                            </li>
-                        )),
-                    )}
-                </ul>
-            )}
-            <InfoLines lines={model.disclosures} />
-        </InfoStack>
-    );
-}

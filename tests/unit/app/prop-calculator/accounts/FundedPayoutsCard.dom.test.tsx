@@ -36,6 +36,7 @@ function row(overrides: Partial<Row> = {}): Row {
     return {
         counts: ['0', '4', '0', '0', '0', '0', '0', '0', '0', '0', '0'],
         fundedValueFlag: null,
+        isModeledPending: false,
         key: 'plan-a',
         modeledCounts: ['60.0%', '20.0%', '10.0%'],
         modeledFundedValue: '$900.00',
@@ -45,6 +46,7 @@ function row(overrides: Partial<Row> = {}): Row {
         plan: 'Alpha Prop $50K',
         realizedFundedValue: '$100.00, n = 4',
         realizedProbabilities: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        sortValues: { modeledFundedValue: 900, realizedFundedValue: 100 },
         ...overrides,
     };
 }
@@ -184,7 +186,7 @@ describe('FundedPayoutsCard', () => {
             'Chance of no payout',
             'Your own payouts',
             'Your own accounts',
-            'Not old enough',
+            'Accounts still too new',
         ]);
         expect(infoText(container, 'Payouts per funded account')).toContain(
             'listed open',

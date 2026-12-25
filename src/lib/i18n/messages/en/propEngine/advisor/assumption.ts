@@ -72,6 +72,6 @@ export const propEngineAdvisorAssumptionMessages = {
         'no-profit-ceiling': 'There is no profit to stop at.',
         'rungs-assume-earlier-losses':
             'Each next trade counts the earlier ones as lost.',
-        'wins-add-no-loss-room': 'After a win you may not lose more.',
+        'wins-add-no-loss-room': 'A win gives you no extra room to lose.',
     },
 } as const;

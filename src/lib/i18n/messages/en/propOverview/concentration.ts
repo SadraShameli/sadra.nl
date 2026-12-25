@@ -2,6 +2,8 @@ export const propOverviewConcentrationMessages = {
     basis: 'What you can take out above the cushion you keep{cushion, select, none {} other { ({cushion})}}, with your latest balances.',
     caveat: {
         both: '{firm}: {stale, plural, one {{stale, number} account has} other {{stale, number} accounts have}} an old balance and {unreadable, plural, one {{unreadable, number} account} other {{unreadable, number} accounts}} could not be read, so the amount may be out of date.',
+        noBalance:
+            '{firm}: {count, plural, one {{count, number} account has no balance yet and is} other {{count, number} accounts have no balance yet and are}} not counted.',
         stale: '{firm}: {stale, plural, one {{stale, number} account has} other {{stale, number} accounts have}} an old balance, so the amount may be out of date.',
         unknownCushion: '{firm}: {note}.',
         unreadable:

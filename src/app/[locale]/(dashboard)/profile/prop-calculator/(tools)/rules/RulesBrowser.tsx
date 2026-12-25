@@ -5,6 +5,8 @@ import { startTransition, useOptimistic } from 'react';
 
 import { shareLinkForQuery } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/shareLink';
 import ShareLinkButton from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ShareLinkButton';
+import { ToolId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
+import { ToolPageHeading } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading';
 import { useIsPagePending } from '~/components/PendingPage';
 import { Field, FieldLabel } from '~/components/ui/field';
 import {
@@ -53,8 +55,22 @@ function ShownFirm({
         throw new Error(`the default firm ${defaultFirmId} has no rules`);
     }
     return (
-        <div className="app-prop-calculator__rules flex flex-col gap-6">
-            <div className="flex items-end justify-between gap-4">
+        <>
+            <ToolPageHeading
+                extraAction={
+                    <ShareLinkButton
+                        buildLink={(origin, pathname) =>
+                            shareLinkForQuery(
+                                origin,
+                                pathname,
+                                `${RulesUrlParameter.Firm}=${firm.id}`,
+                            )
+                        }
+                    />
+                }
+                toolId={ToolId.Rules}
+            />
+            <div className="app-prop-calculator__rules flex flex-col gap-6">
                 <Field className="max-w-72 min-w-0">
                     <FieldLabel htmlFor={FIRM_FIELD_ID}>{t('firm')}</FieldLabel>
                     <Select onValueChange={onFirmChange} value={firm.id}>
@@ -70,18 +86,9 @@ function ShownFirm({
                         </SelectContent>
                     </Select>
                 </Field>
-                <ShareLinkButton
-                    buildLink={(origin, pathname) =>
-                        shareLinkForQuery(
-                            origin,
-                            pathname,
-                            `${RulesUrlParameter.Firm}=${firm.id}`,
-                        )
-                    }
-                />
+                <PlanRulesCard firm={firm} key={firm.id} />
             </div>
-            <PlanRulesCard firm={firm} key={firm.id} />
-        </div>
+        </>
     );
 }
 

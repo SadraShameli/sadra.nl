@@ -134,9 +134,7 @@ describe('ChecklistShell history', () => {
         const dialog = document.body.querySelector('[role="dialog"]');
         expect(dialog?.textContent).toContain('10 Sep 2026');
         expect(dialog?.textContent).toContain('Loss');
-        expect(dialog?.textContent).toContain(
-            'Plan at the time of this assessment',
-        );
+        expect(dialog?.textContent).toContain('Plan at the time of this trade');
         expect(document.body.textContent).not.toContain('Take this trade');
         expect(container.textContent).toContain('Step 1 of 9');
     });
@@ -188,7 +186,7 @@ describe('ChecklistShell history', () => {
         );
         expect(actions.deleteAssessment).not.toHaveBeenCalled();
         expect(document.body.textContent).toContain(
-            'Delete the assessment of 10 Sep 2026, 10:00 ET?',
+            'Delete the trade of 10 Sep 2026, 10:00 ET?',
         );
         await act(async () => {
             confirmButton('Delete').click();

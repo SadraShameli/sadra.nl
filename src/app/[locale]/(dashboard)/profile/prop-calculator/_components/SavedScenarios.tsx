@@ -131,7 +131,7 @@ export default function SavedScenarios({
     return (
         <Popover onOpenChange={setOpen} open={open}>
             <PopoverTrigger asChild>
-                <Button size="sm" variant="outline">
+                <Button variant="outline">
                     <Bookmark />
                     {t('title')}
                 </Button>

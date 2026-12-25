@@ -246,6 +246,7 @@ describe('nextSlotModelOf with an unverified policy', () => {
             },
         );
         expect(model.ranked).toEqual([]);
+        expect(model.disclosures.join(' ')).not.toContain('Sorted by');
         expect(model.listed.length).toBeGreaterThan(0);
         expect(model.computed).toBe(model.requested);
         expect(model.isProvisional).toBe(false);
@@ -259,8 +260,9 @@ describe('nextSlotModelOf with an unverified policy', () => {
             expect(planSerials.has(row.key)).toBe(true);
             expect(row.monthlyNet).toEqual({ text: '$300', value: 300 });
             expect(row.size).toBeGreaterThan(0);
-            expect(row.plan).not.toMatch(/^\$|→/u);
-            expect(row.reasons).toContain('Move to live unknown.');
+            expect(row.plan).not.toMatch(/^\$/u);
+            expect(row.reasons).not.toContain('Move to live unknown.');
+            expect(row.reasons).not.toContain('Account limit unknown.');
         }
     });
 
@@ -1075,10 +1077,10 @@ describe('nextSlotModelOf assumptions', () => {
         expect(text).toContain(`${formatPercent(0.4)} win rate`);
         expect(text).toContain('2:1 reward to risk');
         expect(text).toContain(
-            `Funded: ${formatCurrency(250)} risk and $500 take profit per trade, up to 4 trades a day, stop never.`,
+            `Funded: ${formatCurrency(250)} risk and $500 take profit per trade, up to 4 trades a day, without a stop for the day.`,
         );
         expect(text).toContain(
-            '2,000 simulations (number 42), up to 150 eval days and 252 funded days.',
+            '2,000 simulations, up to 150 eval days and 252 funded days.',
         );
         expect(text).toContain(
             'Commission is not counted, so the figures are a bit too high.',

@@ -20,7 +20,7 @@ import { TypedNumberInput } from '~/components/TypedNumberInput';
 import { Button } from '~/components/ui/button';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
-import { useText } from '~/lib/i18n/useText';
+import { useErrorText, useText } from '~/lib/i18n/useText';
 import { ClockDuration } from '~/lib/lifting/format';
 import { cn } from '~/lib/utilities';
 
@@ -51,7 +51,7 @@ const ALL_FIELDS: readonly SetField[] = [
 ];
 
 export const SET_GRID_CLASS =
-    'grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_3.5rem] gap-2 md:grid-cols-[8rem_10.5rem_8.5rem_5rem_minmax(0,1fr)_auto]';
+    'grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_3.25rem] gap-2 md:grid-cols-[8rem_10.5rem_8.5rem_5rem_auto]';
 
 export function SetRow({
     exerciseName,
@@ -72,6 +72,7 @@ export function SetRow({
 }) {
     const text = useText('lifting');
     const { t } = text;
+    const errorTextOf = useErrorText();
     const units = { unitDistance, unitWeight };
     const form = useForm<SetFormValues>({
         defaultValues: setFormValuesOf(set, units),
@@ -87,6 +88,7 @@ export function SetRow({
                 !['', undefined].includes(defaultValues?.[name]) ||
                 errors[name] !== undefined),
     );
+    const wrongFields = ALL_FIELDS.filter((name) => errors[name] !== undefined);
     const kind = setTypeText(text, set.type);
     const setName = [t('shared.setNumber', { order: set.order }), kind]
         .filter((part) => part !== null)
@@ -114,19 +116,18 @@ export function SetRow({
 
     const fieldOf = (name: SetField, labelClassName?: string) => {
         const id = `set-${set.id}-${name}`;
-        const errorId = `${id}-error`;
         return (
             <Controller
                 control={form.control}
                 key={name}
                 name={name}
-                render={({ field, fieldState: { error, invalid } }) => (
+                render={({ field, fieldState: { invalid } }) => (
                     <Field className="min-w-0 gap-1" data-invalid={invalid}>
                         <FieldLabel className={labelClassName} htmlFor={id}>
                             {fieldLabels[name]}
                         </FieldLabel>
                         <SetFieldInput
-                            describedBy={invalid ? errorId : undefined}
+                            describedBy={invalid ? `${id}-error` : undefined}
                             id={id}
                             isInvalid={invalid}
                             label={fieldLabels[name]}
@@ -139,11 +140,6 @@ export function SetRow({
                                     : WEIGHT_STEP_LB
                             }
                             value={field.value}
-                        />
-                        <FieldError
-                            className="text-xs"
-                            errors={[error]}
-                            id={errorId}
                         />
                     </Field>
                 )}
@@ -172,7 +168,19 @@ export function SetRow({
                     {extraFields.map((name) => fieldOf(name))}
                 </div>
             )}
-            <div className="col-span-2 col-start-2 row-start-1 flex items-center justify-self-end md:col-span-1 md:col-start-6">
+            {wrongFields.length > 0 && (
+                <div className="col-span-full flex flex-col gap-0.5 md:order-2 md:pl-34">
+                    {wrongFields.map((name) => (
+                        <FieldError
+                            id={`set-${set.id}-${name}-error`}
+                            key={name}
+                        >
+                            {`${fieldLabels[name]}: ${errorTextOf(errors[name]?.message ?? '')}`}
+                        </FieldError>
+                    ))}
+                </div>
+            )}
+            <div className="col-span-2 col-start-2 row-start-1 flex items-center justify-self-end md:col-span-1 md:col-start-5 md:justify-self-start">
                 <SaveSetButton
                     isBusy={isBusy}
                     isChanged={isDirty}

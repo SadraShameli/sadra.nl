@@ -178,7 +178,7 @@ describe('StatementCard and RepeatabilityCard', () => {
         const terms = [...container.querySelectorAll(':scope tbody th')].map(
             (term) => term.textContent,
         );
-        expect(terms).toContain('Average month');
+        expect(terms).toContain('Average of the full months');
         expect(terms).toContain('Months that reached the goal');
         expect(terms).not.toContain('Difference between months');
         expect(container.textContent).not.toContain('n/a');

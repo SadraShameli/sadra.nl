@@ -248,7 +248,7 @@ describe('propAccounts.externalFirm', () => {
                 ),
             );
             expect(shape.data.code).toBe('CONFLICT');
-            expect(shape.message).toContain('"Hola Prime"');
+            expect(shape.message).toContain('“Hola Prime”');
             expect(shape.data.propRejection).toEqual(
                 mutationRejection(PropMutationRejection.RecordInUse),
             );

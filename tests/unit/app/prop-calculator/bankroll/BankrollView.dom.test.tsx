@@ -894,7 +894,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             expect(
                 sectionTextOf(container, 'bankroll-two-strategies-heading'),
             ).toContain(
-                'Another risk than now does not follow your rules for evals.',
+                'Another risk than now does not follow the standard rules for evals.',
             );
             const instance = toolsWorkerBox.instances[2];
             expect(instance).toBeDefined();
@@ -1349,6 +1349,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                         rows: [
                             {
                                 deltaEvPerAttempt: 0,
+                                deltaLossProbability: null,
                                 deltaMonthlyNet: 0,
                                 deltaPassProbability: 0,
                                 evPerAttempt: 45,
@@ -1361,6 +1362,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                             },
                             {
                                 deltaEvPerAttempt: 5,
+                                deltaLossProbability: null,
                                 deltaMonthlyNet: 40,
                                 deltaPassProbability: 0.02,
                                 evPerAttempt: 50,
@@ -1378,7 +1380,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             });
 
             expect(container.textContent).toContain(
-                'does not follow your rules for evals',
+                'Rows with another risk or number of trades do not follow the standard rules for evals.',
             );
             expect(container.textContent).toContain('$40');
             expect(container.textContent).toContain('20%');
@@ -1412,6 +1414,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                         rows: [
                             {
                                 deltaEvPerAttempt: 5,
+                                deltaLossProbability: null,
                                 deltaMonthlyNet: 40,
                                 deltaPassProbability: 0.02,
                                 evPerAttempt: 50,
@@ -1424,6 +1427,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                             },
                             {
                                 deltaEvPerAttempt: 3,
+                                deltaLossProbability: null,
                                 deltaMonthlyNet: 20,
                                 deltaPassProbability: 0.01,
                                 evPerAttempt: 48,
@@ -1548,12 +1552,7 @@ describe('BankrollView panels: one place per value, skeletons while computing', 
             [...container.querySelectorAll('[role="tab"]')].map(
                 (tab) => tab.textContent,
             ),
-        ).toEqual([
-            'Look ahead',
-            'Two risks',
-            'Change one thing',
-            'Attempts and budgets',
-        ]);
+        ).toEqual(['Look ahead', '2 risks', 'What if', 'Attempts']);
     });
 
     it('asks for the bankroll and the risk of the other strategy only once', () => {

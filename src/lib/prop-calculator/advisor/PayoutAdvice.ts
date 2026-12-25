@@ -29,6 +29,7 @@ import {
 } from './PayoutRequestDecision';
 import {
     type FundedPayoutRuleContext,
+    highestPayoutNow,
     PayoutRequestRule,
     type PayoutRuleContext,
     ruleCappedWithdrawable,
@@ -68,6 +69,7 @@ export interface PayoutAdvice {
     readonly caps: readonly PayoutCap[];
     readonly documented: PayoutRequestDecision;
     readonly engineHorizonCredit: Dollars | null;
+    readonly highestPayout: Dollars | null;
     readonly netAfterSplit: Dollars | null;
     readonly personalOverrideWarning?: PersonalPayoutOverrideWarning;
     readonly ruleCappedWithdrawable: Dollars | null;
@@ -104,6 +106,7 @@ interface LiveTriggerHandling {
 interface PayoutNumbers {
     readonly caps: readonly PayoutCap[];
     readonly engineHorizonCredit: Dollars | null;
+    readonly highestPayout: Dollars | null;
     readonly netAfterSplit: Dollars | null;
     readonly ruleCappedWithdrawable: Dollars | null;
 }
@@ -111,6 +114,7 @@ interface PayoutNumbers {
 const NO_PAYOUT_NUMBERS: PayoutNumbers = {
     caps: [],
     engineHorizonCredit: null,
+    highestPayout: null,
     netAfterSplit: null,
     ruleCappedWithdrawable: null,
 };
@@ -312,6 +316,12 @@ function numbersFor(
                         plan,
                         state,
                     }),
+                ),
+                highestPayout: highestPayoutNow(
+                    plan,
+                    tracker,
+                    state,
+                    documented.retainedCushion,
                 ),
                 netAfterSplit: dollars(
                     plan.payoutFromProfit(

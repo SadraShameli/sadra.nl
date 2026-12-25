@@ -23,10 +23,10 @@ import {
 } from '~/lib/prop-calculator/economics';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
-import { missingValueText } from './missingValue';
 import { statStripValue } from './statStripValue';
 
-vi.mock('~/components/ui/info-popover', () => ({
+vi.mock('~/components/ui/info-popover', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
     default: () => null,
 }));
 
@@ -106,7 +106,7 @@ describe('StrategyAnalysis edge leverage and net R to pass (F-V9, PT-61b)', () =
         );
     });
 
-    it('shows a missing value, not n/a text, for net R to pass on an instant-funded plan, which has no eval', () => {
+    it('leaves the eval figures out on a plan without an eval and judges the edge on the trades of the account', () => {
         const baseInputs = inputsOf();
         const instantPlan = baseInputs.plan.withOverrides({
             isInstantFunded: true,
@@ -118,10 +118,40 @@ describe('StrategyAnalysis edge leverage and net R to pass (F-V9, PT-61b)', () =
                 <StrategyAnalysis baseInputs={withInstant} result={result} />,
             );
         });
+        expect(container.textContent).not.toContain('Net R needed to pass');
+        expect(container.textContent).not.toContain('Trades to pass');
         expect(
-            statStripValue(container, 'Net R needed to pass')?.textContent,
-        ).toBe(missingValueText());
+            statStripValue(container, 'Trades per account')?.textContent,
+        ).toBe(String(Math.round(result.tradesPerCycle)));
+        expect(statStripValue(container, 'Z-score')?.textContent).not.toBe(
+            'No edge',
+        );
         expect(container.textContent).not.toContain('n/a');
+        expect(container.textContent).not.toContain('eval drawdown');
+        expect(container.textContent).toContain('Of the drawdown of');
+    });
+
+    it('writes the wins and losses of a passed eval so that they add up to its total R', () => {
+        const baseInputs = inputsOf();
+        const result = simulate(baseInputs);
+        act(() => {
+            root.render(
+                <StrategyAnalysis baseInputs={baseInputs} result={result} />,
+            );
+        });
+        const counts = /([\d.]+) won · ([\d.]+) lost/.exec(
+            container.textContent,
+        );
+        const wins = Number(counts?.[1]);
+        const losses = Number(counts?.[2]);
+        const total = statStripValue(
+            container,
+            'Total R when you pass the eval',
+        );
+        const shownR = Number(/[\d.]+/.exec(total?.textContent ?? '')?.[0]);
+        expect(
+            Math.abs(wins * baseInputs.rrRatio - losses - shownR),
+        ).toBeLessThan(0.3);
     });
 });
 
@@ -143,7 +173,7 @@ describe('StrategyAnalysis returns breakdown signs every rate (PT-119)', () => {
         container.remove();
     });
 
-    it('signs a positive per-trade rate next to a negative monthly rate', () => {
+    it('writes the rates of a year, a month and a week with one decimal at most', () => {
         const baseInputs = inputsOf();
         const simulated = simulate(baseInputs);
         const result = {
@@ -151,7 +181,6 @@ describe('StrategyAnalysis returns breakdown signs every rate (PT-119)', () => {
             expectancyDollars: 47.5,
             expectedMonthlyNet: -270,
         };
-        const perTrade = result.expectancyDollars / baseInputs.plan.accountSize;
         const monthly = result.expectedMonthlyNet / baseInputs.plan.accountSize;
         act(() => {
             root.render(
@@ -159,11 +188,9 @@ describe('StrategyAnalysis returns breakdown signs every rate (PT-119)', () => {
             );
         });
         const text = container.textContent;
-        expect(text).toContain(`${formatPercent(monthly, 2)} a month`);
-        expect(text).toContain(
-            `· +${formatPercent(perTrade, 3)} a trade, before`,
-        );
-        expect(text).toContain(`${formatPercent(monthly * 12, 2)} a year`);
+        expect(text).toContain(`${formatPercent(monthly, 1)} a month`);
+        expect(text).toContain(`${formatPercent(monthly * 12, 1)} a year`);
+        expect(text).not.toMatch(/\d\.\d{2,}% a (?:month|week|year)/u);
         expect(text).not.toContain('%/trade');
     });
 });
@@ -217,13 +244,6 @@ describe('StrategyAnalysis Kelly as information only (PT-53 handoff, PT-86)', ()
             ENGINE_TEXT.t(
                 `economics.disclosure.${EconomicsDisclosure.KellyNotPropSizing}`,
             ),
-        );
-    });
-
-    it('keeps the documented eval and funded rules as the sizing headline', () => {
-        renderAnalysis(inputsOf());
-        expect(container.textContent).toContain(
-            'In the eval you risk the most that the plan allows; a funded account risks a fixed amount.',
         );
     });
 

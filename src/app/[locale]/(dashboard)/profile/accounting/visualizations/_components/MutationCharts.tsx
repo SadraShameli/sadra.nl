@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import type { LedgerId } from '~/lib/accounting/core/ids';
 import type {
     analyzeMutationActivity,
     MutationHistory,
@@ -23,7 +24,7 @@ import {
     MetricKey,
     MetricStyle,
 } from './AccountingChart';
-import { AccountingRanking } from './AccountingRanking';
+import { AccountingRanking, type RankingItem } from './AccountingRanking';
 import { AccountingStats } from './AccountingStats';
 import { MetricUnit } from './MetricValue';
 
@@ -69,6 +70,20 @@ export function AccountingBookingCharts({
     const ledgerById = new Map(
         history.ledgerNames.map((ledger) => [ledger.id, ledger]),
     );
+    const placeOf = (ledgerId: LedgerId | null) => {
+        if (ledgerId === null)
+            return { id: 'unassigned', label: t('unassigned') };
+        const ledger = ledgerById.get(ledgerId);
+        return ledger === undefined
+            ? { id: 'unknown', label: t('unknownLedger') }
+            : { id: ledgerId, label: `${ledger.code} · ${ledger.name}` };
+    };
+    const ledgerItems = new Map<string, RankingItem>();
+    for (const { count, ledgerId } of view.byLedger) {
+        const place = placeOf(ledgerId);
+        const counted = ledgerItems.get(place.id)?.value ?? 0;
+        ledgerItems.set(place.id, { ...place, value: counted + count });
+    }
     return (
         <div className="grid gap-6">
             <AccountingChart
@@ -94,24 +109,7 @@ export function AccountingBookingCharts({
                 />
                 <AccountingRanking
                     description={t('byLedgerDescription')}
-                    items={view.byLedger.map(({ count, ledgerId }) => {
-                        if (ledgerId === null) {
-                            return {
-                                id: 'unassigned',
-                                label: t('unassigned'),
-                                value: count,
-                            };
-                        }
-                        const ledger = ledgerById.get(ledgerId);
-                        return {
-                            id: ledgerId,
-                            label:
-                                ledger === undefined
-                                    ? t('ledger', { ledgerId })
-                                    : `${ledger.code} · ${ledger.name}`,
-                            value: count,
-                        };
-                    })}
+                    items={ledgerItems.values().toArray()}
                     title={t('byLedgerTitle')}
                     unit={MetricUnit.Count}
                 />
@@ -131,6 +129,7 @@ export function AccountingBookingCharts({
                             key={metric.key}
                             metrics={[metric]}
                             points={view.series}
+                            scaledWith={invoiceMetrics}
                             size={ChartSize.Compact}
                             title={metric.label}
                         />

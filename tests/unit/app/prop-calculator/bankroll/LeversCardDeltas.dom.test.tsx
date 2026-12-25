@@ -15,7 +15,9 @@ const harness = vi.hoisted(() => ({
 
 vi.mock(
     '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useBankrollVariant',
-    () => ({ useBankrollVariant: () => ({ variant: {} }) }),
+    () => ({
+        useBankrollVariant: () => ({ rulebookSource: 'user', variant: {} }),
+    }),
 );
 
 vi.mock(
@@ -119,7 +121,7 @@ describe('LeversCard changes (PT-81 step 3)', () => {
         render();
         expect(headers()).toEqual(
             expect.arrayContaining([
-                'Chance to pass',
+                'Chance to pass the eval',
                 'Chance of a payout',
                 'Chance of a loss',
             ]),
@@ -156,6 +158,16 @@ describe('LeversCard changes (PT-81 step 3)', () => {
         expect(cells.some((cell) => cell.endsWith('%0'))).toBe(true);
     });
 
+    it('says that a tried value equals the current one instead of a row of zeros', () => {
+        harness.rows = [
+            leverRow({}),
+            leverRow({ kind: BankrollLeverKind.TradesPerDay, value: 1 }),
+        ];
+        render();
+        expect(rowCells('Trades per day')).toContain('Same as now');
+        expect(rowCells('Trades per day')).not.toContain('0');
+    });
+
     it('shows the library loss-risk change, not a difference of the two shown loss risks (PT-81b)', () => {
         harness.rows = [
             leverRow({}),
@@ -168,7 +180,7 @@ describe('LeversCard changes (PT-81 step 3)', () => {
         ];
         render();
         const cells = rowCells('Risk');
-        expect(cells).toContain('23%+3.1 points');
+        expect(cells).toContain('23%+3 points');
     });
 
     it('sorts by the dollars of a change and keeps a missing change last both ways', () => {

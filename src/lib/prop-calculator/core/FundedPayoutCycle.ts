@@ -399,6 +399,18 @@ export class FundedCycleTracker {
         );
     }
 
+    largestPayout(
+        options: Omit<WithdrawableNowOptions, 'payoutRequestSize'>,
+    ): null | number {
+        const evaluation = this.evaluatePayout({
+            ...options,
+            payoutRequestSize: undefined,
+        });
+        return evaluation.kind === PayoutEvaluationKind.Eligible
+            ? evaluation.debited
+            : null;
+    }
+
     restoreCalendarDayGateProgress(progress: number): void {
         this.sessionDaysSinceAnchor =
             this.payoutsIssued > 0

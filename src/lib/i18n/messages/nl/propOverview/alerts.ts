@@ -47,4 +47,6 @@ export const dutchPropOverviewAlertsMessages: Translated<
     },
     showAll: 'Alle {count} meldingen tonen',
     showFewer: 'Minder tonen',
+    staleBalance:
+        'Een eval of live account heeft het saldo van de laatste handelsdag nodig, een funded account een saldo van de laatste dagen.',
 };

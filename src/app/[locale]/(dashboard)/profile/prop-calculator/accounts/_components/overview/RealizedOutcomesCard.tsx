@@ -8,8 +8,9 @@ import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 
+import { CalculationNotes } from './CalculationNotes';
 import { type OutcomesCardModel } from './overviewModel';
-import { infoLinesOf, OverviewPanel } from './OverviewPanel';
+import { OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
 import { OverviewTable } from './OverviewTable';
 import { TooFewResultsNote } from './TooFewResultsNote';
@@ -33,7 +34,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
     return (
         <OverviewPanel
             hasCalculatedFigures
-            info={infoLinesOf(model.disclosures)}
+            info={t('outcomes.info')}
             section={OverviewSectionId.Outcomes}
         >
             {!isPending && model.rows.length === 0 ? (
@@ -121,6 +122,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
             {model.rows.length > 0 && (
                 <TooFewResultsNote note={model.rateNote} />
             )}
+            <CalculationNotes lines={model.disclosures} />
         </OverviewPanel>
     );
 });

@@ -46,7 +46,6 @@ import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculat
 import {
     BatchLossCache,
     type PricedComparisonRow,
-    type RankedComparison,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/objectiveRanking';
 import {
     type ComparisonRequest,
@@ -110,7 +109,7 @@ function fixtureRows(): Row[] {
 describe('useComparisonView prices a row once, however the ranking is recomputed', () => {
     let container: HTMLDivElement;
     let root: Root;
-    let ranked: null | RankedComparison<Row> = null;
+    let shownRows: readonly Row[] = [];
     const rows = fixtureRows();
     const ruinRequest: ComparisonRequest = {
         bankrollCents: RUIN_FIXTURE_BANKROLL_CENTS,
@@ -132,7 +131,10 @@ describe('useComparisonView prices a row once, however the ranking is recomputed
         request: ComparisonRequest;
         rows: readonly Row[];
     }) {
-        ranked = useComparisonView(properties.rows, properties.request).ranked;
+        ({ shownRows } = useComparisonView(
+            properties.rows,
+            properties.request,
+        ));
         return null;
     }
 
@@ -148,7 +150,7 @@ describe('useComparisonView prices a row once, however the ranking is recomputed
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         pricing.calls = 0;
-        ranked = null;
+        shownRows = [];
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
@@ -163,7 +165,7 @@ describe('useComparisonView prices a row once, however the ranking is recomputed
 
     it('prices each positive EV row once on the first ruin first ranking', () => {
         render(ruinRequest);
-        expect(ranked?.effective).toBe(SizingObjective.RuinFirst);
+        expect(shownRows).toHaveLength(rows.length);
         expect(pricing.calls).toBe(POSITIVE_EV_ROWS);
     });
 
@@ -172,7 +174,7 @@ describe('useComparisonView prices a row once, however the ranking is recomputed
         render({ ...ruinRequest, objective: SizingObjective.MonthlyNet });
         render({ ...ruinRequest, objective: SizingObjective.CycleCash });
         render(ruinRequest);
-        expect(ranked?.effective).toBe(SizingObjective.RuinFirst);
+        expect(shownRows).toHaveLength(rows.length);
         expect(pricing.calls).toBe(POSITIVE_EV_ROWS);
     });
 

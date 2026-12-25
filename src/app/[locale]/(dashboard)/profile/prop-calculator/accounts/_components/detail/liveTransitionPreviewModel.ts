@@ -4,7 +4,10 @@ import {
     LiveTransitionPreviewKind,
 } from '~/lib/prop-calculator/advisor';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
-import { LiveApplicabilityNote } from '~/lib/prop-calculator/firms';
+import {
+    LiveApplicabilityNote,
+    LiveStateApproximation,
+} from '~/lib/prop-calculator/firms';
 
 export enum LiveTransitionPreviewCardKind {
     Credit = 'credit',
@@ -49,13 +52,18 @@ export function liveTransitionPreviewCardOf(
                           lowest: format.currency(range.lowest),
                       }),
                 kind: LiveTransitionPreviewCardKind.LiveStart,
-                lines: preview.isInertAtAccountSize
-                    ? []
-                    : [
-                          t('liveMove.start.headline', {
-                              amount: format.currency(preview.startingBalance),
-                          }),
-                      ],
+                lines:
+                    preview.isInertAtAccountSize ||
+                    preview.approximation ===
+                        LiveStateApproximation.ReserveAndLfaProgressDefaulted
+                        ? []
+                        : [
+                              t('liveMove.start.headline', {
+                                  amount: format.currency(
+                                      preview.startingBalance,
+                                  ),
+                              }),
+                          ],
             };
         }
         case LiveTransitionPreviewKind.LucidDailyCredit: {

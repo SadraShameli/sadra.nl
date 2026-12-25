@@ -47,6 +47,22 @@ export function dialogTitled(title: string): HTMLElement {
     return dialog;
 }
 
+export function discardDialog(label = 'Cancel'): void {
+    const leave = dialogButton(label);
+    act(() => {
+        leave.click();
+    });
+    const discard = [
+        ...document.querySelectorAll<HTMLButtonElement>(
+            '[role="alertdialog"] button',
+        ),
+    ].find((candidate) => candidate.textContent === 'Discard');
+    if (discard === undefined) throw new Error('no Discard button');
+    act(() => {
+        discard.click();
+    });
+}
+
 export function findDialogTitled(title: string): HTMLElement | null {
     return (
         [

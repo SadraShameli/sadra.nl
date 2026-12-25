@@ -107,6 +107,23 @@ export enum DataTableColumnKind {
     Number = 'number',
 }
 
+export enum DataTableSubject {
+    Balances = 'balances',
+    Decisions = 'decisions',
+    Entries = 'entries',
+    Fees = 'fees',
+    Firms = 'firms',
+    Payouts = 'payouts',
+    Plans = 'plans',
+    Risks = 'risks',
+    Rounds = 'rounds',
+    Rows = 'rows',
+    RuleBreaks = 'ruleBreaks',
+    Subscriptions = 'subscriptions',
+    Totals = 'totals',
+    Transfers = 'transfers',
+}
+
 export type DataTableColumnMeta = {
     align?: DataTableAlign;
     cardPriority?: DataTableCardPriority;

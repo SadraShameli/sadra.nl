@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { describeUnscorableLadderRun } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderUnscorable';
 import { formatPercent } from '~/lib/format';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
 import { LADDER_EVAL_PASS_FLOOR } from '~/lib/prop-calculator';
 
 import { TOOLS_TEXT } from '../../../stubs/toolsText';
@@ -37,6 +39,18 @@ describe('describeUnscorableLadderRun (Ladder Lab explains empty or thinned rank
             }),
         ).toBe(
             `5 of 12 ladders pass the eval in fewer than ${floor} of the simulations and are left out.`,
+        );
+    });
+
+    it('writes about one ladder in the singular', () => {
+        const run = { laddersScored: 4680, unscorableCount: 1 };
+        expect(describeUnscorableLadderRun(TOOLS_TEXT, run)).toBe(
+            `1 of 4,680 ladders passes the eval in fewer than ${floor} of the simulations and is left out.`,
+        );
+        expect(
+            describeUnscorableLadderRun(textIn(Locale.Dutch, 'propTools'), run),
+        ).toBe(
+            '1 van 4.680 ladders haalt de eval in minder dan 2% van de simulaties en is weggelaten.',
         );
     });
 });

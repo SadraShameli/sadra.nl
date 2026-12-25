@@ -29,7 +29,7 @@ const MODE_PROGRESS: Readonly<Record<HeroMode, number>> = {
 };
 
 const PUNCTUATION: Readonly<Record<HeroMode, string>> = {
-    [HeroMode.Engineer]: '.',
+    [HeroMode.Engineer]: '',
     [HeroMode.Trader]: ',',
 };
 

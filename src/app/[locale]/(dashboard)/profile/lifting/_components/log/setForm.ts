@@ -25,20 +25,13 @@ const DISTANCE_DIGITS = 3;
 const TEMPO_PATTERN = /^\d-\d-\d-\d$/u;
 
 export const setFormSchema = z.object({
-    distance: numberTextSchema({
-        error: errorText('validation.enterNumber'),
-        max: MAX_DISTANCE,
-    }),
+    distance: numberTextSchema({ max: MAX_DISTANCE }),
     duration: z
         .string()
         .refine((text) => text === '' || ClockDuration.read(text) !== null, {
             error: errorText('lifting.durationFormat'),
         }),
-    reps: numberTextSchema({
-        error: errorText('validation.enterWholeNumber'),
-        isWhole: true,
-        max: MAX_REPS,
-    }),
+    reps: numberTextSchema({ isWhole: true, max: MAX_REPS }),
     rir: numberTextSchema({
         error: errorText('lifting.rirRange'),
         max: MAX_EFFORT,
@@ -54,10 +47,7 @@ export const setFormSchema = z.object({
         .refine((text) => text === '' || TEMPO_PATTERN.test(text), {
             error: errorText('lifting.tempoFormat'),
         }),
-    weight: numberTextSchema({
-        error: errorText('validation.enterNumber'),
-        max: MAX_WEIGHT,
-    }),
+    weight: numberTextSchema({ max: MAX_WEIGHT }),
 });
 
 export function setFormValuesOf(
@@ -111,29 +101,42 @@ export function setValuesOf(
     };
 }
 
+function numberProblem(
+    number: number,
+    {
+        isWhole,
+        max,
+        min,
+    }: {
+        readonly isWhole: boolean;
+        readonly max: number;
+        readonly min: number;
+    },
+): null | string {
+    if (Number.isNaN(number)) return errorText('validation.enterNumber');
+    if (number < min) return errorText('validation.atLeast', { min });
+    if (number > max) return errorText('validation.atMost', { max });
+    return isWhole && !Number.isSafeInteger(number)
+        ? errorText('validation.enterWholeNumber')
+        : null;
+}
+
 function numberTextSchema({
     error,
     isWhole = false,
     max,
     min = 0,
 }: {
-    readonly error: string;
+    readonly error?: string;
     readonly isWhole?: boolean;
     readonly max: number;
     readonly min?: number;
 }) {
-    return z.string().refine(
-        (text) => {
-            const number = Number(text);
-            return (
-                text === '' ||
-                (number >= min &&
-                    number <= max &&
-                    (!isWhole || Number.isSafeInteger(number)))
-            );
-        },
-        { error },
-    );
+    return z.string().superRefine((text, context) => {
+        const problem = numberProblem(Number(text), { isWhole, max, min });
+        if (text !== '' && problem !== null)
+            context.addIssue({ code: 'custom', message: error ?? problem });
+    });
 }
 
 function positive(

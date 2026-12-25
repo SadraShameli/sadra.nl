@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { Locale } from '~/lib/i18n/Locale';
+import { localeFormat } from '~/lib/i18n/LocaleFormat';
 import {
     AccountStage,
     AccountTracking,
@@ -7,6 +9,7 @@ import {
     describeLifecycleRejection,
     LifecycleRejection,
     liveStartEntryIssues,
+    planNameOf,
     usdCents,
 } from '~/lib/prop-accounts';
 import {
@@ -259,12 +262,12 @@ describe('previewAccountCsv', () => {
             [
                 2,
                 AccountCsvColumn.Firm,
-                'no listed firm and none of your own firms is named "Nowhere Futures"; add the firm first',
+                'There is no firm called “Nowhere Futures”. Check the name or add the firm first.',
             ],
             [
                 3,
                 AccountCsvColumn.FundedReset,
-                'opt-ins apply to modeled plans only; leave it empty on a ledger-only line',
+                'Leave this empty for an account that only keeps track of the money.',
             ],
         ]);
         expect(csvCommitPayload(preview)).toBeNull();
@@ -285,6 +288,63 @@ describe('previewAccountCsv', () => {
         });
     });
 
+    it.each(REGISTRY)(
+        'reads the name the site shows for $plan.label of $firm.displayName',
+        (entry) => {
+            const written = Object.values(Locale).flatMap((locale) => {
+                const { planName } = localeFormat(locale);
+                return [
+                    planName(entry.plan.label),
+                    planName(planNameOf(entry.plan.label)),
+                ];
+            });
+            const preview = previewAccountCsv(
+                csv(
+                    ...[
+                        planNameOf(entry.plan.label),
+                        entry.plan.label.replace('$', '$ '),
+                        ...written,
+                    ].map((name, index) =>
+                        row(entry, {
+                            [AccountCsvColumn.Firm]: entry.firm.displayName,
+                            [AccountCsvColumn.Label]: `Account ${index}`,
+                            [AccountCsvColumn.Plan]: name,
+                            [AccountCsvColumn.Stage]: 'Funded',
+                        }),
+                    ),
+                ),
+                [],
+            );
+            expect(issuesOf(preview)).toEqual([]);
+            const accounts = csvCommitPayload(preview) ?? [];
+            for (const account of accounts) {
+                expect(account).toMatchObject({
+                    planSerial: serializePlanId(entry.plan.id),
+                });
+            }
+        },
+    );
+
+    it('says where to find the names when a plan is not known', () => {
+        const preview = previewAccountCsv(
+            csv(row(EVAL_PLAN, { [AccountCsvColumn.Plan]: 'Nothing' })),
+            [],
+        );
+        expect(issuesOf(preview).map((issue) => issue.message)).toEqual([
+            `${EVAL_PLAN.firm.displayName} has no plan “Nothing” of this size. See “Plan codes” for the names.`,
+        ]);
+    });
+
+    it('names the stages as the site does', () => {
+        const preview = previewAccountCsv(
+            csv(row(EVAL_PLAN, { [AccountCsvColumn.Stage]: 'demo' })),
+            [],
+        );
+        expect(issuesOf(preview).map((issue) => issue.message)).toEqual([
+            'Use one of these: Eval, Funded, Live.',
+        ]);
+    });
+
     it('leaves roundId null when the round column is empty', () => {
         const preview = previewAccountCsv(csv(row(EVAL_PLAN)), []);
         expect(issuesOf(preview)).toEqual([]);
@@ -303,7 +363,7 @@ describe('previewAccountCsv', () => {
         ).toEqual([
             [
                 AccountCsvColumn.Round,
-                'none of your rounds is named "Nonexistent"; add the round first',
+                'You have no open round called “Nonexistent”. Add the round first.',
             ],
         ]);
         expect(csvCommitPayload(preview)).toBeNull();
@@ -327,7 +387,7 @@ describe('previewAccountCsv', () => {
         ).toEqual([
             [
                 AccountCsvColumn.Round,
-                'more than one of your rounds is named "September round" (case-insensitively); rename one of them before importing',
+                'You have more than one round called “September round”. Rename one of them first.',
             ],
         ]);
         expect(csvCommitPayload(preview)).toBeNull();
@@ -361,7 +421,7 @@ describe('previewAccountCsv', () => {
             ]),
         ).toEqual([
             [3, AccountCsvColumn.PurchasedOn, CsvIssueKind.Cell],
-            [4, AccountCsvColumn.Plan, CsvIssueKind.Schema],
+            [4, AccountCsvColumn.Plan, CsvIssueKind.Cell],
             [5, AccountCsvColumn.FundedOn, CsvIssueKind.Schema],
         ]);
         expect(issuesOf(preview)[2]?.message).toBe(
@@ -400,8 +460,8 @@ describe('previewAccountCsv', () => {
         expect(
             issuesOf(preview).map((issue) => [issue.rowNumber, issue.column]),
         ).toEqual([
-            [2, AccountCsvColumn.PurchasedOn],
             [2, AccountCsvColumn.Plan],
+            [2, AccountCsvColumn.PurchasedOn],
             [3, AccountCsvColumn.PurchasedOn],
             [3, AccountCsvColumn.Stage],
             [4, AccountCsvColumn.Label],
@@ -535,7 +595,8 @@ describe('previewAccountCsv', () => {
             {
                 column: AccountCsvColumn.Label,
                 kind: CsvIssueKind.Batch,
-                message: 'repeats the label "Twin" from line 2',
+                message:
+                    'Line 2 already has the name “Twin”. Choose another name.',
                 rowNumber: 4,
             },
         ]);
@@ -558,7 +619,8 @@ describe('previewAccountCsv', () => {
             {
                 column: AccountCsvColumn.Label,
                 kind: CsvIssueKind.Batch,
-                message: 'an active account is already labeled "Active one"',
+                message:
+                    'You already have an account called “Active one”. Choose another name.',
                 rowNumber: 2,
             },
         ]);

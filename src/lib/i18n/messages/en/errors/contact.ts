@@ -7,6 +7,6 @@ export const contactErrorMessages = {
     nameOneLine: 'Keep your name on one line.',
     nameRequired: 'Enter your name.',
     nameTooLong: 'This name is too long.',
-    sendFailed: 'Could not send your message right now.',
+    sendFailed: 'Your message could not be sent right now. Try again later.',
     tooMany: 'Too many messages. Try again later.',
 } as const;

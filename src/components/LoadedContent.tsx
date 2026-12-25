@@ -6,7 +6,6 @@ import { type ReactNode } from 'react';
 
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
-import { cn } from '~/lib/utilities';
 
 export interface LoadedQuery {
     readonly data: unknown;
@@ -51,32 +50,19 @@ export function LoadErrorNotice({
 }) {
     const t = useTranslations('common');
     return (
-        <Alert
-            className={cn(
-                'py-3 [&>svg]:top-1/2 [&>svg]:size-4 [&>svg]:-translate-y-1/2',
-                className,
-            )}
-            variant="destructive"
-        >
+        <Alert className={className} variant="destructive">
             <TriangleAlert aria-hidden />
-            <AlertDescription className="flex translate-y-0! flex-wrap items-center justify-between gap-3">
-                <span>
-                    {t(
-                        isRefresh
-                            ? 'loadNotice.refreshFailed'
-                            : 'loadNotice.loadFailed',
-                        { noun },
-                    )}
-                </span>
-                <Button
-                    onClick={onRetry}
-                    size="sm"
-                    type="button"
-                    variant="outline"
-                >
-                    {t('actions.tryAgain')}
-                </Button>
+            <AlertDescription>
+                {t(
+                    isRefresh
+                        ? 'loadNotice.refreshFailed'
+                        : 'loadNotice.loadFailed',
+                    { noun },
+                )}
             </AlertDescription>
+            <Button onClick={onRetry} size="sm" type="button" variant="outline">
+                {t('actions.tryAgain')}
+            </Button>
         </Alert>
     );
 }

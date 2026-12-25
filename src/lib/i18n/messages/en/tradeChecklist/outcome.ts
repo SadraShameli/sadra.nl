@@ -6,7 +6,7 @@ export const tradeChecklistOutcomeMessages = {
     followedPlan: 'Did you follow the plan?',
     no: 'No',
     notesPlaceholder: 'What happened and what do you want to remember?',
-    save: 'Save result',
+    save: 'Save',
     saveFailed: 'The result could not be saved. Your changes are still here.',
     yes: 'Yes',
 } as const;

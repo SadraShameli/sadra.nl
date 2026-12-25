@@ -50,7 +50,7 @@ export default function LoginPage({
                 providers={configuredOAuthProviders()}
                 wayBack={
                     <Suspense fallback={null}>
-                        <FreeToolsLink searchParams={searchParams} />
+                        <WayBackLink searchParams={searchParams} />
                     </Suspense>
                 }
             />
@@ -58,27 +58,16 @@ export default function LoginPage({
     );
 }
 
-async function FreeToolsLink({
-    searchParams,
-}: {
-    searchParams: AuthSearchParams;
-}) {
-    if ((await lockedPageName(searchParams)) === null) return null;
-    const { t } = await serverText('auth.login');
-    return <Link href={routes.propCalculator.index}>{t('freeTools')}</Link>;
+function isWithin(pathname: string, parent: string): boolean {
+    return pathname === parent || pathname.startsWith(`${parent}/`);
 }
 
-async function lockedPageName(
-    searchParams: AuthSearchParams,
-): Promise<null | string> {
-    const { callbackUrl } = loginSearchSchema.parse(await searchParams);
-    const target = splitCallbackUrl(callbackUrl).callbackUrl;
-    const [pathname = ''] = target?.split(/[?#]/u, 1) ?? [];
+async function lockedPageName(pathname: string): Promise<null | string> {
     return isPrivatePath(pathname) ? findPageName(pathname) : null;
 }
 
 async function LoginLead({ searchParams }: { searchParams: AuthSearchParams }) {
-    const page = await lockedPageName(searchParams);
+    const page = await lockedPageName(await targetPathname(searchParams));
     const { t } = await serverText('auth.login');
     return page === null ? t('lead') : t('leadToPage', { page });
 }
@@ -92,4 +81,26 @@ async function LoginNotice({
     if (success !== PASSWORD_RESET) return null;
     const { t } = await serverText('auth.login');
     return <ObjectCardNotice isGood>{t('passwordReset')}</ObjectCardNotice>;
+}
+
+async function targetPathname(searchParams: AuthSearchParams): Promise<string> {
+    const { callbackUrl } = loginSearchSchema.parse(await searchParams);
+    const target = splitCallbackUrl(callbackUrl).callbackUrl;
+    const [pathname = ''] = target?.split(/[?#]/u, 1) ?? [];
+    return pathname;
+}
+
+async function WayBackLink({
+    searchParams,
+}: {
+    searchParams: AuthSearchParams;
+}) {
+    const pathname = await targetPathname(searchParams);
+    if ((await lockedPageName(pathname)) === null) return null;
+    const { t } = await serverText('auth.login');
+    return isWithin(pathname, routes.propCalculator.index) ? (
+        <Link href={routes.propCalculator.index}>{t('freeTools')}</Link>
+    ) : (
+        <Link href={routes.home}>{t('backToHome')}</Link>
+    );
 }

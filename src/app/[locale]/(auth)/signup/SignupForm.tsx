@@ -19,6 +19,7 @@ import { FormPasswordField, FormTextField } from '~/components/FormFields';
 import { ObjectCardNotice } from '~/components/ObjectCardNotice';
 import { MemberCard } from '~/components/objects';
 import { useOnLeave } from '~/components/useOnLeave';
+import { useTypedFieldChecks } from '~/components/useTypedFieldChecks';
 import { authClient } from '~/lib/auth/client';
 import { EmailLink } from '~/lib/auth/EmailLink';
 import { useAuthErrorText } from '~/lib/auth/useAuthErrorText';
@@ -44,7 +45,6 @@ export function SignupForm({
     const attempt = useAuthAttempt();
     const form = useForm<SignupInput>({
         defaultValues: { confirm: '', email: '', name: '', password: '' },
-        mode: 'onTouched',
         resolver: zodResolver(signupInputSchema),
     });
     const { control } = form;
@@ -55,6 +55,7 @@ export function SignupForm({
     useConfirmRecheck(password, () => {
         if (form.getFieldState('confirm').invalid) void form.trigger('confirm');
     });
+    const typedFieldChecks = useTypedFieldChecks(form);
     useOnLeave(() => {
         form.resetField('password');
         form.resetField('confirm');
@@ -105,6 +106,7 @@ export function SignupForm({
                 method="post"
                 noValidate
                 onSubmit={form.handleSubmit(signUp, () => attempt.refuse(null))}
+                {...typedFieldChecks}
             >
                 <FormTextField
                     autoComplete="name"

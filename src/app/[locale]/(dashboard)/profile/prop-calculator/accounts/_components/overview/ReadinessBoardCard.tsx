@@ -128,7 +128,7 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
                             ),
                             header: t('boards.readiness.unlock'),
                             id: ReadinessBoardCardColumn.WhatUnlocksIt,
-                            meta: { isLongText: true },
+                            meta: { isLongText: false },
                         },
                         {
                             accessorFn: (row) => row.asOf,

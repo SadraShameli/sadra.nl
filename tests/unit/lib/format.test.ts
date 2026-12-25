@@ -17,21 +17,24 @@ import {
 
 describe('formatSimulatedShare: no simulated chance reads as certain', () => {
     it.each([
-        [0, 500, 'under 0.6%'],
-        [0, 2000, 'under 0.15%'],
-        [0, 10_000, 'under 0.03%'],
-        [0, 20, 'under 14%'],
-        [1, 500, 'over 99.4%'],
-        [1, 2000, 'over 99.85%'],
+        [0, 500, '<1%'],
+        [0, 2000, '<1%'],
+        [0, 10_000, '<1%'],
+        [0, 20, '<14%'],
+        [1, 500, '>99%'],
+        [1, 2000, '>99%'],
+        [1, 20, '>86%'],
     ])('shows %s of %s trials as %s', (share, trials, text) => {
         expect(formatSimulatedShare(share, trials)).toBe(text);
     });
 
     it('keeps a share that was seen, and never rounds it to none or all', () => {
         expect(formatSimulatedShare(0.123, 500)).toBe('12%');
-        expect(formatSimulatedShare(1 / 4000, 4000)).toBe('under 0.1%');
-        expect(formatSimulatedShare(3999 / 4000, 4000)).toBe('over 99.9%');
-        expect(formatSimulatedShare(0.000001, null, 3)).toBe('under 0.001%');
+        expect(formatSimulatedShare(1 / 4000, 4000)).toBe('<1%');
+        expect(formatSimulatedShare(3999 / 4000, 4000)).toBe('>99%');
+        expect(formatSimulatedShare(0.000001, null)).toBe('<1%');
+        expect(formatSimulatedShare(0.014, 4000)).toBe('1%');
+        expect(formatSimulatedShare(0.996, 4000)).toBe('>99%');
     });
 
     it('keeps the exact figure of a share that no trials stand behind', () => {
@@ -40,11 +43,11 @@ describe('formatSimulatedShare: no simulated chance reads as certain', () => {
     });
 
     it('drops the error of a bound and keeps it beside a seen share', () => {
-        expect(formatSimulatedShareWithError(0, 0, 500)).toBe('under 0.6%');
+        expect(formatSimulatedShareWithError(0, 0, 500)).toBe('<1%');
         expect(formatSimulatedShareWithError(0.5, 0.02, 500)).toBe('50% ± 2%');
         expect(formatSimulatedShareWithError(0.5, null, 500)).toBe('50%');
         expect(formatSimulatedShareWithError(0.9998, 0.0002, 5000)).toBe(
-            'over 99.9%',
+            '>99%',
         );
     });
 });

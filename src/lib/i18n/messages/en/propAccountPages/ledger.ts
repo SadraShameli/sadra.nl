@@ -45,8 +45,7 @@ export const ledgerPageMessages = {
     lead: 'All your payouts and fees.',
     loadFailed: 'The ledger could not be loaded',
     netNotEntered: 'net not filled in',
-    noMatchDescription: 'No payout or fee matches these filters.',
-    noMatchTitle: 'Nothing to show',
+    noMatchTitle: 'No payouts or fees found',
     openAccounts: 'Open your accounts',
     payoutLag: {
         days: '{days, select, 1 {1 day} other {{days} days}}',
@@ -89,7 +88,7 @@ export const ledgerPageMessages = {
         reportedTotal: 'Total according to the firm',
         reportedTotalHint: 'The total your firm shows on this date.',
         row: 'the total of {firm} on {date}',
-        save: 'Save firm total',
+        save: 'Save',
         saved: 'Firm total saved.',
         title: 'Check against firm totals',
         yourLedger: 'In your ledger',
@@ -106,7 +105,7 @@ export const ledgerPageMessages = {
     transfer: {
         add: 'Add deposit or withdrawal',
         amount: 'Amount',
-        chooseKind: 'Choose a type',
+        chooseKind: 'Choose a kind',
         date: 'Date',
         deleted: 'Deposit or withdrawal deleted.',
         deleteDescription:
@@ -117,7 +116,7 @@ export const ledgerPageMessages = {
             'Money you put into your bankroll for prop trading, or took out of it.',
         edit: 'Edit deposit or withdrawal',
         emptyTitle: 'No deposits or withdrawals yet',
-        kind: 'Type',
+        kind: 'Kind',
         note: 'Note',
         recorded: 'Added.',
         row: 'the {kind} on {date}',

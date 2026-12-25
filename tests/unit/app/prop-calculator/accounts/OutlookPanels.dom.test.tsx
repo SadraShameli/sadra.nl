@@ -166,14 +166,14 @@ describe('the outlook of an account', () => {
             );
             expect(columnTexts(container, 'Risk')).toEqual(['$250']);
             expect(columnTexts(container, 'If you win')).toEqual([
-                '+$400 ± $6',
+                '+$400\u{A0}±\u{A0}$6',
             ]);
             expect(columnTexts(container, 'If you lose')).toEqual([
-                '-$300 ± $5',
+                '-$300\u{A0}±\u{A0}$5',
             ]);
             expect(columnTexts(container, 'Chance to win')).toEqual(['40%']);
             expect(container.textContent).toContain(
-                'The account is worth $1,000 now and on average $980 ± $12 after the first trade.',
+                'The account is worth $1,000 now and on average $980\u{A0}±\u{A0}$12 after the first trade.',
             );
             expect(container.textContent).not.toContain('you lose the account');
         });
@@ -254,7 +254,7 @@ describe('the outlook of an account', () => {
             render(<RiskCandidatesTable view={CANDIDATES} />);
             clickColumnHeader(container, 'With the last open payout');
             expect(columnTexts(container, 'With the last open payout')).toEqual(
-                ['$1,100 ± $6', '$1,500 ± $6'],
+                ['$1,100\u{A0}±\u{A0}$6', '$1,500\u{A0}±\u{A0}$6'],
             );
         });
     });

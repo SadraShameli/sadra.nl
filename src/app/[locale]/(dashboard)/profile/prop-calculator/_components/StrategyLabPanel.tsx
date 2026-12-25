@@ -19,6 +19,7 @@ import {
     type DataTableColumn,
     DataTableKind,
 } from '~/components/ui/data-table';
+import { DataTableColumnsMenuPlace } from '~/components/ui/data-table-columns-menu';
 import {
     DataTableCardPriority,
     DataTableColumnKind,
@@ -196,11 +197,13 @@ export default function StrategyLabPanel({
         .map((result) => result.lifetimeCapPoolingGap)
         .find((gap) => gap !== null);
     const [editing, setEditing] = useState<LabScenarioEdit | null>(null);
+    const [columnsPlace, setColumnsPlace] = useState<HTMLElement | null>(null);
 
     return (
         <ToolPanel
             actions={
                 <>
+                    <DataTableColumnsMenuPlace ref={setColumnsPlace} />
                     <Button onClick={onReset} size="sm" variant="outline">
                         <RotateCcw />
                         {t('lab.reset')}
@@ -253,7 +256,7 @@ export default function StrategyLabPanel({
                 <SimulationFailureNotice
                     message={t('lab.lifetimeCapPooled', {
                         cap: toolsText.format.currency(poolingGap),
-                        plan: plan.label,
+                        plan: toolsText.format.planName(plan.label),
                     })}
                 />
             )}
@@ -297,6 +300,7 @@ export default function StrategyLabPanel({
                 />
             )}
             <StrategyLabTable
+                columnsPlace={columnsPlace}
                 isHazardPriced={isHazardPriced}
                 onEdit={(scenario) => setEditing({ isNew: false, scenario })}
                 onRemove={onRemove}
@@ -507,11 +511,13 @@ function shareColumn(
 }
 
 function StrategyLabTable({
+    columnsPlace,
     isHazardPriced,
     onEdit,
     onRemove,
     rows,
 }: {
+    columnsPlace: HTMLElement | null;
     isHazardPriced: boolean;
     onEdit: (scenario: LabScenario) => void;
     onRemove: (id: string) => void;
@@ -584,7 +590,7 @@ function StrategyLabTable({
                 valueOf: (result) => result.expectedAccountsPass,
             }),
             shareColumn(toolsText, {
-                header: t('column.bust'),
+                header: t('lab.column.anyLost'),
                 id: 'bust',
                 valueOf: (result) => result.pHitDDLimit,
             }),
@@ -776,6 +782,7 @@ function StrategyLabTable({
     return (
         <DataTable<StrategyLabRow>
             columns={columns}
+            columnsMenuPlace={columnsPlace}
             data={rows}
             hasColumnsMenu
             initialColumnVisibility={HIDDEN_AT_FIRST}

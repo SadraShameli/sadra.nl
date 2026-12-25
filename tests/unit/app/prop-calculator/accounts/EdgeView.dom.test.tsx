@@ -117,7 +117,29 @@ describe('EdgeView', () => {
             }),
         );
         render();
-        expect(container.textContent).toContain('Margin ± 5% (31% to 83%)');
+        expect(container.textContent).toContain('Most likely 31% to 83%');
+    });
+
+    it('gives the average per trade the same kind of range, with two decimals', () => {
+        harness.queries.set(
+            'edge.summary',
+            answer({
+                summary: {
+                    ...edgeSummary(65),
+                    expectancyR: {
+                        assumed: 0.2,
+                        drift: EdgeDrift.WithinNoise,
+                        observed: 0.32,
+                        standardError: 0.18,
+                    },
+                },
+                truncated: false,
+            }),
+        );
+        render();
+        expect(container.textContent).toContain('+0.32R');
+        expect(container.textContent).toContain('+0.20R');
+        expect(container.textContent).toContain('Most likely -0.03R to +0.67R');
     });
 
     it('keeps the loaded edge and says it is not refreshed after a failed refresh', () => {
@@ -160,7 +182,7 @@ describe('EdgeView', () => {
         render();
         expect(container.textContent).toContain('No trades yet');
         expect(container.querySelector('a')?.textContent).toBe(
-            'Run the checklist',
+            'Start checklist',
         );
         expect(container.textContent).not.toContain('Any date');
     });
@@ -200,10 +222,22 @@ describe('EdgeView', () => {
         });
         harness.queries.set(
             'edge.summary',
-            answer({ summary: edgeSummary(10), truncated: false }),
+            answer({
+                summary: {
+                    ...edgeSummary(10),
+                    winRate: {
+                        ...edgeSummary(10).winRate,
+                        drift: EdgeDrift.TooFewTrades,
+                    },
+                },
+                truncated: false,
+            }),
         );
         render();
         expect(container.textContent).toContain('Few results');
+        expect(container.querySelector('.invisible')?.textContent).toContain(
+            'Too few trades',
+        );
     });
 
     it('shows an adequate-sample badge once the journal meets the rulebook threshold', () => {

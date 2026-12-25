@@ -145,14 +145,15 @@ export function accountFirmLabel(
 }
 
 export function accountPlanLabel<Row extends PlanLabelColumns>(
+    { format }: AccountsText,
     account: TrackedAccountRow<Row>,
 ): string {
     if (account.tracking === AccountTracking.LedgerOnly) {
-        return account.planLabel;
+        return format.planName(account.planLabel);
     }
     const resolution = resolvePlanKey(account);
     return resolution.kind === PlanKeyResolutionKind.Resolved
-        ? resolution.plan.label
+        ? format.planName(resolution.plan.label)
         : account.planSerial;
 }
 

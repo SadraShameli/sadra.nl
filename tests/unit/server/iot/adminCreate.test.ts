@@ -51,7 +51,7 @@ describe('admin creates with bad input', () => {
     it('name the missing device', async () => {
         const caller = adminCaller([]);
         const message = errorText('sensorHub.deviceNotFoundById', { id: '7' });
-        expect(english(message)).toBe('Device 7 not found');
+        expect(english(message)).toBe('Device 7 was not found.');
         const missing = { code: 'NOT_FOUND', message };
         await expect(
             caller.reading.createAdmin({ deviceId: 7, sensorId: 1, value: 1 }),
@@ -66,7 +66,7 @@ describe('admin creates with bad input', () => {
             device: 'Kitchen',
             id: '9',
         });
-        expect(english(message)).toBe('Sensor id 9 is not set up for Kitchen');
+        expect(english(message)).toBe('Sensor 9 is not set up for Kitchen');
         const { database, queries } = createFakeDatabase((query) =>
             readTable(query) === 'sadranl_device' ? [DEVICE] : [],
         );

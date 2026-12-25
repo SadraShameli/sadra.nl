@@ -12,7 +12,6 @@ import type {
 } from '~/lib/accounting/core/types';
 
 import { LoadNotice } from '~/components/LoadedContent';
-import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
@@ -24,7 +23,7 @@ import {
     hasActiveTableFilter,
 } from '~/components/ui/data-table';
 import { DATA_TABLE_BAR_MINIMUM } from '~/components/ui/data-table-page-size';
-import { EmptyState } from '~/components/ui/empty-state';
+import { EmptyState, NoMatchesState } from '~/components/ui/empty-state';
 import { FILTER_CONTROL_CLASS } from '~/components/ui/filter-control';
 import { FilterDateRange } from '~/components/ui/filter-date-range';
 import { FilterSelect } from '~/components/ui/filter-select';
@@ -43,6 +42,7 @@ import {
     useDirectionLabel,
     useDirectionOptions,
 } from './DirectionBadge';
+import { LoadFailure } from './LoadFailure';
 import { NoConnectionPanel } from './NoConnectionPanel';
 import { columnWhenAnyRow, labelledColumn } from './tableColumns';
 import { TruncatedText } from './TruncatedText';
@@ -240,11 +240,7 @@ export function TransactionsBrowser() {
             <LoadNotice noun={loads('connections')} query={connections} />
             <StaleDataNotice queries={[txnsQ]} subject="transactions" />
             {txnsQ.error && txnsQ.data === undefined ? (
-                <EmptyState
-                    action={<RetryFailedLoads />}
-                    description={txnsQ.error.message}
-                    title={t('fetchFailed')}
-                />
+                <LoadFailure noun={loads('transactions')} query={txnsQ} />
             ) : isLoading || credentialId ? (
                 <DataTable
                     areFiltersPermanent={
@@ -257,10 +253,9 @@ export function TransactionsBrowser() {
                     data={rows}
                     emptyState={(table) =>
                         hasExternalFilters || hasActiveTableFilter(table) ? (
-                            <EmptyState
-                                description={t('noMatches')}
+                            <NoMatchesState
                                 icon={ArrowLeftRight}
-                                title={t('noMatchesTitle')}
+                                noun={t('noun')}
                             />
                         ) : (
                             <EmptyState
@@ -275,7 +270,7 @@ export function TransactionsBrowser() {
                     filterPlaceholder={t('search')}
                     hasExternalFilters={hasExternalFilters}
                     headerActions={(table) => (
-                        <div className="flex flex-wrap items-center gap-2">
+                        <>
                             <FilterSelect
                                 label={t('direction')}
                                 onValueChange={(v) =>
@@ -322,17 +317,14 @@ export function TransactionsBrowser() {
                                     <SkeletonText className="w-40" />
                                 </Button>
                             ) : (
-                                <div className="col-span-2 min-w-0 *:w-full md:contents md:*:w-auto">
-                                    <FilterDateRange
-                                        align="end"
-                                        label={t('dateFilter')}
-                                        onChange={setChosenDateRange}
-                                        placeholder={t('anyDate')}
-                                        value={dateRange}
-                                    />
-                                </div>
+                                <FilterDateRange
+                                    label={t('dateFilter')}
+                                    onChange={setChosenDateRange}
+                                    placeholder={t('anyDate')}
+                                    value={dateRange}
+                                />
                             )}
-                        </div>
+                        </>
                     )}
                     initialColumnVisibility={HIDDEN_AT_FIRST}
                     initialSorting={[{ desc: true, id: 'date' }]}
@@ -359,7 +351,7 @@ function TransactionMatchCell({
                 <>
                     <span>{match.display}</span>
                     <TruncatedText
-                        className="max-w-72"
+                        className="w-72 min-w-full table-cards:w-auto table-cards:min-w-0"
                         text={match.ledgerLabel}
                     />
                 </>

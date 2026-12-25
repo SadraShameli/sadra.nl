@@ -19,7 +19,7 @@ export const accountDetailFromStateMessages = {
         daysLeft: 'Days counted',
         fresh: 'A new account',
         freshAfterCost: 'A new account, after its cost',
-        keeping: 'Keep this account',
+        keeping: 'This account',
         notComparable: {
             hazard: 'Cannot be compared: a new account does not count the chance to go live',
             hazardAndTrigger:
@@ -33,7 +33,7 @@ export const accountDetailFromStateMessages = {
             'no-remaining-horizon': 'There are no days left to count.',
             'not-capacity-bound':
                 'A new account may be better, but you can also have both.',
-            'switch-behind': 'A new account earns less than this one.',
+            'switch-behind': 'A new one earns less.',
             unknown: 'It is not known which one is better.',
             'within-noise': 'Both are about equally good.',
         },

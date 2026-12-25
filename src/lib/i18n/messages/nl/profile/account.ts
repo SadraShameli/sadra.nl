@@ -13,7 +13,7 @@ export const dutchProfileAccountMessages: Translated<
     deletion: {
         description: 'Verwijder je account en al je gegevens definitief.',
         dialogDescription:
-            'We mailen je een link om te bevestigen. Als je die opent, worden je account en al je gegevens definitief verwijderd.',
+            'Je krijgt een link per mail om te bevestigen. Als je die opent, worden je account en al je gegevens definitief verwijderd.',
         dialogTitle: 'Je account verwijderen?',
         failed: 'Je account kon niet worden verwijderd.',
         sendLink: 'Bevestigingsmail versturen',

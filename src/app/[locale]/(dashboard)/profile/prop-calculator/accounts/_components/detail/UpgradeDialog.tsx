@@ -1,16 +1,19 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
 import {
+    type AccountPlanDraft,
     AccountPlanIntent,
-    type AccountPlanSelection,
+    completePlanSelection,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountPlanOptions';
 import { AccountPlanPicker } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountPlanPicker';
-import { EditDialogContent } from '~/components/EditDialogContent';
+import {
+    EditDialogCancel,
+    EditDialogContent,
+} from '~/components/EditDialogContent';
 import { CheckboxCard } from '~/components/ToggleCard';
 import { Button } from '~/components/ui/button';
 import {
@@ -28,6 +31,8 @@ import {
 } from '~/lib/prop-accounts';
 import { useTRPC } from '~/trpc/react';
 
+import { SaveFailureNotice } from './SaveFailureNotice';
+
 type UpgradableAccount = Parameters<typeof upgradeChanges>[0] & {
     readonly id: string;
     readonly label: string;
@@ -43,16 +48,15 @@ export function UpgradeDialog({
     readonly onDone: () => void;
 }) {
     const { t } = useText('propAccountDetail');
-    const tCommon = useTranslations('common.actions');
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const upgrade = useMutation(
         api.propAccounts.account.upgradeToModeled.mutationOptions(),
     );
-    const [selection, setSelection] = useState<AccountPlanSelection | null>(
-        null,
-    );
+    const [draft, setDraft] = useState<AccountPlanDraft | null>(null);
+    const [failure, setFailure] = useState<null | string>(null);
+    const selection = completePlanSelection(draft);
     const [isConfirmed, setConfirmed] = useState(false);
     const changes = (
         selection === null ? [] : upgradeChanges(account, selection)
@@ -65,6 +69,7 @@ export function UpgradeDialog({
     const changesId = 'account-upgrade-changes';
     const submit = async () => {
         if (selection === null) return;
+        setFailure(null);
         try {
             await upgrade.mutateAsync({
                 ...selection,
@@ -75,13 +80,13 @@ export function UpgradeDialog({
             onDone();
             await queryClient.invalidateQueries(api.propAccounts.pathFilter());
         } catch (error) {
-            toast.error(errorMessage(error));
+            setFailure(errorMessage(error));
         }
     };
     return (
         <EditDialogContent
             className="sm:max-w-2xl"
-            isDirty={selection !== null}
+            isDirty={draft !== null}
             isSaving={upgrade.isPending}
             onDiscard={onDone}
         >
@@ -101,13 +106,13 @@ export function UpgradeDialog({
                 </DialogHeader>
                 <div className="flex flex-col gap-4">
                     <AccountPlanPicker
-                        errors={[]}
+                        errors={{}}
                         intent={AccountPlanIntent.ExistingAccount}
                         onChange={(next) => {
-                            setSelection(next);
+                            setDraft(next);
                             setConfirmed(false);
                         }}
-                        value={selection}
+                        value={draft}
                     />
                     <p className="text-sm text-ink-muted">
                         {t('state.upgrade.balancesFirst')}
@@ -132,11 +137,10 @@ export function UpgradeDialog({
                             />
                         </>
                     )}
+                    <SaveFailureNotice message={failure} />
                 </div>
                 <DialogFooter>
-                    <Button onClick={onDone} type="button" variant="outline">
-                        {tCommon('cancel')}
-                    </Button>
+                    <EditDialogCancel />
                     <Button
                         aria-describedby={
                             requiresConfirmation ? changesId : undefined

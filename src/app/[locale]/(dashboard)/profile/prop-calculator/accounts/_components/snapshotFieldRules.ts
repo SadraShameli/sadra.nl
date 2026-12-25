@@ -308,13 +308,7 @@ function fieldOfPath(path: readonly PropertyKey[]): SnapshotField {
 }
 
 function missingMessage(missing: MissingSnapshotField): string {
-    return missing.alternative === null
-        ? errorText('propAccounts.snapshot.fieldRequired', {
-              field: errorTextList([
-                  errorText(`propAccounts.snapshotField.${missing.field}`),
-              ]),
-          })
-        : errorText('propAccounts.snapshot.eitherField', {
+    return errorText(missing.alternative === null ? 'propAccounts.snapshot.fieldRequired' : 'propAccounts.snapshot.eitherField', {
               field: missing.field,
           });
 }

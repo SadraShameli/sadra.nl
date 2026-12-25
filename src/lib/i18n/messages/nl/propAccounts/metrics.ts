@@ -61,9 +61,11 @@ export const dutchSampleNoteMessages: Translated<typeof sampleNoteMessages> = {
         '{count, plural, =1 {Je enige poging verloor} other {Alle {count} pogingen verloren}} geld',
     noneLost:
         '{count, plural, =1 {Je enige poging heeft geen} other {Geen van je {count} pogingen heeft}} geld verloren, dus de kans op verlies is niet bekend',
-    tooFew: '{minimum, select, none {{count, plural, one {{count} afgelopen poging is} other {{count} afgelopen pogingen zijn}} te weinig} other {{count} van de {minimum} benodigde afgelopen pogingen}}',
+    tooFew: '{minimum, select, none {{count, plural, one {{count} beëindigde poging is} other {{count} beëindigde pogingen zijn}} te weinig} other {{count} van de {minimum} benodigde beëindigde pogingen}}',
     tooFewForRate:
         '{count, plural, one {maar # resultaat} other {maar # resultaten}}',
+    tooFewWithTime:
+        '{minimum, select, none {{count, plural, one {{count} poging} other {{count} pogingen}} die eindigde of tijd had voor een payout: te weinig} other {{count} van de {minimum} benodigde pogingen zijn beëindigd of hadden tijd voor een payout}}',
 };
 
 export const dutchScaleGateMessages: Translated<typeof scaleGateMessages> = {

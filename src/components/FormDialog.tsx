@@ -8,7 +8,10 @@ import {
     useFormState,
 } from 'react-hook-form';
 
-import { EditDialogContent } from '~/components/EditDialogContent';
+import {
+    EditDialogCancel,
+    EditDialogContent,
+} from '~/components/EditDialogContent';
 import { focusFirstField } from '~/components/focusFirstField';
 import { Button } from '~/components/ui/button';
 import {
@@ -78,14 +81,7 @@ export function FormDialog<
                     {children}
                 </div>
                 <DialogFooter>
-                    <Button
-                        disabled={pending}
-                        onClick={onCancel}
-                        type="button"
-                        variant="outline"
-                    >
-                        {t('cancel')}
-                    </Button>
+                    <EditDialogCancel />
                     <Button disabled={pending || submitDisabled} type="submit">
                         {pending ? (pendingLabel ?? t('saving')) : submitLabel}
                     </Button>

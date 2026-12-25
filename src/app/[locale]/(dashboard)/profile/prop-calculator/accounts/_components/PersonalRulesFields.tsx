@@ -45,7 +45,8 @@ export function PersonalRulesFields({
                         ? payoutNotice
                         : null;
                 const hint =
-                    field.key === 'maxTradesPerDay'
+                    field.key === 'maxTradesPerDay' ||
+                    field.key === 'dailyProfitCapCents'
                         ? null
                         : t(`form.personalRule.${field.key}.hint`);
                 const describedBy = [

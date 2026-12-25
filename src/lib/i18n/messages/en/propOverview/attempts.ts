@@ -3,28 +3,25 @@ export const propOverviewAttemptsMessages = {
     breakevenPassRate: 'Pass rate to break even',
     countingNote:
         'The number of attempts counts everything you started, the cost only attempts that ended.',
-    finished: 'Finished attempts',
+    durationNote: 'How long an attempt takes does not count.',
+    finished: 'Ended attempts',
     finishedNote:
-        'A finished attempt is a failed evaluation, or a funded account that has ended or was funded at least {days, number} days ago. The attempt cost counts every evaluation you passed or failed, so it can be there before an attempt is finished.',
-    formulasLabel: 'Your result per plan',
+        'An ended attempt is a failed eval, or a funded account that counts.',
     fundedValue: 'Payouts per funded account',
-    fundedValueToCost: 'Payouts for each $1 of cost',
+    fundedValueToCost: 'Payouts once funded',
+    info: 'What one attempt brings in on average, payouts minus costs: your own next to the simulation. Above $0 is good.',
     margin: {
         above: 'Above break-even',
         notAbove: 'Not above break-even',
     },
     marginHeader: 'Compared with break-even',
-    modeledEv: 'Expected per attempt',
-    modeledEvNote:
-        'Expected per attempt comes from the simulation. It does not count how long an attempt takes.',
+    modeledEv: 'Expected per attempt, one account',
     modeledFundedValue: 'Expected payouts per funded account',
     modeledPayoutRate: 'Expected share with a payout',
     modeledPayoutsPerPaidFunded: 'Expected number of payouts',
     payoutsPerPaidFunded: 'Payouts per account that pays out',
     perAttempt: '{amount} per attempt',
     realizedEv: 'Your own per attempt',
-    realizedEvNote:
-        'Your own per attempt comes from your accounts. It does not count how long an attempt takes.',
     realizedHorizon: {
         approximated:
             'A funded account counts once it has ended or is {days} days old.',

@@ -319,7 +319,7 @@ describe('overviewRequestsFor', () => {
                     firmId: FirmId.TopStep,
                     measuredRebuyLag: null,
                     optIns: NO_PLAN_OPT_INS,
-                    planSerial: 'no-such-plan',
+                    planSerial: 'propTools.worker.planNotFound',
                 },
             ],
             DEFAULT_RULEBOOK,
@@ -710,12 +710,12 @@ describe('overviewOutcomeOf', () => {
     it('returns a typed failure naming the serial when the plan is no longer modeled', () => {
         const request: OverviewRequest = {
             ...documentedOf(requestsFor()),
-            planSerial: 'no-such-plan',
+            planSerial: 'propTools.worker.planNotFound',
         };
         const outcome = overviewOutcomeOf(request);
         expect(outcome.kind).toBe(OverviewOutcomeKind.Failed);
         if (outcome.kind !== OverviewOutcomeKind.Failed) return;
-        expect(outcome.reason).toContain('no-such-plan');
+        expect(outcome.reason).toContain('propTools.worker.planNotFound');
     });
 });
 
@@ -858,7 +858,7 @@ describe('overviewProjectionRequestsFor (PT-33, F-87)', () => {
                         firmId: FirmId.TopStep,
                         measuredRebuyLag: null,
                         optIns: NO_PLAN_OPT_INS,
-                        planSerial: 'no-such-plan',
+                        planSerial: 'propTools.worker.planNotFound',
                     },
                     {
                         accounts: 0,
@@ -1047,11 +1047,11 @@ describe('overviewOutcomeOf projection requests (PT-33, F-87)', () => {
     it('returns a typed failure naming the serial when the plan is no longer modeled', () => {
         const outcome = overviewOutcomeOf({
             ...tinyProjection(),
-            planSerial: 'no-such-plan',
+            planSerial: 'propTools.worker.planNotFound',
         });
         expect(outcome.kind).toBe(OverviewOutcomeKind.Failed);
         if (outcome.kind !== OverviewOutcomeKind.Failed) return;
-        expect(outcome.reason).toContain('no-such-plan');
+        expect(outcome.reason).toContain('propTools.worker.planNotFound');
     });
 
     it('returns a result that survives structuredClone, keyed by its request key', () => {
@@ -1344,7 +1344,7 @@ describe('overviewAccountRequestsFor (PT-37, F-87)', () => {
                 [
                     {
                         ...accountPlanInput(FUNDED_SNAPSHOT),
-                        planSerial: 'no-such-plan',
+                        planSerial: 'propTools.worker.planNotFound',
                     },
                 ],
                 DEFAULT_RULEBOOK,
@@ -1710,11 +1710,11 @@ describe('overviewOutcomeOf account requests (PT-37, F-87, F-88)', () => {
     it('returns a typed failure naming the serial when the plan is no longer modeled', () => {
         const outcome = overviewOutcomeOf({
             ...accountRequestFor(FUNDED_SNAPSHOT),
-            planSerial: 'no-such-plan',
+            planSerial: 'propTools.worker.planNotFound',
         });
         expect(outcome.kind).toBe(OverviewOutcomeKind.Failed);
         if (outcome.kind !== OverviewOutcomeKind.Failed) return;
-        expect(outcome.reason).toContain('no-such-plan');
+        expect(outcome.reason).toContain('propTools.worker.planNotFound');
     });
 
     it('returns a result that survives structuredClone, keyed by its request key', () => {
@@ -1762,7 +1762,7 @@ describe('overviewPlanValueRequestsFor (PT-37, F-V16, F-V17)', () => {
                         firmId: FirmId.TopStep,
                         measuredRebuyLag: null,
                         optIns: NO_PLAN_OPT_INS,
-                        planSerial: 'no-such-plan',
+                        planSerial: 'propTools.worker.planNotFound',
                     },
                 ],
                 DEFAULT_RULEBOOK,
@@ -2071,7 +2071,7 @@ describe('a value chain step that throws fails only the steps that depend on it 
                 outcome?.kind === ValueChainStepOutcomeKind.Unavailable
                     ? englishOf(outcome.reason)
                     : '',
-            ).toMatch(/no first-payout-eligible account/u);
+            ).toMatch(/no account of 50000 dollars still meets/u);
         }
         expect(figures.steps.map((step) => step.kind)).toEqual([
             ValueChainStepKind.EvalStart,
@@ -2136,7 +2136,7 @@ describe('the overview chain is the lib value chain (PT-67e, F-V17, F-V18)', () 
             .join('\n');
 
         expect(text).toContain(
-            'Payouts of $1,000, the minimum of the firm, instead of $500 (from your rulebook)',
+            'Payouts of $1,000, the minimum of the firm, instead of $500 (from the rules)',
         );
         expect(text).not.toContain('your payout request entry');
     });

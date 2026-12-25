@@ -1,11 +1,15 @@
 import { SimulationFailureNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SimulationFailureNotice';
 import { AccountFromStateDetails } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/AccountFromStateDetails';
-import { AccountFromStateViewKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/accountFromStateModel';
+import {
+    type AccountFromStateModel,
+    AccountFromStateViewKind,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/accountFromStateModel';
 import { DetailList, DetailListLayout } from '~/components/DetailList';
 import { InfoNote } from '~/components/InfoNote';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
+import { sentenceOf } from '~/lib/i18n/sentenceOf';
 import { useText } from '~/lib/i18n/useText';
 
 import { type OutlookViews } from './accountFigures';
@@ -63,10 +67,14 @@ export function KeepOrStartAgain({
 }
 
 export function ValueNow({
+    isAskingBalance = false,
     isComputing,
+    isEval = false,
     view,
 }: {
+    readonly isAskingBalance?: boolean;
     readonly isComputing: boolean;
+    readonly isEval?: boolean;
     readonly view: OutlookViews['account'];
 }) {
     const { t } = useText('propAccountDetail');
@@ -76,20 +84,30 @@ export function ValueNow({
                 <>
                     <p>{t('fromState.personalRules.note')}</p>
                     <p>{t('values.nextPayout.averaged')}</p>
+                    <p>{t('adviceValue.margin')}</p>
                 </>
             }
             isComputing={isComputing}
             title={t('state.section.valueAndPayout')}
         >
             {view.kind === AccountFromStateViewKind.Pending && (
-                <PendingFromState />
+                <PendingFromState
+                    hasNextPayout={!isAskingBalance}
+                    isEval={isEval}
+                />
             )}
             {(view.kind === AccountFromStateViewKind.Failed ||
                 view.kind === AccountFromStateViewKind.Refused) && (
                 <SimulationFailureNotice message={view.reason} />
             )}
             {view.kind === AccountFromStateViewKind.Ready && (
-                <AccountFromStateDetails model={view.model} />
+                <AccountFromStateDetails
+                    model={
+                        isAskingBalance
+                            ? withoutNextPayout(view.model)
+                            : view.model
+                    }
+                />
             )}
         </ToolPanel>
     );
@@ -165,9 +183,9 @@ function RetireFigures({ model }: { readonly model: RetireModel }) {
     return (
         <>
             <p className="text-sm">
-                <span className="font-medium">{model.verdict}</span>
+                <span className="font-medium">{sentenceOf(model.verdict)}</span>
                 {model.reason !== null && (
-                    <span className="block text-ink-muted">{model.reason}</span>
+                    <span className="text-ink-muted">{` ${model.reason}`}</span>
                 )}
             </p>
             <StatStrip
@@ -203,4 +221,10 @@ function RetireFigures({ model }: { readonly model: RetireModel }) {
             />
         </>
     );
+}
+
+function withoutNextPayout(
+    model: AccountFromStateModel,
+): AccountFromStateModel {
+    return { ...model, nextPayout: null };
 }

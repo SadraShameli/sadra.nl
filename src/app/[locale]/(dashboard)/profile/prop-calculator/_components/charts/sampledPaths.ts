@@ -1,17 +1,34 @@
 import { type SimOutputs } from '~/lib/prop-calculator';
 import { median } from '~/lib/prop-calculator/stats';
 
+export enum EvalEndLine {
+    MiddlePass = 'middlePass',
+    TimeUp = 'timeUp',
+}
+
+export interface EvalEnd {
+    readonly day: number;
+    readonly line: EvalEndLine;
+}
+
 export interface SampledPathRow {
     readonly day: number;
     readonly median: number;
     readonly [path: `p${number}`]: null | number;
 }
 
-export function evalEndDayOf({
-    daysToPassP50,
-}: Pick<SimOutputs, 'daysToPassP50'>): null | number {
+export function evalEndOf(
+    {
+        daysToPassP50,
+        timeoutProbability,
+    }: Pick<SimOutputs, 'daysToPassP50' | 'timeoutProbability'>,
+    evalDayCap: number,
+): EvalEnd | null {
+    if (timeoutProbability > 0) {
+        return { day: evalDayCap, line: EvalEndLine.TimeUp };
+    }
     return Number.isFinite(daysToPassP50) && daysToPassP50 > 0
-        ? Math.round(daysToPassP50)
+        ? { day: Math.round(daysToPassP50), line: EvalEndLine.MiddlePass }
         : null;
 }
 

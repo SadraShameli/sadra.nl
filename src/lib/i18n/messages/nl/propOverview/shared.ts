@@ -14,10 +14,17 @@ export const dutchPropOverviewSharedMessages: Translated<
         number: '{count}{independent, select, same {} other { ({independent})}}',
     },
     engineFailure: 'Sommige cijfers konden niet worden berekend: {error}',
+    howCalculated: 'Hoe dit is berekend',
     leftOut: 'Niet in deze tabel',
     modeledSessions: '{value} dagen ± {error}',
     noModeledAccount: 'Nog geen account met een plan',
     notAvailable: 'Niet beschikbaar',
+    notSimulated: {
+        noOpenAccount:
+            'Alleen plannen waarop je een open account hebt, worden gesimuleerd.',
+        severalOptions:
+            'Je accounts op dit plan gebruiken verschillende opties, dus er is niet één verwacht cijfer.',
+    },
     pending: 'Wordt berekend',
     pooledRate:
         '{value} ({error, select, none {} other {± {error}, }}{lower, select, none {} other {tussen {lower} en {upper}, }}uit {n})',
@@ -34,7 +41,7 @@ export const dutchPropOverviewSharedMessages: Translated<
         decisions: 'beslissingen',
         events: 'gebeurtenissen',
         fees: 'kosten',
-        firmStatements: 'overzichten',
+        firmStatements: 'totalen van je firms',
         payouts: 'payouts',
         rounds: 'rondes',
         rulebook: 'regelboek',

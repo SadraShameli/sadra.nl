@@ -24,8 +24,8 @@ import {
 import { mapWithConcurrency } from '~/lib/accounting/core/concurrency';
 import { CrossSourceDeduplicator } from '~/lib/accounting/core/CrossSourceDeduplicator';
 import { IsoDate } from '~/lib/accounting/core/date';
-import { reasonOf } from '~/lib/accounting/core/ExplainedError';
 import { type ExternalId, type RunId, UserId } from '~/lib/accounting/core/ids';
+import { loggedReasonOf } from '~/lib/accounting/core/loggedReasonOf';
 import { CurrencyConverter, Eur } from '~/lib/accounting/core/money';
 import { RetryPolicy } from '~/lib/accounting/core/retry-policy';
 import {
@@ -175,7 +175,7 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
                 kind: 'log',
                 level: 'error',
                 message: errorText('accounting.runLog.ratesFetchFailed', {
-                    reason: reasonOf(error),
+                    reason: loggedReasonOf(error, 'rates'),
                 }),
             };
             yield { kind: 'done' };
@@ -335,7 +335,7 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
     } catch (error) {
         const message = errorText('accounting.runLog.connectFailed', {
             label: descriptor.label,
-            reason: reasonOf(error),
+            reason: loggedReasonOf(error, 'connect', { runId: input.runId }),
         });
         await didFinishRun(lease, input.runId, userId, [], failureOf(message));
         yield { kind: 'log', level: 'error', message };
@@ -523,7 +523,7 @@ async function fetchFromApiCredential(
             level: 'error',
             message: errorText('accounting.runLog.apiFetchFailed', {
                 label,
-                reason: reasonOf(error),
+                reason: loggedReasonOf(error, 'fetch', { label }),
             }),
         });
         return { events, txns: [] };
@@ -573,7 +573,7 @@ function parseFromFileInput(fileInput: FileInput): {
             level: 'error',
             message: errorText('accounting.runLog.fileParseFailed', {
                 label,
-                reason: reasonOf(error),
+                reason: loggedReasonOf(error, 'file', { label }),
             }),
         });
         return { events, txns: [] };

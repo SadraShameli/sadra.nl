@@ -377,6 +377,12 @@
         gap: 2rem 3.5rem;
     }
 
+    .drive__line {
+        @apply quiet-ground;
+
+        width: fit-content;
+    }
+
     .drive__photo {
         aspect-ratio: 4 / 3;
         height: auto;
@@ -407,6 +413,11 @@
 
             .drive__text {
                 display: block;
+            }
+
+            .drive__line {
+                background: none;
+                box-shadow: none;
             }
 
             .drive__view {
@@ -522,6 +533,30 @@
                 padding-top: 7rem;
                 position: sticky;
                 top: 0;
+            }
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) and (width >= 1024px) and (height >= 700px) {
+        .recordings:has(.recording-login):not(:has(.app-recording__video)) {
+            --shared-scroll: calc(110svh + 12.5rem);
+
+            .recordings__intro {
+                margin-bottom: calc(-1 * var(--shared-scroll));
+                pointer-events: none;
+                position: relative;
+                z-index: 1;
+            }
+
+            .recordings__intro::after {
+                content: '';
+                display: block;
+                height: var(--shared-scroll);
+            }
+
+            .recordings__words {
+                position: sticky;
+                top: calc(50svh - 15rem);
             }
         }
     }

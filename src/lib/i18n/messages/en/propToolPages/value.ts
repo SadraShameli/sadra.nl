@@ -1,10 +1,12 @@
 export const fundedValueMessages = {
     assumptionsLabel: 'How this is calculated',
-    dollarRange: 'Average payout with {count} accounts, usually',
+    dollarRange:
+        'Paid out per account with {count} {accounts, plural, one {account} other {accounts}}, usually',
     expectedPayout: 'Paid out per funded account',
     meanPayouts: 'Number of payouts per funded account',
     noPayouts: 'Chance of no payout',
-    payoutRange: 'Number of payouts with {count} accounts, usually',
+    payoutRange:
+        'Payouts per account with {count} {accounts, plural, one {account} other {accounts}}, usually',
     range: '{lower} to {upper}',
     refused: 'Not calculated. The reason is under “Value per step”.',
     sampleSize: 'Number of accounts',
@@ -30,13 +32,10 @@ export const valueMessages = {
 
 export const valueChainMessages = {
     assumptions: 'How this is calculated: {step}',
-    assumptionsLabel: 'How the value of “{step}” is calculated',
     credit: 'With last payout {value}',
     gap: '{gap} compared with the previous step',
-    hazard: 'Chance to go live: {step}',
-    lead: 'What an account is worth in each stage, when you follow the rulebook.',
+    lead: 'What an account is worth in each stage.',
+    shared: 'For every step',
     title: 'Value per step',
-    trigger: 'When it goes live: {step}',
-    triggerLabel: 'When the firm moves the account to live: {step}',
     window: 'Counts {days} funded trading days and, unlike “Expected per attempt”, replaces an account that ends. “With last payout” adds what you can still ask for on the last day.',
 } as const;

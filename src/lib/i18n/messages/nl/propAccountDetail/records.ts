@@ -29,8 +29,7 @@ export const dutchAccountDetailRecordsMessages: Translated<
             'De stortingen en opnames konden niet worden geladen',
         fees: 'De kosten konden niet worden geladen',
         'firm payouts': 'De payouts van de firm konden niet worden geladen',
-        'firm statements':
-            'De overzichten van de firms konden niet worden geladen',
+        'firm statements': 'De totalen van de firms konden niet worden geladen',
         'ledger events': 'De gebeurtenissen konden niet worden geladen',
         payouts: 'De payouts konden niet worden geladen',
         rulebook: 'Het regelboek kon niet worden geladen',
@@ -55,7 +54,7 @@ export const dutchAccountDetailRecordsMessages: Translated<
         fees: 'De kosten konden niet worden vernieuwd',
         'firm payouts': 'De payouts van de firm konden niet worden vernieuwd',
         'firm statements':
-            'De overzichten van de firms konden niet worden vernieuwd',
+            'De totalen van de firms konden niet worden vernieuwd',
         'ledger events': 'De gebeurtenissen konden niet worden vernieuwd',
         payouts: 'De payouts konden niet worden vernieuwd',
         rulebook: 'Het regelboek kon niet worden vernieuwd',

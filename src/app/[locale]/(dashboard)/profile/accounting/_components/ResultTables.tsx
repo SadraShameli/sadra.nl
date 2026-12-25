@@ -1,5 +1,6 @@
 'use client';
 
+import { Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 
@@ -21,7 +22,7 @@ import {
 } from '~/components/ui/data-table';
 import { DataTableFacetSelect } from '~/components/ui/data-table-facet-select';
 import { Dialog } from '~/components/ui/dialog';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { EmptyState, NoMatchesState } from '~/components/ui/empty-state';
 import { FilterDateRange } from '~/components/ui/filter-date-range';
 import { Eur } from '~/lib/accounting/core/money';
 import { useText } from '~/lib/i18n/useText';
@@ -94,12 +95,7 @@ export function MatchAuditTable({ result }: { result: ConversionResult }) {
         <DataTable
             columns={columns}
             data={result.matches}
-            emptyState={
-                <EmptyState
-                    size={EmptyStateSize.Compact}
-                    title={t('noMatches')}
-                />
-            }
+            emptyState={<NoMatchesState icon={Users} noun={t('noun')} />}
             filterPlaceholder={t('filter')}
             headerActions={(table) => (
                 <>
@@ -196,12 +192,7 @@ export function PerCounterpartTable({ result }: { result: ConversionResult }) {
         <DataTable
             columns={columns}
             data={rows}
-            emptyState={
-                <EmptyState
-                    size={EmptyStateSize.Compact}
-                    title={t('noMatches')}
-                />
-            }
+            emptyState={<NoMatchesState icon={Users} noun={t('noun')} />}
             filterPlaceholder={t('filter')}
             headerActions={(table) => (
                 <DirectionFacet column={table.getColumn('direction')} />
@@ -315,12 +306,7 @@ export function UnknownsTable({
             <DataTable
                 columns={columns}
                 data={rows}
-                emptyState={
-                    <EmptyState
-                        size={EmptyStateSize.Compact}
-                        title={t('noMatches')}
-                    />
-                }
+                emptyState={<NoMatchesState icon={Users} noun={t('noun')} />}
                 filterPlaceholder={t('filter')}
                 hasExternalFilters={dateRange?.from !== undefined}
                 headerActions={(table) => (

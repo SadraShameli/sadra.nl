@@ -1,5 +1,5 @@
 import { act, Suspense, use } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,7 +9,12 @@ vi.mock('next/navigation', () => ({
     useSearchParams: () => new URLSearchParams(navigation.search),
 }));
 
-import { PageTabs, UrlPageTabs } from '~/components/PageTabs';
+import {
+    PageTabs,
+    PendingUrlPageTabs,
+    UrlPageTabs,
+} from '~/components/PageTabs';
+import { showAskedTab } from '~/components/showAskedTab';
 
 const TABS = [
     { content: <p>Alerts</p>, label: 'Today', value: 'today' },
@@ -99,6 +104,12 @@ describe('URL page tabs', () => {
         ).toEqual(['?', '?tab=money']);
     });
 
+    it('takes the focus of a press without the ring of the keyboard', () => {
+        const focus = vi.spyOn(tab('Today'), 'focus');
+        chooseToday();
+        expect(focus.mock.calls[0]).toEqual([{ focusVisible: false }]);
+    });
+
     it('does not leave the page on a normal click', () => {
         const event = new MouseEvent('click', {
             bubbles: true,
@@ -151,5 +162,92 @@ describe('URL page tabs', () => {
             container.querySelector('[role="tabpanel"]:not([hidden])')
                 ?.textContent,
         ).toBe('Figures');
+    });
+});
+
+describe('the tabs of a page that still loads', () => {
+    const PENDING_TABS = (
+        <PendingUrlPageTabs
+            defaultValue="today"
+            searchParameter="tab"
+            tabs={TABS}
+        />
+    );
+    let page: HTMLDivElement;
+
+    function openAddress(search: string): void {
+        window.history.replaceState(null, '', search);
+        page = document.createElement('div');
+        page.innerHTML = renderToString(PENDING_TABS);
+        document.body.append(page);
+        vi.spyOn(document, 'currentScript', 'get').mockReturnValue(
+            page.querySelector('script'),
+        );
+        showAskedTab('tab');
+    }
+
+    function selected(): (null | string)[] {
+        return [
+            ...page.querySelectorAll('[role="tab"][data-state="active"]'),
+        ].map((tab) => tab.textContent);
+    }
+
+    function shownText(): string | undefined {
+        return page.querySelector('[role="tabpanel"]:not([hidden])')
+            ?.textContent;
+    }
+
+    beforeEach(() => {
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    });
+
+    afterEach(() => {
+        page.remove();
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+    });
+
+    it('shows the first tab with its content without a tab in the address', () => {
+        openAddress('?view=1');
+        expect(selected()).toEqual(['Today']);
+        expect(shownText()).toBe('Alerts');
+    });
+
+    it('marks the asked tab before the page is interactive and shows no content of another tab', () => {
+        openAddress('?tab=money');
+        expect(selected()).toEqual(['Money']);
+        expect(shownText()).toBe('');
+    });
+
+    it('keeps the first tab for a tab that does not exist', () => {
+        openAddress('?tab=nonsense');
+        expect(selected()).toEqual(['Today']);
+        expect(shownText()).toBe('Alerts');
+    });
+
+    it('stays on the asked tab when React takes over', async () => {
+        const reported = vi.spyOn(console, 'error');
+        openAddress('?tab=money');
+        const root = await act(async () => hydrateRoot(page, PENDING_TABS));
+        expect(selected()).toEqual(['Money']);
+        expect(shownText()).toBe('');
+        expect(reported).not.toHaveBeenCalled();
+        act(() => {
+            root.unmount();
+        });
+    });
+
+    it('opens on the asked tab with its own content after a click on a link', () => {
+        navigation.search = 'tab=money';
+        page = document.createElement('div');
+        const root = createRoot(page);
+        act(() => {
+            root.render(PENDING_TABS);
+        });
+        expect(selected()).toEqual(['Money']);
+        expect(shownText()).toBe('Cash by month');
+        act(() => {
+            root.unmount();
+        });
     });
 });

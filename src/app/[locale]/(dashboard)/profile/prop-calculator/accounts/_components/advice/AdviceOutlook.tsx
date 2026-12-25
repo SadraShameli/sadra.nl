@@ -6,6 +6,7 @@ import { Button } from '~/components/ui/button';
 import { useText } from '~/lib/i18n/useText';
 import { TradingPhase } from '~/lib/prop-calculator';
 
+import { simulationAssumptionsOf } from './adviceNotes';
 import {
     AdviceKind,
     type AdviceModel,
@@ -20,6 +21,7 @@ import {
     valueSentLiveShareOf,
 } from './adviceValueModel';
 import { AdviceDisplayKind } from './adviceViewModel';
+import { AssumptionsList } from './AssumptionsList';
 import { type LastFigures } from './lastFigures';
 import { DpAdviceSection, OptimaTable } from './OptimaTable';
 import { type ValueFigures } from './outlookFigures';
@@ -86,7 +88,7 @@ function ReadyOutlook({ advice }: { readonly advice: ReadyAdvice }) {
     const { view } = views;
     if (view.kind !== AdviceDisplayKind.Ready) return null;
     const { optima, values } = state;
-    const { seed, trials } = view.provenance;
+    const { trials } = view.provenance;
     const outcome =
         values.phase === AdviceValuesPhase.Ready ? values.result : null;
     const valueFigures =
@@ -116,6 +118,7 @@ function ReadyOutlook({ advice }: { readonly advice: ReadyAdvice }) {
                 info={
                     <>
                         <p>{t('adviceValue.valueBasis')}</p>
+                        <p>{t('adviceValue.margin')}</p>
                         {valueFigures?.boundaryNote != null && (
                             <p>{valueFigures.boundaryNote}</p>
                         )}
@@ -147,10 +150,14 @@ function ReadyOutlook({ advice }: { readonly advice: ReadyAdvice }) {
                         ) : (
                             <ReasonsList reasons={view.reasons} />
                         )}
+                        <AssumptionsList
+                            assumptions={simulationAssumptionsOf(
+                                view.assumptions,
+                            )}
+                        />
                         {trials !== null && (
                             <p>
                                 {t('adviceView.simulations', {
-                                    seed: seed === null ? 'none' : String(seed),
                                     trials: text.format.count(trials),
                                 })}
                             </p>

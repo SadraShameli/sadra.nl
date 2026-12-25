@@ -223,7 +223,7 @@ describe('EcbRateProvider – multi-currency', () => {
                 on: isoDateSchema.parse('2026-03-01'),
                 quote: AFN,
             }),
-        ).toThrow(/No ECB rates loaded for currency AFN/);
+        ).toThrow(/no exchange rate for AFN/);
     });
 
     it('ensureRange continues to fetch USD only (backward compat)', async () => {

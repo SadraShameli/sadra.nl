@@ -11,6 +11,7 @@ import {
 const harness = vi.hoisted(() => ({
     created: [] as unknown[],
     deleted: [] as unknown[],
+    hasOwn: true,
     updated: [] as unknown[],
 }));
 
@@ -58,7 +59,15 @@ vi.mock('~/trpc/react', async () => {
                                     name: 'Barbell Bench Press',
                                     slug: 'barbell-bench-press',
                                 },
-                            ],
+                            ].flatMap((row) =>
+                                harness.hasOwn
+                                    ? [row]
+                                    : Array.from({ length: 6 }, (_, index) => ({
+                                          ...row,
+                                          id: `${row.id}-${String(index)}`,
+                                          isCustom: false,
+                                      })),
+                            ),
                             isError: false,
                         }),
                     },
@@ -92,6 +101,7 @@ describe('the exercise library', () => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         harness.created.length = 0;
         harness.deleted.length = 0;
+        harness.hasOwn = true;
         harness.updated.length = 0;
         container = document.createElement('div');
         document.body.append(container);
@@ -112,6 +122,20 @@ describe('the exercise library', () => {
         expect(names).toEqual(['Barbell Bench Press', 'Garage press']);
         expect(rowActionsTriggers('Garage press')).toHaveLength(1);
         expect(rowActionsTriggers('Barbell Bench Press')).toHaveLength(0);
+    });
+
+    it('says once that there are no own exercises', () => {
+        harness.hasOwn = false;
+        act(() => root.render(<ExercisesBrowser />));
+        act(() =>
+            [...container.querySelectorAll('button')]
+                .find((button) => button.textContent.includes('Only my own'))
+                ?.click(),
+        );
+        expect(container.textContent).toContain(
+            'You have no exercises of your own yet',
+        );
+        expect(container.textContent).not.toContain('No matching exercises');
     });
 
     it('deletes an own exercise after the question', () => {

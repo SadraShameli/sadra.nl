@@ -1,6 +1,6 @@
 'use client';
 
-import { ClipboardList, NotebookText, Trash2 } from 'lucide-react';
+import { NotebookText, Trash2 } from 'lucide-react';
 
 import type { StoredAssessment } from '~/lib/trading/storedAssessment';
 
@@ -12,6 +12,7 @@ import {
     RowActionKind,
     RowActionsMenu,
 } from '~/components/RowActionsMenu';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { EmptyState } from '~/components/ui/empty-state';
@@ -100,7 +101,7 @@ export function HistoryPanel({
             {isEmpty ? (
                 <EmptyState
                     description={t('history.emptyDescription')}
-                    icon={ClipboardList}
+                    icon={THING_ICON[Thing.Trade]}
                     title={t('shared.noAssessmentsYet')}
                 />
             ) : (

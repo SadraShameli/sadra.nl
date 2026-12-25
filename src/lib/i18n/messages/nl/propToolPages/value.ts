@@ -8,11 +8,13 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchFundedValueMessages: Translated<typeof fundedValueMessages> =
     {
         assumptionsLabel: 'Hoe dit is berekend',
-        dollarRange: 'Gemiddelde payout met {count} accounts, meestal',
+        dollarRange:
+            'Uitbetaald per account met {count} {accounts, plural, one {account} other {accounts}}, meestal',
         expectedPayout: 'Uitbetaald per funded account',
         meanPayouts: 'Aantal payouts per funded account',
         noPayouts: 'Kans op geen payout',
-        payoutRange: 'Aantal payouts met {count} accounts, meestal',
+        payoutRange:
+            'Payouts per account met {count} {accounts, plural, one {account} other {accounts}}, meestal',
         range: '{lower} tot {upper}',
         refused: 'Niet berekend. De reden staat onder “Waarde per stap”.',
         sampleSize: 'Aantal accounts',
@@ -38,13 +40,10 @@ export const dutchValueMessages: Translated<typeof valueMessages> = {
 
 export const dutchValueChainMessages: Translated<typeof valueChainMessages> = {
     assumptions: 'Hoe dit is berekend: {step}',
-    assumptionsLabel: 'Hoe de waarde van “{step}” is berekend',
     credit: 'Met laatste payout {value}',
     gap: '{gap} vergeleken met de vorige stap',
-    hazard: 'Kans om live te gaan: {step}',
-    lead: 'Wat een account in elke fase waard is, als je het regelboek volgt.',
+    lead: 'Wat een account in elke fase waard is.',
+    shared: 'Voor elke stap',
     title: 'Waarde per stap',
-    trigger: 'Wanneer het live gaat: {step}',
-    triggerLabel: 'Wanneer de firm het account live zet: {step}',
     window: 'Telt {days} funded handelsdagen en vervangt, anders dan “Verwacht per poging”, een account dat eindigt. “Met laatste payout” telt mee wat je op de laatste dag nog kunt aanvragen.',
 };

@@ -358,13 +358,7 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
             kind: NextActionSourceKind.Advice,
         });
         expect(reason).toContain(
-            'Ask for $500, you receive $450; $2,000 stays in the account.',
-        );
-        expect(reason).toContain(
-            'Ask for $500, you receive $450; $2,000 stays in the account.',
-        );
-        expect(reason).toContain(
-            'Ask for $500, you receive $450; $2,000 stays in the account.',
+            'Ask for $500, you receive $450; at least $2,000 stays in the account.',
         );
     });
 

@@ -233,7 +233,7 @@ describe('stateCardOf', () => {
         }
         expect(view.issues.length).toBeGreaterThan(0);
         expect(englishErrorText(view.issues[0]?.message ?? '')).toContain(
-            'highest end-of-day balance',
+            'highest balance at the end of a day',
         );
     });
 
@@ -276,7 +276,9 @@ describe('stateCardOf', () => {
         expect(view.reason).toBe(
             ReconstructionErrorReason.IntradayPeakRequired,
         );
-        expect(englishErrorText(view.message)).toContain('intraday');
+        expect(englishErrorText(view.message)).toContain(
+            'highest balance during a day',
+        );
     });
 });
 

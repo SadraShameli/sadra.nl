@@ -63,6 +63,7 @@ import { routes } from '~/lib/site/routes';
 
 import { resolveServerTree } from '../../resolveServerTree';
 import { infoText, withInfoTexts } from '../infoPopover';
+import { calculationNotesText } from './calculationNotes';
 import { openOverviewTab, overviewNavigation } from './overviewTabs';
 
 interface FakeQuery {
@@ -955,7 +956,9 @@ describe('OverviewView', () => {
             'Payouts used again',
             'Withdrawals',
         ]);
-        expect(bankroll?.textContent).toContain('1 ended attempt is too few');
+        expect(bankroll?.textContent).toContain(
+            '1 attempt that ended or had time for a payout: too few',
+        );
         expect(labels.filter((label) => label === 'Put in')).toHaveLength(1);
         const reinvested = [...(bankroll?.querySelectorAll('dt') ?? [])].find(
             (node) => node.textContent === 'Payouts used again',
@@ -1080,7 +1083,7 @@ describe('OverviewView', () => {
         );
         expect(attemptEconomics?.textContent).toContain(firm.displayName);
         expect(infoText(container, 'What your attempts earn')).toContain(
-            'Your own per attempt comes from your accounts. It does not count how long an attempt takes.',
+            'What one attempt brings in on average, payouts minus costs',
         );
     });
 
@@ -1482,7 +1485,7 @@ describe('OverviewView', () => {
             ev?.querySelector('[aria-label="Value of an attempt per plan"]'),
         ).toBeNull();
         expect(infoText(container, 'What your accounts are worth')).toContain(
-            'An attempt is worth the chance to pass times the value of a new funded account, minus the cost.',
+            'The chance to pass the eval times the value of a new funded account, minus the cost.',
         );
     });
 
@@ -1713,7 +1716,7 @@ describe('OverviewView', () => {
             isAnsweringAccountFromState = false;
         });
 
-        it('shows no setup done count while the engine is still computing the expected value, then the final count', async () => {
+        it('counts the step that is still computing as open, then as done', async () => {
             isHoldingEveryAnswer = true;
             vi.stubGlobal('Worker', FakeWorker);
             answerEverything([
@@ -1723,8 +1726,7 @@ describe('OverviewView', () => {
             render();
             await settle();
             const computing = sectionNamed('First steps');
-            expect(computing?.textContent).not.toMatch(/\d of 5 steps done/u);
-            expect(computing?.textContent).toContain('Checking the steps');
+            expect(computing?.textContent).toContain('2 of 5 steps done');
             for (const done of heldDone) done();
             await settle();
             expect(sectionNamed('First steps')?.textContent).toContain(
@@ -1856,10 +1858,10 @@ describe('OverviewView', () => {
             openOverviewTab(container, OverviewTab.Money);
             const again = sectionNamed('Expected net')?.textContent;
             expect(again).toContain('$1,111');
-            expect(again).toContain('You still see the figures of');
+            expect(again).toContain('Updating the figures of');
             openOverviewTab(container, OverviewTab.Today);
             expect(sectionNamed('First steps')?.textContent).toContain(
-                'Checking the steps',
+                'of 5 steps done',
             );
         });
 
@@ -1910,10 +1912,11 @@ describe('OverviewView', () => {
             ).toContain('Enter balances first');
             const expectedNet = sectionNamed('Expected net');
             expect(expectedNet?.textContent).toContain('$1,111');
-            expect(infoText(container, 'Expected net')).toContain(
+            if (expectedNet === undefined) throw new Error('no expected net');
+            expect(calculationNotesText(expectedNet)).toContain(
                 '1,234 simulations',
             );
-            expect(expectedNet?.textContent).toContain(
+            expect(expectedNet.textContent).toContain(
                 'one ES contract risks more than your risk',
             );
             openOverviewTab(container, OverviewTab.Costs);
@@ -2100,7 +2103,7 @@ describe('OverviewView', () => {
             openOverviewTab(container, OverviewTab.Money);
             const expectedNet = sectionNamed('Expected net');
             expect(expectedNet?.textContent).toContain(
-                'Web workers are not available in this browser.',
+                'This browser cannot do the calculations.',
             );
             expect(expectedNet?.textContent).not.toContain('n/a');
             expect(expectedNet?.textContent).not.toContain(

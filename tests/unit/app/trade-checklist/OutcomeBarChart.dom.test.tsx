@@ -76,6 +76,28 @@ describe('the bars of the trade analytics on a phone', () => {
         );
     });
 
+    it('puts every number of trades on a line of its own', () => {
+        act(() => {
+            root.render(
+                <OutcomeBarChart
+                    bars={[
+                        { count: 3, name: 'A', value: 0.7 },
+                        { count: 12, name: 'A+', value: 0.4 },
+                    ]}
+                    measure={OutcomeMeasure.WinRate}
+                    nameLabel="Grade"
+                />,
+            );
+        });
+        expect(
+            [
+                ...container.querySelectorAll(
+                    ':scope .recharts-xAxis-tick-labels tspan',
+                ),
+            ].map((line) => line.textContent),
+        ).toEqual(['A', '(3)', 'A+', '(12)']);
+    });
+
     it('writes the value at every bar, also at zero, and none without trades', () => {
         act(() => {
             root.render(

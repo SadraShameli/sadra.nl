@@ -13,7 +13,7 @@ export const dutchLiftingSharedMessages: Translated<
     delete: 'Verwijderen',
     deleteWorkoutDescription:
         'De training en alle sets worden verwijderd. Dit kun je niet ongedaan maken.',
-    deleteWorkoutTitle: '“{name}” verwijderen?',
+    deleteWorkoutTitle: '“{name}” van {date} verwijderen?',
     duration: 'Duur',
     exercise: 'Oefening',
     exercises: 'Oefeningen',

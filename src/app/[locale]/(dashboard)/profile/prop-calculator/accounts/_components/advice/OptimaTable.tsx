@@ -94,7 +94,7 @@ export function OptimaTable({
                     cell: ({ row: { original: row } }) =>
                         row.figures.length === 0 ? null : (
                             <DetailList
-                                className="gap-y-1"
+                                className="gap-y-1 md:min-w-80"
                                 items={row.figures.map((figure) => ({
                                     id: figure.kind,
                                     label: figure.label,

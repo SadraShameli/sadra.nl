@@ -4,6 +4,7 @@ import {
     SizingAdvisorBuildKind,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/personalRuleOptions';
 import { type ViolationFormValues } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/violationForm';
+import { ruleSourceListText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/ruleSourceText';
 import { type SnapshotFieldIssue } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/snapshotFieldRules';
 import {
     snapshotPlausibilityIssues,
@@ -18,6 +19,7 @@ import {
     compareText,
     type DashboardBalanceConvention,
     describeAccountReadIssue,
+    isPaidOnOrBefore,
     missingSnapshotFields,
     payoutDebitedOn,
     payoutsDebitedBetween,
@@ -53,11 +55,12 @@ import {
     AccountReconstruction,
     AccountReconstructionError,
     AdviceStalenessKind,
-    documentedRuleLabel,
+    isSnapshotStale,
     PENDING_PAYOUT_COUNTS_NOT_CHECKED,
     ReconstructionErrorReason,
     rulebookDeviation,
     type RulebookParameters,
+    type RuleSource,
 } from '~/lib/prop-calculator/advisor';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import { payoutDebitDayOf } from '~/lib/prop-calculator/firms';
@@ -604,6 +607,18 @@ function entryOf(
     };
 }
 
+function headlineLabelOf(
+    { t }: WeeklyReviewText,
+    engineText: EngineText,
+    changed: readonly RuleSource[],
+): string {
+    return changed.length === 0
+        ? t('sizing.standardRules')
+        : t('sizing.ownRules', {
+              rules: ruleSourceListText(engineText, changed),
+          });
+}
+
 function isActiveLedgerOnly(account: WeeklyReviewAccountInput): boolean {
     return (
         account.status === AccountStatus.Active &&
@@ -765,6 +780,21 @@ function notUpdatedNoticeOf(
         : t('notUpdated', { accounts: String(count), count });
 }
 
+function payoutCountWarningsOf(
+    { t }: WeeklyReviewText,
+    { payoutsTaken }: WeeklyReviewSnapshotValues,
+    recorded: number,
+): readonly SnapshotFieldIssue[] {
+    return payoutsTaken === null || payoutsTaken === recorded
+        ? []
+        : [
+              {
+                  field: SnapshotField.PayoutsTaken,
+                  message: t('payout.countDiffers', { count: recorded }),
+              },
+          ];
+}
+
 function payoutsOf(
     accountId: string,
     input: WeeklyReviewModelInput,
@@ -809,6 +839,7 @@ function previousAcceptedRiskCents(
     if (missingFieldLabelsFor(text, accountsText, rules, previous).length > 0)
         return null;
     const sizing = sizingFor(
+        text,
         engineText,
         account,
         plan,
@@ -904,11 +935,22 @@ function reviewRowFor(
         (entryKind === WeeklyReviewEntryKind.Edited ||
             (entryKind === WeeklyReviewEntryKind.Unchanged &&
                 input.confirmedUnchanged.has(account.id)));
+    const isTooOld = isSnapshotStale(
+        stageOnAsOf,
+        sizedAsOf,
+        input.today,
+        input.rulebook.review.fundedStaleDays,
+    );
     const sizing = isBlocked
-        ? { kind: WeeklyReviewSizingKind.NotModeled as const }
+        ? {
+              kind: isTooOld
+                  ? (WeeklyReviewSizingKind.Stale as const)
+                  : (WeeklyReviewSizingKind.NotModeled as const),
+          }
         : unchangedBlockReason !== null && hasSameDayPayout
           ? { kind: WeeklyReviewSizingKind.NewBalanceNeeded as const }
           : sizingFor(
+                text,
                 engineText,
                 account,
                 plan,
@@ -953,7 +995,16 @@ function reviewRowFor(
         diffCents,
         draft,
         entryKind,
-        fieldWarnings: messages.fieldWarnings,
+        fieldWarnings: [
+            ...messages.fieldWarnings,
+            ...payoutCountWarningsOf(
+                text,
+                draft,
+                payoutsOf(account.id, input).filter((payout) =>
+                    isPaidOnOrBefore(payout, sizedAsOf),
+                ).length,
+            ),
+        ],
         formWarnings: [
             ...messages.formWarnings,
             ...(hasSameDayPayout && unchangedBlockReason === null
@@ -987,6 +1038,7 @@ function reviewRowFor(
 }
 
 function sizingFor(
+    text: WeeklyReviewText,
     engineText: EngineText,
     account: WeeklyReviewAccountInput,
     plan: Plan,
@@ -1047,7 +1099,8 @@ function sizingFor(
         return headlineRiskCents === undefined
             ? { kind: WeeklyReviewSizingKind.ReconstructionFailed }
             : {
-                  headlineLabel: documentedRuleLabel(
+                  headlineLabel: headlineLabelOf(
+                      text,
                       engineText,
                       rulebookDeviation(input.rulebook),
                   ),

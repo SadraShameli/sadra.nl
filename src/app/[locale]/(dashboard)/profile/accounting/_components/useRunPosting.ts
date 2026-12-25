@@ -8,10 +8,13 @@ import type { Booking } from '~/lib/accounting/core/types';
 import type { ImportEvent } from '~/lib/accounting/runner-types';
 
 import { type LoadedQuery } from '~/components/LoadedContent';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { apiRoutes } from '~/lib/site/routes';
 import { useTRPC } from '~/trpc/react';
 
 import { useImportStream } from './useImportStream';
+
+const CONNECTION_LOST = errorText('accounting.postingConnectionLost');
 
 export enum BookingPostingState {
     Failed = 'failed',
@@ -64,7 +67,7 @@ export function useRunPosting({
 }): RunPosting {
     const api = useTRPC();
     const [progress, setProgress] = useState<null | PostingProgress>(null);
-    const stream = useImportStream<ImportEvent>();
+    const stream = useImportStream<ImportEvent>(CONNECTION_LOST);
     const runQ = useQuery(
         api.accounting.runs.get.queryOptions(
             { id: runId ?? '' },

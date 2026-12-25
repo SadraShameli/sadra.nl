@@ -105,10 +105,12 @@ export function dpGateResultText(
 }
 
 export function dpIneligibilityText(
-    { t }: EngineText,
+    { format, t }: EngineText,
     { kind, planLabel }: DpIneligibility,
 ): string {
-    return t(`advisor.dpAdvice.ineligible.${kind}`, { plan: planLabel });
+    return t(`advisor.dpAdvice.ineligible.${kind}`, {
+        plan: format.planName(planLabel),
+    });
 }
 
 export function dpMoney({ format }: EngineText, cents: number): string {

@@ -52,6 +52,7 @@ import {
 } from '~/lib/prop-calculator';
 
 import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { chooseStage } from '../../../../stubs/planChoice';
 import { typeInto } from '../../../components/formDialog';
 import { dialogTitled } from '../../../components/formDialog';
 import { AccountsTable } from './AccountsTableWithData';
@@ -524,6 +525,7 @@ describe('ledger-only accounts across the accounts pages', () => {
             );
             typeInto(element(container, 'input[name="ledgerSize"]'), '100000');
             typeInto(element(container, 'input[name="planLabel"]'), 'Seat');
+            chooseStage(container, AccountStage.Funded);
             act(() => {
                 element(container, '#account-include-snapshot').click();
             });
@@ -566,6 +568,7 @@ describe('ledger-only accounts across the accounts pages', () => {
                 element(container, 'input[name="planLabel"]'),
                 'Hola 100K',
             );
+            chooseStage(container, AccountStage.Funded);
             typeInto(
                 element(container, `#snapshot-${SnapshotField.Balance}`),
                 '101,234.56',
@@ -711,6 +714,7 @@ describe('ledger-only accounts across the accounts pages', () => {
     });
 
     it('checks a ledger-only import row against your own firms', async () => {
+        harness.queries.set('propAccounts.round.list', answer([]));
         harness.queries.set('propAccounts.account.list', answer([]));
         harness.queries.set('propAccounts.snapshot.latestForAll', answer([]));
         harness.queries.set(
@@ -729,7 +733,7 @@ describe('ledger-only accounts across the accounts pages', () => {
         expect(container.textContent).toContain(
             '1 account read, ready to import.',
         );
-        expect(container.textContent).not.toContain('add the firm first');
+        expect(container.textContent).not.toContain('There is no firm called');
         expect(buttonLabelled(container, 'Import 1 account').disabled).toBe(
             false,
         );
@@ -761,17 +765,17 @@ describe('ledger-only accounts across the accounts pages', () => {
         const entries = [
             ...container.querySelectorAll(':scope table tbody tr'),
         ].map((row) =>
-            [...row.querySelectorAll('td')].map((cell) => cell.textContent),
+            [...row.querySelectorAll('th, td')].map((cell) => cell.textContent),
         );
         const required = new Set<string>(REQUIRED_ACCOUNT_CSV_COLUMNS);
         expect(entries.map(([column]) => column)).toStrictEqual(
             ACCOUNT_CSV_COLUMNS.map((column) =>
-                required.has(column) ? column : `${column}(optional)`,
+                required.has(column) ? column : `${column} (optional)`,
             ),
         );
         expect(entries).toContainEqual([
-            `${AccountCsvColumn.Notes}(optional)`,
-            'Free text.',
+            `${AccountCsvColumn.Notes} (optional)`,
+            'Notes. Free text.',
         ]);
     });
 

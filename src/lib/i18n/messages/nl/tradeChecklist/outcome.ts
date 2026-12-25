@@ -11,7 +11,7 @@ export const dutchTradeChecklistOutcomeMessages: Translated<
     followedPlan: 'Heb je het plan gevolgd?',
     no: 'Nee',
     notesPlaceholder: 'Wat gebeurde er en wat wil je onthouden?',
-    save: 'Resultaat opslaan',
+    save: 'Opslaan',
     saveFailed:
         'Het resultaat kon niet worden opgeslagen. Je wijzigingen staan er nog.',
     yes: 'Ja',

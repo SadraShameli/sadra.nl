@@ -7,11 +7,9 @@ export const dutchProfilePlansMessages: Translated<
     actions: 'Acties',
     activate: 'Activeren',
     active: 'Actief',
-    allPlans: 'Alle plannen',
     checklist: 'Checklist starten',
     creating: 'Toevoegen…',
-    deleteDescription:
-        'Opgeslagen beoordelingen houden de instellingen van toen.',
+    deleteDescription: 'Opgeslagen trades houden de instellingen van toen.',
     deleteTitle: '“{name}” verwijderen?',
     duplicate: 'Dupliceren',
     edit: 'Bewerken',

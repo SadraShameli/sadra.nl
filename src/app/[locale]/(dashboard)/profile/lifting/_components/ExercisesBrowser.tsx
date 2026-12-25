@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Dumbbell } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -13,6 +13,7 @@ import {
     editRowAction,
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import {
@@ -21,7 +22,11 @@ import {
     DataTableFilterFunction,
 } from '~/components/ui/data-table';
 import { DataTableFacetSelect } from '~/components/ui/data-table-facet-select';
-import { NoMatchesState } from '~/components/ui/empty-state';
+import {
+    EmptyState,
+    EmptyStateSize,
+    NoMatchesState,
+} from '~/components/ui/empty-state';
 import { FilterToggle } from '~/components/ui/filter-toggle';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { Link } from '~/lib/i18n/navigation';
@@ -190,15 +195,24 @@ export function ExercisesBrowser() {
                 columns={columns}
                 data={rows}
                 emptyState={
-                    <NoMatchesState
-                        icon={Dumbbell}
-                        noun={t('exercises.noun')}
-                    />
+                    isOnlyOwn && !hasOwn ? (
+                        <EmptyState
+                            description={t('exercises.noOwnDescription')}
+                            icon={THING_ICON[Thing.Exercise]}
+                            size={EmptyStateSize.Compact}
+                            title={t('exercises.noOwnTitle')}
+                        />
+                    ) : (
+                        <NoMatchesState
+                            icon={THING_ICON[Thing.Exercise]}
+                            noun={t('exercises.noun')}
+                        />
+                    )
                 }
                 filterPlaceholder={t('exercises.search')}
                 hasExternalFilters={isOnlyOwn}
                 headerActions={(table) => (
-                    <div className="flex flex-wrap items-center gap-2">
+                    <>
                         <DataTableFacetSelect
                             column={table.getColumn(ExerciseColumn.Muscle)}
                             label={t('exercises.muscle')}
@@ -214,21 +228,16 @@ export function ExercisesBrowser() {
                             label={t('exercises.customOnly')}
                             onPressedChange={setIsOnlyOwn}
                         />
-                    </div>
+                    </>
                 )}
                 initialSorting={[{ desc: false, id: ExerciseColumn.Name }]}
                 isLoading={found.isPending}
                 onResetFilters={() => setIsOnlyOwn(false)}
                 rowId={(exercise) => exercise.id}
                 search={{ onChange: setSearch, value: search }}
-                tableClassName="md:table-fixed md:[&_th:first-child]:w-1/2 md:[&_th:last-child]:w-20"
+                tableClassName="md:table-fixed md:[&_th:first-child]:w-2/5 md:[&_th:last-child]:w-20"
                 totalRows={library.data?.length}
             />
-            {isOnlyOwn && !hasOwn && (
-                <p className="m-0 text-sm text-ink-muted">
-                    {t('exercises.noOwn')}
-                </p>
-            )}
             <ListLimitNote
                 count={rows.length}
                 hint={t('exercises.searchForOthers')}

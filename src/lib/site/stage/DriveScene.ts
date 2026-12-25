@@ -346,7 +346,7 @@ export class DriveScene extends StageScene {
         const presence = this.timeline.titleAt(frame.progress);
         if (presence === TitlePresence.Readable) this.title.play();
         if (presence === TitlePresence.Away) this.title.arm();
-        this.title.advance(frame.deltaSeconds);
+        this.title.advance(frame.passedSeconds);
         this.title.fade(
             this.isBare ? 0 : 1 - this.timeline.scrim(frame.progress),
         );

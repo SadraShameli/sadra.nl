@@ -1,7 +1,10 @@
 export const rulesMessages = {
     accountSize: 'Account size',
     checkedOn: 'Last checked on {date}. The site of the firm:',
+    compared: 'Plans to compare',
+    comparedCount: '{count, number} of {total, number} plans',
     contracts: 'Contracts',
+    dailyLimit: 'daily limit',
     firm: 'Firm',
     group: {
         eval: 'Eval',
@@ -9,10 +12,15 @@ export const rulesMessages = {
         funded: 'Funded',
         payouts: 'Payouts',
     },
+    noDailyLimit: 'no daily limit',
     noSuchRule: 'This plan does not have this rule.',
     openItems:
         '{count, plural, one {{count, number} thing is not certain} other {{count, number} things are not certain}}',
     plan: 'Plan',
+    rebuyAtSamePrice: 'New account, same price',
+    rebuyForOneMonth: 'New account, the price of one month',
+    resetAtSamePrice: 'Reset, same price as buying',
+    resetForOneMonth: 'Reset, the price of one month',
     row: {
         'activation-fee': 'Activation',
         conclusion: 'End of the account',
@@ -22,6 +30,7 @@ export const rulesMessages = {
         'eval-daily-loss-limit': 'Daily loss limit',
         'eval-drawdown': 'Drawdown',
         'eval-fee': 'Buying the plan',
+        'eval-time': 'Time for the eval',
         'first-payout-gate': 'Profit for the first payout',
         'funded-breach': 'When you lose it',
         'funded-consistency': 'Consistency rule',
@@ -44,8 +53,8 @@ export const rulesMessages = {
     rule: 'Rule',
     sameContracts:
         'Not a typing error: the firm gives the same number for both.',
+    sameForAll: 'all {count, number} plans',
     title: 'Rules per plan',
-    vestNoDailyLimit: 'no daily limit',
     vestPlan: '{drawdown} drawdown, {target} target',
     vestSplit: '{share} split',
 } as const;

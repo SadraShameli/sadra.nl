@@ -5,9 +5,7 @@ export const dutchPropOverviewExpectedNetMessages: Translated<
     typeof propOverviewExpectedNetMessages
 > = {
     activeSlots: 'Funded accounts',
-    assumptionsLabel: 'Hoe dit is berekend',
-    creditBasis:
-        'Het grote cijfer telt alleen payouts die je ontvangt. Het andere telt ook de payout mee die aan het einde nog openstaat.',
+    creditBasis: 'Telt alleen payouts die je ontvangt',
     creditSensitive:
         '{plan}: als je alleen telt wat je ontvangt, is een ander payoutbedrag het beste.',
     documented: 'Jouw regels',
@@ -18,8 +16,7 @@ export const dutchPropOverviewExpectedNetMessages: Translated<
     emptyTitle: 'Nog geen accounts met een plan',
     fractionalBasis:
         'Zonder instrument en stop worden risico’s niet op hele contracten afgerond.',
-    freshStarts:
-        'Beide cijfers beginnen met een nieuw account. “Jouw regels” gebruikt je regelboek, het andere het beste payoutbedrag.',
+    info: 'Wat je met nieuwe accounts per maand kunt verwachten, na alle kosten. Boven $ 0 verdien je, eronder leg je toe.',
     noPlans: 'Geen van je plannen is te berekenen.',
     optimum: 'Beste payoutbedrag',
     optimumInclusive: 'Beste payoutbedrag, met de laatste open payout',

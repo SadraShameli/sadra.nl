@@ -17,6 +17,7 @@ export const tradeChecklistCalendarMessages = {
     tallyBreakevens: '{count, number} break-even',
     tallyLosses: '{count, plural, one {# loss} other {# losses}}',
     tallyNoTrades: '{count, number} not taken',
+    tallyNoTradesShort: '{count, number} no trade',
     tallyOpen: '{count, number} open',
     tallyWins: '{count, plural, one {# win} other {# wins}}',
     today: 'Today',

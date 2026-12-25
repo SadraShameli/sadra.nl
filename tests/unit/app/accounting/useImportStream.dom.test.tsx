@@ -7,6 +7,7 @@ import {
     useImportStream,
 } from '~/app/[locale]/(dashboard)/profile/accounting/_components/useImportStream';
 import { asSseResponse } from '~/lib/accounting/sse';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 interface StageEvent {
     kind: 'stage';
@@ -19,8 +20,8 @@ function currentHandle(): StreamHandle<StageEvent> {
     return latest.handle;
 }
 
-function Probe() {
-    latest.handle = useImportStream<StageEvent>();
+function Probe({ connectionLost }: { readonly connectionLost?: string }) {
+    latest.handle = useImportStream<StageEvent>(connectionLost);
     return null;
 }
 
@@ -59,11 +60,47 @@ describe('useImportStream', () => {
         });
 
         const handle = currentHandle();
-        expect(handle.error).toBe('Rejected credentials');
+        expect(handle.error).toBe(
+            'Something unexpected went wrong. Reload the page and try again.',
+        );
         expect(handle.events).toEqual([{ kind: 'stage' }]);
         await act(async () => {
             root.unmount();
             await Promise.resolve();
         });
     });
+
+    it.each([
+        [
+            'reading',
+            undefined,
+            'No connection. Check your internet and try again.',
+        ],
+        [
+            'posting',
+            errorText('accounting.postingConnectionLost'),
+            'The connection was lost, so some bookings may already be posted. Check your internet and reload this page before you post again.',
+        ],
+    ])(
+        'says in plain words that the connection is gone while %s',
+        async (_name, connectionLost, shown) => {
+            vi.spyOn(globalThis, 'fetch').mockRejectedValue(
+                new TypeError('Failed to fetch'),
+            );
+            const root = createRoot(document.createElement('div'));
+            await act(async () => {
+                root.render(<Probe connectionLost={connectionLost} />);
+                await Promise.resolve();
+            });
+            await act(async () => {
+                await currentHandle().start({ url: '/api/accounting/run' });
+            });
+
+            expect(currentHandle().error).toBe(shown);
+            await act(async () => {
+                root.unmount();
+                await Promise.resolve();
+            });
+        },
+    );
 });

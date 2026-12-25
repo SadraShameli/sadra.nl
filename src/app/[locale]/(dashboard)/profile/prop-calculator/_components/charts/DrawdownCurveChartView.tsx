@@ -2,44 +2,43 @@
 
 import { useMemo } from 'react';
 
+import { SeriesLook } from '~/components/ui/chart/series-look';
 import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
 
-import { evalEndDayOf } from './sampledPaths';
+import { evalEndOf } from './sampledPaths';
 import { SampledPathsChart } from './SampledPathsChart';
 
 interface Properties {
+    evalDayCap: number;
     result: SimOutputs;
 }
 
-export default function DrawdownCurveChartView({ result }: Properties) {
+export default function DrawdownCurveChartView({
+    evalDayCap,
+    result,
+}: Properties) {
     const { t } = useText('propToolPages.chart');
-    const { drawdownAmount, sampleEquityCurves } = result;
-    const curves = useMemo(
-        () => sampleEquityCurves.map((curve) => belowPeak(curve)),
-        [sampleEquityCurves],
-    );
+    const { drawdownAmount, sampleDrawdownCurves } = result;
     const limits = useMemo(
-        () => [{ label: t('line.bustLimit'), y: -drawdownAmount }],
+        () => [
+            {
+                label: t('line.bustLimit'),
+                look: SeriesLook.Dashed,
+                y: -drawdownAmount,
+            },
+        ],
         [drawdownAmount, t],
     );
     return (
         <SampledPathsChart
             className="app-prop-calculator__drawdown-curve-chart"
-            curves={curves}
-            evalEndDay={evalEndDayOf(result)}
+            curves={sampleDrawdownCurves}
+            evalEnd={evalEndOf(result, evalDayCap)}
             hasZero
             limits={limits}
             medianLabel={t('series.medianDrawdown')}
             sampleLabel={t('series.sampleDrawdown')}
         />
     );
-}
-
-function belowPeak(curve: readonly number[]): number[] {
-    let peak = -Infinity;
-    return curve.map((value) => {
-        peak = Math.max(peak, value);
-        return value - peak;
-    });
 }

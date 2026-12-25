@@ -83,6 +83,7 @@ interface HeatmapCellsProperties {
     cells: Cell[];
     currentRR: number;
     currentWinrate: number;
+    hasEval: boolean;
     metric: SensitivityMetric;
     scale: HeatScale;
 }
@@ -93,6 +94,7 @@ interface HeatmapProperties {
     currentRR: number;
     currentWinrate: number;
     description: string;
+    hasEval: boolean;
     metric: SensitivityMetric;
 }
 
@@ -110,7 +112,15 @@ export default function SensitivityHeatmap({
     const { t } = useText('propTools');
     const pagesText = useText('propToolPages');
     const { cells, error, pending } = useSensitivityGrid(baseInputs);
-    const [phoneMetric, setPhoneMetric] = useState(SensitivityMetric.EvalPass);
+    const hasEval = !baseInputs.plan.isInstantFunded;
+    const metrics = METRIC_ORDER.filter(
+        (metric) => hasEval || metric !== SensitivityMetric.EvalPass,
+    );
+    const [chosenMetric, setPhoneMetric] = useState(SensitivityMetric.EvalPass);
+    const phoneMetric =
+        hasEval || chosenMetric !== SensitivityMetric.EvalPass
+            ? chosenMetric
+            : SensitivityMetric.FundedSurvival;
     const descriptions: Readonly<Record<SensitivityMetric, string>> = {
         [SensitivityMetric.EvalPass]: panelDescription(
             pagesText,
@@ -146,7 +156,7 @@ export default function SensitivityHeatmap({
                                     z.enum(SensitivityMetric).parse(value),
                                 )
                             }
-                            options={METRIC_ORDER.map((metric) => ({
+                            options={metrics.map((metric) => ({
                                 label: t(`sensitivity.title.${metric}`),
                                 value: metric,
                             }))}
@@ -159,7 +169,7 @@ export default function SensitivityHeatmap({
                         </InfoPopover>
                     </div>
                     <div className="app-prop-calculator__sensitivity-heatmap grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
-                        {METRIC_ORDER.map((metric) => (
+                        {metrics.map((metric) => (
                             <Heatmap
                                 cells={cells}
                                 className={
@@ -170,6 +180,7 @@ export default function SensitivityHeatmap({
                                 currentRR={currentRR}
                                 currentWinrate={currentWinrate}
                                 description={descriptions[metric]}
+                                hasEval={hasEval}
                                 key={metric}
                                 metric={metric}
                             />
@@ -246,6 +257,7 @@ function Heatmap({
     currentRR,
     currentWinrate,
     description,
+    hasEval,
     metric,
 }: HeatmapProperties) {
     const { format, t } = useText('propTools');
@@ -282,6 +294,7 @@ function Heatmap({
                 cells={cells}
                 currentRR={currentRR}
                 currentWinrate={currentWinrate}
+                hasEval={hasEval}
                 metric={metric}
                 scale={scale}
             />
@@ -293,6 +306,7 @@ function HeatmapCells({
     cells,
     currentRR,
     currentWinrate,
+    hasEval,
     metric,
     scale,
 }: HeatmapCellsProperties) {
@@ -336,6 +350,7 @@ function HeatmapCells({
                     const tooltip = cell
                         ? t('sensitivity.tooltip', {
                               ev: format.currency(cell.evPerAttempt),
+                              hasEval: hasEval ? 'yes' : 'no',
                               net: format.currency(cell.monthlyNet),
                               pass: format.simulatedShare(
                                   cell.evalPass,
@@ -376,7 +391,7 @@ function HeatmapCells({
             });
         }
         return cols;
-    }, [cells, closestRR, closestWinrate, format, metric, scale, t]);
+    }, [cells, closestRR, closestWinrate, format, hasEval, metric, scale, t]);
 
     return (
         <DataTable<HeatmapRow>

@@ -6,7 +6,6 @@ import {
     readPageName,
 } from '~/app/[locale]/(dashboard)/_components/readPageName';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
-import { AccountsPageHeader } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountsPageHeader';
 import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
@@ -28,21 +27,19 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PropAccountsRoundsPage() {
-    const { t } = await serverText('propAccountPages.rounds');
     const title = await readPageName(routes.propCalculator.accounts.rounds);
     return (
         <PageTransition>
             <ScopedMessages namespaces={['propAccountPages']}>
                 <div className="app-prop-accounts__rounds">
-                    <AccountsPageHeader description={t('lead')} title={title} />
                     <Suspense
                         fallback={
                             <PendingPage>
-                                <RoundsView />
+                                <RoundsView title={title} />
                             </PendingPage>
                         }
                     >
-                        <PropAccountsRoundsContent />
+                        <PropAccountsRoundsContent title={title} />
                     </Suspense>
                 </div>
             </ScopedMessages>
@@ -50,7 +47,11 @@ export default async function PropAccountsRoundsPage() {
     );
 }
 
-async function PropAccountsRoundsContent() {
+async function PropAccountsRoundsContent({
+    title,
+}: {
+    readonly title: string;
+}) {
     await requireSessionUser(
         loginRedirectFor(routes.propCalculator.accounts.rounds),
     );
@@ -67,7 +68,7 @@ async function PropAccountsRoundsContent() {
     ]);
     return (
         <HydrateClient>
-            <RoundsView />
+            <RoundsView title={title} />
         </HydrateClient>
     );
 }

@@ -5,6 +5,7 @@ import { cache, type ReactNode, Suspense } from 'react';
 
 import { PageCrumb } from '~/app/[locale]/(dashboard)/_components/PageCrumb';
 import { ExerciseProgress } from '~/app/[locale]/(dashboard)/profile/lifting/_components/ExerciseProgress';
+import { UnbrokenFacts } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/UnbrokenFacts';
 import { PageHeader } from '~/components/PageHeader';
 import { PageTransition } from '~/components/PageTransition';
 import { PendingPage } from '~/components/PendingPage';
@@ -33,8 +34,6 @@ const PENDING_TREND = {
 const loadOwnExercise = cache(async (slug: string) =>
     loadOrNotFound(() => caller.lifting.exercise.get({ slug })),
 );
-
-const FACT_SEPARATOR = ' · ';
 
 export async function generateMetadata({
     params,
@@ -128,10 +127,12 @@ async function ExerciseOverview({
                 lead={exercise.instructions}
                 meta={
                     <p className="m-0 text-sm text-ink-muted">
-                        {[
-                            t(`labels.muscles.${exercise.primaryMuscle}`),
-                            t(`labels.equipment.${exercise.equipment}`),
-                        ].join(FACT_SEPARATOR)}
+                        <UnbrokenFacts
+                            facts={[
+                                t(`labels.muscles.${exercise.primaryMuscle}`),
+                                t(`labels.equipment.${exercise.equipment}`),
+                            ]}
+                        />
                     </p>
                 }
                 title={exercise.name}

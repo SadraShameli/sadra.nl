@@ -1,7 +1,7 @@
 'use client';
 
 import { Layers } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { InfoNote } from '~/components/InfoNote';
 import { SampledText } from '~/components/SampledText';
@@ -11,6 +11,7 @@ import {
     DataTableColumnKind,
     DataTableKind,
 } from '~/components/ui/data-table';
+import { DataTableColumnsMenuPlace } from '~/components/ui/data-table-columns-menu';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -33,6 +34,7 @@ import {
 import { ComputationId } from './ComputationId';
 import { planComparisonDescription } from './kpiDescriptions';
 import { formatPtdd, planPtdd, ptddBench, ptddBenchScale } from './ptddBench';
+import { readablePlanName } from './readablePlanName';
 import { simInputsCacheKey, SimInputsKeyField } from './simInputsCacheKey';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
 import { ToolSection } from './ToolSection';
@@ -63,6 +65,7 @@ export default function PlanComparisonTable({
     firm,
     request,
 }: PlanComparisonTableProperties) {
+    const [columnsPlace, setColumnsPlace] = useState<HTMLElement | null>(null);
     const toolsText = useText('propTools');
     const { format, t } = toolsText;
     const pagesText = useText('propToolPages');
@@ -89,18 +92,15 @@ export default function PlanComparisonTable({
     );
     const openInSimulator = useOpenInSimulator(planOptIns);
     const isFirstRun = pending && rows.length === 0;
-    const { note, ranked, screenTime, shownRows } = useComparisonView(
-        rows,
-        request,
-    );
+    const { note, screenTime, shownRows } = useComparisonView(rows, request);
     const columns = useMemo<DataTableColumn<Row>[]>(
         () => [
             {
-                accessorFn: ({ plan }) => plan.label,
+                accessorFn: ({ plan }) => readablePlanName(pagesText, plan),
                 cell: ({ row: { original: row } }) => (
                     <ComparisonName
                         isBest={row.isBest}
-                        name={row.plan.label}
+                        name={readablePlanName(pagesText, row.plan)}
                         onOpen={() => openInSimulator(firm, row.plan)}
                         toolsText={toolsText}
                     />
@@ -112,46 +112,63 @@ export default function PlanComparisonTable({
                     isRowHeader: true,
                     pending: (index) => (
                         <SampledText>
-                            {candidates[index]?.plan.label}
+                            {candidates[index] !== undefined &&
+                                readablePlanName(
+                                    pagesText,
+                                    candidates[index].plan,
+                                )}
                         </SampledText>
                     ),
                 },
             },
             ...comparisonFigureColumns<Row>(toolsText, screenTime),
             {
-                accessorFn: ({ ptdd }) => ptdd,
-                cell: ({ row: { original: row } }) => (
-                    <span className="flex flex-col">
-                        <span>{formatPtdd(format, row.ptdd)}</span>
-                        <span className="text-xs text-muted-foreground">
-                            {t(`ptddBench.${ptddBench(row.ptdd)}`)}
+                accessorFn: ({ plan, ptdd }) =>
+                    plan.isInstantFunded ? undefined : ptdd,
+                cell: ({ row: { original: row } }) =>
+                    row.plan.isInstantFunded ? (
+                        t('column.noEval')
+                    ) : (
+                        <span className="flex flex-col">
+                            <span>{formatPtdd(format, row.ptdd)}</span>
+                            <span className="text-xs text-muted-foreground">
+                                {t(`ptddBench.${ptddBench(row.ptdd)}`)}
+                            </span>
                         </span>
-                    </span>
-                ),
+                    ),
                 header: t('planStats.ptdd'),
                 id: PTDD_COLUMN,
                 meta: {
                     kind: DataTableColumnKind.Number,
                     pending: PendingCaptionedFigure,
                 },
+                sortUndefined: 'last',
             },
         ],
-        [candidates, firm, format, openInSimulator, screenTime, t, toolsText],
+        [
+            candidates,
+            firm,
+            format,
+            openInSimulator,
+            pagesText,
+            screenTime,
+            t,
+            toolsText,
+        ],
     );
 
     return (
         <ToolSection
+            actions={<DataTableColumnsMenuPlace ref={setColumnsPlace} />}
             description={
                 shownRows.length < rows.length
                     ? t('comparison.planLeadShown', {
                           firm: firm.displayName,
-                          objective: ranked.label,
                           shown: String(shownRows.length),
                           total: String(rows.length),
                       })
                     : t('comparison.planLead', {
                           firm: firm.displayName,
-                          objective: ranked.label,
                       })
             }
             id={ToolSectionId.PlanComparison}
@@ -167,6 +184,7 @@ export default function PlanComparisonTable({
                 <DataTable<Row>
                     className="app-prop-calculator__plan-comparison-table"
                     columns={columns}
+                    columnsMenuPlace={columnsPlace}
                     data={shownRows}
                     emptyState={
                         <EmptyState

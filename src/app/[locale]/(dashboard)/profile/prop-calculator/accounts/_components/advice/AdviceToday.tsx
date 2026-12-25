@@ -4,6 +4,7 @@ import { type ReactNode, useMemo } from 'react';
 
 import { isOutdatedByPlanRules } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountValueColumns';
 import { FiguresRun } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FiguresRun';
+import { isPayoutAfterBalance } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/isPayoutAfterBalance';
 import {
     payoutPlannerLinkForAccount,
     PayoutPlannerLinkKind,
@@ -21,6 +22,7 @@ import {
 } from '~/lib/prop-calculator/advisor';
 
 import { AcceptRiskButton } from './AcceptRiskButton';
+import { todayAssumptionsOf, todaySizingNotesOf } from './adviceNotes';
 import { AdviceKind, type ReadyAdvice, useAdvice } from './AdviceProvider';
 import {
     AdviceDisplayKind,
@@ -93,7 +95,12 @@ function PayoutPanel({
         payoutPlan === null ? null : payoutPlannerLinkForAccount(payoutPlan);
     const payoutAdvice = view?.payoutAdvice ?? null;
     const hasLink = link?.kind === PayoutPlannerLinkKind.Link;
-    if (!hasLink && payoutAdvice === null && path.length === 0) return null;
+    if (
+        isPayoutAfterBalance(account) ||
+        (!hasLink && payoutAdvice === null && path.length === 0)
+    ) {
+        return null;
+    }
     const isReady = view?.action === AccountAction.RequestPayout;
     const isCalculating = state.values.phase === AdviceValuesPhase.Loading;
     const horizonCredit = payoutAdvice?.engineHorizonCredit ?? null;
@@ -201,21 +208,12 @@ function TodayPanels({
                 description={view.headline}
                 info={
                     <>
-                        {view.documented !== null && (
-                            <p>
-                                {t('values.nextAction.basis', {
-                                    basis: engineText.t(
-                                        `advisor.sizing.provenance.${view.documented.provenance}`,
-                                    ),
-                                })}
-                            </p>
-                        )}
                         <AssumptionsList
-                            assumptions={view.assumptions}
+                            assumptions={todayAssumptionsOf(view.assumptions)}
                             isFirmDataUnverified={
                                 view.provenance.firmDataDate === null
                             }
-                            sizing={view.documented?.assumptions ?? []}
+                            sizing={todaySizingNotesOf(view)}
                         />
                     </>
                 }

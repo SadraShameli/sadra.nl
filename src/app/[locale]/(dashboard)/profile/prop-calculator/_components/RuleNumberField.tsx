@@ -5,12 +5,14 @@ import { type ComponentProps, useState } from 'react';
 import { useText } from '~/lib/i18n/useText';
 
 import { CheckedField } from './CheckedField';
+import { useReportInvalidInput } from './invalidInputs';
 import { checkNumber, type NumberRule, numberRuleText } from './numberRule';
 
 type RuleNumberFieldProperties = Omit<
     ComponentProps<typeof CheckedField>,
     'error' | 'isWhole' | 'onTextChange' | 'shape' | 'text'
 > & {
+    readonly missingText?: string;
     readonly onEmpty?: () => void;
     readonly onInvalid?: () => void;
     readonly onValid: (value: number) => void;
@@ -19,6 +21,7 @@ type RuleNumberFieldProperties = Omit<
 };
 
 export function RuleNumberField({
+    missingText,
     onEmpty,
     onInvalid,
     onValid,
@@ -32,10 +35,18 @@ export function RuleNumberField({
         readonly value: null | number;
     }>(null);
     const wrongText = refused?.value === value ? refused.text : null;
+    const isLeftEmpty = value === null && (wrongText ?? '').trim() === '';
+    useReportInvalidInput(field.id, wrongText !== null && !isLeftEmpty);
     return (
         <CheckedField
             {...field}
-            error={wrongText === null ? null : numberRuleText(pagesText, rule)}
+            error={
+                isLeftEmpty && missingText !== undefined
+                    ? missingText
+                    : wrongText === null
+                      ? null
+                      : numberRuleText(pagesText, rule)
+            }
             isWhole={rule.isWhole}
             onTextChange={(text) => {
                 const { value: checked } = checkNumber(text, rule);

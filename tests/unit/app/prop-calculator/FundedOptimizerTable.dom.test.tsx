@@ -292,9 +292,9 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
             'Risico per trade',
             'Netto per maand',
             'Netto per cyclus',
-            'Blijven funded',
+            'Kans funded blijven',
             'Verloren in funded',
-            'Uitbetaald per maand',
+            'Netto zonder open payouts',
             'Nog open aan het einde',
         ]);
         const ranked = sortFundedResults(ROWS, FundedSortKey.Monthly);
@@ -360,7 +360,7 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
             { instrument: InstrumentSymbol.NQ, stopPoints: 8 },
             built([150]),
         );
-        const info = rankingInfo();
+        const info = container.textContent;
         expect(info).toContain('$150 left out: less than one NQ contract');
         expect(info).toContain(
             fundedSortDescription(ENGINE_TEXT, FundedSortKey.Monthly, {
@@ -382,8 +382,9 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
     it('shows and explains who stays funded as a share of the simulations', () => {
         render();
         expect(rankingInfo()).toContain(
-            `“Stay funded” is the share of ${TRIALS} simulations that pass and keep the account`,
+            `“Chance to stay funded” is the share of ${TRIALS} simulations that pass the eval and keep the account`,
         );
+        expect(rankingInfo().length).toBeLessThan(160);
         for (const cells of rowTexts()) {
             expect(cells[3]).toMatch(/^[<>\d.]+% ± [\d.]+%$/u);
         }
@@ -391,24 +392,24 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
 
     it('says when the trial count was reduced to the sweep maximum', () => {
         render({ trials: 20_000 });
-        expect(rankingInfo()).toContain(
+        expect(container.textContent).toContain(
             'Uses 5,000 simulations per row instead of 20,000',
         );
     });
 
     it('says nothing about trials when none were cut', () => {
         render();
-        expect(rankingInfo()).not.toContain('trials reduced');
+        expect(container.textContent).not.toContain('trials reduced');
     });
 
     it('prints the live-transfer assumption and continuation notes once the hazard is an input', () => {
         render({ liveTransferHazard: 0.25 });
-        expect(rankingInfo()).toContain('(your own guess)');
+        expect(container.textContent).toContain('(your own guess)');
     });
 
     it('prints no live-transfer line without a hazard', () => {
         render({ liveTransferHazard: 0 });
-        expect(rankingInfo()).not.toContain('(your own guess)');
+        expect(container.textContent).not.toContain('(your own guess)');
     });
 
     it('shows how many of the policies are done while the sweep runs', () => {

@@ -1,8 +1,7 @@
 'use client';
 
 import { useLocale } from 'next-intl';
-import { type ComponentProps, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { type ComponentProps, useLayoutEffect, useRef, useState } from 'react';
 
 import { Input } from '~/components/ui/input';
 import {
@@ -102,6 +101,12 @@ export function TypedNumberInput({
     const [typed, setTyped] = useState('');
     const [isFocused, setIsFocused] = useState(false);
     const isPressed = useRef(false);
+    const fieldToSelect = useRef<HTMLInputElement | null>(null);
+    useLayoutEffect(() => {
+        if (!isFocused) return;
+        fieldToSelect.current?.select();
+        fieldToSelect.current = null;
+    }, [isFocused]);
     const written =
         readTypedNumber(locale, typed, shape) === value
             ? typed
@@ -123,9 +128,9 @@ export function TypedNumberInput({
                 onChange(readTypedNumber(locale, event.target.value, shape));
             }}
             onFocus={(event) => {
-                const field = event.currentTarget;
-                flushSync(() => setIsFocused(true));
-                if (isGrouped && !isPressed.current) field.select();
+                setIsFocused(true);
+                if (isGrouped && !isPressed.current)
+                    fieldToSelect.current = event.currentTarget;
                 onFocus?.(event);
             }}
             onPointerDown={(event) => {

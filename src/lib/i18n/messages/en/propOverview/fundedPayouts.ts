@@ -13,6 +13,6 @@ export const propOverviewFundedPayoutsMessages = {
         '{accounts, number} with {payouts, plural, =0 {none} one {1 payout} other {{payouts, number}{isLast, select, yes {+} other {}} payouts}}',
     realizedCounts: 'Your own accounts',
     realizedValue: 'Your own payouts',
-    tooYoung: 'Not old enough',
+    tooYoung: 'Accounts still too new',
     withoutPayout: 'Chance of no payout',
 } as const;

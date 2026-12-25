@@ -7,12 +7,12 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { UNSET_SELECT_VALUE } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/formParsing';
+import { ledgerOnlyFirmOptions } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/externalFirmOptions';
 import {
     choiceSchema,
     firmValueSchema,
     requiredMoneyTextSchema,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/recordFieldSchemas';
-import { firmSelectOptions } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rounds/roundsModel';
 import { DetailList } from '~/components/DetailList';
 import { FormDialog } from '~/components/FormDialog';
 import { FormControlField, FormSelectField } from '~/components/FormFields';
@@ -63,7 +63,7 @@ export function StatementForm({
     readonly onDone: () => void;
     readonly today: string;
 }) {
-    const { t } = useText('propAccountPages.ledger');
+    const { format, t } = useText('propAccountPages.ledger');
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const queryClient = useQueryClient();
@@ -139,7 +139,7 @@ export function StatementForm({
                         keyOf={(value) => value}
                         label={t('statement.firm')}
                         name="firmValue"
-                        options={firmSelectOptions(externalFirms)}
+                        options={ledgerOnlyFirmOptions(format, externalFirms)}
                         placeholder={t('statement.chooseFirm')}
                     />
                 )}

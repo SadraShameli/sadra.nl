@@ -15,7 +15,7 @@ export const dutchPropEngineAdvisorRulebookMessages: Translated<
         'Hard Rule 3': 'het risico in een eval',
         'Hard Rule 4': 'de winst om voor de dag te stoppen',
         'Hard Rule 5': 'het vaste risico op een funded account',
-        'Hard Rule 6': 'één trade per venster',
+        'Hard Rule 6': 'één trade per tijdvak',
         'Hard Rule 7': 'funded blijven',
         'Hard Rule 8': 'het doel voor netto per maand',
         'HIS NUMBERS': 'je winstpercentage en opbrengst/risico',

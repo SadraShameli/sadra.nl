@@ -67,4 +67,12 @@ describe('describeFirstPayoutGate', () => {
             '5 payout days · New profit in every cycle',
         );
     });
+
+    it('says there is no minimum number of days instead of None', () => {
+        const noDays = legacy.withOverrides({ minDaysAfterPassForPayout: 0 });
+
+        expect(describeFirstPayoutGate(TOOLS_TEXT, ENGINE_TEXT, noDays)).toBe(
+            'No minimum number of days · $500 profit · $500 per cycle',
+        );
+    });
 });

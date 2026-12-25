@@ -68,7 +68,7 @@ describe('CashFlowPanel with a result', () => {
             TEST_ASSUMPTIONS_TEXT,
         );
         expect(infoText(container, 'Net over time')).toContain(
-            '5 simulations of 5 accounts, 1 trade per day.',
+            '5 simulations of 5 accounts.',
         );
     });
 });

@@ -15,8 +15,10 @@ import {
 import { type OverviewText } from './OverviewText';
 
 export function AccountFromStateDetails({
+    hasSummaryAbove = false,
     model,
 }: {
+    readonly hasSummaryAbove?: boolean;
     readonly model: AccountFromStateModel;
 }) {
     const { t } = useText('propOverview');
@@ -25,7 +27,7 @@ export function AccountFromStateDetails({
     return (
         <div className="flex flex-col gap-3">
             <DetailList
-                items={detailItemsOf(t, toolsT, model)}
+                items={detailItemsOf(t, toolsT, model, hasSummaryAbove)}
                 layout={DetailListLayout.Wide}
             />
             {milestone.gates.length > 0 && (
@@ -62,14 +64,20 @@ function detailItemsOf(
     t: OverviewText['t'],
     toolsT: ToolsText['t'],
     model: AccountFromStateModel,
+    hasSummaryAbove: boolean,
 ): readonly DetailListItem[] {
     const { milestone, nextPayout, value } = model;
+    const isPossible = milestone.value.kind === MilestoneValueViewKind.Value;
     return [
-        {
-            id: 'value-credit-free',
-            label: t('fromState.valueCreditFree'),
-            value: <EstimateText text={value.creditFree} />,
-        },
+        ...(hasSummaryAbove
+            ? []
+            : [
+                  {
+                      id: 'value-credit-free',
+                      label: t('fromState.valueCreditFree'),
+                      value: <EstimateText text={value.creditFree} />,
+                  },
+              ]),
         ...(hasOneAmount(value)
             ? []
             : [
@@ -96,7 +104,8 @@ function detailItemsOf(
                   },
                   {
                       id: 'milestone-gain',
-                      label: t('fromState.milestone.gain'),
+                      info: t(`fromState.milestone.gainInfo.${milestone.kind}`),
+                      label: t(`fromState.milestone.gain.${milestone.kind}`),
                       value: <EstimateText text={milestone.value.gain} />,
                   },
               ]
@@ -108,7 +117,7 @@ function detailItemsOf(
                       value: milestone.value.text,
                   },
               ]),
-        ...(milestone.debited === null
+        ...(!isPossible || milestone.debited === null
             ? []
             : [
                   {
@@ -117,7 +126,7 @@ function detailItemsOf(
                       value: milestone.debited,
                   },
               ]),
-        ...(milestone.received === null
+        ...(!isPossible || milestone.received === null
             ? []
             : [
                   {
@@ -129,28 +138,17 @@ function detailItemsOf(
         ...(nextPayout === null
             ? []
             : [
-                  {
-                      id: 'next-payout-time',
-                      label: t('fromState.expectedTime'),
-                      value:
-                          nextPayout.sessionDays === null
-                              ? nextPayout.calendarDays
-                              : t('fromState.bothDays', {
-                                    days: nextPayout.calendarDays,
-                                    sessions: nextPayout.sessionDays,
-                                }),
-                  },
-                  {
-                      id: 'next-payout-account-lost',
-                      label: t('fromState.accountLost'),
-                      value: (
-                          <FigureText
-                              reason={toolsT('missingReason.accountLostChance')}
-                              text={nextPayout.accountLostBeforePayout}
-                          />
-                      ),
-                  },
+                  ...(hasSummaryAbove
+                      ? []
+                      : nextPayoutItemsOf(t, toolsT, nextPayout)),
                   ...[
+                      {
+                          id: 'next-payout-sessions',
+                          label: t('fromState.sessionTime'),
+                          value: hasSummaryAbove
+                              ? nextPayout.sessionDays
+                              : null,
+                      },
                       {
                           id: 'next-payout-breach',
                           label: t('fromState.breach'),
@@ -184,4 +182,34 @@ function isSameEitherWay({ milestone, value }: AccountFromStateModel): boolean {
         (milestone.value.kind !== MilestoneValueViewKind.Value ||
             hasOneAmount(milestone.value))
     );
+}
+
+function nextPayoutItemsOf(
+    t: OverviewText['t'],
+    toolsT: ToolsText['t'],
+    nextPayout: NonNullable<AccountFromStateModel['nextPayout']>,
+): readonly DetailListItem[] {
+    return [
+        {
+            id: 'next-payout-time',
+            label: t('fromState.expectedTime'),
+            value:
+                nextPayout.sessionDays === null
+                    ? nextPayout.calendarDays
+                    : t('fromState.bothDays', {
+                          days: nextPayout.calendarDays,
+                          sessions: nextPayout.sessionDays,
+                      }),
+        },
+        {
+            id: 'next-payout-account-lost',
+            label: t('fromState.accountLost'),
+            value: (
+                <FigureText
+                    reason={toolsT('missingReason.accountLostChance')}
+                    text={nextPayout.accountLostBeforePayout}
+                />
+            ),
+        },
+    ];
 }

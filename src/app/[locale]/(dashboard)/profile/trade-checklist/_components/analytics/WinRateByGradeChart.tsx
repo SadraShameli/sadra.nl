@@ -2,7 +2,6 @@
 
 import { useMemo } from 'react';
 
-import { gradeText } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AssessmentBadges';
 import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { useIsPagePending } from '~/components/PendingPage';
 import { useText } from '~/lib/i18n/useText';
@@ -23,7 +22,7 @@ export function WinRateByGradeChart({
                 .filter(({ count }) => count > 0)
                 .map(({ count, grade, winRate }) => ({
                     count,
-                    name: gradeText(grade),
+                    name: grade,
                     value: winRate,
                 })),
         [assessments],

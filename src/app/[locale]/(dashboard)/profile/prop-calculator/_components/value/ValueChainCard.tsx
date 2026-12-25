@@ -17,12 +17,7 @@ import { StatStrip } from '~/components/StatStrip';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { useErrorText, useText } from '~/lib/i18n/useText';
 import {
-    assumptionText,
-    liveTransferAssumptionLines,
-} from '~/lib/prop-calculator/advisor';
-import {
     VALUE_CHAIN_STEP_ORDER,
-    valueAssumptionText,
     ValueChainStepKind,
 } from '~/lib/prop-calculator/advisor/value';
 import { type UncertainValue } from '~/lib/prop-calculator/stats';
@@ -31,6 +26,8 @@ import { stableJson } from '~/lib/stableJson';
 import { ValueBlock } from './ValueBlock';
 import {
     signedCurrencyText,
+    splitSharedLines,
+    stepAssumptionLines,
     toolsWorkerCancelledText,
     toolsWorkerFailureReason,
     uncertainCurrencyText,
@@ -40,7 +37,6 @@ import {
     valueChainCardSteps,
     valueChainToolsRequest,
 } from './valueCardsModel';
-import { stepAssumptionsHeading } from './valueChainStepLabels';
 
 const SAMPLE_VALUE: UncertainValue = {
     standardError: SAMPLE_ERROR,
@@ -107,6 +103,9 @@ export function ValueChainCard({
             .filter((line) => line !== null)
             .join(' · ');
 
+    const isShownStep = ({ kind }: { readonly kind: ValueChainStepKind }) =>
+        !isInstantFunded || kind !== ValueChainStepKind.EvalStart;
+
     return (
         <ValueBlock
             description={t('valueChain.window', {
@@ -131,10 +130,8 @@ export function ValueChainCard({
                 {isComputing && result === null ? (
                     <StatStrip
                         isLoading
-                        items={VALUE_CHAIN_STEP_ORDER.filter(
-                            (kind) =>
-                                !isInstantFunded ||
-                                kind !== ValueChainStepKind.EvalStart,
+                        items={VALUE_CHAIN_STEP_ORDER.filter((kind) =>
+                            isShownStep({ kind }),
                         ).map((kind, index) => ({
                             caption: null,
                             id: kind,
@@ -151,7 +148,7 @@ export function ValueChainCard({
                         }))}
                     />
                 ) : null}
-                {stepFailures.map((failure) => (
+                {stepFailures.filter(isShownStep).map((failure) => (
                     <Alert key={failure.kind} variant="destructive">
                         <AlertDescription>
                             {writeError(failure.text)}
@@ -181,96 +178,50 @@ export function ValueChainCard({
     );
 }
 
+function AssumptionList({
+    heading,
+    lines,
+}: {
+    readonly heading: string;
+    readonly lines: readonly string[];
+}) {
+    if (lines.length === 0) return null;
+    return (
+        <div className="flex flex-col gap-1">
+            <PanelSubheading as="h4">{heading}</PanelSubheading>
+            <ul aria-label={heading} className="list-disc pl-4">
+                {lines.map((line) => (
+                    <li key={line}>{line}</li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
 function ValueChainAssumptions({
     cardSteps,
 }: {
     cardSteps: ReturnType<typeof valueChainCardSteps>;
 }) {
     const engineText = useText('propEngine');
-    const toolText = useText('propToolPages');
-    const { t } = toolText;
-    const stepLabel = (kind: ValueChainStepKind) =>
-        engineText.t(`advisor.value.step.${kind}`);
+    const { t } = useText('propToolPages');
+    const { shared, steps } = splitSharedLines(
+        cardSteps.map((step) => ({
+            kind: step.kind,
+            lines: stepAssumptionLines(engineText, step),
+        })),
+    );
     return (
         <div className="flex flex-col gap-3">
             <p>{t('valueChain.lead')}</p>
-            {cardSteps.map((step) =>
-                step.liveTransfer === undefined ? null : (
-                    <div className="flex flex-col gap-1" key={step.kind}>
-                        <PanelSubheading as="h4">
-                            {t('valueChain.hazard', {
-                                step: stepLabel(step.kind),
-                            })}
-                        </PanelSubheading>
-                        <ul
-                            aria-label={t('valueChain.assumptionsLabel', {
-                                step: stepLabel(step.kind),
-                            })}
-                            className="flex flex-col gap-1"
-                        >
-                            {liveTransferAssumptionLines(
-                                engineText,
-                                step.liveTransfer,
-                            ).map((line, index) => (
-                                <li key={String(index)}>{line}</li>
-                            ))}
-                        </ul>
-                    </div>
-                ),
-            )}
-            {cardSteps.map((step) =>
-                step.cumulativePayoutTrigger === undefined ? null : (
-                    <div className="flex flex-col gap-1" key={step.kind}>
-                        <PanelSubheading as="h4">
-                            {t('valueChain.trigger', {
-                                step: stepLabel(step.kind),
-                            })}
-                        </PanelSubheading>
-                        <ul
-                            aria-label={t('valueChain.triggerLabel', {
-                                step: stepLabel(step.kind),
-                            })}
-                            className="flex flex-col gap-1"
-                        >
-                            <li>
-                                {assumptionText(
-                                    engineText,
-                                    step.cumulativePayoutTrigger,
-                                )}
-                            </li>
-                        </ul>
-                    </div>
-                ),
-            )}
-            {cardSteps
-                .filter((step) => step.assumptions.length > 0)
-                .map((step) => (
-                    <div className="flex flex-col gap-1" key={step.kind}>
-                        <PanelSubheading as="h4">
-                            {stepAssumptionsHeading(
-                                toolText,
-                                engineText,
-                                step.kind,
-                            )}
-                        </PanelSubheading>
-                        <ul
-                            aria-label={stepAssumptionsHeading(
-                                toolText,
-                                engineText,
-                                step.kind,
-                            )}
-                            className="list-disc pl-4"
-                        >
-                            {step.assumptions
-                                .map((assumption) =>
-                                    valueAssumptionText(engineText, assumption),
-                                )
-                                .map((assumption, index) => (
-                                    <li key={String(index)}>{assumption}</li>
-                                ))}
-                        </ul>
-                    </div>
-                ))}
+            <AssumptionList heading={t('valueChain.shared')} lines={shared} />
+            {steps.map(({ kind, lines }) => (
+                <AssumptionList
+                    heading={engineText.t(`advisor.value.step.${kind}`)}
+                    key={kind}
+                    lines={lines}
+                />
+            ))}
         </div>
     );
 }

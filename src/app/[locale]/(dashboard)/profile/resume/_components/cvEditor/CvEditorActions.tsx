@@ -4,6 +4,7 @@ import { FileText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { SaveBar } from '~/components/dashboard';
+import { useAskBeforeLosingChanges } from '~/components/NavigationBlocker';
 import { Button } from '~/components/ui/button';
 import { RESUME_NAME } from '~/lib/schemas/resume';
 import { routes, withQuery } from '~/lib/site/routes';
@@ -22,13 +23,14 @@ export function CvEditorActions({
 }) {
     const t = useTranslations('resume.editor');
     const footer = useTranslations('profile.footer');
+    const askBeforeLosing = useAskBeforeLosingChanges();
     return (
         <SaveBar
             cancel={
                 isDirty && (
                     <Button
                         disabled={isPending}
-                        onClick={onCancel}
+                        onClick={() => askBeforeLosing(onCancel)}
                         type="button"
                         variant="outline"
                     >
@@ -38,17 +40,16 @@ export function CvEditorActions({
             }
             note={isDirty ? footer('unsaved') : null}
             save={
-                <Button disabled={isPending} type="submit">
+                <Button
+                    disabled={isPending || (cvId !== null && !isDirty)}
+                    type="submit"
+                >
                     {t(isPending ? 'saving' : 'save')}
                 </Button>
             }
             start={
                 cvId !== null && (
-                    <Button
-                        asChild
-                        className={cn(isDirty && 'max-md:hidden')}
-                        variant="outline"
-                    >
+                    <Button asChild variant="outline">
                         <a
                             href={withQuery(routes.resume.pdf(RESUME_NAME), {
                                 cv: cvId,
@@ -57,7 +58,9 @@ export function CvEditorActions({
                             target="_blank"
                         >
                             <FileText />
-                            {t('viewSavedPdf')}
+                            <span className={cn(isDirty && 'max-md:sr-only')}>
+                                {t('viewSavedPdf')}
+                            </span>
                         </a>
                     </Button>
                 )

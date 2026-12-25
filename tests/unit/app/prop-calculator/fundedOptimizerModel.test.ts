@@ -134,13 +134,13 @@ function policyText(
 describe('fundedOptimizerPolicyText', () => {
     it('names the amounts the sweep runs with and says they come from the rulebook', () => {
         expect(policyText()).toMatch(
-            /^You keep \$2,\d{3} of drawdown room and ask for \$[\d,]+ per payout \(from the rulebook\)\.$/u,
+            /^You keep a cushion of \$2,\d{3} and ask for \$[\d,]+ per payout \(from the rules\)\.$/u,
         );
     });
 
     it('names an own cushion and says the rest comes from the rulebook', () => {
         expect(policyText({ retainedCushion: 3500 })).toMatch(
-            /^You keep \$3,500 .*\(partly from the rulebook\)\.$/u,
+            /^You keep a cushion of \$3,500 .*\(partly from the rules\)\.$/u,
         );
     });
 

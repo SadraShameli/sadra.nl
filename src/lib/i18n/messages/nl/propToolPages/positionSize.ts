@@ -34,6 +34,8 @@ export const dutchPositionSizeMessages: Translated<
             'De limiet {phase, select, eval {in de eval} other {funded}} is {cap} {symbol}, terwijl er {fitting} passen bij een stop van {stop} punten. Met een stop van {tickStop} punten riskeer je {tickRisk}.',
         exactStop:
             'Voor {risk} op {contracts} {symbol} is de stop {exactStop} punten. De dichtstbijzijnde stap van {tick} is {tickStop} punten en riskeert {tickRisk}.',
+        limitedByRoom:
+            'Je mag vandaag nog {room} verliezen, dus de positie is berekend voor {room} en niet voor je {risk}.',
     },
     phase: { eval: 'Eval', funded: 'Funded' },
     sibling: {
@@ -48,13 +50,14 @@ export const dutchPositionSizeMessages: Translated<
         belowOneContractRefused:
             'Er past geen heel {symbol}-contract. Eén contract riskeert {contractRisk}.',
         capped: '{contracts} {symbol}, begrensd door de {phase, select, eval {eval-contractlimiet} other {funded contractlimiet}}{hasStop, select, yes {; de stop voor het exacte risico is {stop} punten, met {stopRisk} risico} other {}}.',
+        noRoomToday:
+            'Je mag vandaag nog {room} verliezen, minder dan de {contractRisk} van één {symbol}-contract. Neem deze trade niet.',
         placed: '{contracts} {symbol}{hasLeftover, select, yes {, {leftover} over} other {}}{hasStop, select, yes {; de stop voor het exacte risico is {stop} punten, met {stopRisk} risico} other {}}.',
     },
     summary: {
         contracts: 'Contracten',
         contractsCaption:
             'Bij een stop van {stop} punten; één contract riskeert {contractRisk}',
-        evNeedsAccount: 'Open een van je accounts om dit te zien.',
         exactStop: 'Stop voor het exacte risico',
         exactStopCaption: 'Riskeert {risk} op {contracts} {symbol}',
         feeEquivalent: 'In kosten van een nieuwe poging: {disclosure}.',
@@ -64,7 +67,7 @@ export const dutchPositionSizeMessages: Translated<
         limitBinds: 'De contractlimiet houdt je tegen',
         limitCaption: 'Speelt alleen bij een stop onder {stop} punten',
         noLimit: 'Geen limiet bekend',
-        nothingLeft: 'Alles van de {amount} gebruikt',
+        nothingLeft: 'De hele {amount} is gebruikt',
         noWholeContract: 'Er past geen heel contract',
         points: '{points} punten',
         risk: 'Risico',

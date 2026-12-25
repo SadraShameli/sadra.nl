@@ -9,11 +9,11 @@ export const resumeMessages = {
         new: 'Add letter',
         newTitle: 'Add cover letter',
         noun: 'cover letters',
-        save: 'Save letter',
+        save: 'Save',
         saved: 'Cover letter saved.',
         title: 'Cover letters',
         titleField: 'Title',
-        titlePlaceholder: 'General, or Acme: Backend developer',
+        titlePlaceholder: 'Letter to Acme',
     },
     cvs: {
         edit: 'Edit',
@@ -42,12 +42,12 @@ export const resumeMessages = {
             },
         },
         deleteEvery: 'Delete in every language',
-        deleteEveryTitle: 'Delete {title} in every language?',
+        deleteEveryTitle: 'Delete “{title}” in every language?',
         deleteLanguage: 'Delete {language} version',
         deleteLanguageDescription:
             'Only the {language} version is removed; the other languages stay.',
-        deleteLanguageTitle: 'Delete the {language} version of {title}?',
-        deleteTitle: 'Delete {title}?',
+        deleteLanguageTitle: 'Delete the {language} version of “{title}”?',
+        deleteTitle: 'Delete “{title}”?',
         downloadPdf: 'Download PDF',
         duplicate: 'Duplicate',
         language: 'Language',
@@ -59,9 +59,10 @@ export const resumeMessages = {
     editor: {
         details: {
             headline: 'Headline',
+            headlinePlaceholder: 'Backend developer',
             summary: 'Summary',
             title: 'Title',
-            titlePlaceholder: 'Backend developer',
+            titlePlaceholder: 'CV for Acme',
         },
         detailsTitle: 'Details',
         entries: {
@@ -129,7 +130,7 @@ export const resumeMessages = {
             skillGroup: 'Skill group',
             skills: 'Skills',
         },
-        version: '{language} version',
+        version: 'This is the {language} version.',
         viewSavedPdf: 'View PDF',
     },
     page: {

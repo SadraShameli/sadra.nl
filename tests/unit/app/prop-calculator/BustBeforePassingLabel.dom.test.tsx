@@ -23,7 +23,8 @@ import { type SimOutputs, simulate } from '~/lib/prop-calculator';
 import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 import { statStripCaption } from './statStripValue';
 
-vi.mock('~/components/ui/info-popover', () => ({
+vi.mock('~/components/ui/info-popover', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
     default: ({ children, title }: { children: ReactNode; title: string }) => (
         <div data-info-title={title}>{children}</div>
     ),
@@ -68,7 +69,7 @@ describe('the simulator results (PT-93, F-V9, F-V13): the lost evals and the att
     it('says the share of lost evals once, under the chance to pass', () => {
         const lost = formatPercent(result.bustProbability);
         expect(
-            statStripCaption(container, 'Chance to pass')?.textContent,
+            statStripCaption(container, 'Chance to pass the eval')?.textContent,
         ).toContain(`${lost} lost`);
         expect(container.textContent).not.toContain('Lost before passing');
     });
@@ -93,9 +94,9 @@ describe('the simulator results (PT-93, F-V9, F-V13): the lost evals and the att
         );
         if (!card) throw new Error('attempt economics card missing');
         for (const label of [
-            'Cost per attempt',
+            'Average cost per attempt',
             'Pass rate to break even',
-            'Payouts for each $1 of cost',
+            'Payouts once funded, for each $1 of cost',
         ]) {
             expect(card.textContent).toContain(label);
         }

@@ -21,7 +21,7 @@ export const dutchTradeChecklistReasonsMessages: Translated<
     confluencesStacked:
         '{count, number} redenen bij de instap ({confluences}).',
     contextNote:
-        '{hours, select, inside {Binnen} other {Buiten}} je handelstijden, {trades, select, left {nog trades over} other {geen trades meer over}}',
+        '{hours, select, inside {Tijdvak gekozen} other {Buiten je handelstijden}}, {trades, select, left {nog trades over} other {geen trades meer over}}',
     directions: {
         bearish: 'omlaag',
         bullish: 'omhoog',
@@ -35,6 +35,7 @@ export const dutchTradeChecklistReasonsMessages: Translated<
     dolMissing: 'Geen koersdoel gekozen.',
     dolNear:
         'Het doel ligt op maar {distance, number}R afstand: weinig ruimte.',
+    dolNoneNote: 'Geen doel gekozen',
     dolNote:
         '{target, select, chosen {Doel gekozen} other {Geen doel gekozen}}, {clarity, select, single {één duidelijk niveau} other {niet één duidelijk niveau}}, {room, select, enough {genoeg ruimte} near {weinig ruimte} far {ver weg} other {geen afstand}}',
     dolNotSingular: 'Er is niet één duidelijk koersdoel.',
@@ -52,7 +53,7 @@ export const dutchTradeChecklistReasonsMessages: Translated<
     imbalancedCoherent:
         'Een dag met één richting en een trade die meegaat: dat past.',
     incoherent: 'De setup past niet bij het soort dag.',
-    insideWindow: 'Binnen je handelstijden.',
+    insideWindow: 'Je koos een van je tijdvakken.',
     inventedSetup: 'Je zoekt uit verveling een trade. Laat het gaan.',
     knockoutImprovement:
         'Wacht op het volgende tijdvak, met een helder hoofd en een beschermde stop.',
@@ -71,14 +72,14 @@ export const dutchTradeChecklistReasonsMessages: Translated<
     revengeOrFomo:
         'Je wilt verlies terugverdienen of bent bang iets te missen. Neem geen trade.',
     rrBelowMinimum:
-        'De verwachte {expected, number, ::.0}R ligt onder het minimum van je plan, {minimum, number}R.',
+        'De verwachte {expected, number, ::.##}R ligt onder het minimum van je plan, {minimum, number}R.',
     rrExceptional:
-        'De verwachte {expected, number, ::.0}R na slippage is heel goed.',
+        'De verwachte {expected, number, ::.##}R na slippage is heel goed.',
     rrLiftTarget:
         'Leg het doel verder weg of de stop dichterbij om minstens {minimum, number}R te halen.',
     rrMeetsMinimum:
-        'De verwachte {expected, number, ::.0}R haalt het minimum van je plan, {minimum, number}R.',
-    rrNote: '{expected, number, ::.0}R netto',
+        'De verwachte {expected, number, ::.##}R haalt het minimum van je plan, {minimum, number}R.',
+    rrNote: '{expected, number, ::.##}R netto',
     rrZero: 'Na slippage valt er niets meer te winnen.',
     stateNote:
         '{sweep, select, taken {Stops eerst geraakt} other {Stops niet eerst geraakt}}, {move, select, toward {laatste beweging naar het doel toe} away {laatste beweging van het doel af} other {nog geen sterke beweging}}, {fit, select, fits {setup past bij de dag} other {setup past niet bij de dag}}',
@@ -89,7 +90,7 @@ export const dutchTradeChecklistReasonsMessages: Translated<
     stopProtected:
         '{count, number} prijszones beschermen de stop ({required, number} nodig).',
     stopUnderProtected:
-        'Maar {count, number} van de {required, number} prijszones beschermen de stop.',
+        '{count, plural, =0 {Geen enkele prijszone beschermt} one {Maar # van de {required, number} prijszones beschermt} other {Maar # van de {required, number} prijszones beschermen}} de stop.',
     sweepMissing:
         'De prijs heeft niet eerst de stops aan de andere kant geraakt.',
     sweepPresent: 'De prijs heeft eerst de stops aan de andere kant geraakt.',

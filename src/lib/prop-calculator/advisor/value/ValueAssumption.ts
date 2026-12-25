@@ -154,7 +154,6 @@ export function valueAssumptionText(
             return t('advisor.valueAssumption.horizon', {
                 days: format.exact(assumption.fundedDays),
                 evalDays: format.exact(assumption.maxEvalDays),
-                seed: format.exact(assumption.seed),
                 trials: format.exact(assumption.trials),
             });
         }

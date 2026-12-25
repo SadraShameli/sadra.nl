@@ -6,13 +6,9 @@ export const propOverviewProjectionMessages = {
     chartTitle: 'Net per month',
     creditBasis: 'Counts only payouts you receive.',
     disclosure: {
-        freshStart:
-            'Starts with new accounts and your rulebook, not with your balances of today.',
         fromState:
             'Figures for the accounts you have now are under “Next payout”.',
         independent: 'Every account takes its own trades.',
-        noCredit:
-            'A payout that is still open at the end does not count, so this differs from “Expected net”.',
         noInstrument:
             'Without an instrument and a stop, risks are not rounded to whole contracts.',
     },
@@ -24,6 +20,7 @@ export const propOverviewProjectionMessages = {
     finalNetP10: 'Bad case',
     finalNetP90: 'Good case',
     horizon: '{days} trading days',
+    info: 'What new accounts could bring in, traded by your rulebook. A good plan ends well above $0, with a small chance of a loss.',
     lessExact: 'With an intraday trailing drawdown this chart is less exact.',
     medianPayouts: 'Payouts',
     medianSpend: 'Spend',

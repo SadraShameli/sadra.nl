@@ -35,14 +35,14 @@ export const dutchPropToolsInputsMessages: Translated<
         earlyWithdrawalInfo:
             'Neem één keer tot {share} van de winst op (minstens {minimum}), voordat je de vereiste buffer hebt. Het telt als je eerste payout en er blijft weinig buffer over.',
         fundedHorizonInfo:
-            'Hoeveel handelsdagen na het slagen worden gesimuleerd.',
+            'Hoeveel handelsdagen na het halen van de eval worden gesimuleerd.',
         fundedResetNote: '{terms} De resetkorting geldt.',
-        idleDay: 'Kans op een dag zonder trade',
+        idleDay: 'Kans op een dag zonder trade (%)',
         idleDayInfo:
             'Telt alleen bij plannen die een account sluiten als je niet handelt.',
         instrumentInfo:
             'Met een instrument en een stop blijft je risico binnen de contractlimiet van de firm.',
-        liveTransferHazard: 'Kans om live te gaan na een payout',
+        liveTransferHazard: 'Kans om live te gaan na een payout (%)',
         liveTransferHazardInfo:
             'Hoe vaak je verwacht dat de firm een account na een payout live zet. Dit is je eigen schatting, geen regel van de firm, en alleen het strategielab gebruikt die.',
         maxAttempts: 'Hoogstens aantal pogingen',
@@ -63,6 +63,7 @@ export const dutchPropToolsInputsMessages: Translated<
         riskPresets: 'Veelgebruikte risico’s',
         riskUnit: 'Risico in',
         seed: 'Willekeurig getal voor de simulatie',
+        stopMissing: 'Vul een stop in om dit instrument te gebruiken.',
         taken: 'Gebruikt',
         title: 'Hoe je handelt',
         tradesPerDay: 'Trades per dag',
@@ -73,7 +74,7 @@ export const dutchPropToolsInputsMessages: Translated<
         done: 'Klaar',
         edit: 'Invoer aanpassen',
         editDescription:
-            'Elke tool gebruikt deze invoer. Wijzigingen gelden meteen.',
+            'Alle tools behalve de payoutplanner gebruiken deze invoer. Wijzigingen gelden direct.',
         field: {
             firm: 'Firm',
             'funded-horizon': 'Funded dagen',
@@ -84,23 +85,23 @@ export const dutchPropToolsInputsMessages: Translated<
             risk: 'Risico',
             'rung-sizing': 'Als een risico te groot is',
             'trades-per-day': 'Trades per dag',
-            winrate: 'Winstpercentage',
+            winrate: 'Winst%',
         },
+        invalid:
+            'Een gemarkeerd veld telt nog niet mee: de resultaten houden de laatste geldige waarde.',
         riskDollars: '{amount} per trade',
         riskPercent: '{percent} van het account ({amount}) per trade',
         title: 'Invoer',
     },
     objective: {
+        aims: 'De ster gaat uit van “{effective}”.',
         automatic:
             'Automatisch gekozen: je bankroll van {available} ligt onder je {threshold}.',
         bankrollFailed:
             'Je bankroll kon niet worden geladen, dus dit doel is niet voor je gekozen.',
-        engineOptimum:
-            'De ster staat bij het beste risico in deze simulatie. Je eigen regels tellen daarin niet mee.',
-        evalLadder:
-            'Jouw regels: in de eval volg je de ladder van {owner}; {funded}.',
+        evalLadder: 'In de eval volg je de ladder van {owner}; {funded}.',
         evalMaxRisk:
-            'Jouw regels: in de eval riskeer je het meeste dat mag volgens {owner} en stop je voor de dag bij een winst van {multiple}× dat risico; {funded}.',
+            'In de eval riskeer je het meeste dat mag volgens {owner} en stop je voor de dag bij een winst van {multiple}× dat risico; {funded}.',
         fundedRisk: 'funded riskeer je {amount} per trade',
         hint: {
             compare: {
@@ -124,7 +125,7 @@ export const dutchPropToolsInputsMessages: Translated<
             'Je regelboek kon niet worden geladen, dus dit doel is niet voor je gekozen.',
         select: 'Doel',
         stillAims:
-            '“{objective}” sorteert alleen de plannen om te kopen; het beste risico is hier gericht op “{effective}”.',
+            'Dit doel sorteert alleen plannen; de ster gaat uit van “{effective}”.',
         threshold: 'grens voor dit doel',
         thresholdAmount: 'grens van {amount}',
     },

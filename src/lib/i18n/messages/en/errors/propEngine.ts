@@ -1,145 +1,143 @@
 export const propEngineErrorMessages = {
     advisor: {
         instantFundedEval:
-            '{plan}: an instant-funded plan has no eval stage to size',
+            '{plan} starts funded, so there is no eval to choose a risk for',
     },
     copyGroup: {
         belowOneContract:
-            "A copy group cannot be sized at this stop: one contract at it risks more than the size the members' limits leave for each copy.",
-        duplicateMember:
-            'Copy-group member ids must be unique; "{id}" appears more than once.',
+            'There is no risk for this copy group: at this stop one contract already risks more than the limits of the accounts allow.',
+        duplicateMember: 'The account “{id}” is in the copy group twice.',
         evalNotSupported:
-            'Copy-group simulation covers funded-stage groups only; eval-stage copy groups are not modeled yet.',
+            'Copy groups can only be simulated with funded accounts, not with evals.',
         liveNotModeled:
-            'Copy-group sizing is not modeled for live accounts yet.',
+            'There is no advice yet for copy groups with live accounts.',
         mixedStageSimulation:
-            'Every member of a simulated copy group must be in one stage before it can be simulated; group simulation needs one stage.',
+            'All accounts of a copy group must be in the same stage to simulate them together.',
         mixedStageSizing:
-            'Every member of a copy group must be in one stage before it can be sized; group sizing needs one stage.',
-        noMembers: 'A copy group needs at least one member to be sized.',
+            'All accounts of a copy group must be in the same stage to choose one risk for them.',
+        noMembers: 'A copy group needs at least one account.',
         noRungToday:
-            'A copy group cannot be sized while a member has no rung left to trade today.',
+            'There is no risk for this copy group today, because one of its accounts may not trade any more today.',
     },
     copySplit: {
         belowOneContract:
-            "risk per account {risk, number, usd} is below one {symbol} contract's risk at a {stop} point stop ({contractRisk, number, usd}): this split would never trade in whole contracts, and rounding it up would risk more than asked",
+            '{risk, number, usd} per account is less than one {symbol} contract risks at a stop of {stop} points ({contractRisk, number, usd}), so this split can never trade',
     },
     driftEdge: {
-        anchor: 'the anchor reward-to-risk ratio must be positive, got {rr}',
-        noFit: 'could not fit a drift edge to win rate {winrate} at rr {rr}',
-        winrate:
-            'a win rate to fit must be a number strictly between 0 and 1, got {winrate}',
+        anchor: 'the reward to risk must be above 0, not {rr}',
+        noFit: 'a win rate of {winrate} at a reward to risk of {rr} cannot be calculated',
+        winrate: 'the win rate must be between 0 and 1, not {winrate}',
     },
     ladderGrid: {
-        atLeastBound: '{field} must be {bound} or more, not "{value}"',
-        atLeastOne: '{field} must be 1 or more, not "{value}"',
-        atMost: '{field} must be {limit} or less, not "{value}"',
-        finiteNumber: '{field} must be a number, not "{value}"',
-        positive: '{field} must be above 0, not "{value}"',
+        atLeastBound: '{field} must be {bound} or more, not “{value}”',
+        atLeastOne: '{field} must be 1 or more, not “{value}”',
+        atMost: '{field} must be {limit} or less, not “{value}”',
+        finiteNumber: '{field} must be a number, not “{value}”',
+        positive: '{field} must be above 0, not “{value}”',
         tooLarge:
-            'ladder grid has {size, number} ladders, above the {limit, number} limit',
+            'this gives {size, number} ladders, and at most {limit, number} can be compared',
         tooLargeRemedies:
-            'ladder grid has {size, number} ladders, above the {limit, number} limit: raise {step}, lower {slots} or narrow {lo}/{max}',
+            'this gives {size, number} ladders, and at most {limit, number} can be compared: raise {step}, lower {slots} or bring {lo} and {max} closer together',
         tooLargeRemediesWithLimit:
-            'ladder grid has {size, number} ladders, above the {limit, number} limit: raise {step}, lower {slots}, narrow {lo}/{max} or raise {limitField}',
-        wholeNumber: '{field} must be a whole number, not "{value}"',
+            'this gives {size, number} ladders, and at most {limit, number} can be compared: raise {step}, lower {slots}, bring {lo} and {max} closer together or raise {limitField}',
+        wholeNumber: '{field} must be a whole number, not “{value}”',
     },
     policy: {
         capNeedsCountTrigger:
-            'a lifetime payout cap override needs a verified count trigger as its basis',
+            'a limit on payouts in total can only be changed when the firm moves you live after a known number of payouts',
         commissionTooHigh:
-            'must be at most {maximum, number, usd} per round trip, in dollars, not cents',
+            'must be at most {maximum, number, usd} for buying and selling together, in dollars and not in cents',
         countTriggerNeedsCount:
-            'a verified count trigger needs its lifetime payout count',
-        moreThanZero: 'must be more than zero',
+            'the number of payouts after which the firm moves you live is missing',
+        moreThanZero: 'must be above 0',
         rebuyLagBasis:
-            'an assumed-zero rebuy lag must be 0 days; a measured lag needs the measured basis',
+            'the days until rebuy must be 0, unless you measured them',
         stopNeedsInstrument:
-            'stopPoints needs an instrument: a stop in points has no dollar size without one',
+            'choose an instrument too, because a stop in points has no amount without one',
         wholeCents: 'must be a whole number of cents',
     },
     reconstruction: {
         highestEod:
-            'An EOD-trailing drawdown needs the highest EOD balance to reconstruct the threshold',
+            'Enter the highest balance at the end of a day, because the drawdown limit follows it',
         highestIntraday:
-            'An intraday-trailing drawdown needs the highest intraday balance to reconstruct the threshold',
+            'Enter the highest balance during a day, because the drawdown limit follows it',
         newSnapshot:
-            'A payout is newer than the last snapshot and the snapshot has no highest EOD balance, so the floor after the payout is unknown; enter a new snapshot',
+            'You had a payout after your last balance, so the drawdown limit is not known. Enter a new balance',
     },
     rulebook: {
         dailyCapMultiple:
-            'The daily cap multiple ({multiple, number, exact}) must be at least the reward to risk ({rr, number, exact}), or one win overshoots the daily cap',
+            'The most profit per day ({multiple, number, exact}× the risk) must be at least the reward to risk ({rr, number, exact}:1), or one win is already too much',
         expectancyCeiling:
-            'the typical expectancy ceiling ({typical, number, exact}R) must not exceed the strong one ({strong, number, exact}R)',
-        ladderFractionCount: 'Enter 1 to {max, number} ladder fractions',
+            'the limit for a normal result per trade ({typical, number, exact}R) must not be above the limit for a strong one ({strong, number, exact}R)',
+        ladderFractionCount: 'Enter 1 to {max, number} steps',
         ladderFractions:
             'The steps must add up to 100%, not {total, number, ::percent .##}',
         retainedCushion:
-            'Keep at least {minimum, number, usd} after a payout, or allow a lower retained cushion in the rulebook',
+            'Keep at least {minimum, number, usd} after a payout, or allow a smaller cushion in the rulebook',
         retainedCushionRequest:
-            'Keep at least {minimum, number, usd} after a payout, or allow a lower retained cushion in the rulebook',
+            'Keep at least {minimum, number, usd} after a payout, or allow a smaller cushion in the rulebook',
     },
     simInputs: {
         belowOneContract:
-            "{field} {risk, number, usd} is below one {symbol} contract's risk at a {stop} point stop ({contractRisk, number, usd}): funded flat risk is placed in whole contracts and rounded down, so it would never trade, and rounding it up would risk more than asked. Raise it to at least {contractRisk, number, usd}, or use a micro instrument or a tighter stop.",
+            'The funded risk of {risk, number, usd} is less than one {symbol} contract risks at a stop of {stop} points ({contractRisk, number, usd}), so it can never trade. Enter at least {contractRisk, number, usd}, or choose a micro contract or a smaller stop.',
         needsPositionSizing:
-            '{field} needs position sizing: set stopPoints (a positive stop distance in points) and instrument, so percent-of-cushion risk is placed in whole contracts, at least one and at most the {scope} contract limit.',
+            'Choose an instrument and a stop, so that a risk in percent can be turned into whole contracts.',
     },
     snapshot: {
         balanceFarAbove:
-            'A {field, select, balance {balance} balanceAtLastPayout {balance at the last payout} dashboardFloor {dashboard floor} floorAtLastPayout {floor at the last payout} highestEodBalance {highest end-of-day balance} other {highest intraday balance}} of {amount, number, usd} is {above, number, usd} above the {accountSize, number, usd} account size, more than the {ceiling, number, usd} {phase, select, eval {an evaluation account} other {a funded account}} plausibly gains. Check the account size and the amount.',
+            '{field, select, balance {The balance} balanceAtLastPayout {The balance after the last payout} dashboardFloor {The drawdown limit shown by the firm} floorAtLastPayout {The drawdown limit after the last payout} highestEodBalance {The highest balance at the end of a day} other {The highest balance during a day}} of {amount, number, usd} is far above the account size of {accountSize, number, usd}. Check both.',
         balanceFarAboveZeroBased:
-            'A {field, select, balance {balance} balanceAtLastPayout {balance at the last payout} dashboardFloor {dashboard floor} floorAtLastPayout {floor at the last payout} highestEodBalance {highest end-of-day balance} other {highest intraday balance}} of {amount, number, usd} ($0-based, {nominal, number, usd} in full) is {above, number, usd} above the {accountSize, number, usd} account size, more than the {ceiling, number, usd} {phase, select, eval {an evaluation account} other {a funded account}} plausibly gains. Check the account size and the amount.',
+            '{field, select, balance {The balance} balanceAtLastPayout {The balance after the last payout} dashboardFloor {The drawdown limit shown by the firm} floorAtLastPayout {The drawdown limit after the last payout} highestEodBalance {The highest balance at the end of a day} other {The highest balance during a day}} of {amount, number, usd} above $0 is too much for an account of {accountSize, number, usd}. Check both.',
         balanceLooksNominal:
-            'A $0-based {field, select, balance {balance} balanceAtLastPayout {balance at the last payout} dashboardFloor {dashboard floor} floorAtLastPayout {floor at the last payout} highestEodBalance {highest end-of-day balance} other {highest intraday balance}} of {amount, number, usd} would put this {accountSize, number, usd} account at {nominal, number, usd}. If the firm dashboard shows the full account balance, set the dashboard convention to nominal.',
+            '{field, select, balance {The balance} balanceAtLastPayout {The balance after the last payout} dashboardFloor {The drawdown limit shown by the firm} floorAtLastPayout {The drawdown limit after the last payout} highestEodBalance {The highest balance at the end of a day} other {The highest balance during a day}} of {amount, number, usd} is too high for a balance that starts at $0. Choose “Starts at the account size” if your firm shows it that way.',
         balanceLooksZeroBased:
-            'A {field, select, balance {balance} balanceAtLastPayout {balance at the last payout} dashboardFloor {dashboard floor} floorAtLastPayout {floor at the last payout} highestEodBalance {highest end-of-day balance} other {highest intraday balance}} of {amount, number, usd} is at or below the {startingFloor, number, usd} starting floor of a {accountSize, number, usd} account, so the account would already be breached. If the firm dashboard shows profit from $0, set the dashboard convention to $0-based.',
+            '{field, select, balance {The balance} balanceAtLastPayout {The balance after the last payout} dashboardFloor {The drawdown limit shown by the firm} floorAtLastPayout {The drawdown limit after the last payout} highestEodBalance {The highest balance at the end of a day} other {The highest balance during a day}} of {amount, number, usd} is below the limit of {startingFloor, number, usd}, so the account would be lost. Choose “Starts at $0” if your firm shows it that way.',
         cushionAboveDrawdown:
-            'A dashboard floor of {floor, number, usd} leaves {cushion, number, usd} of cushion under the {balance, number, usd} balance, more than the {drawdown, number, usd} trailing drawdown allows before it locks.',
+            'A drawdown limit of {floor, number, usd} is too far below the balance of {balance, number, usd}. This plan allows at most {drawdown, number, usd} between them.',
         cushionAboveDrawdownAtClose:
-            'A dashboard floor of {floor, number, usd} leaves {cushion, number, usd} of cushion under the {balance, number, usd} balance, more than the {drawdown, number, usd} trailing drawdown allows before it locks. The snapshot balance is the end-of-day close of the snapshot date.',
+            'A drawdown limit of {floor, number, usd} is too far below the balance of {balance, number, usd}. This plan allows at most {drawdown, number, usd} between them. Enter the balance at the end of the day.',
         floorAtOrAboveBalance:
-            'A {field, select, balance {balance} balanceAtLastPayout {balance at the last payout} dashboardFloor {dashboard floor} floorAtLastPayout {floor at the last payout} highestEodBalance {highest end-of-day balance} other {highest intraday balance}} of {floor, number, usd} is at or above the {balance, number, usd} {balanceField, select, balance {balance} balanceAtLastPayout {balance at the last payout} dashboardFloor {dashboard floor} floorAtLastPayout {floor at the last payout} highestEodBalance {highest end-of-day balance} other {highest intraday balance}}, so the account would already be breached.',
+            '{field, select, balance {The balance} balanceAtLastPayout {The balance after the last payout} dashboardFloor {The drawdown limit shown by the firm} floorAtLastPayout {The drawdown limit after the last payout} highestEodBalance {The highest balance at the end of a day} other {The highest balance during a day}} ({floor, number, usd}) must be below {balanceField, select, balance {the balance} balanceAtLastPayout {the balance after the last payout} dashboardFloor {the drawdown limit shown by the firm} floorAtLastPayout {the drawdown limit after the last payout} highestEodBalance {the highest balance at the end of a day} other {the highest balance during a day}} ({balance, number, usd}), or the account would be lost.',
         floorBelowStart:
-            'A {field, select, balance {balance} balanceAtLastPayout {balance at the last payout} dashboardFloor {dashboard floor} floorAtLastPayout {floor at the last payout} highestEodBalance {highest end-of-day balance} other {highest intraday balance}} of {amount, number, usd} is below the {startingFloor, number, usd} starting floor of a {accountSize, number, usd} account, but a floor never drops below where it starts. Check the amount and the dashboard convention.',
+            '{field, select, balance {The balance} balanceAtLastPayout {The balance after the last payout} dashboardFloor {The drawdown limit shown by the firm} floorAtLastPayout {The drawdown limit after the last payout} highestEodBalance {The highest balance at the end of a day} other {The highest balance during a day}} of {amount, number, usd} is below {startingFloor, number, usd}, the limit this account started with, and it never goes down. Check the amount and “How your firm shows the balance”.',
         floorBelowStartZeroBased:
-            'A {field, select, balance {balance} balanceAtLastPayout {balance at the last payout} dashboardFloor {dashboard floor} floorAtLastPayout {floor at the last payout} highestEodBalance {highest end-of-day balance} other {highest intraday balance}} of {amount, number, usd} ($0-based, {nominal, number, usd} in full) is below the {startingFloor, number, usd} starting floor of a {accountSize, number, usd} account, but a floor never drops below where it starts. Check the amount and the dashboard convention.',
+            '{field, select, balance {The balance} balanceAtLastPayout {The balance after the last payout} dashboardFloor {The drawdown limit shown by the firm} floorAtLastPayout {The drawdown limit after the last payout} highestEodBalance {The highest balance at the end of a day} other {The highest balance during a day}} of {amount, number, usd} is below the limit this account started with, and it never goes down. Check the amount and “How your firm shows the balance”.',
         fundedResetNotOffered:
-            '{plan} offers no funded reset, so {used, plural, one {# funded reset} other {# funded resets}} cannot have been used.',
+            '{plan} has no funded reset, so you cannot have used {used, plural, one {# funded reset} other {# funded resets}}.',
         fundedResetNotTaken:
-            'This account did not take the {option} option, so {used, plural, one {# funded reset} other {# funded resets}} cannot have been used.',
+            'You did not choose the option {option} for this account, so you cannot have used {used, plural, one {# funded reset} other {# funded resets}}.',
         fundedResetsAboveAllowed:
             '{plan} allows at most {allowed, plural, one {# funded reset} other {# funded resets}} before the first payout, not {used}.',
         highestEodBelowBalance:
-            'The highest end-of-day balance of {highest, number, usd} is below the {balance, number, usd} balance. The snapshot balance is the end-of-day close of the snapshot date. No close can be above the highest close, so enter the balance at the close, not a reading taken during the session.',
+            'The highest balance at the end of a day cannot be lower than your balance ({balance, number, usd}). Enter the highest one you ever had.',
         highestIntradayBelowClose:
-            'The highest intraday balance of {highest, number, usd} is below {close, number, usd}, a balance the account already reached, but the intraday high includes every close.',
-        implausible: 'Implausible account snapshot: {issues}',
-        issue: '{field}: {issue}',
+            'The highest balance during a day cannot be lower than {close, number, usd}, a balance you already had. Enter the highest one you ever had.',
+        implausible: 'This balance does not fit the account. {issues}',
+
         liveStart:
-            'A live account after {plan} starts at {start, number, usd}, not {entered, number, usd}.',
+            'A live account after {plan} starts at {start, number, usd}, not at {entered, number, usd}.',
         liveStartRange:
-            'A live account after {plan} starts at between {lowest, number, usd} and {highest, number, usd}, not {entered, number, usd}.',
+            'A live account after {plan} starts between {lowest, number, usd} and {highest, number, usd}, not at {entered, number, usd}.',
     },
     start: {
         closedForInactivity:
-            'the account is already closed for inactivity: {days} days without a trade, and {plan} allows {limit} in the {phase} phase',
-        evalBusted: 'the account is already busted',
+            'the account is already closed: {days} days without a trade, and {plan} allows {limit}',
+        evalBusted: 'the account is already lost',
         evalPassed:
-            'the balance has reached the profit target; record that the account passed the evaluation first',
-        fundedBusted: 'the funded account is already busted',
-        fundedConcluded: 'the funded account has already concluded',
+            'the balance has reached the profit target, so first record that you passed the eval',
+        fundedBusted: 'the funded account is already lost',
+        fundedConcluded: 'the funded account has already ended',
         noSessionInHorizon:
-            'elapsedDays ({elapsed}) leaves no session under the simulation horizon (maxDays {horizon})',
+            'after {elapsed} days no trading day is left, because the simulation looks {horizon} days ahead',
         noSessionUnderDayCap:
-            'elapsedDays ({elapsed}) leaves no session under the eval-day cap ({cap})',
+            'after {elapsed} days no trading day is left, because this eval may take {cap} days',
         payoutRequestBelowMinimum:
-            'the payout request of {request} is below the minimum of {minimum} on {plan}',
+            'the payout of {request} dollars is below the minimum of {minimum} dollars of {plan}',
     },
     valueChain: {
         eligibleStepFailed:
-            'the first-payout-eligible step failed ({reason}), so there is no account to take the first payout from',
+            'the first payout cannot be calculated, because the step before it failed ({reason})',
         noEligibleAccount:
-            'value/ValueChain: no first-payout-eligible account of {accountSize} dollars passes the payout gates after the documented request ({blocker}), even at {sessions} equal winning sessions totalling {ceiling} dollars',
+            'no account of {accountSize} dollars still meets the payout rules after this request ({blocker}), not even with {sessions} equal winning days of {ceiling} dollars together',
     },
 } as const;

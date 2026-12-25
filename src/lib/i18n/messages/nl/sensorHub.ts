@@ -12,7 +12,7 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         deleted: 'Apparaat verwijderd.',
         deleteDescription:
             'Het apparaat en het token worden definitief verwijderd.',
-        deleteTitle: 'Apparaat “{name}” verwijderen?',
+        deleteTitle: '“{name}” verwijderen?',
         device: 'Apparaat',
         editTitle: 'Apparaat bewerken',
         emptyDescription: 'Voeg een apparaat toe om metingen te verzamelen.',
@@ -32,6 +32,7 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         ownSensorsNoun: 'de sensoren van dit apparaat',
         pickLocation: 'Kies een locatie',
         publicId: 'Nummer van het apparaat',
+        publicIdOf: 'Nummer van het apparaat: {id}',
         revokeToken: 'Token intrekken',
         revokeTokenDescription:
             'Het apparaat kan niets versturen tot je een nieuw token maakt.',
@@ -87,6 +88,7 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         new: 'Locatie toevoegen',
         noun: 'locaties',
         publicId: 'Nummer van de locatie',
+        publicIdOf: 'Nummer van de locatie: {id}',
         save: 'Opslaan',
         search: 'Locaties zoeken',
         slug: 'Korte naam',
@@ -111,8 +113,7 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         positionOf: '{position} van {duration}',
         previous: 'Vorige',
         repeat: 'Herhalen',
-        search: 'Zoeken',
-        searchLabel: 'Opnames zoeken',
+        search: 'Opnames zoeken',
         shuffle: 'Willekeurige volgorde',
         speed: 'Afspeelsnelheid',
         unavailable: 'Opnames niet beschikbaar',
@@ -131,7 +132,8 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         deleteManyDescription: 'Dit kun je niet ongedaan maken.',
         deleteManyTitle:
             '{count, plural, one {# meting} other {# metingen}} verwijderen?',
-        deleteTitle: 'Meting verwijderen?',
+        deleteSelected: '{count} verwijderen',
+        deleteTitle: '“{reading}” verwijderen?',
         device: 'Apparaat',
         emptyDescription:
             'Metingen verschijnen hier zodra een apparaat ze verstuurt.',
@@ -161,8 +163,8 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         duration: 'Duur',
         emptyDescription:
             'Opnames verschijnen hier zodra een apparaat ze verstuurt.',
-        fileName: 'Bestandsnaam',
         location: 'Locatie',
+        name: 'Naam',
         new: 'Opname toevoegen',
         noun: 'opnames',
         onlyWav: 'Kies een .wav-bestand.',
@@ -212,7 +214,7 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
             'Deze sensor heeft metingen en kan daarom niet worden verwijderd.',
         deleted: 'Sensor verwijderd.',
         deleteDescription: 'De sensor verdwijnt ook van de apparaten.',
-        deleteTitle: 'Sensor “{name}” verwijderen?',
+        deleteTitle: '“{name}” verwijderen?',
         editTitle: 'Sensor bewerken',
         emptyDescription:
             'Voeg een sensor toe om er metingen mee te verzamelen.',
@@ -232,8 +234,15 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
     },
     series: {
         allDevices: 'Alle apparaten',
+        averages: {
+            day: 'Gemiddelde per dag',
+            hour: 'Gemiddelde per uur',
+            month: 'Gemiddelde per maand',
+            week: 'Gemiddelde per week',
+        },
         device: 'Apparaat',
-        emptyDescription: 'Kies een andere locatie of periode.',
+        emptyDescription:
+            'Kies een ander apparaat, een andere locatie of periode.',
         emptyTitle: 'Hier zijn nog geen metingen',
         granularities: {
             day: 'Per dag',
@@ -243,19 +252,20 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
             week: 'Per week',
         },
         granularity: 'Tonen',
-        high: 'Hoogste in {period}',
+        high: 'Hoogste, {period}',
         latest: 'Laatste',
         loading: 'Metingen laden',
         location: 'Locatie',
-        low: 'Laagste in {period}',
+        low: 'Laagste, {period}',
         noLocationsDescription:
             'Metingen verschijnen hier zodra er een locatie is toegevoegd.',
         noLocationsTitle: 'Nog geen locaties',
         periods: {
-            day: '{count, plural, one {# dag} other {# dagen}}',
-            hour: '{count, plural, one {# uur} other {# uur}}',
-            month: '{count, plural, one {# maand} other {# maanden}}',
-            year: '{count, plural, one {# jaar} other {# jaar}}',
+            day: '{count, number}\u{A0}d',
+            hour: '{count, number}\u{A0}u',
+            month: '{count, number}\u{A0}mnd',
+            week: '{count, number}\u{A0}wk',
+            year: '{count, number}\u{A0}jr',
         },
         pickDate: 'Elke datum',
         readingDate: 'Datum',
@@ -295,7 +305,7 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
             '{count, plural, one {# sensor gebruikt} other {# sensoren gebruiken}} deze eenheid. Kies daar eerst een andere eenheid.',
         deleted: 'Eenheid verwijderd.',
         deleteDescription: 'De eenheid wordt definitief verwijderd.',
-        deleteTitle: 'Eenheid “{name}” verwijderen?',
+        deleteTitle: '“{name}” verwijderen?',
         emptyDescription:
             'Voeg een eenheid toe om die bij sensoren te gebruiken.',
         emptyTitle: 'Nog geen eenheden',

@@ -13,7 +13,9 @@ export function describeFirstPayoutGate(
     const perCycle = plan.minPayoutProfitPerCycle;
     const bufferBalance = plan.payoutBufferBalance();
     const parts = [
-        describePayoutDayGate(engineText, plan),
+        hasNoDayGate(plan)
+            ? t('firstPayoutGate.noMinDays')
+            : describePayoutDayGate(engineText, plan),
         ...(plan.minPayoutProfit > 0
             ? [
                   t('firstPayoutGate.profit', {
@@ -41,4 +43,14 @@ export function describeFirstPayoutGate(
               ]),
     ];
     return parts.join(' · ');
+}
+
+function hasNoDayGate({
+    minDaysAfterPassForPayout,
+    minDaysAfterPassForPayoutPerCycle,
+}: Plan): boolean {
+    return (
+        minDaysAfterPassForPayout === 0 &&
+        (minDaysAfterPassForPayoutPerCycle ?? 0) === 0
+    );
 }

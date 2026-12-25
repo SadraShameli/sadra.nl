@@ -8,13 +8,13 @@ export const visualizationMessages = {
         byTypeDescription: 'Number of entries per type.',
         byTypeTitle: 'Entry types',
         invoicesDescription: 'By invoice date.',
-        ledger: 'Ledger {ledgerId}',
         missingInvoiceAmounts:
             '{count, plural, one {# invoice has} other {# invoices have}} no amount in euros and {count, plural, one {is} other {are}} not in the totals.',
         mutations: 'Entries',
         purchaseInvoices: 'Purchase invoices',
         salesInvoices: 'Sales invoices',
         unassigned: 'No ledger',
+        unknownLedger: 'Unknown ledger',
     },
     chart: {
         bars: 'Bars',
@@ -24,7 +24,6 @@ export const visualizationMessages = {
         lines: 'Lines',
         period: 'Period',
         rankingEmpty: 'No activity in this period.',
-        returnUnavailable: 'Return is unavailable for these periods.',
         searchPeriods: 'Search periods',
         seriesOf: '{title} series',
         showAll: 'Show all {count}',
@@ -66,6 +65,7 @@ export const visualizationMessages = {
             year: 'Year',
         },
         range: 'Period',
+        shownDates: 'The figures below are for {dates}.',
         yearPart: 'Part of the year',
     },
     ledgers: {
@@ -80,22 +80,22 @@ export const visualizationMessages = {
         chooseIncomeFirst: 'Choose income ledgers to see this',
         chooseSpendingFirst: 'Choose spending ledgers to see this',
         cumulativeDescription:
-            'Income, spending and return, added up from the start of this period.',
-        cumulativeTitle: 'Income, spending and return so far',
+            'Added up from the start of this period. The return is under View data.',
+        cumulativeTitle: 'Income and spending so far',
         income: 'Income',
         incomeByLedger: 'Income by ledger',
         incomeByLedgerDescription: 'What each income account brought in.',
         incomeDescription: 'All income accounts together.',
         incomeLedgers: 'Income ledgers',
         incomeReturnDescription:
-            'Income and spending per period. The return is on the outer scale.',
-        incomeReturnTitle: 'Income, spending and return',
+            'Booked amounts per period. The return is under View data.',
+        incomeReturnTitle: 'Income and spending',
         ledger: 'Ledger {code}',
         ledgerCount: '{count, plural, one {# ledger} other {# ledgers}}',
         liquidDescription:
             'What was added to or taken from all your accounts together.',
         liquidMovement: 'Change in cash',
-        netResult: 'Net result',
+        netResult: 'Result',
         netResultInfo:
             'All income minus all costs, as booked. It differs from the money that came in and went out.',
         noneChosen: 'None chosen',

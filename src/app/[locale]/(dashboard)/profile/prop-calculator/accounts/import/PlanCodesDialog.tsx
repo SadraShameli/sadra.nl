@@ -20,8 +20,9 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '~/components/ui/dialog';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { useText } from '~/lib/i18n/useText';
-import { compareText } from '~/lib/prop-accounts';
+import { compareText, planNameOf } from '~/lib/prop-accounts';
 import { type AccountsText } from '~/lib/prop-accounts/core';
 import { ALL_FIRMS } from '~/lib/prop-calculator';
 
@@ -44,8 +45,8 @@ export function PlanCodesDialog() {
     const detailText = useText('propAccountDetail');
     const accountsText = useText('propAccounts');
     const rows = useMemo(
-        () => planCodeRows(detailText, accountsText),
-        [accountsText, detailText],
+        () => planCodeRows(format, detailText, accountsText),
+        [accountsText, detailText, format],
     );
     const copy = async (code: string) => {
         try {
@@ -67,6 +68,7 @@ export function PlanCodesDialog() {
                     <DialogTitle>{t('plans.title')}</DialogTitle>
                 </DialogHeader>
                 <DataTable
+                    className="*:data-[slot=data-table-toolbar]:sticky *:data-[slot=data-table-toolbar]:top-8 *:data-[slot=data-table-toolbar]:z-9 *:data-[slot=data-table-toolbar]:-my-2 *:data-[slot=data-table-toolbar]:bg-card *:data-[slot=data-table-toolbar]:py-2"
                     columns={[
                         {
                             accessorFn: (row) => row.firm,
@@ -75,7 +77,7 @@ export function PlanCodesDialog() {
                         },
                         {
                             accessorFn: (row) =>
-                                [row.plan, ...row.tags].join(' '),
+                                [row.plan, ...row.tags, row.code].join(' '),
                             cell: ({ row: { original: row } }) => (
                                 <span className="flex flex-col gap-1">
                                     <span className="flex flex-wrap items-center gap-2">
@@ -100,7 +102,6 @@ export function PlanCodesDialog() {
                             meta: { isLongText: true, isRowHeader: true },
                         },
                         {
-                            accessorFn: (row) => row.code,
                             cell: ({ row: { original: row } }) => (
                                 <span className="flex items-center justify-between gap-2">
                                     <span className="min-w-0 wrap-anywhere">
@@ -127,8 +128,10 @@ export function PlanCodesDialog() {
                         },
                     ]}
                     data={[...rows]}
+                    filterPlaceholder={t('plans.search')}
                     kind={DataTableKind.Comparison}
                     rowId={(row) => row.code}
+                    tableClassName="[&>thead]:top-[5.25rem]!"
                 />
             </DialogContent>
         </Dialog>
@@ -136,6 +139,7 @@ export function PlanCodesDialog() {
 }
 
 function planCodeRows(
+    format: LocaleFormat,
     detailText: AccountDetailText,
     accountsText: AccountsText,
 ): readonly PlanCodeRow[] {
@@ -153,7 +157,10 @@ function planCodeRows(
                         : accountOptInOptions(accountsText, plan).map(
                               ({ label }) => label,
                           ),
-                plan: option.label,
+                plan:
+                    plan === null
+                        ? option.label
+                        : `${format.compactCurrency(plan.id.accountSize)} · ${format.planName(planNameOf(plan.label))}`,
                 tags: option.tags.map((tag) => planTagLabel(detailText, tag)),
             };
         }),

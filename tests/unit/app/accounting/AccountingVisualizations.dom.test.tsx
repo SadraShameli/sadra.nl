@@ -92,8 +92,8 @@ it.each([
     [
         'Returns',
         [
-            'Income, spending and return',
-            'Income, spending and return so far',
+            'Income and spending',
+            'Income and spending so far',
             'Income by ledger',
             'Spending by ledger',
         ],

@@ -13,6 +13,7 @@ import {
     parseRouteParameters,
 } from '~/lib/schemas/api';
 import { recordingCreateProperties } from '~/lib/schemas/sensor';
+import { recordingFileName } from '~/lib/sensors/recordingTitle';
 import {
     authenticateDevice,
     DEVICE_MISMATCH_MESSAGE,
@@ -62,7 +63,7 @@ export async function GET(
         'Accept-Ranges': 'bytes',
         'Content-Disposition': contentDisposition(
             ContentDispositionType.Attachment,
-            recording.file_name,
+            recordingFileName(recording.file_name),
         ),
         'Content-Type': 'audio/wav',
     };

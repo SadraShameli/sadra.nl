@@ -414,7 +414,7 @@ describe('copySplitCandidates', () => {
         expect(five?.kind).toBe(CopySplitRowKind.Simulated);
         expect(ten?.kind).toBe(CopySplitRowKind.Refused);
         if (ten?.kind !== CopySplitRowKind.Refused) throw new Error('refused');
-        expect(englishOf(ten.reason)).toContain('below one NQ contract');
+        expect(englishOf(ten.reason)).toContain('less than one NQ contract');
         expect(englishOf(ten.reason)).toContain('$400');
         expect(englishOf(ten.reason)).not.toContain('\u{2014}');
         expect(ten.riskPerAccount).toBe(200);
@@ -895,7 +895,7 @@ describe('copySplitBasisLines', () => {
         ).join('\n');
         expect(text).toContain('when funded you risk $400 on every account');
         expect(text).toContain(
-            'when funded you stop for the day: at a profit of $300 (your rulebook)',
+            'when funded you stop for the day: at a profit of $300 (from the rules)',
         );
         expect(text).not.toContain('\u{2014}');
     });
@@ -930,7 +930,7 @@ describe('copySplitBasisLines', () => {
             'in the eval you stop for the day: after the first win',
         );
         expect(firstWin).toContain(
-            'funded you stop for the day: after 2 losses (your rulebook)',
+            'funded you stop for the day: after 2 losses (from the rules)',
         );
         expect(firstWin).not.toContain('not the divided cap');
     });

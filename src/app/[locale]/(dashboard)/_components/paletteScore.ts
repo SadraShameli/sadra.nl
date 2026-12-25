@@ -1,6 +1,8 @@
 const NAME_START = 1;
 const NAME_WORD_START = 0.8;
+const NAME_WORD_PART = 0.6;
 const TOOL_WORD_START = 0.4;
+const SHORTEST_PART = 3;
 const LENGTH_WEIGHT = 0.01;
 const MAX_LENGTH_PENALTY = 0.15;
 
@@ -40,6 +42,12 @@ function termScore(
             (position === 0 ? NAME_START : NAME_WORD_START) -
             lengthPenalty(nameWords[position] ?? '', term)
         );
+    const joinedWord =
+        term.length < SHORTEST_PART
+            ? undefined
+            : nameWords.find((word) => word.includes(term));
+    if (joinedWord !== undefined)
+        return NAME_WORD_PART - lengthPenalty(joinedWord, term);
     const toolWord = toolWords.find((word) => word.startsWith(term));
     return toolWord === undefined
         ? 0

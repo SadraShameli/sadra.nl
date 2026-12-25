@@ -19,7 +19,7 @@ export interface FigureColumn<Row extends RowData> {
     readonly header: string;
     readonly id: string;
     readonly isRowHeader?: boolean;
-    readonly missingReason?: string;
+    readonly missingReason?: ((row: Row) => string) | string;
     readonly reasonOf?: (row: Row) => ReactNode;
     readonly sortValueOf?: (row: Row) => null | number | string | undefined;
     readonly textOf: (row: Row) => string;
@@ -55,7 +55,8 @@ export function figureColumns<Row extends RowData>(
                 <FigureText
                     className={column.className}
                     reason={
-                        column.reasonOf?.(row.original) ?? column.missingReason
+                        column.reasonOf?.(row.original) ??
+                        missingReasonOf(column, row.original)
                     }
                     text={column.textOf(row.original)}
                 />
@@ -87,4 +88,13 @@ export function FigureText({
     if (isMissingFigure(text)) return <MissingValue reason={reason} />;
     if (isPendingFigure(text)) return <ComputingFigure />;
     return text === '' ? null : <span className={className}>{text}</span>;
+}
+
+function missingReasonOf<Row extends RowData>(
+    { missingReason }: FigureColumn<Row>,
+    row: Row,
+): string | undefined {
+    return typeof missingReason === 'function'
+        ? missingReason(row)
+        : missingReason;
 }

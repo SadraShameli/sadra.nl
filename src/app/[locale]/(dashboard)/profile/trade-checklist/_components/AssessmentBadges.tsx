@@ -31,7 +31,7 @@ export function assessmentLabel(
 ): string {
     return t('labels.assessment', {
         date: displayDateTime(createdAt),
-        grade: gradeText(grade),
+        grade,
     });
 }
 
@@ -43,10 +43,6 @@ export function executionDeviationLabel(
         (deviation) => deviation === value,
     );
     return known === undefined ? value : t(`labels.deviations.${known}`);
-}
-
-export function gradeText(grade: string): string {
-    return grade.replace('-', '\u{2212}');
 }
 
 export function GradeTile({
@@ -63,7 +59,7 @@ export function GradeTile({
                 className,
             )}
         >
-            {gradeText(grade)}
+            {grade}
         </span>
     );
 }

@@ -43,7 +43,6 @@ vi.mock('~/trpc/react', async () => {
 const NEAR_FRESH_EVAL_TEXT = ENGINE_TEXT.t(
     `economics.disclosure.${EconomicsDisclosure.NearFreshEvalApproximation}`,
 );
-const EV_AT_STAKE_NOTE = 'Open one of your accounts to see this.';
 
 function savedRulebook(riskUnit: RiskDisplayUnit) {
     return {
@@ -482,18 +481,48 @@ describe('PositionSizeView fee-equivalent label, saved unit and room left (PT-92
         expect(ownQuery().has(PositionSizeUrlParameter.Unit)).toBe(false);
     });
 
-    it('falls back to the fee equivalent with a note when the saved unit is EV at stake', () => {
-        harness.session = { user: { id: 'user-1' } };
-        harness.rulebook = savedRulebook(RiskDisplayUnit.EvAtStake);
+    it.each([
+        ['saved', RiskDisplayUnit.EvAtStake, ''],
+        ['linked', null, `&${PositionSizeUrlParameter.Unit}=ev-at-stake`],
+    ])(
+        'shows dollars when the %s unit is the expected value, which this page does not know',
+        (_source, saved, unitQuery) => {
+            harness.session = { user: { id: 'user-1' } };
+            harness.rulebook =
+                saved === null ? undefined : savedRulebook(saved);
+            renderWith(
+                `${PositionSizeUrlParameter.Risk}=450&${PositionSizeUrlParameter.Stop}=7.5${unitQuery}`,
+            );
+
+            expect(
+                container.querySelector('#position-size-unit')?.textContent,
+            ).toBe('Dollars');
+            expect(statStripValue(positionSection(), 'Risk')).toBeUndefined();
+            expect(positionSection().textContent).not.toContain(
+                'expected value',
+            );
+        },
+    );
+
+    it('offers no unit without an eval, where a new attempt has no price', () => {
+        renderWith(
+            `${PositionSizeUrlParameter.Phase}=funded&${PositionSizeUrlParameter.Unit}=fee-equivalent`,
+        );
+
+        expect(container.querySelector('#position-size-unit')).toBeNull();
+        expect(statStripValue(positionSection(), 'Risk')).toBeUndefined();
+    });
+
+    it('keeps the contracts in view in a bar under the fields', () => {
         renderWith(
             `${PositionSizeUrlParameter.Risk}=450&${PositionSizeUrlParameter.Stop}=7.5`,
         );
-
-        const text = positionSection().textContent;
-        expect(text).toContain(
-            'Cost of a new attempt (expected value not available)',
+        const bar = container.querySelector<HTMLElement>(
+            '[role="group"][aria-label="Position"]',
         );
-        expect(text).toContain(EV_AT_STAKE_NOTE);
+
+        expect(bar?.className).toContain('sticky');
+        expect(bar?.textContent).toContain('3 NQ');
     });
 
     it('lets the URL unit win over the saved unit', () => {
@@ -562,8 +591,9 @@ describe('PositionSizeView fee-equivalent label, saved unit and room left (PT-92
         });
 
         expect(positionSection().textContent).toContain(
-            'That is more than you may still lose today.',
+            'You may still lose $0 today, less than the $15 of one MNQ contract. Do not take this trade.',
         );
+        expect(positionSection().textContent).toContain('0 MNQ');
         expect(ownQuery().get(PositionSizeUrlParameter.Room)).toBe('0');
     });
 });

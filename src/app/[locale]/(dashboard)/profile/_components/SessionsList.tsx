@@ -14,6 +14,7 @@ import { RelativeTime } from '~/components/RelativeTime';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
+import { ConfirmDialog } from '~/components/ui/confirm-dialog';
 import {
     DataTable,
     type DataTableColumn,
@@ -52,7 +53,14 @@ export function SessionsList({ userId }: { readonly userId: string }) {
     const { data, error, isPending: loading, refetch } = sessions;
     const { isPending: pending, mutate } = useMutation(
         api.user.sessions.revoke.mutationOptions({
-            onError: () => toast.error(t('revokeFailed')),
+            onError: (_, { targetId }) =>
+                toast.error(
+                    t(
+                        targetId === null
+                            ? 'revokeOthersFailed'
+                            : 'revokeFailed',
+                    ),
+                ),
             onSettled: async () => {
                 await refetch();
             },
@@ -169,15 +177,17 @@ export function SessionsList({ userId }: { readonly userId: string }) {
         <ToolPanel
             actions={
                 hasOthers && (
-                    <Button
-                        disabled={pending}
-                        onClick={() => revoke(null)}
-                        size="sm"
-                        variant="outline"
+                    <ConfirmDialog
+                        confirmLabel={t('revoke')}
+                        description={t('signOutOthersDescription')}
+                        onConfirm={() => revoke(null)}
+                        title={t('signOutOthersTitle')}
                     >
-                        <LogOut />
-                        {t('signOutOthers')}
-                    </Button>
+                        <Button disabled={pending} size="sm" variant="outline">
+                            <LogOut />
+                            {t('signOutOthers')}
+                        </Button>
+                    </ConfirmDialog>
                 )
             }
             contentClassName="gap-0"

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     DataTable,
     type DataTableColumn,
+    DataTableColumnKind,
     DataTableKind,
 } from '~/components/ui/data-table';
 
@@ -159,7 +160,7 @@ describe('the shared table', () => {
         sortByAmount();
         expect(button('Clear filters').disabled).toBe(true);
         typeInto(searchField(), 'p-1');
-        expect(footer()).toBe('1-11 of 11');
+        expect(footer()).toBe('11 results');
         press('Clear filters');
         expect(footer()).toBe('1-25 of 30');
         expect(searchField().value).toBe('');
@@ -283,5 +284,121 @@ describe('the shared table', () => {
         render(PAYMENTS, DataTableKind.Sequence);
         expect(shown()).toHaveLength(30);
         expect(container.querySelector(':scope thead button')).toBeNull();
+    });
+
+    function phoneSort(): HTMLElement {
+        const found = container.querySelector<HTMLElement>(
+            ':scope [role="combobox"][aria-label="Sort by"]',
+        );
+        if (found === null) throw new Error('No phone sort');
+        return found;
+    }
+
+    function renderWithLedgerFilter(hasExternalFilters: boolean): void {
+        act(() => {
+            root.render(
+                <DataTable
+                    columns={COLUMNS}
+                    data={PAYMENTS}
+                    hasExternalFilters={hasExternalFilters}
+                    headerActions={<button type="button">Ledgers</button>}
+                />,
+            );
+        });
+    }
+
+    function filterMark(): Element | null {
+        return container.querySelector(':scope [aria-label="Filters are on"]');
+    }
+
+    function renderWithVisibility(visibility: Record<string, boolean>): void {
+        act(() => {
+            root.render(
+                <DataTable
+                    columns={COLUMNS}
+                    data={PAYMENTS.slice(0, 3)}
+                    hasColumnsMenu
+                    initialColumnVisibility={visibility}
+                    key={JSON.stringify(visibility)}
+                />,
+            );
+        });
+    }
+
+    function pageSize(): Element | null {
+        return container.querySelector(':scope [aria-label="Rows per page"]');
+    }
+
+    it('names only the column in the phone sort, and nothing chosen as a hint', () => {
+        const columns: DataTableColumn<Payment>[] = [
+            ...COLUMNS,
+            {
+                accessorFn: () => 0,
+                header: 'Date',
+                id: 'date',
+                meta: { kind: DataTableColumnKind.Date },
+            },
+        ];
+        act(() => {
+            root.render(<DataTable columns={columns} data={PAYMENTS} />);
+        });
+        expect(Object.hasOwn(phoneSort().dataset, 'placeholder')).toBe(true);
+        expect(phoneSort().textContent).toBe('Sort by');
+        act(() => {
+            root.render(
+                <DataTable
+                    columns={columns}
+                    data={PAYMENTS}
+                    initialSorting={[{ desc: true, id: 'date' }]}
+                    key="sorted"
+                />,
+            );
+        });
+        expect(phoneSort().textContent).toBe('Date');
+    });
+
+    it('marks the Filters button for a folded filter and not for a search', () => {
+        renderWithLedgerFilter(false);
+        typeInto(searchField(), 'p-1');
+        expect(filterMark()).toBeNull();
+        renderWithLedgerFilter(true);
+        expect(filterMark()).not.toBeNull();
+    });
+
+    it('offers to clear the filters in the message when nothing is found', () => {
+        act(() => {
+            root.render(
+                <DataTable
+                    columns={COLUMNS}
+                    data={PAYMENTS}
+                    headerActions={<button type="button">Ledgers</button>}
+                    rowId={(row) => row.id}
+                />,
+            );
+        });
+        typeInto(searchField(), 'nothing like this');
+        const clear = container.querySelector<HTMLButtonElement>(
+            ':scope tbody button',
+        );
+        expect(clear?.textContent).toBe('Clear filters');
+        act(() => {
+            clear?.click();
+        });
+        expect(footer()).toBe('1-25 of 30');
+    });
+
+    it('offers columns in a short table only when some are hidden', () => {
+        renderWithVisibility({});
+        expect(() => button('Columns')).toThrow('No Columns button');
+        renderWithVisibility({ ledger: false });
+        expect(button('Columns')).toBeDefined();
+    });
+
+    it('leaves the page size out when all rows fit', () => {
+        render(PAYMENTS.slice(0, 12));
+        expect(footer()).toBe('12 results');
+        expect(pageSize()).toBeNull();
+        render(PAYMENTS);
+        expect(pageSize()).not.toBeNull();
     });
 });

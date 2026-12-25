@@ -21,7 +21,7 @@ export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
         connections: 'Koppelingen',
         data: 'Gegevens',
         description: 'Bank- en kaarttransacties, gecontroleerd en geboekt.',
-        import: 'Importeren',
+        import: 'Nieuwe import',
         ledgers: 'Grootboek',
         mutations: 'Mutaties',
         runs: 'Imports',

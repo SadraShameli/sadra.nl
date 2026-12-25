@@ -83,6 +83,7 @@ enum EditorField {
     Accounts = 'Accounts',
     Groups = 'Groups',
     Mode = 'How accounts trade',
+    Name = 'Scenario name',
     RewardToRisk = 'Reward to risk',
     RiskPerTrade = 'Risk per trade ($)',
     StopPoints = 'Stop (points)',
@@ -410,6 +411,19 @@ describe('StrategyLabPanel editors read CALCULATOR_SCALAR_BOUNDS (PT-53e)', () =
             expect(onUpdate).not.toHaveBeenCalled();
         },
     );
+
+    it('marks an empty name and a wrong risk at once, and saves neither', async () => {
+        const name = input(EditorField.Name);
+        typeInto(name, ' ');
+        typeInto(input(EditorField.RiskPerTrade), '0');
+        await submitDialog('Save', () => vi.advanceTimersByTimeAsync(0));
+        expect(name.getAttribute('aria-invalid')).toBe('true');
+        expect(
+            input(EditorField.RiskPerTrade).getAttribute('aria-invalid'),
+        ).toBe('true');
+        expect(document.body.textContent).toContain('Enter a name.');
+        expect(onUpdate).not.toHaveBeenCalled();
+    });
 
     it('reports fewer than one group or more groups than accounts on the groups field', async () => {
         typeInto(input(EditorField.Accounts), '2');

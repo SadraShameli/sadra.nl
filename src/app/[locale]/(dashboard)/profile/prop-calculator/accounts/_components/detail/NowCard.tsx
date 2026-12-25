@@ -32,6 +32,7 @@ type StripFigures = Pick<AccountFigures, 'atRisk' | 'expected' | 'nextPayout'>;
 
 export function AccountStrip({
     columns,
+    isEnded = false,
     isSimulated = true,
     last,
     room,
@@ -39,6 +40,7 @@ export function AccountStrip({
     roomNotes = [],
 }: {
     readonly columns: AccountValueColumns | undefined;
+    readonly isEnded?: boolean;
     readonly isSimulated?: boolean;
     readonly last: LastFigures<StripFigures> | null;
     readonly room: AccountRoom | null;
@@ -88,11 +90,13 @@ export function AccountStrip({
                       value: format.currency(room.balance),
                   },
                   {
-                      caption: t(
-                          room.isLimitFixed
-                              ? 'state.locked'
-                              : 'state.notLocked',
-                      ),
+                      caption: isEnded
+                          ? t('state.asOf', { date: format.date(room.asOf) })
+                          : t(
+                                room.isLimitFixed
+                                    ? 'state.locked'
+                                    : 'state.notLocked',
+                            ),
                       id: 'limit',
                       label: t('state.floor'),
                       value: format.currency(room.limit),
@@ -170,7 +174,7 @@ export function PendingNow() {
     return (
         <>
             <StatusRow
-                detail={<PendingText characters={60} />}
+                detail={<PendingText characters={90} />}
                 title={<PendingText characters={30} />}
                 tone={StatusTone.Neutral}
             />
@@ -260,6 +264,9 @@ function simulatedItemsOf(
                   date: format.dateTime(new Date(lastFigures.savedAt)),
               })
             : null;
+    const isAskingBalance =
+        columns?.action.action === AccountAction.EnterSnapshot &&
+        nextPayout?.headline == null;
     const isEval =
         nextPayout?.kind === NextPayoutKind.NotFunded ||
         (columns !== undefined && columns.atRisk !== null);
@@ -281,11 +288,13 @@ function simulatedItemsOf(
                   ]
             : [
                   {
-                      caption: [nextPayout?.detail, keptText]
-                          .filter((part) => part != null)
-                          .join(' '),
+                      caption: isAskingBalance
+                          ? undefined
+                          : [nextPayout?.detail, keptText]
+                                .filter((part) => part != null)
+                                .join(' '),
                       id: 'next-payout',
-                      isLoading: nextPayout === undefined,
+                      isLoading: nextPayout === undefined && !isAskingBalance,
                       label: t('accounts.column.nextPayout'),
                       value: nextPayout?.headline ?? '-',
                   },
@@ -297,6 +306,7 @@ function simulatedItemsOf(
                 <>
                     <p>{t('adviceValue.valueBasis')}</p>
                     <p>{t('fromState.personalRules.note')}</p>
+                    <p>{t('adviceValue.margin')}</p>
                 </>
             ),
             isLoading: expected === undefined,

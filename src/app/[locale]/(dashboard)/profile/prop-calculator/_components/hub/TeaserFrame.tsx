@@ -10,9 +10,11 @@ const TEASER_HEADING_ID = 'hub-accounts-teaser';
 export function TeaserFrame({
     action,
     children,
+    contentClassName,
 }: {
     readonly action?: ReactNode;
     readonly children: ReactNode;
+    readonly contentClassName?: string;
 }) {
     const t = useTranslations('propToolPages.hub.accounts');
     return (
@@ -20,7 +22,10 @@ export function TeaserFrame({
             <ToolPanel
                 actions={action}
                 className={cn('app-prop-calculator__accounts-teaser')}
-                contentClassName="min-h-64 gap-4 md:min-h-18.75"
+                contentClassName={cn(
+                    'min-h-64 gap-4 md:min-h-18.75',
+                    contentClassName,
+                )}
                 title={t('title')}
                 titleId={TEASER_HEADING_ID}
             >

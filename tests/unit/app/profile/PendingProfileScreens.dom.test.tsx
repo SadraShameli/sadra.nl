@@ -1,5 +1,6 @@
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AccountManagement } from '~/app/[locale]/(dashboard)/profile/_components/AccountManagement';
@@ -90,11 +91,6 @@ describe('the profile screens before their data', () => {
             ),
             texts: ['Name', 'Email', 'Role', 'Joined', 'All roles'],
         },
-        {
-            name: 'sensor hub',
-            screen: <PendingSensorHub />,
-            texts: ['Locations', 'Devices', 'Subscriptions', 'Added'],
-        },
     ])('shows the real frame of the $name screen', ({ screen, texts }) => {
         show(screen);
         for (const text of texts) expect(container.textContent).toContain(text);
@@ -107,6 +103,18 @@ describe('the profile screens before their data', () => {
                 (button) => button.textContent,
             ),
         ).toEqual(['New item']);
+        expect(request).not.toHaveBeenCalled();
+    });
+
+    it('shows the real frame of the sensor hub in the prerendered page', () => {
+        container.innerHTML = renderToString(
+            <TRPCReactProvider>
+                <PendingSensorHub />
+            </TRPCReactProvider>,
+        );
+        for (const text of ['Locations', 'Devices', 'Subscriptions', 'Added'])
+            expect(container.textContent).toContain(text);
+        expect(container.querySelector('[data-slot="empty"]')).toBeNull();
         expect(request).not.toHaveBeenCalled();
     });
 

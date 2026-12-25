@@ -8,6 +8,7 @@ import { ObjectiveNotes } from '~/app/[locale]/(dashboard)/profile/prop-calculat
 import { type ToolsText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolsText';
 import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
+import { DisclosureTrigger } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/DisclosureTrigger';
 import {
     type FigureColumn,
     figureColumns,
@@ -27,13 +28,16 @@ import { useIsPagePending } from '~/components/PendingPage';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
+import { Collapsible, CollapsibleContent } from '~/components/ui/collapsible';
 import {
+    DATA_TABLE_PAGE_SIZE,
     DataTable,
     DataTableAlign,
     DataTableCardPriority,
     type DataTableColumn,
     DataTableColumnKind,
     DataTableKind,
+    DataTableSubject,
 } from '~/components/ui/data-table';
 import { Field, FieldLabel } from '~/components/ui/field';
 import { SkeletonText } from '~/components/ui/skeleton';
@@ -63,7 +67,6 @@ enum ListedColumn {
     MonthlyNet = 'documented-net',
     NoPayout = 'no-payout',
     Plan = 'plan',
-    Reason = 'plan-reason',
     Size = 'size',
 }
 
@@ -75,6 +78,7 @@ enum RankedColumn {
     DocumentedNet = 'documented-net',
     DocumentedRank = 'documented-rank',
     FreeSlots = 'free-slots',
+    Margin = 'margin',
     NoPayout = 'no-payout',
     OptimumBust = 'optimum-bust',
     OptimumNet = 'optimum-net',
@@ -88,6 +92,7 @@ enum RankedColumn {
 
 const objectiveSchema = z.enum(SizingObjective);
 
+const SHORT_ASSUMPTIONS = 2;
 const SORT_SELECT_ID = 'next-slot-sort';
 
 export function NextSlotView({ userId }: { readonly userId: string }) {
@@ -319,6 +324,36 @@ function CapacityRow({ model }: { readonly model: NextSlotModel | null }) {
     );
 }
 
+function EverythingUsed({ model }: { readonly model: NextSlotModel }) {
+    const { t } = useText('propAccountPages.nextSlot');
+    return (
+        <Collapsible>
+            <DisclosureTrigger>{t('assumptions.label')}</DisclosureTrigger>
+            <CollapsibleContent
+                className="data-[state=closed]:hidden"
+                forceMount
+            >
+                <ul className="m-0 flex list-disc flex-col gap-1.5 pt-3 pl-5 text-sm text-ink-muted">
+                    {model.ranked.map((row) => (
+                        <li key={row.key}>
+                            {t('rowAssumptions', {
+                                labels: row.labels.join('; '),
+                                plan: `${row.firm} ${row.plan}`,
+                                sizing: row.sizing,
+                            })}
+                        </li>
+                    ))}
+                    {[...model.assumptions, ...model.disclosures].map(
+                        (disclosure, index) => (
+                            <li key={index}>{disclosure}</li>
+                        ),
+                    )}
+                </ul>
+            </CollapsibleContent>
+        </Collapsible>
+    );
+}
+
 function hasRanking({ listed, ranked }: NextSlotModel): boolean {
     return (
         ranked.length > 0 ||
@@ -390,15 +425,6 @@ function listedColumnsOf(
             (row) => row.noPayout,
             DataTableCardPriority.Detail,
         ),
-        {
-            accessorFn: (row) => row.reasons.join(' '),
-            header: t('columns.plan-reason'),
-            id: ListedColumn.Reason,
-            meta: {
-                cardPriority: DataTableCardPriority.Detail,
-                isLongText: true,
-            },
-        },
     ];
 }
 
@@ -431,7 +457,11 @@ function ListedSection({
                 )
             }
             id="listed"
-            info={model === null ? undefined : <RankedInfo model={model} />}
+            info={
+                isRankingShown || model === null ? undefined : (
+                    <RankedInfo model={model} />
+                )
+            }
             title={t(isRankingShown ? 'listed.others' : 'listed.all')}
         >
             <DataTable
@@ -442,7 +472,17 @@ function ListedSection({
                 kind={DataTableKind.Comparison}
                 labelledBy="next-slot-listed"
                 rowId={(row) => row.key}
+                rowNote={({ reasons }) =>
+                    reasons.length === 0 ? null : (
+                        <span className="text-ink-muted">
+                            {reasons.join(' ')}
+                        </span>
+                    )
+                }
+                searchSubject={DataTableSubject.Plans}
+                skeletonRows={DATA_TABLE_PAGE_SIZE}
             />
+            {model !== null && <EverythingUsed model={model} />}
         </Section>
     );
 }
@@ -480,6 +520,13 @@ function rankedFigureColumns(
             RankedColumn.DocumentedNet,
             (row) => row.documentedNet,
             ({ figures }) => figures.documented.creditInclusive.value,
+        ),
+        rankedFigure(
+            t,
+            RankedColumn.Margin,
+            (row) => row.documentedMargin,
+            ({ figures }) => figures.documented.creditInclusive.standardError,
+            { isMuted: true },
         ),
         rankedFigure(
             t,
@@ -573,27 +620,12 @@ function rankedFigureColumns(
 function RankedInfo({ model }: { readonly model: NextSlotModel }) {
     const { t } = useText('propAccountPages.nextSlot');
     return (
-        <div className="flex flex-col gap-2">
-            {model.ranked.map((row) => (
-                <p key={row.key}>
-                    {t('rowAssumptions', {
-                        labels: row.labels.join('; '),
-                        plan: `${row.firm} ${row.plan}`,
-                        sizing: row.sizing,
-                    })}
-                </p>
+        <>
+            {model.assumptions.slice(0, SHORT_ASSUMPTIONS).map((assumption) => (
+                <p key={assumption}>{assumption}</p>
             ))}
-            <ul
-                aria-label={t('assumptions.label')}
-                className="flex list-disc flex-col gap-1 pl-5"
-            >
-                {[...model.assumptions, ...model.disclosures].map(
-                    (disclosure, index) => (
-                        <li key={index}>{disclosure}</li>
-                    ),
-                )}
-            </ul>
-        </div>
+            <p>{t('assumptions.belowTable')}</p>
+        </>
     );
 }
 
@@ -726,6 +758,7 @@ function RankedTable({
                 kind={DataTableKind.Comparison}
                 labelledBy="next-slot-ranked"
                 rowId={(row) => row.key}
+                searchSubject={DataTableSubject.Plans}
             />
         </>
     );

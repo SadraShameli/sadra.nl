@@ -2,23 +2,57 @@ import { type importPageMessages } from '~/lib/i18n/messages/en/propAccountPages
 import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchImportPageMessages: Translated<typeof importPageMessages> = {
+    accountColumn: {
+        accountSize: 'Accountgrootte',
+        dailyLossLimit: 'Limiet voor dagverlies',
+        dailyProfitCap: 'Winst om te stoppen',
+        dashboardConvention: 'Hoe je firm het saldo toont',
+        externalAlias: 'Naam bij de firm',
+        firm: 'Firm',
+        firstFundedTradeOn: 'Eerste funded trade',
+        fundedOn: 'Funded sinds',
+        fundedReset: 'Funded reset',
+        label: 'Naam',
+        liveStartBalance: 'Livesaldo aan het begin',
+        maxRiskPerTrade: 'Risico per trade, hoogstens',
+        maxTradesPerDay: 'Trades per dag',
+        notes: 'Notities',
+        oneTimeEarlyWithdrawal: 'Eén vroege opname',
+        payoutRequestOverride: 'Bedrag per payout',
+        plan: 'Plan',
+        purchasedOn: 'Gekocht op',
+        retainedCushion: 'Buffer die je houdt',
+        round: 'Ronde',
+        stage: 'Fase',
+        tags: 'Tags',
+        tracking: 'Wat je bijhoudt',
+    },
     accountsRefreshConsequence:
         'De namen worden met een eerdere lijst gecontroleerd. Probeer het opnieuw als je een account hebt gewijzigd.',
     accountsRefreshFailed: 'Je accounts konden niet worden vernieuwd',
+    balanceColumn: {
+        account: 'Account',
+        asOf: 'Datum',
+        balance: 'Saldo',
+        balanceAtLastPayout: 'Saldo bij de laatste payout',
+        cumulativePayout: 'Totaal aan payouts',
+        cycleBestDayProfit: 'Beste dag sinds de laatste payout',
+        dashboardFloor: 'Drawdownlimiet',
+        evalBestDayProfit: 'Beste dag in de eval',
+        floorAtLastPayout: 'Drawdownlimiet bij de laatste payout',
+        highestEodBalance: 'Hoogste saldo aan het einde van een dag',
+        highestIntradayBalance: 'Hoogste saldo tijdens een dag',
+        lastPayoutOn: 'Laatste payout op',
+        lastTradedOn: 'Laatst gehandeld op',
+        payoutsTaken: 'Aantal payouts',
+        qualifyingDaysSinceLastPayout: 'Geldige dagen sinds de laatste payout',
+        tradingDays: 'Handelsdagen',
+    },
     button: {
         accounts:
             '{count, plural, one {{rows} account importeren} other {{rows} accounts importeren}}',
         snapshots:
             '{count, plural, one {{rows} saldo importeren} other {{rows} saldo’s importeren}}',
-    },
-    column: {
-        account: 'Account',
-        asOf: 'Datum',
-        balance: 'Saldo',
-        firm: 'Firm',
-        label: 'Naam',
-        plan: 'Plan',
-        stage: 'Fase',
     },
     columns: {
         description:
@@ -38,6 +72,7 @@ export const dutchImportPageMessages: Translated<typeof importPageMessages> = {
     consequence: {
         accounts: 'Je kunt importeren zodra je accounts geladen zijn.',
         firms: 'Je kunt importeren zodra je firms geladen zijn.',
+        rounds: 'Je kunt importeren zodra je rondes geladen zijn.',
         snapshots: 'Je kunt importeren zodra je saldo’s geladen zijn.',
     },
     csvText: 'Of plak de tekst van het bestand',
@@ -63,10 +98,10 @@ export const dutchImportPageMessages: Translated<typeof importPageMessages> = {
         cumulativePayout: 'Wat je hebt ontvangen na de winstverdeling. {money}',
         dashboardConvention: '{values}. Leeg betekent {default}.',
         dashboardFloor: 'Het laagste saldo dat je firm toestaat. {money}',
-        date: 'JJJJ-MM-DD, bijvoorbeeld 2026-12-24.',
+        date: 'JJJJ-MM-DD, zoals 2026-12-24.',
         externalAlias:
             'De naam die je firm voor het account gebruikt. Vul nooit een wachtwoord in.',
-        firm: 'De naam of de code: {firms}. Bij {ledgerOnly} mag het ook een van je eigen firms zijn.',
+        firm: '{firms}. Staat je firm er niet bij, gebruik dan de naam van je eigen firm en zie de kolom tracking.',
         firmBalance: 'Zoals je firm het toont. {money}',
         freeText: 'Vrije tekst.',
         fundedReset: 'yes of no; alleen bij plannen met een funded reset.',
@@ -74,18 +109,18 @@ export const dutchImportPageMessages: Translated<typeof importPageMessages> = {
             'Het hoogste saldo aan het einde van een dag. {money}',
         label: 'Je eigen naam voor het account, anders dan je andere accounts.',
         liveStartBalance: 'Voor live accounts. {money}',
-        maxTradesPerDay: 'Optioneel. Je eigen limiet op trades per dag.',
+        maxTradesPerDay: 'Je eigen limiet.',
         money: 'Een bedrag zoals 1234.56.',
         offeredFlag: 'yes of no; alleen bij plannen die dit bieden.',
-        payoutRequestOverride: 'Optioneel. Je eigen bedrag per payout.',
-        personalCap: 'Optioneel. Je eigen limiet, strenger dan het plan.',
-        plan: 'De code of de naam, zie “Plancodes”. Bij {ledgerOnly} de naam die je firm gebruikt.',
-        retainedCushion: 'Optioneel. De buffer die je in het account houdt.',
+        payoutRequestOverride: 'Je eigen bedrag in dollars.',
+        personalCap: 'Je eigen limiet in dollars, strenger dan het plan.',
+        plan: 'De naam of de code uit “Plancodes”, zoals Rapid.',
+        retainedCushion: 'Wat je in het account laat staan, in dollars.',
         round: 'De naam van een open ronde, of leeg.',
         stage: '{stages}.',
         tags: 'Met komma’s ertussen en aanhalingstekens om de cel.',
         tracking:
-            '{values}. Leeg betekent {modeled}. Bij {ledgerOnly} houd je alleen het geld bij.',
+            '{values}. Leeg betekent {modeled}. Gebruik {ledgerOnly} voor een firm of plan dat niet in de lijst staat: je houdt dan alleen het geld bij.',
         wholeNumber: 'Een heel getal.',
     },
     imported: {
@@ -110,13 +145,14 @@ export const dutchImportPageMessages: Translated<typeof importPageMessages> = {
         firm: 'Firm',
         optIns: 'Extra: {options}',
         plan: 'Plan',
+        search: 'Plannen zoeken',
         title: 'Plancodes',
     },
     preview: {
         check: 'Controle',
+        checking: 'De regels worden gecontroleerd…',
         columnIssue: '{column}: {problem}',
         line: 'Regel',
-        lineIssue: 'Deze regel {problem}',
         lineNumber: 'Regel {line}',
         readReady:
             '{rows, plural, one {{rows, number} account gelezen, klaar om te importeren.} other {{rows, number} accounts gelezen, allemaal klaar om te importeren.}}',
@@ -125,10 +161,10 @@ export const dutchImportPageMessages: Translated<typeof importPageMessages> = {
         readWithIssues:
             '{rows, plural, one {{rows, number} regel} other {{rows, number} regels}} gelezen; {affected, plural, one {{affected, number} regel klopt} other {{affected, number} regels kloppen}} nog niet.',
         ready: 'Klaar',
-        warning: 'Controleer {issue}',
         warnings:
             '{count, plural, one {{rows} regel heeft een opmerking} other {{rows} regels hebben een opmerking}}. Bekijk die voordat je importeert.',
     },
+    roundsLoadFailed: 'Je rondes konden niet worden geladen',
     snapshotCheck: {
         olderSnapshots:
             'Oudere saldo’s van het account worden gecontroleerd als je importeert.',

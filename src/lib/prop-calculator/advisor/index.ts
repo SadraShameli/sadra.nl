@@ -376,6 +376,7 @@ export {
     fundedPayoutRuleContextOf,
     fundedRetainedCushionResolution,
     grossStateOf,
+    highestPayoutNow,
     type LivePayoutRuleContext,
     PayoutRequestRule,
     type PayoutRuleContext,

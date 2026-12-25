@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WeeklyReviewView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/review/WeeklyReviewView';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { formatDisplayDate } from '~/lib/format';
 import { Locale } from '~/lib/i18n/Locale';
 import {
@@ -213,6 +214,26 @@ async function flush() {
     });
 }
 
+function GuardedReview() {
+    return (
+        <NavigationBlockerProvider>
+            <WeeklyReviewView />
+        </NavigationBlockerProvider>
+    );
+}
+
+function isUnloadHeld(): boolean {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+}
+
+function leave(field: HTMLElement) {
+    act(() => {
+        field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    });
+}
+
 function pressFocused(card: HTMLElement, label: string) {
     const button = [...card.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === label,
@@ -324,7 +345,7 @@ describe('WeeklyReviewView form', () => {
         document.body.append(container);
         root = createRoot(container);
         act(() => {
-            root.render(<WeeklyReviewView />);
+            root.render(<GuardedReview />);
         });
     });
 
@@ -353,7 +374,7 @@ describe('WeeklyReviewView form', () => {
             ]),
         );
         act(() => {
-            root.render(<WeeklyReviewView />);
+            root.render(<GuardedReview />);
         });
     }
 
@@ -414,7 +435,7 @@ describe('WeeklyReviewView form', () => {
             ]),
         );
         act(() => {
-            root.render(<WeeklyReviewView />);
+            root.render(<GuardedReview />);
         });
         const first = cardOf('Eval one');
         expect(first.textContent).toContain(
@@ -450,7 +471,7 @@ describe('WeeklyReviewView form', () => {
         });
         root = createRoot(container);
         act(() => {
-            root.render(withMessages(Locale.Dutch, <WeeklyReviewView />));
+            root.render(withMessages(Locale.Dutch, <GuardedReview />));
         });
         const first = cardOf('Eval one');
         expect(first.textContent).toContain(
@@ -481,7 +502,7 @@ describe('WeeklyReviewView form', () => {
         });
         root = createRoot(container);
         act(() => {
-            root.render(<WeeklyReviewView />);
+            root.render(<GuardedReview />);
         });
         const first = cardOf('Eval one');
         expect(first.textContent).toContain('Balance on 24 Sep 2026');
@@ -537,7 +558,12 @@ describe('WeeklyReviewView form', () => {
 
     it('shows the parse issue when Balance is typed as text and leaves that row out of the submission', async () => {
         const first = cardOf('Eval one');
-        typeInto(fieldIn(first, snapshotIdOf(FIRST_ID, 'balanceCents')), 'abc');
+        const balance = fieldIn(first, snapshotIdOf(FIRST_ID, 'balanceCents'));
+        typeInto(balance, 'abc');
+        expect(cardOf('Eval one').textContent).not.toContain(
+            englishErrorText(MONEY_ENTRY_MESSAGE),
+        );
+        leave(balance);
         expect(cardOf('Eval one').textContent).toContain(
             englishErrorText(MONEY_ENTRY_MESSAGE),
         );
@@ -559,6 +585,18 @@ describe('WeeklyReviewView form', () => {
         );
     });
 
+    it('marks only the field that was left, not the ones still to come', () => {
+        const first = cardOf('Eval one');
+        const balance = fieldIn(first, snapshotIdOf(FIRST_ID, 'balanceCents'));
+        typeInto(fieldIn(first, snapshotIdOf(FIRST_ID, 'tradingDays')), '');
+        typeInto(balance, '');
+        leave(balance);
+        const wrong = [
+            ...cardOf('Eval one').querySelectorAll('[aria-invalid="true"]'),
+        ].map((field) => field.id);
+        expect(wrong).toEqual([snapshotIdOf(FIRST_ID, 'balanceCents')]);
+    });
+
     it('blocks a row whose required field was emptied and never posts last week values for it', async () => {
         const first = cardOf('Eval one');
         typeInto(fieldIn(first, snapshotIdOf(FIRST_ID, 'tradingDays')), '');
@@ -578,7 +616,7 @@ describe('WeeklyReviewView form', () => {
             '2400',
         );
         expect(cardOf('Eval one').textContent).toContain(
-            'set the dashboard convention to $0-based',
+            'Choose “Starts at $0”',
         );
         tick(cardOf('Eval two'), `unchanged-${SECOND_ID}`);
         await submit();
@@ -662,7 +700,7 @@ describe('WeeklyReviewView form', () => {
             answer([previousSnapshot(FIRST_ID)]),
         );
         act(() => {
-            root.render(<WeeklyReviewView />);
+            root.render(<GuardedReview />);
         });
         expect(container.textContent).toContain(
             '2 accounts have no new balance yet. They are left out until you update them.',
@@ -678,7 +716,7 @@ describe('WeeklyReviewView form', () => {
     it('names only the enter-a-snapshot remedy when no row has a snapshot to record as unchanged', () => {
         harness.queries.set('snapshot.latestForAll', answer([]));
         act(() => {
-            root.render(<WeeklyReviewView />);
+            root.render(<GuardedReview />);
         });
         expect(container.textContent).toContain(
             '2 accounts have no new balance yet. They are left out until you update them.',
@@ -828,7 +866,9 @@ describe('WeeklyReviewView form', () => {
             '5',
         );
         const text = cardOf('Eval one').textContent;
-        expect(text).toContain('Your rule');
+        expect(text).toContain(
+            'From your rulebook, which has the standard rules.',
+        );
         expect(
             infoText(cardOf('Eval one'), 'How this is calculated'),
         ).toContain('Payouts after this balance are taken off.');
@@ -849,15 +889,16 @@ describe('WeeklyReviewView form', () => {
             }),
         );
         act(() => {
-            root.render(<WeeklyReviewView />);
+            root.render(<GuardedReview />);
         });
         typeInto(
             fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'tradingDays')),
             '5',
         );
         const text = cardOf('Eval one').textContent;
-        expect(text).toContain('Your own rule (differs in');
-        expect(text).not.toContain('Your rule:');
+        expect(text).toContain(
+            'From your rulebook. Different from the standard rules:',
+        );
     });
 
     it('asks for the fields of the stage the account had on the review date, as the server will check them', () => {
@@ -892,7 +933,7 @@ describe('WeeklyReviewView form', () => {
             ]),
         );
         act(() => {
-            root.render(<WeeklyReviewView />);
+            root.render(<GuardedReview />);
         });
         expect(cardOf('Moved live').textContent).toContain(
             'Still needed: Highest balance at the end of a day',
@@ -904,14 +945,14 @@ describe('WeeklyReviewView form', () => {
         seed();
         harness.queries.delete('rulebook.get');
         act(() => {
-            root.render(<WeeklyReviewView />);
+            root.render(<GuardedReview />);
         });
         expect(new Set(harness.inputs.get('review.stagesOn'))).toEqual(
             new Set([skipToken]),
         );
         harness.queries.set('rulebook.get', answer(DEFAULT_RULEBOOK));
         act(() => {
-            root.render(<WeeklyReviewView />);
+            root.render(<GuardedReview />);
         });
         expect(harness.inputs.get('review.stagesOn')?.slice(-2)).toEqual([
             { asOf: REVIEW_ON },
@@ -922,10 +963,20 @@ describe('WeeklyReviewView form', () => {
     it('waits for the stages before showing any row, rather than guessing from the stage today', () => {
         harness.queries.delete('review.stagesOn');
         act(() => {
-            root.render(<WeeklyReviewView />);
+            root.render(<GuardedReview />);
         });
         expect(container.textContent).not.toContain('Eval one');
         expect(container.querySelector('.animate-pulse')).not.toBeNull();
+    });
+
+    it('asks before typed balances are left behind', () => {
+        const balance = fieldIn(
+            cardOf('Eval one'),
+            snapshotIdOf(FIRST_ID, 'balanceCents'),
+        );
+        expect(isUnloadHeld()).toBe(false);
+        typeInto(balance, '51234');
+        expect(isUnloadHeld()).toBe(true);
     });
 
     it('waits for the stages while an account has none yet', () => {
@@ -934,7 +985,7 @@ describe('WeeklyReviewView form', () => {
             answer([{ accountId: FIRST_ID, stage: AccountStage.Eval }]),
         );
         act(() => {
-            root.render(<WeeklyReviewView />);
+            root.render(<GuardedReview />);
         });
         expect(container.textContent).not.toContain('Eval one');
     });
@@ -947,7 +998,7 @@ describe('WeeklyReviewView form', () => {
             isPending: false,
         });
         act(() => {
-            root.render(<WeeklyReviewView />);
+            root.render(<GuardedReview />);
         });
         expect(container.textContent).toContain('Could not load');
     });

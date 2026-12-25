@@ -7,10 +7,11 @@ import { useCallback, useMemo, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 import { z } from 'zod';
 
+import type { BookingDirection } from '~/lib/accounting/core/types';
+
 import { InfoNote } from '~/components/InfoNote';
 import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
-import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import {
     DataTable,
@@ -18,11 +19,12 @@ import {
     type DataTableColumn,
     DataTableColumnKind,
 } from '~/components/ui/data-table';
-import { EmptyState } from '~/components/ui/empty-state';
+import { EmptyState, NoMatchesState } from '~/components/ui/empty-state';
 import { FilterDateRange } from '~/components/ui/filter-date-range';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { mutationTitle } from '~/lib/accounting/core/BookingDescription';
+import { moneyDirectionOf } from '~/lib/accounting/core/MutationKind';
 import { CredentialRole } from '~/lib/accounting/credentials/index';
 import {
     MUTATION_TYPE_LABEL,
@@ -34,6 +36,8 @@ import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { ActiveConnectionNote } from './ActiveConnectionNote';
 import { BrowserCard } from './BrowserCard';
+import { directedAmount } from './DirectionBadge';
+import { LoadFailure } from './LoadFailure';
 import { NoConnectionPanel } from './NoConnectionPanel';
 import { columnWhenAnyRow, labelledColumn } from './tableColumns';
 import { TruncatedText } from './TruncatedText';
@@ -164,14 +168,23 @@ export function MutationsBrowser() {
                 allMutations,
                 (m) => m.amount !== null,
                 {
-                    accessorKey: 'amount',
-                    cell: ({ row }) =>
-                        row.original.amount === null ? (
-                            <MissingValue />
-                        ) : (
-                            format.euros(row.original.amount)
-                        ),
+                    accessorFn: ({ amount, type }) =>
+                        amount === null
+                            ? null
+                            : directedAmount(directionOf(type) ?? 'IN', amount),
+                    cell: ({ row: { original } }) => {
+                        const { amount, type } = original;
+                        if (amount === null) return <MissingValue />;
+                        const direction = directionOf(type);
+                        return direction === null
+                            ? format.euros(amount)
+                            : format.signedAmount(
+                                  directedAmount(direction, amount),
+                                  'EUR',
+                              );
+                    },
                     header: t('amount'),
+                    id: 'amount',
                     meta: {
                         cardPriority: DataTableCardPriority.Main,
                         kind: DataTableColumnKind.Number,
@@ -304,11 +317,7 @@ export function MutationsBrowser() {
                 </InfoNote>
             )}
             {mutationsQ.error && mutationsQ.data === undefined ? (
-                <EmptyState
-                    action={<RetryFailedLoads />}
-                    description={mutationsQ.error.message}
-                    title={t('fetchFailed')}
-                />
+                <LoadFailure noun={loads('entries')} query={mutationsQ} />
             ) : isLoading || credentialId ? (
                 isCollectionEmpty ? (
                     <EmptyState
@@ -322,10 +331,9 @@ export function MutationsBrowser() {
                         columns={columns}
                         data={rows}
                         emptyState={
-                            <EmptyState
-                                description={t('noMatches')}
+                            <NoMatchesState
                                 icon={ListChecks}
-                                title={t('noMatchesTitle')}
+                                noun={t('noun')}
                             />
                         }
                         filterPlaceholder={t('search')}
@@ -348,15 +356,12 @@ export function MutationsBrowser() {
                                             : typeFilter
                                     }
                                 />
-                                <div className="col-span-2 min-w-0 *:w-full md:contents md:*:w-auto">
-                                    <FilterDateRange
-                                        align="end"
-                                        label={t('dateFilter')}
-                                        onChange={setDateRange}
-                                        placeholder={t('anyDate')}
-                                        value={dateRange}
-                                    />
-                                </div>
+                                <FilterDateRange
+                                    label={t('dateFilter')}
+                                    onChange={setDateRange}
+                                    placeholder={t('anyDate')}
+                                    value={dateRange}
+                                />
                             </>
                         }
                         initialColumnVisibility={HIDDEN_AT_FIRST}
@@ -369,4 +374,11 @@ export function MutationsBrowser() {
             ) : null}
         </BrowserCard>
     );
+}
+
+function directionOf(type: string): BookingDirection | null {
+    const known = z.enum(MutationType).safeParse(type);
+    return known.success
+        ? moneyDirectionOf(MUTATION_TYPE_LABEL[known.data])
+        : null;
 }

@@ -27,13 +27,13 @@ export function ExerciseListEditor({
     exercises,
     isRoutine = false,
     isShowingProblems,
-    keptTextOf,
+    notesOf,
     onChange,
 }: {
     readonly exercises: readonly ExerciseDraft[];
     readonly isRoutine?: boolean;
     readonly isShowingProblems: boolean;
-    readonly keptTextOf?: (exercise: ExerciseDraft) => string;
+    readonly notesOf?: (exercise: ExerciseDraft) => readonly string[];
     readonly onChange: (exercises: readonly ExerciseDraft[]) => void;
 }) {
     const { t } = useText('lifting');
@@ -90,11 +90,7 @@ export function ExerciseListEditor({
                                                 )
                                             }
                                         />
-                                        {exercise.isKept ? (
-                                            <p className="m-0 text-sm text-ink-muted">
-                                                {keptTextOf?.(exercise)}
-                                            </p>
-                                        ) : (
+                                        {!exercise.isKept && (
                                             <ExerciseFields
                                                 exercise={exercise}
                                                 isRoutine={isRoutine}
@@ -113,6 +109,14 @@ export function ExerciseListEditor({
                                                 }
                                             />
                                         )}
+                                        {notesOf?.(exercise).map((note) => (
+                                            <p
+                                                className="m-0 text-sm text-pretty text-ink-muted"
+                                                key={note}
+                                            >
+                                                {note}
+                                            </p>
+                                        ))}
                                     </li>
                                 </SortableItem>
                             ))}
@@ -269,7 +273,7 @@ function ExerciseTitle({
                 onClick={onRemove}
                 size="icon-sm"
                 type="button"
-                variant="ghost"
+                variant="destructive-ghost"
             >
                 <Trash2 />
             </Button>

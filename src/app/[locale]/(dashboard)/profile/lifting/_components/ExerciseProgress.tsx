@@ -2,21 +2,23 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { subDays, subMonths } from 'date-fns';
-import { TrendingUp, Trophy } from 'lucide-react';
+import { TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import {
     PR_DATE_COLUMN,
     prTableColumns,
 } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/prTableColumns';
+import { EVEN_RECORDS_CLASS } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/tableSpacing';
 import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { LoadedContent, LoadNotice } from '~/components/LoadedContent';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { ToolPanel } from '~/components/ToolPanel';
 import { ChartEmpty } from '~/components/ui/chart/chart-empty';
 import { unitTicks } from '~/components/ui/chart/tick-text';
 import { dayTime } from '~/components/ui/chart/time-axis';
 import { DataTable } from '~/components/ui/data-table';
-import { EmptyState, NoMatchesState } from '~/components/ui/empty-state';
+import { EmptyStatePanel, NoMatchesState } from '~/components/ui/empty-state';
 import { FilterDateRange } from '~/components/ui/filter-date-range';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
@@ -35,6 +37,7 @@ import {
 import { PR_KIND_VALUES } from '~/lib/lifting/types';
 import { useTRPC } from '~/trpc/react';
 
+import { StartWorkoutButton } from './StartWorkoutButton';
 import { TrendChart } from './TrendChart';
 
 interface ExerciseProgressProperties {
@@ -74,6 +77,16 @@ export function ExerciseProgress({ initialTrend }: ExerciseProgressProperties) {
         [format, t, unitWeight],
     );
 
+    if (prs.data?.length === 0) {
+        return (
+            <EmptyStatePanel
+                action={<StartWorkoutButton />}
+                description={t('exercises.prsEmptyDescription')}
+                icon={THING_ICON[Thing.PersonalRecord]}
+                title={t('shared.noPrsYet')}
+            />
+        );
+    }
     return (
         <div className="flex flex-col gap-6">
             <LoadNotice noun={t('nouns.unitSettings')} query={settings} />
@@ -84,84 +97,66 @@ export function ExerciseProgress({ initialTrend }: ExerciseProgressProperties) {
 
             <ToolPanel title={t('exercises.personalRecords')}>
                 <LoadedContent noun={t('nouns.personalRecords')} query={prs}>
-                    {prs.data?.length === 0 ? (
-                        <EmptyState
-                            description={t('exercises.prsEmptyDescription')}
-                            icon={Trophy}
-                            title={t('shared.noPrsYet')}
-                        />
-                    ) : (
-                        <DataTable
-                            columns={columns}
-                            data={records}
-                            emptyState={
-                                <NoMatchesState
-                                    icon={Trophy}
-                                    noun={t('shared.prs')}
+                    <DataTable
+                        columns={columns}
+                        data={records}
+                        emptyState={
+                            <NoMatchesState
+                                icon={THING_ICON[Thing.PersonalRecord]}
+                                noun={t('shared.prs')}
+                            />
+                        }
+                        filterPlaceholder={t('shared.searchPrs')}
+                        hasExternalFilters={PrFilters.isActive(criteria)}
+                        headerActions={
+                            <>
+                                <FilterSelect
+                                    label={t('shared.prKind')}
+                                    onValueChange={(value) =>
+                                        setCriteria({
+                                            ...criteria,
+                                            kind: PrFilters.kindFor(value),
+                                        })
+                                    }
+                                    options={PR_KIND_VALUES.map((value) => ({
+                                        label: t(`labels.prKinds.${value}`),
+                                        value,
+                                    }))}
+                                    placeholder={t('shared.allKinds')}
+                                    value={
+                                        kind === PR_KIND_ALL ? undefined : kind
+                                    }
                                 />
-                            }
-                            filterPlaceholder={t('shared.searchPrs')}
-                            hasExternalFilters={PrFilters.isActive(criteria)}
-                            headerActions={
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <FilterSelect
-                                        label={t('shared.prKind')}
-                                        onValueChange={(value) =>
-                                            setCriteria({
-                                                ...criteria,
-                                                kind: PrFilters.kindFor(value),
-                                            })
+                                <FilterDateRange
+                                    label={t('shared.anyTime')}
+                                    maxDate={today}
+                                    onChange={(range) =>
+                                        setCriteria({
+                                            ...criteria,
+                                            dateRange: range,
+                                        })
+                                    }
+                                    placeholder={t('shared.anyTime')}
+                                    value={
+                                        dateRange && {
+                                            from: dateRange.from,
+                                            to: dateRange.to,
                                         }
-                                        options={PR_KIND_VALUES.map(
-                                            (value) => ({
-                                                label: t(
-                                                    `labels.prKinds.${value}`,
-                                                ),
-                                                value,
-                                            }),
-                                        )}
-                                        placeholder={t('shared.allKinds')}
-                                        value={
-                                            kind === PR_KIND_ALL
-                                                ? undefined
-                                                : kind
-                                        }
-                                    />
-                                    <FilterDateRange
-                                        align="end"
-                                        label={t('shared.anyTime')}
-                                        maxDate={today}
-                                        onChange={(range) =>
-                                            setCriteria({
-                                                ...criteria,
-                                                dateRange: range,
-                                            })
-                                        }
-                                        placeholder={t('shared.anyTime')}
-                                        value={
-                                            dateRange && {
-                                                from: dateRange.from,
-                                                to: dateRange.to,
-                                            }
-                                        }
-                                        weekStartsOn={calendarWeekStart(
-                                            settings.data?.weekStart,
-                                        )}
-                                    />
-                                </div>
-                            }
-                            initialSorting={[
-                                { desc: true, id: PR_DATE_COLUMN },
-                            ]}
-                            isLoading={prs.isPending}
-                            onResetFilters={() =>
-                                setCriteria(PR_FILTER_DEFAULTS)
-                            }
-                            rowId={(r) => r.id}
-                            skeletonRows={PENDING_RECORDS}
-                            totalRows={prs.data?.length}
-                        />
-                    )}
+                                    }
+                                    weekStartsOn={calendarWeekStart(
+                                        settings.data?.weekStart,
+                                    )}
+                                />
+                            </>
+                        }
+                        initialSorting={[{ desc: true, id: PR_DATE_COLUMN }]}
+                        isLoading={prs.isPending}
+                        onResetFilters={() => setCriteria(PR_FILTER_DEFAULTS)}
+                        rowId={(r) => r.id}
+                        skeletonRows={PENDING_RECORDS}
+                        tableClassName={EVEN_RECORDS_CLASS}
+                        totalRows={prs.data?.length}
+                    />
                 </LoadedContent>
             </ToolPanel>
         </div>

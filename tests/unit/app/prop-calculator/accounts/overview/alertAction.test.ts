@@ -28,8 +28,8 @@ function alertOf(
     return {
         disclosures: [],
         kind,
-        message: accountsMessage('alerts.planRulesChanged', {
-            account: 'alpha',
+        message: accountsMessage('alerts.unresolvablePlan', {
+            problem: 'alpha',
         }),
         severity: AlertSeverity.Warning,
         subject,

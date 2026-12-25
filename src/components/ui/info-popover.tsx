@@ -22,18 +22,23 @@ const WIDTH_CLASS: Record<InfoPopoverWidth, string> = {
     [InfoPopoverWidth.Wide]: 'w-xl',
 };
 
-type InfoSide = 'right' | 'top';
+export const INFO_ROOM_CLASS = 'pr-5.5';
 
-const WIDTH_PX: Record<InfoPopoverWidth, number> = {
-    [InfoPopoverWidth.Default]: 320,
-    [InfoPopoverWidth.Wide]: 576,
-};
+const GAP_PX = 8;
+const ROOM_ABOVE_PX = 220;
+const FIELD_SELECTOR = '[data-slot="field"]';
 
-const EDGE_SPACE_PX = 24;
+interface InfoPlace {
+    readonly gapPx: number;
+    readonly side: 'bottom' | 'top';
+}
+
+const ABOVE: InfoPlace = { gapPx: GAP_PX, side: 'top' };
 
 interface InfoPopoverProperties {
     children: React.ReactNode;
     className?: string;
+    isAfterText?: boolean;
     title: string;
     width?: InfoPopoverWidth;
 }
@@ -41,17 +46,18 @@ interface InfoPopoverProperties {
 export default function InfoPopover({
     children,
     className,
+    isAfterText = false,
     title,
     width = InfoPopoverWidth.Default,
 }: InfoPopoverProperties) {
     const t = useTranslations('common.info');
     const trigger = React.useRef<HTMLButtonElement>(null);
-    const [side, setSide] = React.useState<InfoSide>('right');
+    const [place, setPlace] = React.useState(ABOVE);
     return (
         <Popover
             onOpenChange={(isOpen) => {
                 if (isOpen && trigger.current !== null)
-                    setSide(sideOf(trigger.current, WIDTH_PX[width]));
+                    setPlace(placeOf(trigger.current));
             }}
         >
             <PopoverTrigger asChild>
@@ -60,6 +66,7 @@ export default function InfoPopover({
                     className={cn(
                         'relative size-4 rounded-full p-0 text-muted-foreground',
                         'before:absolute before:top-1/2 before:left-1/2 before:size-8 before:-translate-1/2 pointer-coarse:before:size-11',
+                        isAfterText && '-ml-4 align-[-0.15em]',
                         className,
                     )}
                     ref={trigger}
@@ -76,8 +83,8 @@ export default function InfoPopover({
                     WIDTH_CLASS[width],
                     'max-h-(--radix-popover-content-available-height) max-w-[calc(100vw-2rem)] overflow-y-auto',
                 )}
-                side={side}
-                sideOffset={8}
+                side={place.side}
+                sideOffset={place.gapPx}
             >
                 <div className="flex flex-col gap-2">
                     <div className="text-sm font-semibold">{title}</div>
@@ -90,9 +97,10 @@ export default function InfoPopover({
     );
 }
 
-function sideOf(trigger: HTMLElement, widthPx: number): InfoSide {
-    const { right } = trigger.getBoundingClientRect();
-    return right + widthPx + EDGE_SPACE_PX <= window.innerWidth
-        ? 'right'
-        : 'top';
+function placeOf(trigger: HTMLElement): InfoPlace {
+    const { bottom, top } = trigger.getBoundingClientRect();
+    if (top >= ROOM_ABOVE_PX) return ABOVE;
+    const field = trigger.closest(FIELD_SELECTOR);
+    const under = field?.getBoundingClientRect().bottom ?? bottom;
+    return { gapPx: under - bottom + GAP_PX, side: 'bottom' };
 }

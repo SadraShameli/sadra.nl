@@ -357,7 +357,7 @@ describe('the retry fee and the display unit (F-V16)', () => {
         const state = {
             ...tieredState(),
             retryFee: dollars(777),
-            unit: RiskDisplayUnit.EvAtStake,
+            unit: RiskDisplayUnit.FeeEquivalent,
         };
         expect(roundTrip(state)).toEqual(state);
     });
@@ -453,10 +453,14 @@ describe('parsePositionSizeRetryFee and parsePositionSizeUnit (the form fields)'
         }
     });
 
-    it('accepts every RiskDisplayUnit member and gives null otherwise', () => {
-        for (const unit of Object.values(RiskDisplayUnit)) {
+    it('accepts the units this page can work out and gives null otherwise', () => {
+        for (const unit of [
+            RiskDisplayUnit.AccountDollars,
+            RiskDisplayUnit.FeeEquivalent,
+        ]) {
             expect(parsePositionSizeUnit(unit)).toBe(unit);
         }
+        expect(parsePositionSizeUnit(RiskDisplayUnit.EvAtStake)).toBeNull();
         expect(parsePositionSizeUnit('bogus')).toBeNull();
         expect(parsePositionSizeUnit('')).toBeNull();
     });

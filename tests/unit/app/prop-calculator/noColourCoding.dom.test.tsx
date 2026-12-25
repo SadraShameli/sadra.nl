@@ -37,7 +37,8 @@ vi.mock(
     }),
 );
 
-vi.mock('~/components/ui/info-popover', () => ({
+vi.mock('~/components/ui/info-popover', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
     default: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
@@ -156,8 +157,16 @@ describe('the prop calculator panels and charts never colour code a value (wave 
 
     it('draws the simulation charts from the chart palette, never a pass or fail colour', () => {
         for (const { inputs, result } of scenarios) {
-            expectNeutral(markupOf(<EquityCurveChartView result={result} />));
-            expectNeutral(markupOf(<DrawdownCurveChartView result={result} />));
+            expectNeutral(
+                markupOf(
+                    <EquityCurveChartView evalDayCap={21} result={result} />,
+                ),
+            );
+            expectNeutral(
+                markupOf(
+                    <DrawdownCurveChartView evalDayCap={21} result={result} />,
+                ),
+            );
             expectNeutral(
                 markupOf(<DaysToPassHistogramView result={result} />),
             );

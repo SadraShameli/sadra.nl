@@ -156,10 +156,7 @@ function nextPayoutColumns(
             accessorFn: (row) => readySortValuesOf(row)?.creditFree,
             cell: ({ row }) => (
                 <FigureText
-                    reason={
-                        failureOf(row.original) ??
-                        toolsT('missingReason.engine')
-                    }
+                    reason={failureOf(row.original)}
                     text={cellsOf(t, row.original).creditFree}
                 />
             ),
@@ -180,7 +177,10 @@ function nextPayoutColumns(
                     </Link>
                 ) : (
                     <FigureText
-                        reason={toolsT('missingReason.engine')}
+                        reason={
+                            failureOf(row.original) ??
+                            toolsT('missingReason.accountLostChance')
+                        }
                         text={time}
                     />
                 );
@@ -194,7 +194,12 @@ function nextPayoutColumns(
                 readySortValuesOf(row)?.accountLostBeforePayout,
             cell: ({ row }) => (
                 <FigureText
-                    reason={toolsT('missingReason.accountLostChance')}
+                    reason={
+                        failureOf(row.original) ??
+                        (cellsOf(t, row.original).time === balanceNeeded
+                            ? `${t('fromState.balanceFirst')}.`
+                            : toolsT('missingReason.accountLostChance'))
+                    }
                     text={cellsOf(t, row.original).lost}
                 />
             ),
@@ -222,7 +227,9 @@ function NextPayoutDetails({ row }: { readonly row: NextPayoutCardRow }) {
             );
         }
         case AccountFromStateViewKind.Ready: {
-            return <AccountFromStateDetails model={view.model} />;
+            return (
+                <AccountFromStateDetails hasSummaryAbove model={view.model} />
+            );
         }
     }
 }

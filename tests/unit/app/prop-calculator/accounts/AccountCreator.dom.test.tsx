@@ -31,6 +31,7 @@ import {
 } from '~/lib/prop-calculator/firms';
 import { MAX_ACCOUNT_LABEL_LENGTH } from '~/lib/schemas/propAccounts';
 
+import { chooseStage } from '../../../../stubs/planChoice';
 import { typeInto } from '../../../components/formDialog';
 
 const harness = vi.hoisted(() => ({
@@ -273,6 +274,7 @@ describe('AccountCreator initial snapshot plausibility', () => {
                 </NavigationBlockerProvider>,
             );
         });
+        chooseStage(container, AccountStage.Eval);
         typeInto(input('input[name="label"]'), 'Plausibility 50K');
         typeInto(snapshotInput(SnapshotField.Balance), '2,400');
         typeInto(snapshotInput(SnapshotField.HighestEodBalance), '2,400');
@@ -293,9 +295,7 @@ describe('AccountCreator initial snapshot plausibility', () => {
         expect(
             snapshotInput(SnapshotField.Balance).getAttribute('aria-invalid'),
         ).toBe('true');
-        expect(balanceError()).toContain(
-            'set the dashboard convention to $0-based',
-        );
+        expect(balanceError()).toContain('Choose “Starts at $0”');
         expect(harness.create).not.toHaveBeenCalled();
     });
 
@@ -333,7 +333,7 @@ describe('AccountCreator initial snapshot plausibility', () => {
         const balance = snapshotInput(SnapshotField.Balance);
         const warning = container.querySelector(BALANCE_WARNING_SELECTOR);
         expect(warning?.textContent).toContain(
-            'above the $50,000 account size',
+            'far above the account size of $50,000',
         );
         expect(
             (balance.getAttribute('aria-describedby') ?? '').split(' '),
@@ -562,7 +562,7 @@ describe('AccountCreator initial snapshot on a live account', () => {
             container.querySelector(
                 `#snapshot-${SnapshotField.DashboardFloor}-error`,
             )?.textContent,
-        ).toContain('trailing drawdown allows before it locks');
+        ).toContain('is too far below the balance of');
         expect(harness.create).not.toHaveBeenCalled();
     });
 
@@ -781,6 +781,7 @@ describe('AccountCreator label validation', () => {
                 </NavigationBlockerProvider>,
             );
         });
+        chooseStage(container, AccountStage.Eval);
         typeInto(
             inputIn(container, `#snapshot-${SnapshotField.Balance}`),
             '50,000',
@@ -820,7 +821,7 @@ describe('AccountCreator label validation', () => {
         await submitForm(container);
 
         expect(labelMessage()).toBe(
-            `Keep it to ${String(MAX_ACCOUNT_LABEL_LENGTH)} characters or fewer.`,
+            `Use at most ${String(MAX_ACCOUNT_LABEL_LENGTH)} characters.`,
         );
         expect(container.textContent).not.toContain('Too big');
         expect(harness.create).not.toHaveBeenCalled();

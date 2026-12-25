@@ -199,7 +199,7 @@ describe('runNextPayoutProjection (PT-32)', () => {
         };
 
         expect(inEnglish(() => runNextPayoutProjection(plan, request))).toThrow(
-            /Invalid SimInputs: .*already busted/,
+            /Invalid SimInputs: .*already lost/,
         );
     });
 

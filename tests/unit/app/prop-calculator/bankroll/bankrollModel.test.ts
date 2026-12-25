@@ -235,14 +235,14 @@ describe('bankrollBudgetPricing', () => {
         expect(pricing.noPayoutProbability).toBeLessThanOrEqual(1);
     });
 
-    it('gives every field null when the budget affords no attempts', () => {
+    it('counts zero attempts and prices nothing when the budget is below one attempt', () => {
         const pricing = bankrollBudgetPricing(
             POSITIVE_EDGE_OUT,
             dollars(1),
             null,
         );
         expect(pricing).toEqual({
-            attempts: null,
+            attempts: 0,
             batchNetNegativeProbability: null,
             batchNetNegativeReason: null,
             batchNetNegativeStandardError: null,

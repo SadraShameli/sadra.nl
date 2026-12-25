@@ -27,10 +27,10 @@ export const dutchPropEngineOptimizeMessages: Translated<
         bustWhenFunded: 'Verloren in funded',
         fundedPolicy: 'Risico per trade',
         horizonCredit: 'Nog open aan het einde',
-        monthlyExCredit: 'Uitbetaald per maand',
+        monthlyExCredit: 'Netto zonder open payouts',
         monthlyNet: 'Netto per maand',
         perCycleNet: 'Netto per cyclus',
-        survivors: 'Blijven funded',
+        survivors: 'Kans funded blijven',
     },
     sortDescription: {
         cycle: 'Gesorteerd op netto per cyclus: tot {evalDays} evaldagen en {fundedDays} funded dagen.',
@@ -40,5 +40,5 @@ export const dutchPropEngineOptimizeMessages: Translated<
         slots: '{count} gekopieerde accounts samen',
     },
     survivors:
-        '“Blijven funded” is het aantal van de {trials} simulaties dat slaagt en het account houdt. Bij weinig kan het resultaat geluk zijn.',
+        '“Kans funded blijven” is het aantal van de {trials} simulaties dat de eval haalt en het account houdt. Bij weinig kan het resultaat geluk zijn.',
 };

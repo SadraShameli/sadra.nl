@@ -8,7 +8,6 @@ import {
     DataTableAlign,
     type DataTableColumn,
     DataTableKind,
-    DataTableNarrowLayout,
 } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
@@ -78,7 +77,6 @@ export const RepeatabilityCard = memo(function RepeatabilityCard({
                 ]}
                 data={linesOf(text, model)}
                 kind={DataTableKind.Sequence}
-                narrowLayout={DataTableNarrowLayout.Scroll}
                 rowId={(row) => row.key}
                 skeletonRows={PENDING_LINES}
             />

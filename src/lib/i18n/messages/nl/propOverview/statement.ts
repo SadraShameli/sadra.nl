@@ -15,7 +15,7 @@ export const dutchPropOverviewStatementMessages: Translated<
         emptyTitle: 'Nog geen accounts gekocht',
         inProgress: 'Nog actief',
         month: 'Gekocht in',
-        realizedMultiple: 'Rendement van afgelopen accounts',
+        realizedMultiple: 'Rendement van beëindigde accounts',
         tab: 'Per maand van aankoop',
         toDate: 'Rendement tot nu toe',
     },

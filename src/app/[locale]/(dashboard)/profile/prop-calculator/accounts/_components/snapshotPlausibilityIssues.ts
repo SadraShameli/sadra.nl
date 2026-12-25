@@ -10,6 +10,7 @@ import { type Plan } from '~/lib/prop-calculator';
 import {
     SnapshotInputField,
     type SnapshotPlausibilityIssue,
+    SnapshotPlausibilityIssueKind,
 } from '~/lib/prop-calculator/advisor';
 
 import { type SnapshotFieldIssue } from './snapshotFieldRules';
@@ -63,6 +64,11 @@ export const SNAPSHOT_FORM_FIELDS: Readonly<
     [SnapshotInputField.TradingDays]: SnapshotField.TradingDays,
 };
 
+const CLEAREST_KINDS: ReadonlySet<SnapshotPlausibilityIssueKind> = new Set([
+    SnapshotPlausibilityIssueKind.HighestEodBelowBalance,
+    SnapshotPlausibilityIssueKind.HighestIntradayBelowClose,
+]);
+
 const SHOWN_ON_ACCOUNT_FIELDS: ReadonlySet<SnapshotInputField> = new Set([
     SnapshotInputField.LiveStartBalance,
 ]);
@@ -100,7 +106,7 @@ export function snapshotPlausibilityIssues(
 function placeMessages(
     issues: readonly SnapshotPlausibilityIssue[],
 ): PlacedMessages {
-    const byField = new Map<SnapshotField, string[]>();
+    const byField = new Map<SnapshotField, string>();
     const form: string[] = [];
     for (const issue of issues) {
         const field = SNAPSHOT_FORM_FIELDS[issue.field];
@@ -108,13 +114,12 @@ function placeMessages(
             form.push(issue.message);
             continue;
         }
-        byField.set(field, [...(byField.get(field) ?? []), issue.message]);
+        if (!byField.has(field) || CLEAREST_KINDS.has(issue.kind)) {
+            byField.set(field, issue.message);
+        }
     }
     return {
-        fields: [...byField].map(([field, messages]) => ({
-            field,
-            message: messages.join(' '),
-        })),
+        fields: [...byField].map(([field, message]) => ({ field, message })),
         form,
     };
 }

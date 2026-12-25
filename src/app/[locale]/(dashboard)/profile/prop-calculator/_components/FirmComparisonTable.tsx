@@ -33,6 +33,7 @@ import {
 import { ComputationId } from './ComputationId';
 import { FirmPlanSummary } from './FirmPlanSummary';
 import { panelDescription } from './kpiDescriptions';
+import { readablePlanName } from './readablePlanName';
 import { simInputsCacheKey, SimInputsKeyField } from './simInputsCacheKey';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
 import { ToolSection } from './ToolSection';
@@ -89,16 +90,13 @@ export default function FirmComparisonTable({
     );
     const openInSimulator = useOpenInSimulator(planOptIns);
     const isFirstRun = pending && rows.length === 0;
-    const { note, ranked, screenTime, shownRows } = useComparisonView(
-        rows,
-        request,
-    );
+    const { note, screenTime, shownRows } = useComparisonView(rows, request);
     const size = format.compactCurrency(targetAccountSize);
     const columns = useMemo<DataTableColumn<Row>[]>(
         () => [
             {
                 accessorFn: ({ firm, plan }) =>
-                    `${firm.displayName} ${plan.label}`,
+                    `${firm.displayName} ${readablePlanName(pagesText, plan)}`,
                 cell: ({ row: { original: row } }) => (
                     <ComparisonName
                         isBest={row.isBest}
@@ -109,7 +107,9 @@ export default function FirmComparisonTable({
                         <InfoPopover title={row.firm.displayName}>
                             <FirmPlanSummary firm={row.firm} plan={row.plan} />
                         </InfoPopover>
-                        <PlanLabel>{row.plan.label}</PlanLabel>
+                        <PlanLabel>
+                            {readablePlanName(pagesText, row.plan)}
+                        </PlanLabel>
                     </ComparisonName>
                 ),
                 header: t('column.firm'),
@@ -121,7 +121,11 @@ export default function FirmComparisonTable({
                         <SampledText>
                             {candidates[index]?.firm.displayName}
                             <PlanLabel>
-                                {candidates[index]?.plan.label}
+                                {candidates[index] !== undefined &&
+                                    readablePlanName(
+                                        pagesText,
+                                        candidates[index].plan,
+                                    )}
                             </PlanLabel>
                         </SampledText>
                     ),
@@ -129,7 +133,7 @@ export default function FirmComparisonTable({
             },
             ...comparisonFigureColumns<Row>(toolsText, screenTime),
         ],
-        [candidates, openInSimulator, screenTime, t, toolsText],
+        [candidates, openInSimulator, pagesText, screenTime, t, toolsText],
     );
 
     return (
@@ -137,13 +141,11 @@ export default function FirmComparisonTable({
             description={
                 shownRows.length < rows.length
                     ? t('comparison.firmLeadShown', {
-                          objective: ranked.label,
                           shown: String(shownRows.length),
                           size,
                           total: String(rows.length),
                       })
                     : t('comparison.firmLead', {
-                          objective: ranked.label,
                           size,
                       })
             }

@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl';
 import { type ReactNode } from 'react';
 
-import InfoPopover from '~/components/ui/info-popover';
+import InfoPopover, { INFO_ROOM_CLASS } from '~/components/ui/info-popover';
 import { type TitleTag } from '~/components/ui/title-tag';
 import { cn } from '~/lib/utilities';
 
@@ -23,7 +23,7 @@ export function PanelSubheading({
         <Tag
             className={cn(
                 'm-0 text-sm font-medium text-ink',
-                info === undefined ? className : 'inline',
+                info === undefined ? className : ['inline', INFO_ROOM_CLASS],
             )}
             id={id}
         >
@@ -35,7 +35,7 @@ export function PanelSubheading({
         <div className={cn('min-w-0', className)}>
             {heading}
             <InfoPopover
-                className="ml-2 align-[-0.15em]"
+                isAfterText
                 title={typeof children === 'string' ? children : t('aboutPart')}
             >
                 {info}

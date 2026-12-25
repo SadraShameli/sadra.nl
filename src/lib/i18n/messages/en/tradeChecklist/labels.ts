@@ -1,6 +1,6 @@
 export const tradeChecklistLabelsMessages = {
     accountTypes: { eval: 'Eval', funded: 'Funded' },
-    assessment: '{grade} assessment from {date}',
+    assessment: '{grade} trade from {date}',
     confluenceGroups: {
         entry: 'Reasons at the entry',
         liquidity: 'Extra price targets',

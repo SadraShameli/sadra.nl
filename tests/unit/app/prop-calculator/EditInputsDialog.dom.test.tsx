@@ -133,7 +133,7 @@ describe('EditInputsDialog', () => {
         expect(opened).not.toBeNull();
         expect(opened?.querySelector('h2')?.textContent).toBe('Change inputs');
         expect(opened?.textContent).toContain(
-            'Every tool uses these inputs. Changes apply right away.',
+            'All tools except the payout planner use these inputs. Changes apply right away.',
         );
         expect(opened?.getAttribute('aria-labelledby')).not.toBeNull();
         expect(opened?.getAttribute('aria-describedby')).not.toBeNull();

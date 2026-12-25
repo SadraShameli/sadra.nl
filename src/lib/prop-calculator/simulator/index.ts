@@ -63,6 +63,7 @@ export {
     liveTransferTimelineOptions,
 } from './LiveTransfer';
 export {
+    AttemptRecord,
     DrawdownTracker,
     LossStreak,
     newPhaseStats,

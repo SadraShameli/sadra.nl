@@ -1495,7 +1495,7 @@ describe('prop compare names the objective and runs split vs concentrate (PT-63,
             '1,10',
         ]);
         expect(stdout).toContain('refused');
-        expect(stdout).toContain('below one NQ contract');
+        expect(stdout).toContain('less than one NQ contract');
     });
 
     it('prints the funded risk used, the win rate, the correlation and the assumptions under the split table', async () => {

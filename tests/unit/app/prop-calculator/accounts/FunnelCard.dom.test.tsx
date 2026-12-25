@@ -8,7 +8,7 @@ import {
     FunnelCohortStage,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 
-import { infoText } from '../infoPopover';
+import { calculationNotesText } from './calculationNotes';
 
 type FunnelRow = FunnelCardModel['rows'][number];
 
@@ -109,7 +109,7 @@ describe('FunnelCard', () => {
         });
         expect(container.textContent).toContain('3');
         expect(container.textContent).toContain('2');
-        expect(infoText(container, 'From eval to payout')).toContain(
+        expect(calculationNotesText(container)).toContain(
             'A bust counts as structural only when a rule violation is recorded against that account.',
         );
     });
@@ -227,6 +227,7 @@ describe('FunnelCard', () => {
             fees: '$450.00',
             net: '-$150.00',
             netPayouts: '$300.00',
+            sortValues: { fees: 45_000, net: -15_000, netPayouts: 30_000 },
         };
         act(() => {
             root.render(

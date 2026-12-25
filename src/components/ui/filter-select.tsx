@@ -5,7 +5,6 @@ import { ToolbarSelect } from '~/components/ui/toolbar-select';
 const ALL_VALUE = '__all__';
 
 export type FilterSelectOption = {
-    count?: number;
     label: React.ReactNode;
     value: string;
 };
@@ -37,20 +36,7 @@ export function FilterSelect({
             onValueChange={(next) =>
                 onValueChange(next === ALL_VALUE ? undefined : next)
             }
-            options={[
-                { label: placeholder, value: ALL_VALUE },
-                ...options.map((option) => ({
-                    label:
-                        option.count === undefined ? (
-                            option.label
-                        ) : (
-                            <>
-                                {option.label} ({String(option.count)})
-                            </>
-                        ),
-                    value: option.value,
-                })),
-            ]}
+            options={[{ label: placeholder, value: ALL_VALUE }, ...options]}
             value={value ?? ALL_VALUE}
         />
     );

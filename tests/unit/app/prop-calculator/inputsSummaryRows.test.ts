@@ -31,12 +31,16 @@ import {
 } from '~/lib/prop-calculator';
 
 import { ACCOUNTS_TEXT } from '../../../stubs/accountsText';
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 function valueOf(state: CalculatorState, field: InputsSummaryField): string {
-    const row = inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, state).find(
-        (r) => r.field === field,
-    );
+    const row = inputsSummaryRows(
+        TOOLS_TEXT,
+        ACCOUNTS_TEXT,
+        TOOL_PAGES_TEXT,
+        state,
+    ).find((r) => r.field === field);
     if (!row) throw new Error(`missing row ${field}`);
     return row.value;
 }
@@ -46,6 +50,7 @@ describe('inputsSummaryRows', () => {
         const rows = inputsSummaryRows(
             TOOLS_TEXT,
             ACCOUNTS_TEXT,
+            TOOL_PAGES_TEXT,
             defaultCalculatorState(),
         );
         expect(rows.map((row) => row.field)).toEqual([
@@ -68,13 +73,19 @@ describe('inputsSummaryRows', () => {
             inputsSummaryRows(
                 TOOLS_TEXT,
                 ACCOUNTS_TEXT,
+                TOOL_PAGES_TEXT,
                 defaultCalculatorState(),
             ).some((row) => row.field === InputsSummaryField.RebuyLag),
         ).toBe(false);
-        const fields = inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, {
-            ...defaultCalculatorState(),
-            rebuyLagDays: 2.5,
-        }).map((row) => row.field);
+        const fields = inputsSummaryRows(
+            TOOLS_TEXT,
+            ACCOUNTS_TEXT,
+            TOOL_PAGES_TEXT,
+            {
+                ...defaultCalculatorState(),
+                rebuyLagDays: 2.5,
+            },
+        ).map((row) => row.field);
         expect(fields.indexOf(InputsSummaryField.RebuyLag)).toBe(
             fields.indexOf(InputsSummaryField.FundedHorizon) + 1,
         );
@@ -82,9 +93,12 @@ describe('inputsSummaryRows', () => {
 
     it('formats the rebuy lag with the same day formatter as the funded horizon', () => {
         const state = { ...defaultCalculatorState(), rebuyLagDays: 2.5 };
-        const row = inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, state).find(
-            (candidate) => candidate.field === InputsSummaryField.RebuyLag,
-        );
+        const row = inputsSummaryRows(
+            TOOLS_TEXT,
+            ACCOUNTS_TEXT,
+            TOOL_PAGES_TEXT,
+            state,
+        ).find((candidate) => candidate.field === InputsSummaryField.RebuyLag);
         expect(row?.label).toBe('Days until rebuy');
         expect(row?.value).toBe(formatDays(2.5));
     });
@@ -147,9 +161,12 @@ describe('inputsSummaryRows', () => {
             takesOneTimeEarlyWithdrawal: false,
         };
         expect(
-            inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, state).map(
-                (row) => row.field,
-            ),
+            inputsSummaryRows(
+                TOOLS_TEXT,
+                ACCOUNTS_TEXT,
+                TOOL_PAGES_TEXT,
+                state,
+            ).map((row) => row.field),
         ).not.toContain(InputsSummaryField.OptIns);
     });
 

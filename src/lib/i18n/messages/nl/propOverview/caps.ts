@@ -13,7 +13,7 @@ export const dutchPropOverviewCapsMessages: Translated<
         '{count, plural, one {{count, number} account zonder plan telt} other {{count, number} accounts zonder plan tellen}} hier niet mee. Controleer de limiet van de firm voor {count, plural, one {dat account} other {die accounts}} zelf.',
     overCap: '{count} te veel',
     poolCounting:
-        'Funded accounts die actief of opgeschort zijn, tellen mee. Live, afgelopen en gearchiveerde accounts niet.',
+        'Funded accounts die actief of opgeschort zijn, tellen mee. Live, beëindigde en gearchiveerde accounts niet.',
     poolFreeSlots: 'Nog toegestaan bij de firm',
     scope: {
         'cap-scope-unverified': 'Niet bekend',

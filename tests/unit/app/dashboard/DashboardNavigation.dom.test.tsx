@@ -213,10 +213,10 @@ describe('the dashboard navigation', () => {
         expect(document.querySelector('[cmdk-input]')).not.toBeNull();
     });
 
-    it('ends the path with the item a page names, and holds its place until then', async () => {
+    it('ends the path with the item a page names', async () => {
         navigation.pathname = routes.propCalculator.accounts.detail('one');
         await render(Locale.English);
-        expect(pathInTopbar()).toBe('Prop accountsLoading the name');
+        expect(pathInTopbar()).toBe('Prop accounts');
         const release = { current: vi.fn<() => void>() as () => void };
         act(() => {
             release.current = publishCrumb({
@@ -229,14 +229,14 @@ describe('the dashboard navigation', () => {
         });
         expect(pathInTopbar()).toBe('Prop accountsRapid 01Edit');
         act(() => release.current());
-        expect(pathInTopbar()).toBe('Prop accountsLoading the name');
+        expect(pathInTopbar()).toBe('Prop accounts');
     });
 
     it('names the history as the list a workout belongs to', async () => {
         navigation.pathname = routes.lifting.workout('one');
         await render(Locale.English);
         expect(container.querySelector(':scope header nav')?.textContent).toBe(
-            'Lifting trackerHistoryLoading the name',
+            'Lifting trackerHistory',
         );
     });
 

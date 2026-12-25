@@ -15,6 +15,7 @@ enum SensorKind {
 export interface SensorText {
     readonly nameOf: (name: string) => string;
     readonly numberOf: (value: number, unit: string) => string;
+    readonly smallestStepOf: (unit: string) => number;
     readonly unitOf: (unit: string) => string;
     readonly valueOf: (value: number, unit?: string) => string;
 }
@@ -43,6 +44,7 @@ const TEXT_BY_STORED_UNIT: ReadonlyMap<string, UnitText> = new Map([
     ['m', { fractionDigits: 1, symbol: 'm' }],
     ['Ohms', { fractionDigits: 0, symbol: 'Ω' }],
     ['rpm', { fractionDigits: 0, symbol: 'rpm' }],
+    ['Ω', { fractionDigits: 0, symbol: 'Ω' }],
 ]);
 
 const OTHER_FRACTION_DIGITS = 2;
@@ -57,6 +59,7 @@ export function sensorTextOf({
             return kind === undefined ? name : t(`builtInName.${kind}`);
         },
         numberOf: (value, unit) => numberText(format, value, unit),
+        smallestStepOf: (unit) => 10 ** -fractionDigitsOf(unit),
         unitOf,
         valueOf: (value, unit = '') => {
             const text = numberText(format, value, unit);
@@ -65,11 +68,14 @@ export function sensorTextOf({
     };
 }
 
-function numberText(format: LocaleFormat, value: number, unit: string): string {
-    return format.number(
-        value,
-        TEXT_BY_STORED_UNIT.get(unit)?.fractionDigits ?? OTHER_FRACTION_DIGITS,
+function fractionDigitsOf(unit: string): number {
+    return (
+        TEXT_BY_STORED_UNIT.get(unit)?.fractionDigits ?? OTHER_FRACTION_DIGITS
     );
+}
+
+function numberText(format: LocaleFormat, value: number, unit: string): string {
+    return format.number(value, fractionDigitsOf(unit));
 }
 
 function unitOf(unit: string): string {

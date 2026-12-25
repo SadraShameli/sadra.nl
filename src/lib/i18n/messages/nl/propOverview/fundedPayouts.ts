@@ -17,6 +17,6 @@ export const dutchPropOverviewFundedPayoutsMessages: Translated<
         '{accounts, number} met {payouts, plural, =0 {geen} one {1 payout} other {{payouts, number}{isLast, select, yes {+} other {}} payouts}}',
     realizedCounts: 'Je eigen accounts',
     realizedValue: 'Eigen payouts',
-    tooYoung: 'Niet oud genoeg',
+    tooYoung: 'Accounts nog te nieuw',
     withoutPayout: 'Kans op geen payout',
 };

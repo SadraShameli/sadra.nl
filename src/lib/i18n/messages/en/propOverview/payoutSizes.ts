@@ -14,6 +14,7 @@ export const propOverviewPayoutSizesMessages = {
     count: 'Number',
     counted:
         '{count, plural, one {{count, number} payout} other {{count, number} payouts}}{copies, select, merged {, copies counted once} other {}}',
+    countWithCopies: '{count} ({different} without copies)',
     emptyTitle: 'No payouts yet',
     grossOnly:
         '{count, plural, one {{count, number} payout is} other {{count, number} payouts are}} counted gross.',

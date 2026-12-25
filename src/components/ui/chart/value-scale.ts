@@ -18,12 +18,12 @@ interface ValueScaleOptions {
     readonly hasZero?: boolean;
     readonly isWhole?: boolean;
     readonly maxSteps?: number;
+    readonly minStep?: number;
 }
 
 const NICE_FACTORS = [1, 2, 2.5, 5, 10] as const;
 const DEFAULT_MAX_STEPS = 4;
 const AXIS_MAX_STEPS = 6;
-const MAX_ALIGNED_STEPS = 5;
 const FLAT_SHARE = 0.05;
 const SHORT_END_SHARE = 0.4;
 const SHORT_END_ROOM = 1.15;
@@ -35,46 +35,6 @@ export const PERCENT_SCALE: ValueScale = {
     fractionDigits: 2,
     ticks: [0, 0.25, 0.5, 0.75, 1],
 };
-
-export function alignedValueScales(
-    first: readonly (null | number)[],
-    second: readonly (null | number)[],
-): readonly [ValueScale, ValueScale] {
-    const extents = [
-        extentOf(first, true) ?? { high: 1, low: 0 },
-        extentOf(second, true) ?? { high: 1, low: 0 },
-    ] as const;
-    let best: null | {
-        readonly scales: readonly [ValueScale, ValueScale];
-        readonly waste: number;
-    } = null;
-    for (let below = 0; below < MAX_ALIGNED_STEPS; below++) {
-        for (let above = 0; above + below <= MAX_ALIGNED_STEPS; above++) {
-            if (above + below < 2) continue;
-            const steps = extents.map((extent) =>
-                alignedStep(extent, above, below),
-            );
-            const [left, right] = steps;
-            if (!left || !right) continue;
-            const waste = extents.reduce(
-                (sum, { high, low }, index) =>
-                    sum +
-                    ((steps[index]?.size ?? 0) * (above + below)) /
-                        (high - low || 1),
-                0,
-            );
-            if (best !== null && best.waste <= waste) continue;
-            best = {
-                scales: [
-                    scaleOf(left, -below, above),
-                    scaleOf(right, -below, above),
-                ],
-                waste,
-            };
-        }
-    }
-    return best?.scales ?? [valueScaleOf(first), valueScaleOf(second)];
-}
 
 export function niceStep(atLeast: number, isWhole = false): NiceStep {
     const exponent = Math.floor(Math.log10(atLeast) + SLACK);
@@ -117,10 +77,14 @@ export function valueScaleOf(
         hasZero = false,
         isWhole = false,
         maxSteps = DEFAULT_MAX_STEPS,
+        minStep = 0,
     }: ValueScaleOptions = {},
 ): ValueScale {
     const extent = widened(extentOf(values, hasZero));
-    const step = niceStep(steppedSpanOf(extent) / maxSteps, isWhole);
+    const step = niceStep(
+        Math.max(steppedSpanOf(extent) / maxSteps, minStep),
+        isWhole,
+    );
     return withShortEnds(
         scaleOf(
             step,
@@ -130,19 +94,6 @@ export function valueScaleOf(
         extent,
         step.size,
     );
-}
-
-function alignedStep(
-    { high, low }: Extent,
-    above: number,
-    below: number,
-): NiceStep | null {
-    if ((above === 0 && high > 0) || (below === 0 && low < 0)) return null;
-    const needed = Math.max(
-        above === 0 ? 0 : high / above,
-        below === 0 ? 0 : -low / below,
-    );
-    return niceStep(needed > 0 ? needed : 1);
 }
 
 function digitsOf(factor: number): number {

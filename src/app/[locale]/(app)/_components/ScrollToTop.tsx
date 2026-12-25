@@ -5,9 +5,9 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
 import {
-    ACTION_CLEARANCE_PX,
-    INTERACTIVE_SELECTOR,
+    CLEARANCE_PX,
     isScrollToTopVisible,
+    KEPT_CLEAR_SELECTOR,
 } from '~/app/[locale]/(app)/_components/scrollToTopVisibility';
 import { Button } from '~/components/ui/button';
 import { cn } from '~/lib/utilities';
@@ -36,7 +36,7 @@ export default function ScrollToTop() {
                         document
                             .querySelector(FOOTER_SELECTOR)
                             ?.getBoundingClientRect().top ?? null,
-                    hasActionUnderButton: hasActionUnder(button),
+                    isOverKeptClear: isOverKeptClear(button),
                     isScrollingUp,
                     scrollY,
                     viewportHeight: window.innerHeight,
@@ -79,26 +79,26 @@ export default function ScrollToTop() {
     );
 }
 
-function hasActionUnder(button: HTMLElement): boolean {
+function isOverKeptClear(button: HTMLElement): boolean {
     const rect = button.getBoundingClientRect();
-    const left = rect.left - ACTION_CLEARANCE_PX;
-    const right = rect.right + ACTION_CLEARANCE_PX;
-    const top = rect.top - ACTION_CLEARANCE_PX;
-    const bottom = rect.bottom + ACTION_CLEARANCE_PX;
-    const probes: readonly (readonly [number, number])[] = [
-        [left, top],
-        [right, top],
-        [left, bottom],
-        [right, bottom],
-        [(left + right) / 2, (top + bottom) / 2],
+    const columns = [
+        rect.left - CLEARANCE_PX,
+        (rect.left + rect.right) / 2,
+        rect.right + CLEARANCE_PX,
     ];
+    const rows = [
+        rect.top - CLEARANCE_PX,
+        (rect.top + rect.bottom) / 2,
+        rect.bottom + CLEARANCE_PX,
+    ];
+    const probes = columns.flatMap((x) => rows.map((y) => [x, y] as const));
     return probes.some(([x, y]) =>
         document
             .elementsFromPoint(x, y)
             .some(
                 (element) =>
                     !button.contains(element) &&
-                    element.closest(INTERACTIVE_SELECTOR) !== null,
+                    element.closest(KEPT_CLEAR_SELECTOR) !== null,
             ),
     );
 }

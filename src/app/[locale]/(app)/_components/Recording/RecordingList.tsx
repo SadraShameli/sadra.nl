@@ -52,7 +52,7 @@ export function RecordingList({
                 <div className="relative w-40">
                     <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3 -translate-y-1/2 text-muted-foreground" />
                     <Input
-                        aria-label={t('searchLabel')}
+                        aria-label={t('search')}
                         className={cn(
                             'app-recording__list-search',
                             'h-8 rounded-full pl-7 text-xs',

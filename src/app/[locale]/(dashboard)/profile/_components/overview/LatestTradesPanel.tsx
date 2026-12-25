@@ -1,6 +1,7 @@
 import { ListChecks } from 'lucide-react';
 import { useMemo } from 'react';
 
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { Button } from '~/components/ui/button';
 import {
     DataTable,
@@ -94,14 +95,15 @@ export function LatestTradesPanel({
             {now !== null && assessments.length === 0 ? (
                 <EmptyState
                     action={
-                        <Button asChild size="sm" variant="outline">
+                        <Button asChild>
                             <Link href={routes.tradeChecklist.index}>
+                                <ListChecks />
                                 {t('start')}
                             </Link>
                         </Button>
                     }
                     description={t('emptyHint')}
-                    icon={ListChecks}
+                    icon={THING_ICON[Thing.Trade]}
                     title={t('emptyTitle')}
                 />
             ) : (

@@ -368,7 +368,7 @@ describe('propAccounts.event.record', () => {
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.ImplausibleSnapshot),
         );
-        expect(shape.message).toContain('"Stored before the check"');
+        expect(shape.message).toContain('“Stored before the check”');
         expect(shape.message).toContain('A live account after');
         expect(propWrites(queries)).toHaveLength(0);
         const reads = queries.filter((query) => readTable(query) !== null);
@@ -438,7 +438,7 @@ describe('propAccounts.event.record', () => {
         );
         const shape = errorShapeOf(error);
         expect(shape.data.code).toBe('BAD_REQUEST');
-        expect(shape.message).toMatch(/2026-09-01/);
+        expect(shape.message).toMatch(/1 Sep 2026/);
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.OutOfOrderEvent),
         );
@@ -467,7 +467,7 @@ describe('propAccounts.event.record', () => {
         );
         const shape = errorShapeOf(error);
         expect(shape.data.code).toBe('BAD_REQUEST');
-        expect(shape.message).toMatch(/2026-09-20/);
+        expect(shape.message).toMatch(/20 Sep 2026/);
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.OutOfOrderEvent),
         );
@@ -494,7 +494,7 @@ describe('propAccounts.event.record', () => {
         );
         const shape = errorShapeOf(error);
         expect(shape.data.code).toBe('BAD_REQUEST');
-        expect(shape.message).toMatch(/2026-09-15/);
+        expect(shape.message).toMatch(/15 Sep 2026/);
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.OutOfOrderEvent),
         );
@@ -816,7 +816,7 @@ describe('propAccounts.event.record on a ledger-only account', () => {
                 ),
             );
             expect(shape.data.code).toBe('BAD_REQUEST');
-            expect(shape.message).toMatch(/2026-09-15/);
+            expect(shape.message).toMatch(/15 Sep 2026/);
             expect(shape.data.propRejection).toEqual(
                 mutationRejection(PropMutationRejection.OutOfOrderEvent),
             );
@@ -980,7 +980,7 @@ describe('propAccounts.event.list', () => {
         );
         const shape = errorShapeOf(error);
         expect(shape.data.code).toBe('BAD_REQUEST');
-        expect(shape.message).toMatch(/narrow/);
+        expect(shape.message).toMatch(/shorter period/);
         expect(shape.data.propRejection).toEqual({
             lifecycleRejection: null,
             limit: MAX_EVENT_LIST_ROWS,
@@ -1058,7 +1058,7 @@ describe('propAccounts.event.list', () => {
             const [reported, context] = captureErrorMock.mock.calls[0] ?? [];
             expect(reported).toBeInstanceOf(PropInvalidStoredRecordError);
             expect(englishErrorText((reported as Error).message)).toMatch(
-                /stored account event .*nothing to do.*still counted.*note and change details are left out/i,
+                /saved data \(event\) .*do not have to do anything.*still counts.*note and details are not shown/i,
             );
             expect(context).toMatchObject({
                 fields: { accountId: IDS.account, eventId: IDS.otherAccount },

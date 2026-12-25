@@ -26,7 +26,7 @@ import { cn } from '~/lib/utilities';
 
 import { LiveRulesCardKind, type LiveRulesCardView } from './detailState';
 
-const LONG_VALUE = 28;
+const LONG_VALUE = 20;
 
 const EVAL_RULES: ReadonlySet<PlanRuleSegmentKind> = new Set([
     PlanRuleSegmentKind.EvalBreach,
@@ -35,6 +35,7 @@ const EVAL_RULES: ReadonlySet<PlanRuleSegmentKind> = new Set([
     PlanRuleSegmentKind.EvalDailyLossLimit,
     PlanRuleSegmentKind.EvalDrawdown,
     PlanRuleSegmentKind.EvalFee,
+    PlanRuleSegmentKind.EvalTime,
     PlanRuleSegmentKind.InstantFunded,
     PlanRuleSegmentKind.MinTradingDays,
     PlanRuleSegmentKind.MonthlyFee,

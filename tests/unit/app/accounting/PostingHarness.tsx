@@ -15,11 +15,9 @@ import { RunId } from '~/lib/accounting/core/ids';
 export function PostingHarness({
     bookings,
     onCompleted,
-    question = PostingQuestion.None,
 }: {
     readonly bookings: Booking[];
     readonly onCompleted: (sent: PostingCounts) => void;
-    readonly question?: PostingQuestion;
 }) {
     const posting = useRunPosting({
         accountingCredentialId: 'books',
@@ -32,7 +30,7 @@ export function PostingHarness({
             <PostRunButton
                 bookingCount={bookings.length}
                 posting={posting}
-                question={question}
+                question={PostingQuestion.Post}
                 targetLabel="eBoekhouden"
             />
             <PostingReport posting={posting} />

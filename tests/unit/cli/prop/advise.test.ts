@@ -480,7 +480,7 @@ describe('readAdviseInputs: rulebook overrides (F-133 step 1a/1b)', () => {
                 ]),
             ),
         ).toThrow(
-            /daily cap multiple \(\d+\) must be at least the reward to risk/,
+            /most profit per day \(\d+× the risk\) must be at least the reward to risk/,
         );
     });
 });
@@ -1836,6 +1836,7 @@ describe('prop advise prints the daily card and payout figures the web prints (P
                 sources: [RuleSource.PayoutSize],
             },
             engineHorizonCredit: dollars(1250),
+            highestPayout: dollars(1500),
             netAfterSplit: dollars(1350),
             ruleCappedWithdrawable: dollars(1800),
         };

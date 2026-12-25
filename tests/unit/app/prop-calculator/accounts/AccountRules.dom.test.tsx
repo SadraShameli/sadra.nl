@@ -175,8 +175,8 @@ describe('what the advice rests on', () => {
                 ({ textContent }) => textContent,
             ),
         ).toEqual([
-            'Makes the figures a bit too high: No fees.',
-            'Makes the figures a bit too low: One trade.',
+            'No fees. This makes the figures a bit too high.',
+            'One trade. This makes the figures a bit too low.',
             'Your plan.',
         ]);
     });

@@ -1,3 +1,5 @@
+import { sql } from 'drizzle-orm';
+
 import type {
     Equipment,
     ForceVector,
@@ -552,7 +554,7 @@ const EXERCISES: readonly SeedExercise[] = [
         equipment: 'dumbbell',
         force: 'carry',
         mechanic: 'compound',
-        name: "Farmer's Carry",
+        name: 'Farmer’s Carry',
         primaryMuscle: 'traps',
         secondaryMuscles: ['forearms', 'abs', 'back'],
         slug: 'farmers-carry',
@@ -613,7 +615,11 @@ export class SeedLiftingExercises extends DatabaseSeeder {
                     slug: ex.slug,
                     tags: ex.tags ?? [],
                 })
-                .onConflictDoNothing()
+                .onConflictDoUpdate({
+                    set: { name: ex.name },
+                    target: liftingExercise.slug,
+                    targetWhere: sql`${liftingExercise.ownerId} IS NULL`,
+                })
                 .returning({ id: liftingExercise.id });
 
             if (row && ex.aliases.length > 0) {

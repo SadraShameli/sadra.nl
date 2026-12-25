@@ -4,6 +4,8 @@ export const accountDetailAccountsMessages = {
         archiveDescription:
             'It leaves the list, but its history stays in your totals. You can restore it.',
         archiveTitle: 'Archive “{account}”?',
+        deleteArchivedDescription:
+            'The account and everything in it are deleted for good, also from your totals.',
         deleteDescription:
             'The account and everything in it are deleted for good. Archive it to keep it in your totals.',
         deleteTitle: 'Delete “{account}”?',
@@ -36,7 +38,6 @@ export const accountDetailAccountsMessages = {
     copyGroupsFailed: 'Your copy groups could not be loaded',
     cushionNotLoaded: 'Appears once everything is loaded.',
     empty: {
-        add: 'Add account',
         description:
             'Add an account or import a list. Your rulebook decides the risk per trade.',
         import: 'Import accounts',
@@ -64,10 +65,7 @@ export const accountDetailAccountsMessages = {
     loadedConsequence: 'You see the last accounts that loaded.',
     noBalance: 'This account has no balance yet.',
     noCopyGroup: 'None',
-    noMatch: {
-        description: 'No account matches these filters.',
-        title: 'No accounts found',
-    },
+    noMatchTitle: 'No accounts found',
     readOnly: {
         archivedCushion: 'Not calculated for archived accounts.',
         badge: '{issue}. View only.',

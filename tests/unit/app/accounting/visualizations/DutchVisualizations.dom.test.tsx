@@ -136,8 +136,8 @@ it('labels the ledger periods, amounts and metrics in Dutch', () => {
         const table = container.querySelector(
             '[aria-label="Gegevens van Winst en verlies"]',
         )?.textContent;
-        expect(table).toContain('Nettoresultaat');
-        expect(table).toContain('15 jan – 31 jan 2025');
+        expect(table).toContain('Resultaat');
+        expect(table).toContain('15 t/m 31 jan 2025');
         expect(table).toContain('€\u{A0}1.234,50');
         expect(container.textContent).toContain('8000 · Omzet');
     } finally {

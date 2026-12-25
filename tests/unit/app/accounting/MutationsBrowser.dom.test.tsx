@@ -185,15 +185,22 @@ describe('the mutations table', () => {
         );
     });
 
+    it('writes money that was spent with a minus, like the transactions', () => {
+        render();
+        const body = container.querySelector('tbody')?.textContent ?? '';
+        expect(body).toContain('+€1,906.86');
+        expect(body).toContain('-€12');
+    });
+
     it('filters by type over every loaded mutation, not over one page', async () => {
         render();
         expect(container.textContent).toContain('1-25 of 137');
         const typeFilter = [
             ...container.querySelectorAll<HTMLElement>('[role="combobox"]'),
-        ].find((trigger) => trigger.textContent === 'All types');
+        ].find((trigger) => trigger.textContent === 'All kinds');
         if (typeFilter === undefined) throw new Error('no type filter');
         await pickOption(typeFilter, 'Money received');
-        expect(container.textContent).toContain('1-1 of 1');
+        expect(container.textContent).toContain('1 result');
         expect(container.textContent).not.toContain('The newest');
     });
 

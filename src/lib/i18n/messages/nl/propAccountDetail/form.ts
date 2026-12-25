@@ -5,7 +5,7 @@ export const dutchAccountDetailFormMessages: Translated<
     typeof accountDetailFormMessages
 > = {
     addedToast: '{account} toegevoegd.',
-    backToAccounts: 'Terug naar de accounts',
+    backToAccounts: 'Prop-accounts',
     cancel: 'Annuleren',
     convention: {
         hint: 'Gebruik dezelfde telling voor elk saldo hieronder.',
@@ -28,8 +28,7 @@ export const dutchAccountDetailFormMessages: Translated<
         fundedOn: 'Funded sinds',
         label: 'Naam',
         more: 'Meer details',
-        moreDescription:
-            'Copy group, ronde, tags en notities. Allemaal optioneel.',
+        moreDescription: 'Copy group, ronde, tags en notities.',
         notes: 'Notities',
         overrideBudget: 'Meer dan het budget van de ronde toestaan',
         overrideBudgetHint:
@@ -44,7 +43,7 @@ export const dutchAccountDetailFormMessages: Translated<
         roundHint: 'Een groep accounts die je samen koopt met één budget.',
         roundNone: 'Geen',
         tags: 'Tags',
-        tagsHint: 'Zet er komma’s tussen.',
+        tagsExample: 'Bijvoorbeeld: ochtend, tweede poging',
         title: 'Details',
     },
     firmsConsequence: 'Je eigen firms verschijnen zodra ze geladen zijn.',
@@ -82,7 +81,6 @@ export const dutchAccountDetailFormMessages: Translated<
             label: 'Limiet voor dagverlies',
         },
         dailyProfitCapCents: {
-            hint: 'Je stopt voor de dag bij deze winst.',
             label: 'Winst om te stoppen',
         },
         maxRiskPerTradeCents: {
@@ -102,7 +100,7 @@ export const dutchAccountDetailFormMessages: Translated<
         },
     },
     personalRulesDescription:
-        'Alleen voor dit account, als ze strenger zijn dan je regelboek. Allemaal optioneel.',
+        'Alleen voor dit account, als ze strenger zijn dan je regelboek.',
     personalRulesTitle: 'Je eigen limieten',
     picker: {
         add: 'Firm toevoegen',
@@ -110,6 +108,7 @@ export const dutchAccountDetailFormMessages: Translated<
             listed: 'Bekende firms',
             own: 'Je eigen firms',
         },
+        nameAndAdd: 'Vul de naam van de firm in en voeg hem toe.',
         newFirm: 'Andere firm',
         newFirmName: 'Naam van de firm',
         pick: 'Kies een firm',
@@ -119,9 +118,20 @@ export const dutchAccountDetailFormMessages: Translated<
         changeStage: 'Wijzig de fase of status bij Logboek',
         firm: 'Firm',
         instantFunded: 'Dit plan heeft geen eval.',
+        lossLimit: 'Limiet voor dagverlies',
+        lossLimitOption: {
+            with: 'Met limiet voor dagverlies',
+            without: 'Zonder limiet voor dagverlies',
+        },
+        missingLossLimit: 'Kies met of zonder limiet voor dagverlies.',
+        missingPayoutKind: 'Kies een soort payout.',
         options: 'Extra opties',
         optionTakes: 'Met de {option}',
+        payoutKind: 'Soort payout',
+        pickOne: 'Kies',
         pickPlan: 'Kies een plan',
+        pickSize: 'Kies een grootte',
+        pickStage: 'Kies een fase',
         planAndVariant: 'Plan',
         stage: 'Fase',
         tag: {
@@ -138,7 +148,7 @@ export const dutchAccountDetailFormMessages: Translated<
         title: 'Je kunt dit account alleen bekijken',
         yes: 'Ja',
     },
-    save: 'Wijzigingen opslaan',
+    save: 'Opslaan',
     savedToast: '{account} opgeslagen.',
     snapshot: {
         check: 'Controleer eerst dit saldo',

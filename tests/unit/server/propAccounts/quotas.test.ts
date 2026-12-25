@@ -575,25 +575,25 @@ const VIDEO_QUOTAS: readonly {
     readonly table: string;
 }[] = [
     {
-        label: 'bankroll transfers',
+        label: 'deposits and withdrawals',
         limit: 5000,
         quota: PropQuota.BankrollTransfers,
         table: 'sadranl_prop_bankroll_transfer',
     },
     {
-        label: 'external firms',
+        label: 'firms of your own',
         limit: 100,
         quota: PropQuota.ExternalFirms,
         table: 'sadranl_prop_external_firm',
     },
     {
-        label: 'firm statuses',
+        label: 'statuses of firms',
         limit: 200,
         quota: PropQuota.FirmEngagements,
         table: 'sadranl_prop_firm_engagement',
     },
     {
-        label: 'firm statements',
+        label: 'totals of firms',
         limit: 5000,
         quota: PropQuota.FirmStatements,
         table: 'sadranl_prop_firm_statement',
@@ -655,7 +655,9 @@ describe('propAccounts video record quotas', () => {
                 englishErrorText(
                     new PropQuotaExceededError(quota, limit).message,
                 ),
-            ).toBe(`You can keep at most ${limit} ${label}`);
+            ).toBe(
+                `You can keep at most ${limit.toLocaleString('en-US')} ${label}`,
+            );
         },
     );
 });
@@ -759,11 +761,11 @@ describe('propAccounts video record buckets and rejections', () => {
         ],
         [
             'prop_firm_engagement_user_firm_idx',
-            'This firm already has a status; change that one instead',
+            'This firm already has a status. Change that one',
         ],
         [
             'prop_firm_engagement_user_external_firm_idx',
-            'This firm already has a status; change that one instead',
+            'This firm already has a status. Change that one',
         ],
     ])(
         'names the %s unique violation as a CONFLICT the user can act on',

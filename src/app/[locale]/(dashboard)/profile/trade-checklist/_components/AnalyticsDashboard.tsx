@@ -1,6 +1,6 @@
 'use client';
 
-import { ChartColumn, ClipboardCheck, NotebookPen } from 'lucide-react';
+import { ListChecks, NotebookPen } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
@@ -9,6 +9,7 @@ import type { WeightCategory } from '~/lib/trading/types';
 import { DashboardActions } from '~/components/dashboard';
 import { PendingPage, useIsPagePending } from '~/components/PendingPage';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
@@ -141,14 +142,18 @@ export function AnalyticsDashboard({
                     action={
                         <Button asChild>
                             <Link href={routes.tradeChecklist.index}>
-                                <ClipboardCheck data-icon="inline-start" />
+                                <ListChecks data-icon="inline-start" />
                                 {t('shared.runChecklist')}
                             </Link>
                         </Button>
                     }
                     description={t('analytics.emptyDescription')}
-                    icon={ChartColumn}
-                    title={t('shared.noAssessmentsYet')}
+                    icon={THING_ICON[Thing.Trade]}
+                    title={t(
+                        planId === undefined
+                            ? 'shared.noAssessmentsYet'
+                            : 'analytics.noAssessmentsWithPlan',
+                    )}
                 />
             ) : (
                 <EmptyStatePanel
@@ -161,8 +166,12 @@ export function AnalyticsDashboard({
                         </Button>
                     }
                     description={t('analytics.noOutcomesDescription')}
-                    icon={ChartColumn}
-                    title={t('analytics.noOutcomesYet')}
+                    icon={THING_ICON[Thing.Trade]}
+                    title={t(
+                        planId === undefined
+                            ? 'analytics.noOutcomesYet'
+                            : 'analytics.noOutcomesWithPlan',
+                    )}
                 />
             )}
         </div>

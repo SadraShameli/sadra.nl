@@ -21,7 +21,6 @@ export const dutchAccountDetailRiskCheckMessages: Translated<
     invalidRisk: 'Vul een bedrag boven {zero} in, tot {max}.',
     logViolation: 'Overtreding toevoegen',
     notRun: 'Dit kon voor dit account niet worden gecontroleerd.',
-    placement: 'Jouw regel {reason}.',
     recordedRisk: 'Je echte risico was {risk}',
     recordedViolations: 'je overtredingen',
     remaining:

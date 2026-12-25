@@ -45,16 +45,21 @@ const NET_FIELD = {
 export function chanceColumn<Row extends OutputRow>(
     { format, t }: ToolsText,
     id: ChanceColumn,
+    hasNoEval: (row: Row) => boolean = () => false,
 ): DataTableColumn<Row> {
     const field = CHANCE_FIELD[id];
+    const isMissing = (row: Row) =>
+        id !== SimOutputColumn.FundedSurvive && hasNoEval(row);
     return {
-        accessorFn: (row) => row.out[field],
+        accessorFn: (row) => (isMissing(row) ? undefined : row.out[field]),
         cell: ({ row }) =>
-            shareOfTrialsText(
-                format,
-                row.original.out,
-                row.original.out[field],
-            ),
+            isMissing(row.original)
+                ? t('column.noEval')
+                : shareOfTrialsText(
+                      format,
+                      row.original.out,
+                      row.original.out[field],
+                  ),
         header: t(`column.${id}`),
         id,
         meta: {
@@ -64,6 +69,7 @@ export function chanceColumn<Row extends OutputRow>(
                     : undefined,
             kind: DataTableColumnKind.Number,
         },
+        sortUndefined: 'last',
     };
 }
 
@@ -113,6 +119,7 @@ export function passDaysColumn<Row extends OutputRow>(
         header: t('column.days'),
         id: SimOutputColumn.Days,
         meta: { kind: DataTableColumnKind.Number },
+        sortUndefined: 'last',
     };
 }
 

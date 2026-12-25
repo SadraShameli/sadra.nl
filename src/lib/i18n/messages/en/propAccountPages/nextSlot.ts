@@ -1,5 +1,6 @@
 export const nextSlotPageMessages = {
     assumptions: {
+        belowTable: 'Below the table you find everything that is used.',
         commission: 'Commission: {amount} per trade.',
         commissionZero:
             'Commission is not counted, so the figures are a bit too high.',
@@ -8,21 +9,21 @@ export const nextSlotPageMessages = {
             'max-risk': 'the most the plan allows',
         },
         evalSizing: 'Risk in the eval: {mode}.',
-        funded: 'Funded: {risk} risk and {takeProfit} take profit per trade, up to {trades, select, 1 {1 trade} other {{trades} trades}} a day, stop {stopRule}.',
-        label: 'What is used',
+        funded: 'Funded: {risk} risk and {takeProfit} take profit per trade, up to {trades, select, 1 {1 trade} other {{trades} trades}} a day, {stopRule}.',
+        label: 'Everything that is used',
         payoutRule:
             'Payouts ({sources}): {request} each, or the minimum of the firm if that is higher. At least {cushion} stays in the account ({minimumRule}: {minimumCushion}).',
         rebuyLag:
             'Days until you buy a new account: {days}, the average of your own accounts.',
         rebuyLagAssumed:
             'A lost account is replaced the same day, because you have not replaced one yet.',
-        run: '{trials} simulations (number {seed}), up to {evalDays} eval days and {fundedDays} funded days.',
+        run: '{trials} simulations, up to {evalDays} eval days and {fundedDays} funded days.',
         stopRule: {
-            'after-k-losses': 'after a number of losses',
-            'after-target': 'at a profit target',
-            'day-green': 'once the day is in profit',
-            'first-win': 'after the first win',
-            none: 'never',
+            'after-k-losses': 'stopping after a number of losses',
+            'after-target': 'stopping at a profit target',
+            'day-green': 'stopping once the day is in profit',
+            'first-win': 'stopping after the first win',
+            none: 'without a stop for the day',
         },
         strategy:
             'Your trades: {winRate} win rate, {rr}:1 reward to risk, up to {trades, select, 1 {1 trade} other {{trades} trades}} a day in the eval.',
@@ -43,17 +44,18 @@ export const nextSlotPageMessages = {
         title: 'Before you buy',
         unranked: {
             detail: 'For these firms it is not known when they move an account to live, or how many accounts they allow. Both can end your payouts earlier than calculated. Compare the figures below, and ask the firm about these two rules before you buy.',
-            title: 'No plan gets a place yet',
+            title: 'The plans are not ranked yet',
         },
     },
     columns: {
         allocatable: 'Accounts to buy',
         'batch-loss': 'Chance to lose your bankroll',
-        'credit-free': 'Paid out per month',
+        'credit-free': 'Net without open payouts',
         'cycle-net': 'Net per cycle',
         'documented-net': 'Net per month',
         'documented-rank': 'Place with your payout amount',
         'free-slots': 'Accounts still allowed',
+        margin: 'Margin',
         'no-payout': 'Chance of no payout',
         'optimum-bust': 'Lost with the best payout amount',
         'optimum-net': 'Net with the best payout amount',
@@ -61,7 +63,6 @@ export const nextSlotPageMessages = {
         'optimum-request': 'Best payout amount',
         'per-screen-hour': 'Net per screen hour',
         plan: 'Plan',
-        'plan-reason': 'Why it has no place',
         rank: 'Place',
         request: 'Your payout amount',
         size: 'Size',
@@ -93,7 +94,7 @@ export const nextSlotPageMessages = {
     loadFailed: 'This page could not be loaded',
     missingRequest: 'this plan was not calculated',
     needsHours:
-        'Fill in your rulebook how many hours and accounts you trade to rank by net per screen hour.',
+        'Fill in your rulebook how many hours and accounts you trade to sort by net per screen hour.',
     note: {
         belowMinimumCushion:
             'You keep less than the {amount} your standard rules ask for ({rule}).',
@@ -127,7 +128,7 @@ export const nextSlotPageMessages = {
     },
     progress:
         '{computed} of {requested} plans calculated. The order can still change.',
-    rankBy: 'Rank by',
+    rankBy: 'Sort by',
     rankedTitle: 'Plans to buy',
     rankingBasis: {
         'cycle-cash': 'Sorted by net per cycle, then by net per month.',

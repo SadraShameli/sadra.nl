@@ -6,8 +6,8 @@ import { DashboardPage } from '~/components/dashboard';
 import { SensorHubTabId } from '~/lib/site/sensorHubTab';
 
 import {
-    cancelDialog,
     dialogField,
+    discardDialog,
     typeInto,
 } from '../../components/formDialog';
 
@@ -161,7 +161,7 @@ describe('SensorHubTab', () => {
         };
         const pristine = openForm().value;
         typeInto(dialogField(label), '42');
-        cancelDialog();
+        discardDialog();
         expect(openForm().value).toBe(pristine);
     });
 });

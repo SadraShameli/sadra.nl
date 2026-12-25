@@ -4,7 +4,7 @@ export const liftingTodayMessages = {
     lastWorkout: 'Last workout',
     openSince: '{name}, open since {date}.',
     pickProgram: 'Choose a program',
-    prsEmptyDescription: 'Your best sets show up here once you log a workout.',
+    prsEmptyDescription: 'Your best sets appear here once you log a workout.',
     resume: 'Resume workout',
     sessionsThisWeek: 'Workouts this week',
     startAWorkout: 'Start a workout',

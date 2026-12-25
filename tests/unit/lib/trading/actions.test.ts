@@ -272,3 +272,29 @@ describe('mutating trading actions refresh the router', () => {
         expect(refresh).toHaveBeenCalledOnce();
     });
 });
+
+describe('the result of a trade', () => {
+    it.each([
+        { outcome: 'loss', outcomeR: 2, reason: 'a loss that gained' },
+        { outcome: 'win', outcomeR: -1, reason: 'a win that lost' },
+        {
+            actualRiskTaken: -50,
+            outcome: 'loss',
+            outcomeR: -1,
+            reason: 'a negative risk',
+        },
+    ] as const)('refuses $reason', async ({ reason: _, ...result }) => {
+        fake.queries = [];
+        await expect(
+            recordAssessmentOutcome({
+                actualRiskTaken: null,
+                executionDeviations: null,
+                followedPlan: null,
+                id: ASSESSMENT_ID,
+                notes: null,
+                ...result,
+            }),
+        ).rejects.toThrow();
+        expect(fake.queries).toEqual([]);
+    });
+});

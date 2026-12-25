@@ -49,10 +49,7 @@ export function InstrumentSelect({
                 <SelectValue>
                     {instrument === null
                         ? noneLabel
-                        : instrumentPointValueLabel(
-                              toolsText,
-                              INSTRUMENTS[instrument],
-                          )}
+                        : INSTRUMENTS[instrument].symbol}
                 </SelectValue>
             </SelectTrigger>
             <SelectContent>

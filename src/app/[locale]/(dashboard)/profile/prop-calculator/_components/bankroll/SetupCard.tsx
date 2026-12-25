@@ -72,6 +72,7 @@ import {
 import { BankrollSection } from './BankrollSection';
 import { readyValue } from './bankrollStatItems';
 import { FoldedFields } from './FoldedFields';
+import { isRulebookLoading, rulebookOwnerOf } from './rulebookSource';
 import { type BankrollFields } from './useBankrollFields';
 import { useBankrollVariant } from './useBankrollVariant';
 import {
@@ -96,14 +97,20 @@ const MORE_FIELDS = [
     BankrollNumberId.PayoutLagDays,
 ] as const;
 
-export function SetupCard({ fields }: { readonly fields: BankrollFields }) {
+export function SetupCard({
+    fields,
+    payoutBasis,
+}: {
+    readonly fields: BankrollFields;
+    readonly payoutBasis?: ReactNode;
+}) {
     const { change, hasRefused, texts, values } = fields;
     const engineText = useText('propEngine');
     const toolText = useText('propToolPages');
     const toolsText = useText('propTools');
     const { format, t } = useText('propToolPages.bankroll.setup');
     const api = useTRPC();
-    const { rulebook } = useBankrollVariant();
+    const { rulebook, rulebookSource } = useBankrollVariant();
     const baseResult = useBaseResult();
     const { state: calculatorState } = useCalculatorInputs();
     const session = useSession();
@@ -180,11 +187,15 @@ export function SetupCard({ fields }: { readonly fields: BankrollFields }) {
         baseResult.isPending ||
         (requestKey !== null && isAwaitingToolsResult(worker.state));
 
+    const thresholdHint = t('lossThresholdHint', {
+        owner: rulebookOwnerOf(rulebookSource),
+    });
     const isWithoutEdge =
         summary?.status === BankrollSetupStatus.NoPositiveEdge;
 
     return (
         <BankrollSection
+            description={payoutBasis}
             headingId="bankroll-setup-heading"
             info={t('info')}
             isComputing={isBasePending || isBatchPending}
@@ -238,7 +249,11 @@ export function SetupCard({ fields }: { readonly fields: BankrollFields }) {
                     id={BankrollNumberId.LossThreshold}
                 >
                     <FieldDescription>
-                        {t('lossThresholdHint')}
+                        {isRulebookLoading(rulebookSource) ? (
+                            <SampledText>{thresholdHint}</SampledText>
+                        ) : (
+                            thresholdHint
+                        )}
                     </FieldDescription>
                 </BankrollField>
                 <BankrollField
@@ -375,7 +390,7 @@ function attemptItems(
             id: 'attempt-cost',
             label: t('bankroll.setup.attemptCost'),
             value: readyValue(summary, ({ attemptCost }) =>
-                format.wholeOrCentsCurrency(attemptCost),
+                format.currency(attemptCost),
             ),
         },
         {
@@ -407,8 +422,10 @@ function attemptItems(
                                   attempts: String(
                                       summary.minimumBudget.value.attempts,
                                   ),
-                                  budget: format.wholeOrCentsCurrency(
-                                      summary.minimumBudget.value.budget,
+                                  budget: format.currency(
+                                      Math.ceil(
+                                          summary.minimumBudget.value.budget,
+                                      ),
                                   ),
                               })
                           ),
@@ -426,24 +443,28 @@ function budgetItems(
     isBatchPending: boolean,
 ): readonly StatStripItem[] {
     const { format, t } = text;
+    const affordable = affordableItem(text, toolsText, pricing);
+    if (pricing.attempts === 0) return [affordable];
     return [
-        affordableItem(text, toolsText, pricing),
+        affordable,
         {
             id: 'batch-net-negative',
             isLoading: isBatchPending,
-            label: t('bankroll.setup.batchNetNegative'),
+            label: t('bankroll.setup.batchNetNegative', {
+                attempts: format.count(pricing.attempts ?? 0),
+            }),
             value:
                 pricing.batchNetNegativeProbability === null ? (
-                    pricing.batchNetNegativeReason === null ? (
-                        <MissingValue
-                            reason={toolsText.t('missingReason.budgetAttempt')}
-                        />
-                    ) : (
-                        economicsReasonText(
-                            engineText,
-                            pricing.batchNetNegativeReason,
-                        )
-                    )
+                    <MissingValue
+                        reason={
+                            pricing.batchNetNegativeReason === null
+                                ? toolsText.t('missingReason.budgetAttempt')
+                                : economicsReasonText(
+                                      engineText,
+                                      pricing.batchNetNegativeReason,
+                                  )
+                        }
+                    />
                 ) : (
                     format.simulatedShare(
                         pricing.batchNetNegativeProbability,
@@ -466,7 +487,6 @@ function budgetItems(
                     format.simulatedShare(
                         pricing.noPayoutProbability,
                         pricing.noPayoutTrials,
-                        3,
                     )
                 ),
         },
@@ -553,7 +573,9 @@ function realizedItems(
             ? [
                   {
                       id: 'realized-batch-net-negative',
-                      label: t('bankroll.setupRealized.batchNetNegative'),
+                      label: t('bankroll.setupRealized.batchNetNegative', {
+                          attempts: format.count(risk.attempts ?? 0),
+                      }),
                       value:
                           risk.batchLossProbability === null ? (
                               <MissingValue
@@ -591,7 +613,6 @@ function realizedItems(
                                       risk.sampleCount,
                                       risk.attempts ?? 1,
                                   ),
-                                  3,
                               )
                           ),
                   },
@@ -622,7 +643,7 @@ function realizedMinimumBudgetText(
     if (minimumBudget.value !== null) {
         return t('bankroll.setup.budgetWithAttempts', {
             attempts: String(Math.round(minimumBudget.value / costPerAttempt)),
-            budget: format.wholeOrCentsCurrency(minimumBudget.value),
+            budget: format.currency(Math.ceil(minimumBudget.value)),
         });
     }
     return minimumBudget.reason === EconomicsReason.ThresholdNotSet

@@ -1,3 +1,35 @@
+export class AttemptRecord {
+    private lossesValue = 0;
+
+    private netRValue = 0;
+
+    private winsValue = 0;
+
+    readonly dayCloseFalls: number[] = [0];
+
+    get losses(): number {
+        return this.lossesValue;
+    }
+
+    get netR(): number {
+        return this.netRValue;
+    }
+
+    get trades(): number {
+        return this.winsValue + this.lossesValue;
+    }
+
+    get wins(): number {
+        return this.winsValue;
+    }
+
+    recordTrade(isWon: boolean, pnl: number, risk: number): void {
+        if (isWon) this.winsValue += 1;
+        else this.lossesValue += 1;
+        if (risk > 0) this.netRValue += pnl / risk;
+    }
+}
+
 export class DrawdownTracker {
     private peak: number;
 
@@ -8,9 +40,21 @@ export class DrawdownTracker {
         this.peak = startingBalance;
     }
 
+    fallAt(balance: number): number {
+        return Math.min(0, balance - this.peak);
+    }
+
     recordBalance(balance: number): void {
         if (balance > this.peak) this.peak = balance;
         this.totals.advanceMaxDrawdown(this.peak - balance);
+    }
+
+    recordWithdrawal(amount: number): void {
+        this.peak -= amount;
+    }
+
+    restart(balance: number): void {
+        this.peak = balance;
     }
 }
 
@@ -36,10 +80,15 @@ export class PhaseStats {
         readonly totals: TradeTotals,
         readonly streak: LossStreak,
         private readonly drawdown: DrawdownTracker,
+        readonly attempt: AttemptRecord = new AttemptRecord(),
     ) {}
 
     get tradesTaken(): number {
         return this.tradesInPhase;
+    }
+
+    recordDayClose(balance: number): void {
+        this.attempt.dayCloseFalls.push(this.drawdown.fallAt(balance));
     }
 
     recordTrade(
@@ -49,6 +98,7 @@ export class PhaseStats {
         risk: number,
     ): void {
         this.tradesInPhase += 1;
+        this.attempt.recordTrade(isWon, pnl, risk);
         if (isWon) {
             this.totals.recordWin(pnl, risk);
             this.streak.recordWin();
@@ -57,6 +107,14 @@ export class PhaseStats {
             this.streak.recordLoss();
         }
         this.drawdown.recordBalance(balance);
+    }
+
+    recordWithdrawal(amount: number): void {
+        this.drawdown.recordWithdrawal(amount);
+    }
+
+    restartDrawdown(balance: number): void {
+        this.drawdown.restart(balance);
     }
 }
 
@@ -126,10 +184,12 @@ export function newPhaseStats(
     startingBalance: number,
     totals: TradeTotals,
     streak: LossStreak,
+    attempt?: AttemptRecord,
 ): PhaseStats {
     return new PhaseStats(
         totals,
         streak,
         new DrawdownTracker(startingBalance, totals),
+        attempt,
     );
 }

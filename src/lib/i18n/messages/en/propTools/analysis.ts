@@ -1,19 +1,17 @@
 export const propToolsAnalysisMessages = {
     comparison: {
         allRules: 'All rules of {firm}',
-        best: 'Best per month',
+        best: 'Best for your goal',
         firmEmpty: 'No matching firms',
-        firmLead:
-            'The plan closest to {size} at every firm, sorted by “{objective}”.',
+        firmLead: 'The plan closest to {size} at every firm.',
         firmLeadShown:
-            'The plan closest to {size} at every firm, the first {shown} of {total} by “{objective}”.',
+            'The plan closest to {size} at every firm, the first {shown} of {total}.',
         firmSearch: 'Search firms',
         firmTitle: 'Firms',
         firstPayout: 'First payout: {conditions}',
         planEmpty: 'No matching plans',
-        planLead: 'Every plan of {firm}, sorted by “{objective}”.',
-        planLeadShown:
-            'Plans of {firm}, the first {shown} of {total} by “{objective}”.',
+        planLead: 'Every plan of {firm}.',
+        planLeadShown: 'Plans of {firm}, the first {shown} of {total}.',
         planSearch: 'Search plans',
         planTitle: 'Plans',
     },
@@ -44,17 +42,13 @@ export const propToolsAnalysisMessages = {
             prolonged: 'Long',
         },
         underwaterCaption: 'Average share of all days',
-        vShape: 'Fast recoveries',
-        vShapeBench: {
-            mixed: 'Mixed',
-            'mostly fast': 'Mostly fast',
-            'mostly slow': 'Mostly slow',
-        },
-        vShapeCaption: 'Recovered in under 40% of the time',
+        vShape: 'Up faster than down',
+        vShapeCaption: 'The way back took under 40% of the days',
     },
     keyFigures: {
         breakEven: 'Break-even is at {percent}',
         certaintyCaption: 'Based on the trades in one eval',
+        certaintyCaptionNoEval: 'Based on the trades of one account',
         lead: 'The short answer. The details are in the parts below.',
         perTradeCaption: 'On average, wins and losses together',
         streak: 'Losses in a row you survive',
@@ -63,15 +57,14 @@ export const propToolsAnalysisMessages = {
         title: 'Key figures',
     },
     optimalRisk: {
-        bankrollInfo:
-            'The bankroll columns use {bankroll}: how many attempts it buys, and the chance that they end without a payout or with a loss.',
-        batchLoss: 'Chance of a loss',
+        batchLoss: 'Chance of a loss with {bankroll} for attempts',
         emptyDescription: 'Change your inputs to compare risks.',
         engineOptimum: '★ Best for “{objective}”: {percent}',
+        noPayout: 'Chance of no payout with {bankroll} for attempts',
         refused:
             'Not calculated: {levels}. That risk is too small for one contract at your stop.',
         risk: 'Risk',
-        streak: 'Losses in a row (worst 5%)',
+        streak: 'Losses in a row, worst 5%',
         title: 'Best risk per trade',
     },
     resilience: {
@@ -81,14 +74,13 @@ export const propToolsAnalysisMessages = {
         damage: 'Damage',
         damageLimit: 'The damage stops at {amount}: then the account is lost.',
         inARow: '{count} in a row',
-        justUnder: 'just under {amount}',
         lossTolerance: 'Loss tolerance',
         lossToleranceCaption: 'Losses in a row before the account is lost',
         no: 'No',
         occurs: 'Chance in an eval',
         safeMargin: 'Safe margin',
         safeRisk:
-            'To survive {losses} losses in a row, risk at most <strong>{risk}</strong> ({percent} of the account).',
+            'To survive {losses} losses in a row, risk {isBelow, select, yes {less than} other {at most}} {risk} ({percent} of the account).',
         streak: 'Losses',
         survives: 'Survives',
         worstStreak: 'Worst losing streak',
@@ -128,15 +120,15 @@ export const propToolsAnalysisMessages = {
             net: 'Net per month',
         },
         tooltip:
-            'Win rate {winrate} · reward to risk {ratio}:1\neval passed {pass}\nstays funded {survive}\nnet per month {net}\nexpected per attempt {ev}',
+            'Win rate {winrate} · reward to risk {ratio}:1{hasEval, select, yes {\neval passed {pass}} other {}}\nstays funded {survive}\nnet per month {net}\nexpected per attempt {ev}',
     },
     strategyAnalysis: {
         annualizedRoi: 'Return per year',
-        annualizedRoiCaption:
-            '{month} a month · {week} a week · {trade} a trade, before fees',
+        annualizedRoiCaption: '{month} a month · {week} a week, before fees',
         annualizedRoiValue: '{percent} a year',
         averageRisk: 'Average risk',
-        averageRiskBasis: 'Of the eval drawdown of {amount}',
+        averageRiskBasis:
+            'Of the {hasEval, select, yes {eval drawdown} other {drawdown}} of {amount}',
         avgTradeSize: 'Average win and loss',
         avgTradeSizeCaption: 'Reward to risk {ratio}:1',
         balanceRange: 'Lowest and highest balance',
@@ -159,8 +151,9 @@ export const propToolsAnalysisMessages = {
         },
         breakEvenWr: 'Win rate to break even',
         calmar: 'Calmar',
-        drawdownAvg: '{percent} on average',
-        drawdownBasis: 'Of the eval drawdown of {amount}',
+        drawdownAvg: '{percent} (middle)',
+        drawdownBasis:
+            'Of the {hasEval, select, yes {eval drawdown} other {drawdown}} of {amount}',
         drawdownPercent: 'Drawdown %',
         drawdownWorst: '{percent} in the worst 5%',
         edgeConfidence: 'How sure the edge is',
@@ -176,12 +169,11 @@ export const propToolsAnalysisMessages = {
         kellyIndex: 'Kelly index',
         kellyIndexBasis: 'Your average risk divided by full Kelly',
         kellyIndexValue: '{ratio}× full Kelly',
-        kellyNote:
-            'In the eval you risk the most that the plan allows; a funded account risks a fixed amount. {disclosure}.',
+        kellyNote: '{disclosure}.',
         minTrades: 'Trades needed to be sure',
-        netRToPass: 'Net R needed to pass',
+        netRToPass: 'Net R needed to pass the eval',
         noEdge: 'No edge',
-        noPassingTrials: 'No simulation passed',
+        noPassingTrials: 'No simulation passed the eval',
         omega: 'Omega ratio',
         perTradeDollars: 'Per trade ($)',
         perTradeR: 'Per trade (R)',
@@ -191,11 +183,12 @@ export const propToolsAnalysisMessages = {
         riskAdjusted: 'Return compared with risk',
         sharpe: 'Sharpe (per year)',
         sortino: 'Sortino (per year)',
-        sumR: 'Total R when you pass',
-        sumRCaption: '{win}R won · {loss}R lost',
-        tradesPerEval: 'Trades per eval (median)',
-        tradesPerPass: 'Trades to pass',
-        tradesPerPassCaption: '{wins} won · {losses} lost · win rate {percent}',
+        sumR: 'Total R when you pass the eval',
+        sumRCaption: 'A win counts {win}R, a loss {loss}R',
+        tradesPerAccount: 'Trades per account',
+        tradesPerEval: 'Trades per passed eval',
+        tradesPerPass: 'Trades to pass the eval',
+        tradesPerPassCaption: '{wins} won · {losses} lost',
         tradesPerPassValue: '{count} trades',
         ulcer: 'Ulcer index',
         zLevel: {
@@ -220,7 +213,6 @@ export const propToolsAnalysisMessages = {
             slim: 'Small',
             strong: 'Large',
         },
-        gainProbability: 'Chance of a gain',
         lose: '{percent} of capital',
         loss: 'Chance to lose this much',
         lossBench: {
@@ -229,6 +221,8 @@ export const propToolsAnalysisMessages = {
             moderate: 'Moderate',
         },
         lossProbability: 'Chance of a large loss or gain',
+        neverReached:
+            'No simulation {hasLoss, select, yes {loses or wins} other {wins}} {percents} of the capital.',
         noGainReason: 'Only calculated for 10% and 25% of the capital.',
         ratioBench: {
             'downside-heavy': 'More loss than gain',
@@ -248,7 +242,7 @@ export const propToolsAnalysisMessages = {
     },
     takeProfit: {
         description:
-            'The win rate in each row is an estimate, worked out from the one you entered. Payouts follow the rulebook, so the net can differ from the other tables.',
+            'The win rate in each row is an estimate, worked out from yours. Payouts follow the same rules as in the other tools. Every table runs its own simulations, so the same chance can differ a few points; the number after ± is the margin.',
         documented: 'Your setting',
         title: 'Try another take profit',
     },

@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 
 import { Button } from '~/components/ui/button';
 import { useReturnFocus } from '~/components/ui/use-return-focus';
+import { WINDOW_BUTTONS_CLASS } from '~/components/ui/window-buttons';
 import { cn } from '~/lib/utilities';
 
 function Dialog({
@@ -53,7 +54,7 @@ function DialogContent({
                 {showCloseButton && (
                     <div className="sticky top-0 z-20 order-first -mb-(--dialog-gap) h-0 shrink-0 self-end">
                         <DialogPrimitive.Close
-                            className="absolute -top-1.75 -right-2 flex size-8 items-center justify-center rounded-md text-ink-muted transition-colors before:absolute before:-inset-1 hover:text-ink disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
+                            className="absolute -top-0.5 -right-2 flex size-8 items-center justify-center rounded-md text-ink-muted transition-colors before:absolute before:-inset-1 hover:text-ink disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
                             data-slot="dialog-close"
                             onClick={onCloseClick}
                         >
@@ -92,7 +93,8 @@ function DialogFooter({
     return (
         <div
             className={cn(
-                'sticky -bottom-(--dialog-pad) z-10 -mx-(--dialog-pad) -mb-(--dialog-pad) flex shrink-0 flex-wrap items-center justify-end gap-2 bg-card px-(--dialog-pad) pt-1 pb-(--dialog-pad)',
+                WINDOW_BUTTONS_CLASS,
+                'sticky -bottom-(--dialog-pad) z-10 -mx-(--dialog-pad) -mb-(--dialog-pad) shrink-0 bg-card px-(--dialog-pad) pt-1 pb-(--dialog-pad)',
                 'before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-linear-to-t before:from-card before:to-transparent',
                 className,
             )}
@@ -154,7 +156,7 @@ function DialogTitle({
 }: React.ComponentProps<typeof DialogPrimitive.Title>) {
     return (
         <DialogPrimitive.Title
-            className={cn('text-lg leading-none font-semibold', className)}
+            className={cn('text-lg font-semibold', className)}
             data-slot="dialog-title"
             {...properties}
         />

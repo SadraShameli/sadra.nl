@@ -40,7 +40,8 @@ vi.mock(
     },
 );
 
-vi.mock('~/components/ui/info-popover', () => ({
+vi.mock('~/components/ui/info-popover', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
     default: () => null,
 }));
 
@@ -331,15 +332,14 @@ describe('FirmComparisonTable follows and names the objective (PT-83, F-V15, F-V
         );
     });
 
-    it('starts sorted by monthly net and names it when no objective is given', () => {
+    it('starts sorted by monthly net when no objective is given', () => {
         render();
         expect(rowNames(container)).toStrictEqual(
             namesBy((entry) => entry.out.expectedMonthlyNet),
         );
-        expect(container.textContent).toContain('sorted by “Net per month”');
     });
 
-    it('reorders by cycle net under CycleCash and names it in the heading', () => {
+    it('reorders by cycle net under CycleCash', () => {
         render({ objective: SizingObjective.MonthlyNet });
         expect(rowNames(container)).toStrictEqual(
             namesBy((entry) => entry.out.expectedMonthlyNet),
@@ -348,7 +348,6 @@ describe('FirmComparisonTable follows and names the objective (PT-83, F-V15, F-V
         expect(rowNames(container)).toStrictEqual(
             namesBy((entry) => entry.out.expectedNet),
         );
-        expect(container.textContent).toContain('sorted by “Net per cycle”');
         expect(container.textContent).not.toContain('Ranked by monthly net');
     });
 
@@ -384,7 +383,6 @@ describe('FirmComparisonTable follows and names the objective (PT-83, F-V15, F-V
         expect(container.textContent).not.toContain(
             ENGINE_TEXT.t('economics.ruinFirstFallback.needs-bankroll'),
         );
-        expect(container.textContent).toContain('sorted by “Net per month”');
     });
 
     it('disables the top select until both hours inputs are set, then limits the rows', async () => {
@@ -524,10 +522,6 @@ describe('FirmComparisonTable ranks RuinFirst by the batch loss risk at a known 
         expect(rowNames(container)).toStrictEqual(
             namesOf(RUIN_FIXTURE_RUIN_FIRST_ORDER),
         );
-        expect(container.textContent).toContain('sorted by “Survive first”');
-        expect(container.textContent).not.toContain(
-            'sorted by “Net per month”',
-        );
     });
 
     it('falls back to monthly net with the no-attempt note when the bankroll buys no attempt of any plan', () => {
@@ -538,7 +532,6 @@ describe('FirmComparisonTable ranks RuinFirst by the batch loss risk at a known 
         expect(container.textContent).toContain(
             ENGINE_TEXT.t('economics.ruinFirstFallback.no-attempt'),
         );
-        expect(container.textContent).toContain('sorted by “Net per month”');
     });
 
     it('says the risk could not be priced, not that no attempt is affordable, for a bankroll far above the plan cost', () => {
@@ -571,12 +564,17 @@ describe('FirmComparisonTable ranks RuinFirst by the batch loss risk at a known 
         );
     });
 
-    it('names the best row per month, also when it is your own plan and another goal sorts the table', () => {
-        const [first, ...rest] = synthetic.rows ?? [];
-        synthetic.rows = [{ ...(first as object), isBest: true }, ...rest];
-        render(null, SizingObjective.CycleCash);
-        expect(container.textContent.split('Best per month')).toHaveLength(2);
-    });
+    it.each([SizingObjective.CycleCash, SizingObjective.MonthlyNet])(
+        'names only the first row as the best one for the goal %s',
+        (objective) => {
+            render(null, objective);
+            const marked = [
+                ...container.querySelectorAll(':scope tbody tr'),
+            ].map((row) => row.textContent.includes('Best for your goal'));
+            expect(marked[0]).toBe(true);
+            expect(marked.filter(Boolean)).toHaveLength(1);
+        },
+    );
 
     it('resets the top select to All and shows every row again when an hours input is cleared', async () => {
         render(null, SizingObjective.MonthlyNet);

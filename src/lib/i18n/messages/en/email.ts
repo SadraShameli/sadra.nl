@@ -14,7 +14,7 @@ export const emailMessages = {
         title: 'New device registered',
     },
     emailChange: {
-        body: 'Someone logged in to your account asked to change its email address to {newEmail}. Click the button below to approve it; we then send a verification link to the new address. This link expires in {lifetime}.',
+        body: 'Someone logged in to your account asked to change its email address to {newEmail}. Click the button below to approve it; after that a verification link goes to the new address. This link expires in {lifetime}.',
         button: 'Approve change',
         ignore: 'If this wasn’t you, don’t click the link and change your password right away.',
         preview: 'Approve the email change on your {site} account',

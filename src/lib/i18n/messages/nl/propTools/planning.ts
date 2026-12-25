@@ -8,12 +8,13 @@ export const dutchPropToolsPlanningMessages: Translated<
         accounts: 'Accounts',
         accountsAllowed:
             '{firm} staat op dit plan hoogstens {max, plural, one {# funded account} other {# funded accounts}} tegelijk toe',
-        basis: '{trials} simulaties van {accounts, select, 1 {1 account} other {{accounts} accounts}}, {trades, select, 1 {1 trade} other {{trades} trades}} per dag.',
+        basis: '{trials} simulaties van {accounts, select, 1 {1 account} other {{accounts} accounts}}.',
         breakEvenDistribution: 'Maand waarin je break-even bent',
         cappedDetail: 'Zo blijft de pagina snel.',
         cappedTitle:
             'Berekend met {cap} trades per dag in plaats van {setting}',
-        description: 'Deze instellingen gelden alleen voor deze grafiek.',
+        description:
+            'Een account loopt tot het verloren is of alles heeft uitbetaald; daarna koop je een nieuw. {hasAmount, select, yes {Elke payout is {amount}.} other {Elke payout is zoveel als het plan toestaat.}} De simulator stopt een funded account na {days} handelsdagen, dus het netto per maand daar kan sterk verschillen.',
         everBreakEven: 'Kans op break-even',
         everBreakEvenCaption:
             'Hoeveel simulaties hun kosten binnen deze periode terugverdienen.',
@@ -30,6 +31,9 @@ export const dutchPropToolsPlanningMessages: Translated<
         medianCaption:
             'De helft van de simulaties eindigt hoger, de helft lager.',
         medianFinalNet: 'Netto, midden',
+        medianSpend: 'Uitgaven, midden',
+        medianSpendCaption:
+            'De helft van de simulaties geeft meer uit, de helft minder.',
         months: '{months} maanden',
         netNegative: 'Kans op verlies',
         netNegativeCaption: 'Hoeveel simulaties onder nul eindigen.',
@@ -60,7 +64,7 @@ export const dutchPropToolsPlanningMessages: Translated<
         monthlyNet: 'Netto per maand, groep',
         netPerFee: 'Netto per $ 1 kosten',
         noiseNote:
-            'Rijen met “ongeveer gelijk” zijn even goed als de beste rij.',
+            'Bij rijen met “kan toeval zijn” is het verschil met de beste rij te klein om zeker te weten.',
         refused: 'Niet mogelijk: {reason}',
         refusedWithoutReason: 'Niet mogelijk:',
         row: '{count, plural, one {# account} other {# accounts}} met {risk}',
@@ -72,11 +76,11 @@ export const dutchPropToolsPlanningMessages: Translated<
         totalRisk: 'Totaal risico ($)',
         totalRiskInfo:
             'Risico per trade van alle accounts samen. Het wordt gelijk verdeeld.',
-        trials: '{trials} simulaties per rij, met de payoutgrootte uit het regelboek als je er zelf geen hebt ingevuld.',
+        trials: '{trials} simulaties per rij, met de gebruikelijke payoutgrootte als je er zelf geen hebt ingevuld.',
         unchanged:
             'Dit zijn de laatste cijfers; verbeter het gemarkeerde veld om ze bij te werken.',
-        withinNoise: 'Ongeveer gelijk',
-        withStandardError: '{value} ± {error}',
+        withinNoise: 'Kan toeval zijn',
+        withStandardError: '{value}\u{A0}±\u{A0}{error}',
     },
     funnel: {
         attemptCost: 'Kosten per poging ($)',
@@ -88,9 +92,9 @@ export const dutchPropToolsPlanningMessages: Translated<
         hint: 'Vul alle vijf velden in om het resultaat te zien.',
         legend: 'Probeer je eigen cijfers',
         net: 'Netto',
-        paid: 'Uitbetaald',
-        passed: 'Geslaagd',
-        passRate: 'Geslaagd (%)',
+        paid: 'Uitbetaald, gemiddeld',
+        passed: 'Geslaagd, gemiddeld',
+        passRate: 'Gehaald (%)',
         payoutMultiple: 'Payouts per $ 1 kosten',
         payoutRate: 'Uitbetaald (%)',
         payoutRateInfo: 'Deel van de funded accounts dat een payout krijgt.',
@@ -119,16 +123,17 @@ export const dutchPropToolsPlanningMessages: Translated<
         emptyTitle: 'Nog geen firms',
         fundedSurvival: 'Houdt het account',
         globalSizing: 'Mijn invoer gebruiken',
-        medianDays: 'Dagen (midden)',
-        netPerAccount: 'Netto elk',
+        medianDays: 'Dagen tot gehaald',
+        netEach: '{amount} elk',
         netPerMonth: 'Netto per maand',
         noContractLimit: 'geen contractlimiet gebruikt',
+        noEval: 'Geen eval',
         notSimulated: 'Niet berekend. De melding boven de totalen zegt waarom.',
-        passed: 'Geslaagd',
+        passed: 'Gehaald',
         refused: 'Niet in de totalen, {label}: {issue}',
         remove: 'Verwijderen',
         removeDescription: 'De firm wordt uit de planner verwijderd.',
-        removeTitle: '{label} verwijderen?',
+        removeTitle: '“{label}” verwijderen?',
         resetDiscounts: 'Kortingen wissen',
         roiInfo:
             'Verwacht netto per jaar als percentage van alle evalkosten. Boven 0% verdien je meer dan je uitgeeft.',
@@ -140,7 +145,7 @@ export const dutchPropToolsPlanningMessages: Translated<
         totalAccountsInfo: 'Alle accounts die in de berekening zitten.',
         totalEvalCost: 'Totale evalkosten',
         totalEvalCostInfo:
-            'Wat alle evals gemiddeld kosten tot ze slagen, met activatie en resets.',
+            'Wat alle evals gemiddeld kosten tot je ze haalt, met activatie en resets.',
         totalFunding: 'Totale accountgrootte',
         totalFundingInfo: 'De grootte van alle accounts samen.',
     },

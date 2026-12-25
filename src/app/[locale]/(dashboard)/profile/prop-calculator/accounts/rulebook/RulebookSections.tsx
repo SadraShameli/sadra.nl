@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { Controller, useWatch } from 'react-hook-form';
+import { Controller, useFormState, useWatch } from 'react-hook-form';
 
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
 import { useAreStoredValuesPending } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/StoredFormValues';
@@ -48,6 +48,7 @@ import {
     type RulebookControl,
     SectionCard,
     SettingInput,
+    SettingLayout,
     TextField,
 } from './SettingFields';
 import { useMeasuredHazards } from './useMeasuredHazards';
@@ -72,62 +73,72 @@ export function AlertsSection({ control }: { control: RulebookControl }) {
     return (
         <>
             <SectionCard title={t('section.alerts')}>
-                <FieldRow columns={2}>
+                <div className="flex flex-col">
                     <TextField
                         control={control}
                         isHintShown
+                        layout={SettingLayout.Row}
                         name="alerts.evalDaysRemainingWarning"
                     />
                     <TextField
                         control={control}
                         isHintShown
+                        layout={SettingLayout.Row}
                         name="alerts.evalNearFloorDrawdownFraction"
                     />
                     <TextField
                         control={control}
                         isHintShown
+                        layout={SettingLayout.Row}
                         name="alerts.fundedNearFloorRiskMultiple"
                     />
                     <TextField
                         control={control}
                         isHintShown
+                        layout={SettingLayout.Row}
                         name="alerts.payoutReadyLossFraction"
                     />
                     <TextField
                         control={control}
                         isHintShown
+                        layout={SettingLayout.Row}
                         name="alerts.payoutReadyRiskAboveRungCents"
                     />
                     <TextField
                         control={control}
                         isHintShown
+                        layout={SettingLayout.Row}
                         name="alerts.dayLossBankrollFraction"
                     />
                     <TextField
                         control={control}
                         isHintShown
+                        layout={SettingLayout.Row}
                         name="alerts.firmProfitConcentrationCount"
                     />
                     <TextField
                         control={control}
                         isHintShown
+                        layout={SettingLayout.Row}
                         name="alerts.firmProfitConcentrationShare"
                     />
-                </FieldRow>
+                </div>
             </SectionCard>
             <SectionCard title={t('section.plausibility')}>
-                <FieldRow columns={2}>
+                <div className="flex flex-col">
                     <TextField
                         control={control}
                         isHintShown
+                        layout={SettingLayout.Row}
                         name="plausibility.typicalMaxExpectancyR"
                     />
                     <TextField
                         control={control}
                         isHintShown
+                        layout={SettingLayout.Row}
                         name="plausibility.strongMaxExpectancyR"
                     />
-                </FieldRow>
+                </div>
             </SectionCard>
             <SectionCard
                 description={t('samplesDescription')}
@@ -193,16 +204,20 @@ export function BankrollSection({ control }: { control: RulebookControl }) {
                 </FieldRow>
             </SectionCard>
             <SectionCard title={t('section.targets')}>
-                <FieldRow columns={2} isPairedOnPhone>
+                <div className="flex flex-col">
                     <TextField
                         control={control}
+                        isHintShown
+                        layout={SettingLayout.Row}
                         name="review.monthlyPayoutTargetCents"
                     />
                     <TextField
                         control={control}
+                        isHintShown
+                        layout={SettingLayout.Row}
                         name="review.targetMonthlyMultiple"
                     />
-                </FieldRow>
+                </div>
             </SectionCard>
         </>
     );
@@ -229,12 +244,18 @@ export function BasicsSection({
 
 export function EvalSection({ control }: { control: RulebookControl }) {
     const { t } = useText('propAccountPages.rulebook');
+    const mode = useWatch({ control, name: 'eval.mode' });
+    const { errors } = useFormState({ control, name: 'eval' });
+    const isLadderShown =
+        mode === EvalSizingMode.Ladder ||
+        errors.eval?.generalDerivation !== undefined ||
+        errors.eval?.mffSearchFractions !== undefined;
     return (
         <SectionCard
             info={<p>{t('eval.riskNotStored')}</p>}
             title={t('section.eval')}
         >
-            <FieldRow columns={2}>
+            <FieldRow columns={isLadderShown ? 2 : undefined}>
                 <ChoiceField
                     control={control}
                     label={t('eval.mode')}
@@ -245,36 +266,48 @@ export function EvalSection({ control }: { control: RulebookControl }) {
                     options={Object.values(EvalSizingMode)}
                     standard={DEFAULT_RULEBOOK.eval.mode}
                 />
-                <ChoiceField
-                    control={control}
-                    info={t('eval.ladderSourceHint')}
-                    label={t('eval.ladderSource')}
-                    labelOf={(source: LadderFractionSource) =>
-                        t(`eval.ladderSourceOption.${source}`)
-                    }
-                    name="eval.ladderFractionSource"
-                    options={Object.values(LadderFractionSource)}
-                    standard={DEFAULT_RULEBOOK.eval.ladderFractionSource}
-                />
+                {isLadderShown && (
+                    <ChoiceField
+                        control={control}
+                        info={t('eval.ladderSourceHint')}
+                        label={t('eval.ladderSource')}
+                        labelOf={(source: LadderFractionSource) =>
+                            t(`eval.ladderSourceOption.${source}`)
+                        }
+                        name="eval.ladderFractionSource"
+                        options={Object.values(LadderFractionSource)}
+                        standard={DEFAULT_RULEBOOK.eval.ladderFractionSource}
+                    />
+                )}
             </FieldRow>
-            <FieldRow columns={3} isPairedOnPhone>
+            {isLadderShown && (
+                <FieldRow columns={3} isPairedOnPhone>
+                    <TextField
+                        control={control}
+                        name="eval.generalDerivation.firstRungFraction"
+                    />
+                    <TextField
+                        control={control}
+                        name="eval.generalDerivation.escalation"
+                    />
+                    <TextField
+                        control={control}
+                        name="eval.mffSearchFractions"
+                    />
+                </FieldRow>
+            )}
+            <div className="flex flex-col">
                 <TextField
                     control={control}
-                    name="eval.generalDerivation.firstRungFraction"
+                    layout={SettingLayout.Row}
+                    name="eval.roundingStepCents"
                 />
                 <TextField
                     control={control}
-                    name="eval.generalDerivation.escalation"
-                />
-                <TextField control={control} name="eval.roundingStepCents" />
-            </FieldRow>
-            <FieldRow columns={2}>
-                <TextField control={control} name="eval.mffSearchFractions" />
-                <TextField
-                    control={control}
+                    layout={SettingLayout.Row}
                     name="eval.maxRiskDailyCapMultiple"
                 />
-            </FieldRow>
+            </div>
         </SectionCard>
     );
 }
@@ -286,18 +319,20 @@ export function LiveSection({ control }: { control: RulebookControl }) {
     return (
         <>
             <SectionCard title={t('section.live')}>
-                <FieldRow columns={2}>
+                <div className="flex flex-col">
                     <TextField
                         control={control}
                         isHintShown
+                        layout={SettingLayout.Row}
                         name="live.cushionPercent.preLock"
                     />
                     <TextField
                         control={control}
                         isHintShown
+                        layout={SettingLayout.Row}
                         name="live.cushionPercent.postLock"
                     />
-                </FieldRow>
+                </div>
             </SectionCard>
             <SectionCard
                 description={t('hazard.info')}
@@ -323,6 +358,7 @@ export function LiveSection({ control }: { control: RulebookControl }) {
                         <HazardRow
                             control={control}
                             firmId={firmId}
+                            isMeasuredRead={!pending && !failed}
                             isOutdated={refreshFailed}
                             key={firmId}
                             measured={measured[firmId]}
@@ -340,7 +376,7 @@ export function ReviewSection({ control }: { control: RulebookControl }) {
     return (
         <>
             <SectionCard title={t('section.review')}>
-                <FieldRow columns={2}>
+                <FieldRow className="md:grid-cols-[minmax(0,1fr)_12rem]">
                     <ChoiceField
                         control={control}
                         label={t('reviewDay')}
@@ -358,7 +394,7 @@ export function ReviewSection({ control }: { control: RulebookControl }) {
                 </FieldRow>
             </SectionCard>
             <SectionCard title={t('section.display')}>
-                <FieldRow columns={2}>
+                <FieldRow className="md:grid-cols-[minmax(0,1fr)_12rem]">
                     <ChoiceField
                         control={control}
                         info={t('riskUnit.hint')}
@@ -428,12 +464,14 @@ function FundedCard({ control }: { control: RulebookControl }) {
 function HazardRow({
     control,
     firmId,
+    isMeasuredRead,
     isOutdated,
     measured,
     unavailableText,
 }: {
     control: RulebookControl;
     firmId: FirmId;
+    isMeasuredRead: boolean;
     isOutdated: boolean;
     measured: MeasuredHazard | undefined;
     unavailableText: string | undefined;
@@ -456,14 +494,19 @@ function HazardRow({
                         id={id}
                         isInvalid={fieldState.invalid}
                         kind={hazardFieldSpec(firmId).kind}
-                        placeholder={text.t('empty.notSet')}
+                        placeholder={text.t('empty.short')}
                     />
                     <div className="text-sm text-ink-muted empty:hidden max-md:col-span-2">
                         {measured === undefined ? (
-                            unavailableText !== undefined &&
-                            text.t('hazard.notMeasured', {
-                                reason: unavailableText,
-                            })
+                            isMeasuredRead && (
+                                <>
+                                    {unavailableText === undefined
+                                        ? text.t('hazard.noAccounts')
+                                        : text.t('hazard.notMeasured', {
+                                              reason: unavailableText,
+                                          })}
+                                </>
+                            )
                         ) : (
                             <MeasuredHazardNote
                                 firmName={label}
@@ -498,7 +541,7 @@ function MeasuredHazardNote({
     const { format, t } = useText('propAccountPages.rulebook');
     const { suggestedText } = measured;
     const figures = {
-        moved: String(measured.movedLiveCount),
+        moved: measured.movedLiveCount,
         payouts: String(measured.paidPayouts),
         rate: format.percent(measured.rate),
     };
@@ -551,8 +594,12 @@ function PayoutCard({ control }: { control: RulebookControl }) {
     });
     return (
         <SectionCard title={t('section.payouts')}>
-            <FieldRow columns={2}>
-                <TextField control={control} name="payout.requestCents" />
+            <div className="flex flex-col">
+                <TextField
+                    control={control}
+                    layout={SettingLayout.Row}
+                    name="payout.requestCents"
+                />
                 <TextField
                     control={control}
                     footer={
@@ -577,9 +624,10 @@ function PayoutCard({ control }: { control: RulebookControl }) {
                             )}
                         />
                     }
+                    layout={SettingLayout.Row}
                     name="payout.retainedCushionCents"
                 />
-            </FieldRow>
+            </div>
             {isLessAllowed && (
                 <StatusRow
                     detail={t('payout.breaksDetail', { minimum })}

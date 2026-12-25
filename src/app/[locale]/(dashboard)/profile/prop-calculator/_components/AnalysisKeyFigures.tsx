@@ -11,6 +11,7 @@ import { readyValue } from './bankroll/bankrollStatItems';
 import { resilienceFigures } from './resilienceModel';
 import { breakEvenWinRate, edgeFigures, zLevel } from './StrategyAnalysis';
 import { tailRiskFigures } from './TailRiskPanel';
+import { type ToolsText } from './ToolsText';
 import { ValueOrMissing } from './ValueOrMissing';
 
 export function AnalysisKeyFigures({
@@ -66,16 +67,21 @@ export function AnalysisKeyFigures({
                         ),
                     },
                     {
-                        ...knownCaption(t('keyFigures.certaintyCaption')),
-                        id: 'certainty',
-                        label: t('strategyAnalysis.edgeConfidence'),
-                        value: readyValue(figures, ({ edge }) =>
+                        ...knownCaption(
                             t(
-                                edge.zScore === null
-                                    ? 'strategyAnalysis.noEdge'
-                                    : `strategyAnalysis.zLevel.${zLevel(edge.zScore)}`,
+                                baseInputs.plan.isInstantFunded
+                                    ? 'keyFigures.certaintyCaptionNoEval'
+                                    : 'keyFigures.certaintyCaption',
                             ),
                         ),
+                        id: 'certainty',
+                        label: t('strategyAnalysis.edgeConfidence'),
+                        value: readyValue(figures, ({ edge }) => (
+                            <ValueOrMissing
+                                reason={t('missingReason.noPass')}
+                                value={certaintyText(t, edge)}
+                            />
+                        )),
                     },
                     {
                         ...knownCaption(t('results.monthlyNetCaption')),
@@ -115,4 +121,14 @@ export function AnalysisKeyFigures({
             />
         </ToolPanel>
     );
+}
+
+function certaintyText(
+    t: ToolsText['t'],
+    { edgeMargin, zScore }: ReturnType<typeof edgeFigures>,
+): null | string {
+    if (edgeMargin <= 0) return t('strategyAnalysis.noEdge');
+    return zScore === null
+        ? null
+        : t(`strategyAnalysis.zLevel.${zLevel(zScore)}`);
 }

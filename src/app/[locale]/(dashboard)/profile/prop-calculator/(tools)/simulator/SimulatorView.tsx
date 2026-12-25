@@ -15,6 +15,11 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
 import ChartPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ChartPanel';
 import { DeferredPanel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/DeferredPanel';
+import {
+    InvalidInputsProvider,
+    OUTDATED_CLASS,
+    useHasInvalidInput,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/invalidInputs';
 import { ResultsBar } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ResultsBar';
 import ResultsPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ResultsPanel';
 import { currentBaseFailure } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/simulationFailure';
@@ -49,6 +54,15 @@ const VALUE_CARDS_LOADING: ValueCardsInput = {
 };
 
 export function SimulatorView() {
+    return (
+        <InvalidInputsProvider>
+            <Simulator />
+        </InvalidInputsProvider>
+    );
+}
+
+function Simulator() {
+    const isOutdated = useHasInvalidInput();
     const t = useTranslations('propToolPages.section.simulator');
     const toolText = useText('propToolPages');
     const toolsText = useText('propTools');
@@ -85,12 +99,7 @@ export function SimulatorView() {
         <>
             <ToolPageHeading
                 extraAction={
-                    <Button
-                        asChild
-                        className="md:-order-1"
-                        size="sm"
-                        variant="outline"
-                    >
+                    <Button asChild variant="outline">
                         <Link
                             href={accountPrefillHref(
                                 state.firm.id,
@@ -119,6 +128,7 @@ export function SimulatorView() {
                             failureNotice ?? (
                                 <ResultsPanel
                                     fundedHorizonDays={state.fundedHorizonDays}
+                                    isOutdated={isOutdated}
                                     isPending={isPending}
                                     maxAttempts={state.maxAttempts}
                                     onPin={() => {
@@ -133,7 +143,13 @@ export function SimulatorView() {
                             )
                         }
                         asideOnPhone={
-                            failure === null && <ResultsBar result={result} />
+                            failure === null && (
+                                <ResultsBar
+                                    hasEval={!state.plan.isInstantFunded}
+                                    isOutdated={isOutdated}
+                                    result={result}
+                                />
+                            )
                         }
                     />
                 </div>
@@ -141,15 +157,20 @@ export function SimulatorView() {
                     <ChartPanel
                         accountSize={state.plan.accountSize}
                         chartType={chartType}
-                        maxEvalDays={state.maxEvalDays}
+                        evalDayCap={state.plan.evalDayCap(state.maxEvalDays)}
+                        hasEval={!state.plan.isInstantFunded}
+                        isOutdated={isOutdated}
                         onChartTypeChange={actions.setChartType}
                         result={result}
                         totalTrials={state.trials}
                     />
                 )}
                 <ToolSection
+                    contentClassName={isOutdated ? OUTDATED_CLASS : undefined}
                     description={
-                        isRulebookLoading ? (
+                        isOutdated ? (
+                            toolsText.t('results.outdated')
+                        ) : isRulebookLoading ? (
                             <SampledSentence
                                 write={(sampled) =>
                                     valueBasisText(
@@ -172,6 +193,7 @@ export function SimulatorView() {
                     }
                     id={ToolSectionId.Value}
                     info={toolText.t('value.notCounted')}
+                    isComputing={isRulebookLoading}
                     isPanel
                     title={t('value')}
                 >

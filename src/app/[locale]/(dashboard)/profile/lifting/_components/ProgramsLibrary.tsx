@@ -19,7 +19,7 @@ import { USER_PROGRAM_STATUS } from '~/lib/lifting/types';
 import { useTRPC } from '~/trpc/react';
 
 import { ActiveProgram } from './programs/ActiveProgram';
-import { enrollmentText } from './programs/enrollmentText';
+import { enrollmentFacts } from './programs/enrollmentFacts';
 import { programFacts } from './programs/programFacts';
 import { PROGRAM_LIST_CLASS, ProgramRow } from './programs/ProgramRow';
 import {
@@ -225,7 +225,7 @@ function OwnProgram({
             note={
                 enrollment === undefined || isActive
                     ? undefined
-                    : enrollmentText(text, enrollment, program.lengthWeeks)
+                    : enrollmentFacts(text, enrollment, program.lengthWeeks)
             }
             slug={program.slug}
         />

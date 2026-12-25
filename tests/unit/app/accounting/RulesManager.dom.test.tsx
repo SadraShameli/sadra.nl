@@ -188,10 +188,12 @@ describe('the rules manager rows', () => {
         );
         if (match === null) throw new Error('no match field');
         typeInto(match, '(a+)+');
-        expect(dialog.textContent).toContain('The pattern repeats a group');
+        expect(dialog.textContent).toContain(
+            'This pattern can stall an import',
+        );
         expect(match.getAttribute('aria-invalid')).toBe('true');
         await submitDialog(
-            'Save changes',
+            'Save',
             () => new Promise((resolve) => setTimeout(resolve, 0)),
         );
         expect(backend.updateRule).not.toHaveBeenCalled();
@@ -199,7 +201,7 @@ describe('the rules manager rows', () => {
         await vi.waitFor(async () => {
             await act(() => Promise.resolve());
             expect(dialog.textContent).not.toContain(
-                'The pattern repeats a group',
+                'This pattern can stall an import',
             );
         });
     });
@@ -274,7 +276,7 @@ describe('the rules manager rows', () => {
         expect(
             [...window.querySelectorAll('li')].map((row) => row.textContent),
         ).toEqual(['1amazonamazon counterpart', '2bolbol counterpart']);
-        expect(dialogButton('Save order').disabled).toBe(true);
+        expect(dialogButton('Save').disabled).toBe(true);
     });
 
     it('points out every missing field of a new rule and sends nothing', async () => {
@@ -294,8 +296,8 @@ describe('the rules manager rows', () => {
         ).toEqual([
             'Fill in this field.',
             'Enter a name.',
-            'Pick one.',
-            'Pick one.',
+            'Choose a ledger.',
+            'Choose a VAT code.',
         ]);
     });
 
@@ -313,7 +315,7 @@ describe('the rules manager rows', () => {
         chooseRowAction('amazon', 'Edit');
         dialogTitled('Edit rule');
         await submitDialog(
-            'Save changes',
+            'Save',
             () => new Promise((resolve) => setTimeout(resolve, 0)),
         );
         expect(backend.updateRule).toHaveBeenCalledWith({

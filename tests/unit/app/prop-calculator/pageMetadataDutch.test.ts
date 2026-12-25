@@ -57,7 +57,7 @@ describe('the prop calculator metadata in Dutch', () => {
         const metadata = await buildHubMetadata();
         expect(metadata.title).toBe('Prop-calculator');
         expect(metadata.description).toContain(
-            'Slagingskans, dagen, kosten en payouts voor',
+            'Kans om de eval te halen, dagen, kosten en payouts voor',
         );
         expect(metadata.alternates?.canonical).toBe(
             `/nl${routes.propCalculator.index}`,

@@ -15,7 +15,7 @@ export const dutchAccountDetailStateMessages: Translated<
                 'Een payout verliezen die klaarstond wordt alleen op “Prop-accounts” gecontroleerd.',
         },
     },
-    allAccounts: 'Alle accounts',
+    allAccounts: 'Prop-accounts',
     asOf: 'Op {date}',
     bust: {
         empty: 'Hierover is niets vastgelegd.',
@@ -84,6 +84,7 @@ export const dutchAccountDetailStateMessages: Translated<
     noFirmAccount:
         'Er is geen account van deze firm gevonden, dus het aantal payouts is onbekend.',
     notLocked: 'Schuift nog mee omhoog met je saldo',
+    notSaved: 'Niet opgeslagen',
     performance: {
         incomparable: {
             'funded-reset':
@@ -166,8 +167,10 @@ export const dutchAccountDetailStateMessages: Translated<
     snapshotForm: {
         add: 'Saldo toevoegen',
         added: 'Saldo van {date} toegevoegd.',
+        carriedOver:
+            'De al ingevulde cijfers komen van je saldo van {date}. Wijzig wat nu anders is.',
         edit: 'Saldo bewerken',
-        save: 'Saldo opslaan',
+        save: 'Opslaan',
         saved: 'Saldo van {date} opgeslagen.',
     },
     storedRecord: {

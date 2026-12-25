@@ -12,7 +12,7 @@ export const toolBlurbMessages = {
     'position-size': 'How many contracts fit your risk and your stop.',
     rules: 'The rules of every plan in one place.',
     simulator:
-        'Plays a plan thousands of times with your figures: chance to pass, costs and payouts.',
+        'Plays a plan thousands of times with your figures: chance to pass the eval, costs and payouts.',
     sizing: 'Which risk per trade works best for you.',
     'strategy-lab': 'Trade several accounts copied, in groups or separately.',
 } as const;
@@ -44,7 +44,7 @@ export const hubMessages = {
 
 export const metadataMessages = {
     hubDescription:
-        'Chance to pass, days, costs and payouts for {count} futures prop firms: {names}.',
+        'Chance to pass the eval, days, costs and payouts for {count} futures prop firms: {names}.',
     hubTitle: 'Prop calculator',
     toolDescription: '{blurb} For {count} futures prop firms.',
 } as const;

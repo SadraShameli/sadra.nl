@@ -66,7 +66,7 @@ export function ExecutionImpactPanel({
                     executionDeviationLabel(t, deviation),
                 header: t('analytics.deviation'),
                 id: 'deviation',
-                meta: { isRowHeader: true },
+                meta: { isLongText: true, isRowHeader: true },
             },
             {
                 accessorKey: 'count',
@@ -102,6 +102,7 @@ export function ExecutionImpactPanel({
                 </PanelSubheading>
                 {impact !== undefined && isComparable ? (
                     <StatStrip
+                        className="lg:flex-1 lg:*:h-[calc(100%+1px)]"
                         items={[
                             {
                                 caption: cohortCaption(text, impact.followed),
@@ -116,6 +117,7 @@ export function ExecutionImpactPanel({
                                 value: cohortWinRate(text, impact.deviated),
                             },
                         ]}
+                        mostColumns={1}
                     />
                 ) : (
                     <StatusRow

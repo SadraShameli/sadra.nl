@@ -7,7 +7,7 @@ export const profileAccountMessages = {
     deletion: {
         description: 'Permanently delete your account and all your data.',
         dialogDescription:
-            'We’ll email you a link to confirm. When you open it, your account and all your data are deleted for good.',
+            'You get an email with a link to confirm. When you open it, your account and all your data are deleted for good.',
         dialogTitle: 'Delete your account?',
         failed: 'Could not delete your account.',
         sendLink: 'Send confirmation email',

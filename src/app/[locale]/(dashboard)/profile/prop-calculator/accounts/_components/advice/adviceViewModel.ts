@@ -98,6 +98,8 @@ export enum OptimumFigureKind {
     CostPerFunded = 'cost-per-funded',
     CreditFreeMonthlyNet = 'credit-free-monthly-net',
     DaysToFunded = 'days-to-funded',
+    FreshAttemptFailDays = 'fresh-attempt-fail-days',
+    FreshAttemptPassDays = 'fresh-attempt-pass-days',
     FreshAttemptPassRate = 'fresh-attempt-pass-rate',
     MonthlyNet = 'monthly-net',
     PassRate = 'pass-rate',
@@ -126,6 +128,7 @@ export type AdviceViewModel = ReadyAdviceViewModel | StaleAdviceViewModel;
 
 export interface AssumptionView {
     readonly bias: AssumptionBias;
+    readonly kind: Assumption['kind'];
     readonly text: string;
 }
 
@@ -175,11 +178,12 @@ export interface PayoutAdviceViewModel {
     readonly capTexts: readonly string[];
     readonly documentedText: string;
     readonly engineHorizonCredit: null | number;
+    readonly highestPayout: null | number;
     readonly isHeldByCushion: boolean;
     readonly netAfterSplit: null | number;
     readonly noticeText: null | string;
     readonly personalOverrideWarningText: null | string;
-    readonly ruleCappedWithdrawable: null | number;
+    readonly requestAmount: null | number;
 }
 
 export interface PersonalLimits {
@@ -407,14 +411,36 @@ export function ledgerRecordedLadderRowOf(
     const { format, t } = text;
     const recordedOn = recordedOnOf(row.provenance.file);
     const recorded = t('adviceView.ladder.recorded', {
-        cost: format.currency(row.costPerFundedAccount),
         date: recordedOn === null ? NO_VALUE : format.date(recordedOn),
-        days: format.number(row.daysToFunded, 1),
         ladder: ladderText(format, row.ladder),
-        passRate: format.percent(row.passRate),
     });
     return {
-        figures: [],
+        figures: [
+            figureOf(
+                text,
+                OptimumFigureKind.PassRate,
+                'passRate',
+                FigureUnit.Percent,
+                row.passRate,
+                null,
+            ),
+            figureOf(
+                text,
+                OptimumFigureKind.DaysToFunded,
+                'daysToFunded',
+                FigureUnit.Days,
+                row.daysToFunded,
+                null,
+            ),
+            figureOf(
+                text,
+                OptimumFigureKind.CostPerFunded,
+                'costPerFunded',
+                FigureUnit.Currency,
+                row.costPerFundedAccount,
+                null,
+            ),
+        ],
         label: t(`adviceView.source.${AdviceSource.LedgerRecordedLadder}`),
         ladder: row.ladder,
         source: AdviceSource.LedgerRecordedLadder,
@@ -471,6 +497,7 @@ function assumptionViewOf(
 ): AssumptionView {
     return {
         bias: assumption.bias,
+        kind: assumption.kind,
         text: assumptionText(engineText, assumption),
     };
 }
@@ -1127,6 +1154,7 @@ function payoutAdviceViewOf(
         capTexts: advice.caps.map((cap) => payoutCapText(text, cap)),
         documentedText: payoutRequestDecisionText(texts, documented),
         engineHorizonCredit: advice.engineHorizonCredit,
+        highestPayout: advice.highestPayout,
         isHeldByCushion:
             advice.ruleCappedWithdrawable !== null &&
             advice.caps.every(
@@ -1147,7 +1175,10 @@ function payoutAdviceViewOf(
                       engineText,
                       advice.personalOverrideWarning,
                   ),
-        ruleCappedWithdrawable: advice.ruleCappedWithdrawable,
+        requestAmount:
+            documented.kind === PayoutRequestDecisionKind.Request
+                ? documented.requestAmount
+                : null,
     };
 }
 
@@ -1382,18 +1413,6 @@ function scoredLadderRowOf(
                 : 'adviceView.ladder.fastest',
             { ladder: ladderText(format, winner.ladder) },
         ),
-        ...(fresh === undefined
-            ? []
-            : [
-                  t('adviceView.ladder.freshAttempt', {
-                      failDays: format.number(fresh.meanDaysOnFail, 1),
-                      passDays: format.number(fresh.meanDaysOnPass, 1),
-                      passRate: format.simulatedShare(
-                          fresh.passRate,
-                          fresh.trials,
-                      ),
-                  }),
-              ]),
         ...(isFromState && winner.passRate === 1
             ? [t('adviceView.ladder.certainPass')]
             : []),
@@ -1437,6 +1456,22 @@ function scoredLadderRowOf(
                           fresh.passRate,
                           fresh.passRateStandardError,
                           fresh.trials,
+                      ),
+                      figureOf(
+                          text,
+                          OptimumFigureKind.FreshAttemptPassDays,
+                          'freshPassDays',
+                          FigureUnit.Days,
+                          fresh.meanDaysOnPass,
+                          null,
+                      ),
+                      figureOf(
+                          text,
+                          OptimumFigureKind.FreshAttemptFailDays,
+                          'freshFailDays',
+                          FigureUnit.Days,
+                          fresh.meanDaysOnFail,
+                          null,
                       ),
                   ]),
         ],

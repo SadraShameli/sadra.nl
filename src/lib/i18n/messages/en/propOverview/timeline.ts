@@ -5,7 +5,7 @@ export const propOverviewTimelineMessages = {
     emptyTitle: 'Nothing has happened yet',
     entry: 'Kind',
     info: 'Money you received has a plus, money you spent a minus.',
-    noMatch: 'Nothing found',
+    noMatch: 'No events found',
     payoutGrossCounted: '{status} (counted gross)',
     payoutNoCash: '{status} ({amount}, not received)',
     search: 'Search the timeline',

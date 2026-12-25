@@ -52,7 +52,6 @@ import {
 } from '~/lib/prop-accounts/bankroll';
 import { type AccountsText } from '~/lib/prop-accounts/core';
 import {
-    ALL_FIRMS,
     CENTS_PER_DOLLAR,
     dollars,
     findFirm,
@@ -94,11 +93,6 @@ export enum NextRoundRecommendation {
 export interface FirmChoice {
     readonly externalFirmId: null | string;
     readonly firmId: FirmId | null;
-}
-
-export interface FirmSelectOption {
-    readonly label: string;
-    readonly value: string;
 }
 
 export interface NextRoundCardInputs {
@@ -211,7 +205,6 @@ interface RoundFirmSummaryRow {
     readonly key: string;
     readonly mean: string;
     readonly rounds: string;
-    readonly sampleLevel: null | SampleLevel;
     readonly sharePositive: string;
     readonly sortValues: RoundFirmSummarySortValues;
     readonly spread: null | string;
@@ -246,25 +239,6 @@ export function firmColumnsFromSelectValue(value: string): FirmChoice | null {
     return kind === (FirmKeyKind.External as string)
         ? { externalFirmId: id, firmId: null }
         : null;
-}
-
-export function firmSelectOptions(
-    externalFirms: readonly ExternalFirmName[],
-): readonly FirmSelectOption[] {
-    const modeled = ALL_FIRMS.map((firm) => ({
-        label: firm.displayName,
-        value: firmKeyId({ firmId: firm.id, kind: FirmKeyKind.Modeled }),
-    }));
-    const own = externalFirms
-        .toSorted((a, b) => compareText(a.name, b.name))
-        .map((firm) => ({
-            label: firm.name,
-            value: firmKeyId({
-                externalFirmId: firm.id,
-                kind: FirmKeyKind.External,
-            }),
-        }));
-    return [...modeled, ...own];
 }
 
 export function nextRoundCardModelOf(
@@ -708,7 +682,6 @@ function roundFirmSummaryRow(
         key: firmKeyId(row.firmKey),
         mean: formatMultiple(text.format, row.mean),
         rounds: String(row.rounds),
-        sampleLevel: row.sampleLevel,
         sharePositive: formatSharePositive(
             text,
             accountsText,

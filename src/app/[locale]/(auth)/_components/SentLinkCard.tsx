@@ -19,6 +19,7 @@ import { Countdown } from './Countdown';
 import { type PendingEmail } from './pendingEmail';
 import { ResendButton } from './ResendButton';
 import { SentAddress } from './SentAddress';
+import { TabTitle } from './TabTitle';
 import { useAuthAttempt } from './useAuthAttempt';
 import { useSecondsLeft } from './useSecondsLeft';
 
@@ -37,10 +38,11 @@ export function SentLinkCard({
         sentAt + secondsToMilliseconds(EMAIL_LINK_LIFETIME_SECONDS[link]),
     );
     const isExpired = secondsLeft === 0;
+    const heading = isExpired ? 'linkExpired' : 'checkEmail';
     return (
         <AuthCard
             footer={isExpired ? <BackToLogin /> : footer}
-            heading={isExpired ? 'linkExpired' : 'checkEmail'}
+            heading={heading}
             object={
                 <Letter
                     email={email}
@@ -50,6 +52,7 @@ export function SentLinkCard({
             }
             refusals={attempt.refusals}
         >
+            <TabTitle heading={heading} />
             <p className="object-card__lead" role="status">
                 {isExpired
                     ? t('sentLink.expired', {

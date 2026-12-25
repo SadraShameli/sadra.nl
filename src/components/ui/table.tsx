@@ -8,7 +8,7 @@ type TableContainerProperties = Pick<
 >;
 
 const FIXED_FIRST_COLUMN_CLASS =
-    '[&_tr>*:first-child]:sticky [&_tr>*:first-child]:left-0 [&_tr>*:first-child]:z-2 [&_tr>*:first-child]:bg-surface [&_thead_tr>*:first-child]:bg-muted print:[&_tr>*:first-child]:static';
+    '[&_tr>*:first-child]:sticky [&_tr>*:first-child]:left-0 [&_tr>*:first-child]:z-2 [&_tr>*:first-child]:bg-surface [&_tbody_tr:hover>*:first-child]:bg-muted [&_thead_tr>*:first-child]:bg-muted print:[&_tr>*:first-child]:static';
 
 function Table({
     className,

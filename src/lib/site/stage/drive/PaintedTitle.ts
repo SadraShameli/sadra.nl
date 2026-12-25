@@ -23,6 +23,8 @@ const LINE = 232;
 const SIZE = 224;
 const BASELINE = 262;
 const LETTER_SPACING = `${-0.05 * SIZE}px`;
+const STACKED_LEFT = 362;
+const STACKED_SLANT = 76;
 const WORD_GAP = 52;
 const WORD_DELAY = 0.085;
 const FORESHORTENING = 1.55;
@@ -107,7 +109,7 @@ export class PaintedTitle {
                 this.isStacked
                     ? {
                           baseline: BASELINE + index * LINE,
-                          left: (WIDTH - width) / 2,
+                          left: STACKED_LEFT + index * STACKED_SLANT,
                           width,
                       }
                     : { baseline: BASELINE, left, width },
@@ -152,9 +154,9 @@ export class PaintedTitle {
         context.restore();
     }
 
-    advance(deltaSeconds: number): void {
+    advance(passedSeconds: number): void {
         if (!this.isPlaying) return;
-        this.elapsed += deltaSeconds;
+        this.elapsed += passedSeconds;
         this.isPlaying = this.elapsed < REVEAL_SECONDS;
         this.draw();
     }

@@ -19,17 +19,19 @@ const PHONE_ROW_OF_THREE = 3;
 export function statStripColumns(
     count: number,
     isStackedOnPhone = false,
+    mostColumns = MOST_COLUMNS[StatStripTier.Wide],
 ): StatStripColumns {
+    const columnsAt = (tier: StatStripTier) =>
+        columnsWithin(count, Math.min(MOST_COLUMNS[tier], mostColumns));
     return {
-        [StatStripTier.Card]: columnsWithin(count, StatStripTier.Card),
-        [StatStripTier.Page]: columnsWithin(count, StatStripTier.Page),
+        [StatStripTier.Card]: columnsAt(StatStripTier.Card),
+        [StatStripTier.Page]: columnsAt(StatStripTier.Page),
         [StatStripTier.Phone]: phoneColumns(count, isStackedOnPhone),
-        [StatStripTier.Wide]: columnsWithin(count, StatStripTier.Wide),
+        [StatStripTier.Wide]: columnsAt(StatStripTier.Wide),
     };
 }
 
-function columnsWithin(count: number, tier: StatStripTier): number {
-    const most = MOST_COLUMNS[tier];
+function columnsWithin(count: number, most: number): number {
     if (count <= most) return Math.max(count, 1);
     const fitting = Array.from(
         { length: most - 1 },
@@ -54,5 +56,5 @@ function phoneColumns(count: number, isStackedOnPhone: boolean): number {
     if (isStackedOnPhone) return 1;
     return count === PHONE_ROW_OF_THREE
         ? PHONE_ROW_OF_THREE
-        : columnsWithin(count, StatStripTier.Phone);
+        : columnsWithin(count, MOST_COLUMNS[StatStripTier.Phone]);
 }

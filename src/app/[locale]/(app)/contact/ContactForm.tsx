@@ -7,20 +7,24 @@ import { type UseFormReturn, useFormState } from 'react-hook-form';
 
 import { FormControlField, FormTextField } from '~/components/FormFields';
 import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
+import { ObjectCardNotice } from '~/components/ObjectCardNotice';
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import { Spinner } from '~/components/ui/spinner';
 import { Textarea } from '~/components/ui/textarea';
+import { useTypedFieldChecks } from '~/components/useTypedFieldChecks';
 import { type ContactInput } from '~/lib/schemas/contact';
 
 export function ContactForm({
+    failure,
     form,
     isPending,
     onRefuse,
     onSend,
     startsAtMessage,
 }: {
+    readonly failure: null | string;
     readonly form: UseFormReturn<ContactInput>;
     readonly isPending: boolean;
     readonly onRefuse: () => void;
@@ -31,6 +35,7 @@ export function ContactForm({
     const { control, handleSubmit, register, setFocus } = form;
     const { isDirty } = useFormState({ control });
     useBlockNavigationWhile(isDirty);
+    const typedFieldChecks = useTypedFieldChecks(form);
 
     useEffect(() => {
         if (startsAtMessage) setFocus('message');
@@ -46,6 +51,7 @@ export function ContactForm({
             method="post"
             noValidate
             onSubmit={submit}
+            {...typedFieldChecks}
         >
             <div className="contact-form__sender object-card__rise">
                 <FormTextField
@@ -96,6 +102,7 @@ export function ContactForm({
                     />
                 </Label>
             </div>
+            <ObjectCardNotice>{failure}</ObjectCardNotice>
             <Button
                 aria-disabled={isPending}
                 className="object-card__rise"

@@ -114,6 +114,7 @@ export function StatStrip({
     isStackedOnPhone = false,
     items,
     label,
+    mostColumns,
     size = StatStripSize.Default,
 }: {
     readonly className?: string;
@@ -121,10 +122,15 @@ export function StatStrip({
     readonly isStackedOnPhone?: boolean;
     readonly items: readonly StatStripItem[];
     readonly label?: string;
+    readonly mostColumns?: number;
     readonly size?: StatStripSize;
 }) {
     const isLoading = useIsPagePending() || areItemsLoading;
-    const columns = statStripColumns(items.length, isStackedOnPhone);
+    const columns = statStripColumns(
+        items.length,
+        isStackedOnPhone,
+        mostColumns,
+    );
     const cellClass =
         CELL_CLASS[
             isStackedOnPhone

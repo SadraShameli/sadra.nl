@@ -120,10 +120,7 @@ export function CoverLetters({ resumeName }: { resumeName: string }) {
     return (
         <ToolPanel
             actions={
-                <Button
-                    onClick={() => setDialog({ letter: null })}
-                    variant="outline"
-                >
+                <Button onClick={() => setDialog({ letter: null })} size="sm">
                     <Plus />
                     {t('coverLetters.new')}
                 </Button>

@@ -427,9 +427,7 @@ describe('buildWeeklyReview', () => {
         ).toBe(true);
         expect(
             row?.blockedMessages.some((message) =>
-                englishErrorText(message).includes(
-                    'set the dashboard convention to $0-based',
-                ),
+                englishErrorText(message).includes('Choose “Starts at $0”'),
             ),
         ).toBe(true);
     });
@@ -477,7 +475,7 @@ describe('buildWeeklyReview', () => {
         expect(
             row?.blockedMessages.some((message) =>
                 englishErrorText(message).includes(
-                    'set the dashboard convention to nominal',
+                    'Choose “Starts at the account size”',
                 ),
             ),
         ).toBe(true);
@@ -1792,9 +1790,41 @@ describe('buildWeeklyReview stage on the review date', () => {
     });
 });
 
+function countWarning(payoutsTaken: number) {
+    const account = accountFor(evalEodTrailingPlan());
+    const result = buildWeeklyReview(REVIEW_TEXT, ACCOUNTS_TEXT, ENGINE_TEXT, {
+        accounts: [account],
+        confirmedUnchanged: EMPTY_SET,
+        drafts: new Map([
+            [account.id, { ...plausibleSnapshotRow(MONDAY), payoutsTaken }],
+        ]),
+        events: [],
+        invalidEntries: EMPTY_MAP,
+        latestDecisions: EMPTY_MAP,
+        latestSnapshots: EMPTY_MAP,
+        payouts: [],
+        rulebook: DEFAULT_RULEBOOK,
+        stagesOnAsOf: stagesOf([account]),
+        today: MONDAY,
+        violations: [],
+    });
+    return result.rows[0]?.fieldWarnings.find(
+        ({ field }) => field === SnapshotField.PayoutsTaken,
+    )?.message;
+}
+
+describe('buildWeeklyReview payout count', () => {
+    it('warns when the number differs from the payouts that were recorded', () => {
+        expect(countWarning(2)).toContain('You recorded no payouts here.');
+        expect(countWarning(0)).toBeUndefined();
+    });
+});
+
 describe('buildWeeklyReview headline label', () => {
     it('calls the headline the documented one while the rulebook is the default', () => {
-        expect(readyHeadlineLabel(DEFAULT_RULEBOOK)).toBe('Your rule');
+        expect(readyHeadlineLabel(DEFAULT_RULEBOOK)).toBe(
+            'From your rulebook, which has the standard rules.',
+        );
     });
 
     it('names the custom rule and the hard rule it differs from once the rulebook deviates', () => {
@@ -1809,7 +1839,7 @@ describe('buildWeeklyReview headline label', () => {
             },
         });
         expect(label).toBe(
-            'Your own rule (differs in the risk on a live account)',
+            'From your rulebook. Different from the standard rules: the risk on a live account.',
         );
     });
 });

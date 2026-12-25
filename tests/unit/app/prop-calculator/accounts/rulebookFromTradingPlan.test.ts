@@ -461,7 +461,7 @@ describe('rulebookFromTradingPlan funded reward multiple', () => {
                 tradingPlanImportRow(RULEBOOK_TEXT, row).note ?? '',
             ),
         ).toContain(
-            'the funded take profit scaled to keep the reward multiple: ',
+            'The take profit for funded accounts with the same reward to risk: ',
         );
         expect(result.rulebook.funded).toEqual(DEFAULT_RULEBOOK.funded);
         expect(result.hasChanges).toBe(false);

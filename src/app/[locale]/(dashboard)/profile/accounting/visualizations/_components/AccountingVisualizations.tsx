@@ -24,6 +24,7 @@ import {
     type AccountingDateRange,
     type AccountingGrouping,
     accountingGroupingOptions,
+    accountingRangeWithin,
     analyzeLedgerMovements,
     analyzeMutationActivity,
     defaultAccountingGrouping,
@@ -296,13 +297,17 @@ function VisualizationDashboard({
         accountingGroupingOptions(range).includes(selection.grouping)
             ? selection.grouping
             : defaultAccountingGrouping(range);
+    const shownRange = useMemo(
+        () => accountingRangeWithin(range, bounds),
+        [bounds, range],
+    );
     const ledgerOptions = {
         ...ANALYTICS_QUERY_OPTIONS,
         enabled: history.canReadLedgerMovements,
     };
     const movements = useQuery(
         api.accounting.visualizations.ledgerMovements.queryOptions(
-            { credentialId, grouping, range },
+            { credentialId, grouping, range: shownRange },
             { ...ledgerOptions, trpc: abortableQueryTransport },
         ),
     );
@@ -327,10 +332,10 @@ function VisualizationDashboard({
         () =>
             accountingChartPeriods(
                 { format: periodFormat, t: periodT },
-                range,
+                shownRange,
                 grouping,
             ),
-        [grouping, periodFormat, periodT, range],
+        [grouping, periodFormat, periodT, shownRange],
     );
     const ledgerView = useMemo(
         () =>

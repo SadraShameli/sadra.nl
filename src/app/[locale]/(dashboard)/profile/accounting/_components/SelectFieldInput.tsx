@@ -153,7 +153,7 @@ export function SelectFieldInput({
             <FieldLabel htmlFor={fieldId}>
                 {credentialText(field.labelKey)}
             </FieldLabel>
-            <div className="flex items-center gap-2">
+            <div className="flex items-stretch gap-2 max-md:flex-col md:items-center">
                 <Select
                     disabled={!hasOptions && !isShowSavedAsOption}
                     onValueChange={(v) =>
@@ -163,7 +163,7 @@ export function SelectFieldInput({
                 >
                     <SelectTrigger
                         aria-invalid={error !== undefined}
-                        className="flex-1"
+                        className="md:flex-1"
                         id={fieldId}
                     >
                         <SelectValue placeholder={placeholderLabel}>

@@ -4,6 +4,7 @@ import { type StreakStats, type TradeTotals } from '~/lib/trading/analytics';
 export function resultParts(
     { t }: Pick<TextContext<'tradeChecklist'>, 't'>,
     totals: TradeTotals,
+    isShort = false,
 ): string[] {
     return [
         totals.wins > 0 && t('calendar.tallyWins', { count: totals.wins }),
@@ -12,7 +13,12 @@ export function resultParts(
         totals.breakevens > 0 &&
             t('calendar.tallyBreakevens', { count: totals.breakevens }),
         totals.noTrades > 0 &&
-            t('calendar.tallyNoTrades', { count: totals.noTrades }),
+            t(
+                isShort
+                    ? 'calendar.tallyNoTradesShort'
+                    : 'calendar.tallyNoTrades',
+                { count: totals.noTrades },
+            ),
         totals.open > 0 && t('calendar.tallyOpen', { count: totals.open }),
     ].filter((part) => part !== false);
 }

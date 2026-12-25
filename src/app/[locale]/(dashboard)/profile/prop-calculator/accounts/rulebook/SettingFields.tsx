@@ -43,7 +43,23 @@ import {
     typedUnitOf,
 } from './rulebookFormValues';
 
+export enum SettingLayout {
+    Row = 'row',
+    Stacked = 'stacked',
+}
+
 export type RulebookControl = Control<RulebookFormValues>;
+
+const EXAMPLE_BY_KIND: Partial<Record<FieldKind, string>> = {
+    [FieldKind.Count]: '2',
+    [FieldKind.Money]: '500',
+};
+
+const LAYOUT_CLASS: Readonly<Record<SettingLayout, string | undefined>> = {
+    [SettingLayout.Row]:
+        'grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-x-4 gap-y-1 border-t border-line py-3 first:border-t-0 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,1fr)_10rem] [&>:nth-child(2)]:row-span-2',
+    [SettingLayout.Stacked]: undefined,
+};
 
 export function ChoiceField<TValue extends string>({
     className,
@@ -181,11 +197,13 @@ export function TextField({
     control,
     footer,
     isHintShown = false,
+    layout = SettingLayout.Stacked,
     name,
 }: {
     control: RulebookControl;
     footer?: ReactNode;
     isHintShown?: boolean;
+    layout?: SettingLayout;
     name: TextFieldName;
 }) {
     const text = useText('propAccountPages.rulebook');
@@ -193,12 +211,20 @@ export function TextField({
     const copy = textFieldCopy(text, name);
     const spec = TEXT_FIELDS[name];
     const standard = spec.read(DEFAULT_FORM_VALUES);
+    const emptyText = text.t(
+        name.startsWith('alerts.') ? 'empty.off' : 'empty.notSet',
+    );
+    const hasStandard = standard !== '' || spec.isOptional;
+    const example = EXAMPLE_BY_KIND[spec.kind];
     return (
         <Controller
             control={control}
             name={name}
             render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
+                <Field
+                    className={LAYOUT_CLASS[layout]}
+                    data-invalid={fieldState.invalid}
+                >
                     <LabelWithInfo
                         htmlFor={id}
                         info={isHintShown ? undefined : copy.hint}
@@ -211,23 +237,21 @@ export function TextField({
                         kind={spec.kind}
                         placeholder={
                             spec.isOptional
-                                ? text.t(
-                                      name.startsWith('alerts.')
-                                          ? 'empty.off'
-                                          : 'empty.notSet',
-                                  )
-                                : undefined
+                                ? emptyText
+                                : example === undefined
+                                  ? undefined
+                                  : text.t('empty.example', { value: example })
                         }
                     />
                     {(isHintShown ||
                         fieldState.invalid ||
                         footer !== undefined ||
-                        standard !== '') && (
+                        hasStandard) && (
                         <SettingNotes
                             error={fieldState.error}
                             hint={isHintShown ? copy.hint : undefined}
                         >
-                            {standard !== '' && (
+                            {hasStandard && (
                                 <StandardNote
                                     isOwn={
                                         comparableText(
@@ -240,11 +264,15 @@ export function TextField({
                                     onUseStandard={() => {
                                         field.onChange(standard);
                                     }}
-                                    standard={settingValueText(
-                                        text,
-                                        spec.kind,
-                                        standard,
-                                    )}
+                                    standard={
+                                        standard === ''
+                                            ? emptyText.toLowerCase()
+                                            : settingValueText(
+                                                  text,
+                                                  spec.kind,
+                                                  standard,
+                                              )
+                                    }
                                 />
                             )}
                             {footer}
@@ -296,8 +324,8 @@ function StandardNote({
     const isPending = useAreStoredValuesPending();
     const isOwnShown = isOwn && !isPending;
     return (
-        <div className="flex min-h-6 items-start gap-1 text-sm/6 text-ink-muted">
-            <span className={cn(isOwnShown && 'font-medium text-ink')}>
+        <div className="min-h-6 text-sm/6 text-ink-muted">
+            <span className={cn(isOwnShown && 'pr-7 font-medium text-ink')}>
                 {t(isOwnShown ? 'standard.own' : 'standard.same', {
                     standard,
                 })}
@@ -305,7 +333,7 @@ function StandardNote({
             {isOwnShown && (
                 <Button
                     aria-label={t('standard.use', { label, standard })}
-                    className="relative size-6 before:absolute before:-inset-2"
+                    className="relative -my-1.5 -ml-6 size-6 align-middle before:absolute before:-inset-2"
                     onClick={onUseStandard}
                     size="icon-xs"
                     title={t('standard.use', { label, standard })}

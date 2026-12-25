@@ -29,6 +29,7 @@ export class SeedLiftingPrograms extends DatabaseSeeder {
                     set: {
                         description: program.description,
                         name: program.name,
+                        schedule: program.schedule,
                     },
                     target: liftingProgram.slug,
                     targetWhere: sql`${liftingProgram.ownerId} IS NULL`,

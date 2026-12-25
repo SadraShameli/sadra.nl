@@ -4,7 +4,7 @@ export const descriptionMessages = {
     },
     kpi: {
         avgDaysToPass:
-            'Average number of trading days in the simulations that passed.',
+            'Trading days in the simulations that passed. The value is the middle one: half pass sooner, half later.',
         breakEven:
             'The profit on a funded account that pays back all your fees.',
         breakevenPassRate:
@@ -20,16 +20,16 @@ export const descriptionMessages = {
         expectedAttempts:
             'How many attempts you need on average until you pass.',
         expectedSpend:
-            'What you spend on average, resets included. 1 in 10 needs more than the second amount.',
+            'What you spend on average, resets included. The second amount is enough in 9 out of 10 cases.',
         finalBalance: 'Where the balance ends in all simulations.',
         firstPayout:
             'The average calendar day of the first payout, counted from the start of the eval.',
         fundedSurvival:
             'How many simulations pass the eval and then keep the funded account.',
         maxDrawdown:
-            'The largest fall from a top. 1 in 20 simulations falls further than the second amount.',
+            'The largest fall from the highest balance; payouts do not count. It can be larger than the loss limit, because that limit stops rising at some point or only moves at the end of the day.',
         maxLosingStreak:
-            'The most losing trades in a row. 1 in 20 simulations has more than the second number.',
+            'The most losing trades in a row. In 19 out of 20 simulations it is the second number or fewer.',
         monthlyNet:
             'What you earn per month on average, after all fees and lost attempts. A month is {days} trading days.',
         payoutProbabilityGivenFunded:
@@ -53,16 +53,16 @@ export const descriptionMessages = {
         'days-to-pass-hist':
             'How many trading days it takes to pass. A long tail on the right means that some attempts take very long.',
         drawdown:
-            'How far each simulated account is below its highest balance. At the dashed line the account is lost. Around the middle pass day passed accounts start again at zero, so the bold line can jump.',
+            'How far each simulated account is below its highest balance; payouts do not count. A funded account starts at $0 again. When the time for the eval is up only funded accounts go on, so the bold line can jump.',
         drawdownDuration:
-            'How long drawdowns last and how fast the balance recovers.',
-        equity: 'Every thin line is one simulated account, the thick line is the middle one. The dashed lines show the profit target and the drawdown limit. Around the middle pass day passed accounts start again at the starting balance, so the bold line can drop without a loss.',
+            'Days below the top, days until a new top, and the gain you need to get back.',
+        equity: 'Every thin line is one simulated account, the thick line is the middle one. When the time for the eval is up only funded accounts go on. They started again at the starting balance, so the bold line can drop without a loss.',
         'final-balance-hist':
             'Where the balance ends in all simulations. Two peaks mean that accounts either pass or are lost.',
         firmComparison:
             'Your inputs at every firm, with the plan closest to your account size.',
         optimalRiskSweep:
-            'Your inputs with 10 different risks per trade. The star marks the best one for your goal.',
+            'Your inputs with 10 different risks per trade. The star marks the best one for your goal and does not look at your own rules.',
         'pass-rate': 'How many simulations have passed by each day.',
         'payout-count':
             'How many payouts a funded account gets. The bar at 0 is the chance of no payout.',
@@ -71,22 +71,24 @@ export const descriptionMessages = {
         portfolio:
             'Put accounts of different firms together and see what they cost and earn in total.',
         resilience:
-            'How many losses in a row your account survives, compared with the worst streak in the simulation.',
-        returnsBreakdown: 'What you earn per year, month, week and trade.',
+            'The most losses your account survives, next to the worst streak in the simulation, and the risk that is still safe.',
+        returnsBreakdown:
+            'What you earn per year, month and week, and what one pass takes.',
         riskReturn:
             'Compares what you earn with how much the balance moves and falls. Higher is better.',
         ruleStressTest:
-            'What is left of your result when the firm makes its rules stricter.',
+            'Your net per month with lower limits, a higher target and a smaller share of payouts.',
         sensitivityFundedSurvival:
-            'The chance to pass and stay funded, for each win rate and reward to risk.',
+            'The chance to pass the eval and stay funded, for each win rate and reward to risk.',
         sensitivityNet:
             'What you earn per month, for each win rate and reward to risk.',
         sensitivityPass:
-            'The chance to pass, for each win rate and reward to risk. The stronger the shade, the higher the chance. Your own cell has a border.',
+            'The chance to pass the eval, for each win rate and reward to risk. The stronger the shade, the higher the chance. Your own cell has a border.',
         strategyAnalysis:
             'How much you earn per trade, how sure that is and how it compares with the risk.',
         strategyDNA:
             'What you earn per trade and how far your win rate is above break-even. Kelly is the risk that grows money fastest in theory; most traders take half of it.',
-        tailRisk: 'How much you lose when it goes really wrong.',
+        tailRisk:
+            'The loss in the worst 5% and 1% of the simulations, and the chance of a large gain.',
     },
 } as const;

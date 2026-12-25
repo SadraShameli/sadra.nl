@@ -57,7 +57,7 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
             risk: 'risico-instellingen',
             setup: 'setupregels',
             weights: 'gewichten voor de score',
-            windows: 'tijdvensters',
+            windows: 'tijdvakken',
         },
         title: 'Een deel van het plan “{name}” kon niet worden gelezen',
     },
@@ -100,7 +100,7 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
     emailLink: {
         sent: {
             'account-deletion':
-                'We hebben je een link gestuurd om je account te verwijderen. Klik erop om door te gaan. De link verloopt over {lifetime}.',
+                'Je krijgt een link per mail om je account te verwijderen. Klik erop om door te gaan. De link verloopt over {lifetime}.',
         },
     },
     emptyState: {
@@ -133,6 +133,8 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         about: 'Over {title}',
         aboutPanel: 'Over dit paneel',
         aboutPart: 'Over dit onderdeel',
+        notPrintedYet:
+            'Deze cijfers werden nog berekend toen dit werd afgedrukt.',
     },
     languagePicker: {
         current: 'Taal: {language}',
@@ -192,7 +194,7 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         'firm list': 'De lijst met firms kon niet worden vernieuwd',
         'firms data': 'De gegevens van je firms konden niet worden vernieuwd',
         'firm statements':
-            'De overzichten van de firms konden niet worden vernieuwd',
+            'De totalen van de firms konden niet worden vernieuwd',
         'journal edge':
             'De resultaten uit je journal konden niet worden vernieuwd',
         ledger: 'Het kasboek kon niet worden vernieuwd',
@@ -255,15 +257,30 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         filters: 'Filters',
         filtersActive: 'Filters staan aan',
         hideDetails: 'Details verbergen',
-        newestFirst: '{name}, nieuwste eerst',
         noResults: 'Geen resultaten',
-        oldestFirst: '{name}, oudste eerst',
         pageSize: 'Rijen per pagina',
         range: '{first}-{last}',
         rangeOfTotal: '{first}-{last} van {total}',
         search: 'Zoeken',
+        searches: {
+            balances: 'Saldo’s zoeken',
+            decisions: 'Beslissingen zoeken',
+            entries: 'Payouts en kosten zoeken',
+            fees: 'Kosten zoeken',
+            firms: 'Firms zoeken',
+            payouts: 'Payouts zoeken',
+            plans: 'Plannen zoeken',
+            risks: 'Risico’s zoeken',
+            rounds: 'Rondes zoeken',
+            rows: 'Rijen zoeken',
+            ruleBreaks: 'Overtredingen zoeken',
+            subscriptions: 'Abonnementen zoeken',
+            totals: 'Totalen zoeken',
+            transfers: 'Stortingen zoeken',
+        },
         showDetails: 'Details tonen',
         sortBy: 'Sorteren op',
+        wholeCount: '{count, plural, one {# resultaat} other {# resultaten}}',
     },
     time: {
         hour: 'Uur',

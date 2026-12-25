@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
     firmColumnsFromSelectValue,
-    firmSelectOptions,
     nextRoundCardModelOf,
     NextRoundRecommendation,
     nextRoundResultSummaryOf,
@@ -26,7 +25,7 @@ import {
     ScaleGateStatus,
     ScaleGateUnmetCondition,
 } from '~/lib/prop-accounts/bankroll';
-import { findFirm, FirmId, fraction } from '~/lib/prop-calculator';
+import { FirmId, fraction } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK, RebuyLagBasis } from '~/lib/prop-calculator/advisor';
 import {
     type BankrollTimelineResult,
@@ -68,44 +67,6 @@ const THRESHOLDS = {
 };
 
 const HOLA = { id: '5d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6', name: 'Hola Prime' };
-const ATLAS = {
-    id: '7c2d9e4f-3a1b-4c5d-8e6f-9a0b1c2d3e4f',
-    name: 'Atlas Prop',
-};
-
-describe('firmSelectOptions', () => {
-    it('lists every modeled firm and sorts external firms by name', () => {
-        const options = firmSelectOptions([HOLA, ATLAS]);
-        const evalFirm = findFirm(EVAL_PLAN.firm.id);
-        if (evalFirm === undefined) throw new Error('no eval firm');
-        expect(options).toContainEqual({
-            label: evalFirm.displayName,
-            value: firmKeyId({
-                firmId: evalFirm.id,
-                kind: FirmKeyKind.Modeled,
-            }),
-        });
-        const ownValues = options.filter((option) =>
-            option.value.startsWith(`${FirmKeyKind.External}:`),
-        );
-        expect(ownValues).toEqual([
-            {
-                label: ATLAS.name,
-                value: firmKeyId({
-                    externalFirmId: ATLAS.id,
-                    kind: FirmKeyKind.External,
-                }),
-            },
-            {
-                label: HOLA.name,
-                value: firmKeyId({
-                    externalFirmId: HOLA.id,
-                    kind: FirmKeyKind.External,
-                }),
-            },
-        ]);
-    });
-});
 
 describe('firmColumnsFromSelectValue', () => {
     it('round-trips a modeled firm value', () => {

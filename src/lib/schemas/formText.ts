@@ -10,14 +10,14 @@ export function formRequiredTextSchema(max: number) {
     return requiredTextSchema(max, errorText('validation.fillIn'));
 }
 
-export function tooLongText(max: number): string {
-    return errorText('validation.atMostCharacters', { max });
-}
-
-function requiredTextSchema(max: number, missing: string) {
+export function requiredTextSchema(max: number, missing: string) {
     return z
         .string({ error: missing })
         .trim()
         .min(1, { error: missing })
         .max(max, { error: tooLongText(max) });
+}
+
+export function tooLongText(max: number): string {
+    return errorText('validation.atMostCharacters', { max });
 }

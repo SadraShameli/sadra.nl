@@ -819,7 +819,7 @@ describe('scoreLadder refuses an invalid eval start (F-114 j)', () => {
         state: () => AccountState;
     }[] = [
         {
-            message: /busted/,
+            message: /already lost/,
             name: 'a busted start',
             state: () => replay(apexIntraday, [[-2100]]),
         },
@@ -829,7 +829,7 @@ describe('scoreLadder refuses an invalid eval start (F-114 j)', () => {
             state: () => replay(apexIntraday, [[1600], [1500]]),
         },
         {
-            message: /eval-day cap/,
+            message: /this eval may take/,
             name: 'a start at the eval-day cap',
             state: () => replay(apexIntraday, idleSessions(21)),
         },
@@ -895,8 +895,8 @@ describe('scoreLadder refuses an invalid eval start (F-114 j)', () => {
         const state = replay(rapidEod, idleSessions(10));
         expect(evalStartStateIssue(rapidEod, state, 11)).toBeNull();
         const issue = evalStartStateIssue(rapidEod, state, 10);
-        expect(englishOf(issue)).toMatch(/simulation horizon \(maxDays 10\)/);
-        expect(englishOf(issue)).not.toMatch(/eval-day cap/);
+        expect(englishOf(issue)).toMatch(/looks 10 days ahead/);
+        expect(englishOf(issue)).not.toMatch(/this eval may take/);
     });
 
     it('names the simulation horizon, not the firm cap, when the requested window is shorter than the firm eval-day cap', () => {
@@ -905,8 +905,8 @@ describe('scoreLadder refuses an invalid eval start (F-114 j)', () => {
             replay(apexIntraday, idleSessions(10)),
             10,
         );
-        expect(englishOf(issue)).toMatch(/simulation horizon \(maxDays 10\)/);
-        expect(englishOf(issue)).not.toMatch(/eval-day cap/);
+        expect(englishOf(issue)).toMatch(/looks 10 days ahead/);
+        expect(englishOf(issue)).not.toMatch(/this eval may take/);
     });
 
     it('counts the sessions left under the window and refuses an invalid start, from the core barrel', () => {
@@ -914,7 +914,7 @@ describe('scoreLadder refuses an invalid eval start (F-114 j)', () => {
         expect(remainingEvalSessions(rapidEod, state, 11)).toBe(7);
         expect(
             inEnglish(() => remainingEvalSessions(rapidEod, state, 4)),
-        ).toThrow(/invalid eval start state: .*simulation horizon/);
+        ).toThrow(/invalid eval start state: .*days ahead/);
     });
 
     it('accepts a subscription at least as old as the attempt and names a younger one, from the core barrel', () => {

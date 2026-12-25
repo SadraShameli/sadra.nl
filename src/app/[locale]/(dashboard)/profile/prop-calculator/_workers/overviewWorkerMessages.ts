@@ -985,13 +985,7 @@ function payoutSizeOptimumResultOf(
 function planOf(request: OverviewRequest): Plan {
     const plan = resolvedPlanOf(request);
     if (plan === null) {
-        throw new Error(
-            errorText('propTools.worker.planNotFound', {
-                firm: request.firmId,
-                serial: request.planSerial,
-                worker: 'overviewWorker',
-            }),
-        );
+        throw new Error(errorText('propTools.worker.planNotFound'));
     }
     return plan;
 }

@@ -17,13 +17,14 @@ export const dutchPropOverviewFunnelMessages: Translated<
         '{stage}: {perAttempt} per poging, {perMonth} per maand vergeleken met de simulatie. Dit kan toeval zijn.',
     gapNotTested:
         '{stage}: {perAttempt} per poging, {perMonth} per maand vergeleken met de simulatie. Dit kan toeval zijn.',
+    info: 'Hoe ver je accounts bij elke firm komen. Hoe meer er een payout halen, hoe beter.',
     invalid:
         'Dit kon niet worden berekend: een van de cijfers kan niet kloppen.',
     issuesLabel: 'Niet berekend',
     ledgerOnly:
         '{count, plural, one {{count, number} account zonder plan telt} other {{count, number} accounts zonder plan tellen}} mee met de huidige fase en payouts.',
     majorityVote:
-        'Accounts die samen in één copy group zijn gekocht tellen één keer, als geslaagd wanneer meer dan de helft dat deed.',
+        'Accounts die samen in één copy group zijn gekocht tellen één keer, als gehaald wanneer meer dan de helft dat deed.',
     netPayouts: 'Ontvangen payouts',
     notReached: 'Geen account kwam zo ver.',
     noWeakness: 'Geen enkele fase is duidelijk slechter dan verwacht.',
@@ -34,7 +35,7 @@ export const dutchPropOverviewFunnelMessages: Translated<
         firstPayout: 'Eerste payout',
         funded: 'Funded',
         movedLive: 'Live gegaan',
-        passed: 'Geslaagd',
+        passed: 'Gehaald',
         purchased: 'Gekocht',
     },
     structuralBusts: 'Verloren, regel overtreden',

@@ -21,7 +21,7 @@ export const dutchPropOverviewSetupMessages: Translated<
         expectedValueMissing: 'Nog niet berekend voor deze plannen.',
         expectedValuePending: 'Wordt berekend.',
         firmsMissing: 'De regels van deze firms zijn nog niet gecontroleerd.',
-        firmsVerified: 'Gecontroleerd: {firms}',
+        firmsVerified: '{firms}',
         firmVerifiedOn: '{firm} op {date}',
         stagesMissing: 'Vul het saldo van deze accounts in.',
     },
@@ -34,7 +34,7 @@ export const dutchPropOverviewSetupMessages: Translated<
         done: 'Klaar',
         failed: 'Mislukt',
         missing: 'Ontbreekt',
-        'not-applicable': 'Voeg eerst een account toe',
+        'not-applicable': 'Voeg eerst een account toe.',
         'not-checked': 'Wordt berekend',
     },
     step: {

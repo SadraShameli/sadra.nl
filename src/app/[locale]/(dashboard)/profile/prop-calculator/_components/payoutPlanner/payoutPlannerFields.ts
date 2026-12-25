@@ -135,6 +135,15 @@ export function isBestDayNeeded({
     return base === null || balance > base;
 }
 
+export function isPayoutPlannerDateField(
+    field: PayoutPlannerField,
+): field is PayoutPlannerDateField {
+    return (
+        field === PayoutPlannerUrlParameter.FirstFundedTradeOn ||
+        field === PayoutPlannerUrlParameter.LastPayoutOn
+    );
+}
+
 export function numberFieldText(
     { drafts, state }: Pick<FieldContext, 'drafts' | 'state'>,
     field: PayoutPlannerNumberField,
@@ -171,12 +180,27 @@ export function payoutPlannerFieldErrors(
     ];
     const errors = new Map<PayoutPlannerField, string>();
     for (const field of fields) {
-        const error = isDateField(field)
+        const error = isPayoutPlannerDateField(field)
             ? dateError(context, field)
             : numberError(context, field);
         if (error !== null) errors.set(field, error);
     }
     return errors;
+}
+
+export function planChangeOf(
+    current: Pick<PayoutPlannerUrlState, 'plan'>,
+    plan: Plan,
+): Partial<PayoutPlannerUrlState> {
+    return plan.accountSize === current.plan.accountSize
+        ? { plan }
+        : {
+              balance: dollars(plan.accountSize),
+              balanceAtLastPayout: null,
+              floorAtLastPayout: null,
+              peak: null,
+              plan,
+          };
 }
 
 export function shownPayoutInputs(
@@ -207,15 +231,6 @@ function dateError(
 
 function dollarsOf(value: number) {
     return dollars(floorToWholeCents(value));
-}
-
-function isDateField(
-    field: PayoutPlannerField,
-): field is PayoutPlannerDateField {
-    return (
-        field === PayoutPlannerUrlParameter.FirstFundedTradeOn ||
-        field === PayoutPlannerUrlParameter.LastPayoutOn
-    );
 }
 
 function numberError(

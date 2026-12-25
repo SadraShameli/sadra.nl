@@ -11,15 +11,12 @@ import TakeProfitWhatIf from '~/app/[locale]/(dashboard)/profile/prop-calculator
 import { ToolId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading';
 import { SizingMode } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
-import {
-    ToolRulebookStatus,
-    useToolRulebook,
-} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolRulebook';
+import { useToolRulebook } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolRulebook';
 import { CENTS_PER_DOLLAR, dollars } from '~/lib/prop-calculator';
 
 export function SizingView() {
     const { simInputs, state } = useCalculatorInputs();
-    const { rulebook, status } = useToolRulebook();
+    const { rulebook } = useToolRulebook();
     const roundBudgetCents = rulebook.bankroll.defaultRoundBudgetCents;
 
     return (
@@ -43,7 +40,6 @@ export function SizingView() {
                                   state.plan.accountSize,
                               )
                     }
-                    isBankrollPending={status === ToolRulebookStatus.Loading}
                     plan={state.plan}
                 />
                 <DeferredPanel>

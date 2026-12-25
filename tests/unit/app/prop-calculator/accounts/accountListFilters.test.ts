@@ -1157,8 +1157,8 @@ function portfolioAlert(
     return {
         disclosures: [],
         kind,
-        message: accountsMessage('alerts.planRulesChanged', {
-            account: message,
+        message: accountsMessage('alerts.unresolvablePlan', {
+            problem: message,
         }),
         severity: AlertSeverity.Warning,
         subject: { accountIds, kind: AlertSubjectKind.Portfolio },

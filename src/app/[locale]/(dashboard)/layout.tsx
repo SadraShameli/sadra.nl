@@ -29,7 +29,7 @@ export default async function DashboardLayout({
                             id={MAIN_CONTENT_ID}
                             tabIndex={-1}
                         >
-                            <div className="mx-auto w-full max-w-328 pb-10 print:pb-0!">
+                            <div className="mx-auto w-full max-w-328 pb-8 has-data-[slot=save-bar]:pb-0 print:pb-0!">
                                 {children}
                             </div>
                         </main>

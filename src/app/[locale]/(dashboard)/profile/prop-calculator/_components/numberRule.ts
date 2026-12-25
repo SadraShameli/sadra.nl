@@ -1,3 +1,6 @@
+import { Locale } from '~/lib/i18n/Locale';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import { TypedNumberShape, writeTypedNumber } from '~/lib/i18n/typedNumber';
 import {
     dollars,
     type Dollars,
@@ -31,8 +34,14 @@ export interface NumberRule {
     readonly min: number;
 }
 
+const GROUPED_LIST_SEPARATOR: Readonly<Record<Locale, string>> = {
+    [Locale.Dutch]: '; ',
+    [Locale.English]: ', ',
+};
 const GROUPED_NUMBER = /^\d{1,3}(?:,\d{3})+(?:\.\d*)?$/u;
 const LIST_SEPARATOR = ',';
+const SPACED_SEPARATOR = /,\s+/u;
+const GROUP_WITH_LEADING_ZERO = /,(?=0\d{2}(?!\d))/gu;
 
 export function checkNumber(text: string, rule: NumberRule): CheckedNumber {
     if (text.trim() === '') return { isRefused: false, value: null };
@@ -65,6 +74,22 @@ export function dollarsIn(text: string, rule: NumberRule): Dollars | null {
     return value === null ? null : dollars(floorToWholeCents(value));
 }
 
+export function groupedNumberList(
+    format: LocaleFormat,
+    canonical: string,
+): string {
+    const pieces = canonical
+        .split(LIST_SEPARATOR)
+        .map((piece) => piece.trim())
+        .filter((piece) => piece !== '');
+    return pieces.length === 0 ||
+        pieces.some((piece) => !Number.isFinite(Number(piece)))
+        ? writeTypedNumber(format.locale, canonical, TypedNumberShape.List)
+        : pieces
+              .map((piece) => format.exact(Number(piece)))
+              .join(GROUPED_LIST_SEPARATOR[format.locale]);
+}
+
 export function numberListRefusalText(
     { format, t }: ToolPagesText,
     refusal: NumberListRefusal,
@@ -91,6 +116,12 @@ export function numberRuleText(
 export function withoutGrouping(text: string): string {
     const trimmed = text.trim();
     return GROUPED_NUMBER.test(trimmed) ? trimmed.replaceAll(',', '') : text;
+}
+
+export function withoutListGrouping(text: string): string {
+    return SPACED_SEPARATOR.test(text)
+        ? text.split(SPACED_SEPARATOR).map(withoutGrouping).join(', ')
+        : text.replaceAll(GROUP_WITH_LEADING_ZERO, '');
 }
 
 function isWithin(value: number, { isWhole = false, max, min }: NumberRule) {

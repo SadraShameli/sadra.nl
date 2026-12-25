@@ -39,7 +39,7 @@ export function CvTagsField({
                     <TagsInput
                         addOnPaste
                         blurBehavior="add"
-                        className="w-full"
+                        className="w-full gap-2"
                         delimiter={TAG_DELIMITER}
                         onValueChange={field.onChange}
                         value={field.value}

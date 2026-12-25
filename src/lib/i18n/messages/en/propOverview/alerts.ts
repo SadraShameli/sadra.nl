@@ -41,4 +41,6 @@ export const propOverviewAlertsMessages = {
     },
     showAll: 'Show all {count} alerts',
     showFewer: 'Show fewer',
+    staleBalance:
+        'An eval or live account needs the balance of the last trading day, a funded account one of the last days.',
 } as const;

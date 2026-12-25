@@ -155,6 +155,14 @@ function caveatsOf(firm: FirmConcentration): readonly AccountsPart[] {
                       { count: firm.staleAccounts },
                   ),
               ]),
+        ...(firm.accountsWithoutBalance === 0
+            ? []
+            : [
+                  accountsMessage(
+                      'alerts.concentratedFirmProfit.accountsWithoutBalance',
+                      { count: firm.accountsWithoutBalance },
+                  ),
+              ]),
         ...(firm.unreadableAccounts === 0
             ? []
             : [

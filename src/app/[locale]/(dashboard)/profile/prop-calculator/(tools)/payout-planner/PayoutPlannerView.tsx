@@ -3,6 +3,11 @@
 import { CircleCheck, CircleDashed } from 'lucide-react';
 import { type ComponentProps, type ReactNode, useMemo, useState } from 'react';
 
+import { FoldedFields } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/FoldedFields';
+import {
+    type RulebookOwner,
+    rulebookOwnerOf,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/rulebookSource';
 import { DEFAULT_FUNDED_HORIZON_DAYS } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import { CheckedField } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CheckedField';
 import { ComputationId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ComputationId';
@@ -11,6 +16,7 @@ import { checkNumber } from '~/app/[locale]/(dashboard)/profile/prop-calculator/
 import {
     dateFieldText,
     isBestDayNeeded,
+    isPayoutPlannerDateField,
     numberFieldText,
     PAYOUT_PLANNER_NUMBERS,
     type PayoutPlannerDateField,
@@ -18,9 +24,11 @@ import {
     type PayoutPlannerField,
     payoutPlannerFieldErrors,
     type PayoutPlannerNumberField,
+    planChangeOf,
     shownPayoutInputs,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerFields';
 import {
+    isTerminalPayoutGate,
     payoutBlockReasonText,
     payoutFirmMinimumMessage,
     payoutMissingInputText,
@@ -45,6 +53,10 @@ import {
     type PayoutPlannerUrlState,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
 import {
+    sweepLossText,
+    sweepVerdict,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutSweepVerdict';
+import {
     SAMPLE_AMOUNT,
     SAMPLE_ERROR,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/pendingSamples';
@@ -62,6 +74,7 @@ import {
     ToolRulebookStatus,
     useToolRulebook,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolRulebook';
+import { withMargin } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/withMargin';
 import {
     WorkerTaskPhase,
     type WorkerTaskState,
@@ -127,7 +140,6 @@ import {
     type PayoutSizeSweepOptimum,
     PayoutSizeSweepResultKind,
     type PayoutSizeSweepRow,
-    personalPayoutOverrideWarningText,
     type RulebookParameters,
     StartBasis,
 } from '~/lib/prop-calculator/advisor';
@@ -149,9 +161,13 @@ const OUTLOOK_HEADING_ID = 'payout-planner-outlook-heading';
 const READINESS_HEADING_ID = 'payout-planner-readiness-heading';
 const SWEEP_HEADING_ID = 'payout-planner-sweep-heading';
 const ASSUMPTIONS_HEADING_ID = 'payout-planner-assumptions-heading';
-const MID_SIZE_BAND_MIN = 1000;
-const MID_SIZE_BAND_MAX = 2000;
 const PENDING_SWEEP_SIZES = 7;
+const FOLDED_FIELDS = [
+    PayoutPlannerUrlParameter.Peak,
+    PayoutPlannerUrlParameter.FloorAtLastPayout,
+    PayoutPlannerUrlParameter.LastPayoutOn,
+    PayoutPlannerUrlParameter.CycleBestDayProfit,
+] as const satisfies PayoutPlannerField[];
 const SAMPLE_DAY = '2026-01-01';
 const SWEEP_SEED = 42;
 const SWEEP_TRIALS = 2000;
@@ -220,6 +236,24 @@ function accountInputFor(
     };
 }
 
+function blockedLinesOf(
+    text: ToolPagesText,
+    engineText: EngineText,
+    { path, readiness: { reason }, waitText }: PayoutPlannerBlockedResult,
+): { readonly detail?: string; readonly title: string } {
+    const count = path.filter((step) => !step.satisfied).length;
+    return reason.kind === PayoutBlockReasonKind.Gate &&
+        !isTerminalPayoutGate(reason.gate) &&
+        count > 0
+        ? { title: text.t('payoutPlanner.readiness.notReady', { count }) }
+        : {
+              detail: sentenceOf(waitText),
+              title: sentenceOf(
+                  payoutBlockReasonText(text, engineText, reason),
+              ),
+          };
+}
+
 function createPayoutWorker(): Worker {
     return new Worker(
         new URL('../../_workers/payoutSweepWorker.ts', import.meta.url),
@@ -274,10 +308,6 @@ function isAwaitingTaskResult<TResult>(
         task.phase === WorkerTaskPhase.Idle ||
         task.phase === WorkerTaskPhase.Running
     );
-}
-
-function isMidSize(size: number): boolean {
-    return size >= MID_SIZE_BAND_MIN && size <= MID_SIZE_BAND_MAX;
 }
 
 function isNotModeled(
@@ -423,7 +453,7 @@ function PayoutPlannerAssumptions({
     const { format, t } = useText('propToolPages.payoutPlanner');
     const { funded, payout, strategy } = policy.spec.rulebook;
     const { fundedHorizonDays } = policy.spec.enginePolicy;
-    const { seed, trials } = policy.spec.run;
+    const { trials } = policy.spec.run;
     const lines: readonly AssumptionLine[] = [
         ...(isPeakAssumedForState
             ? [{ bias: AssumptionBias.Optimistic, text: t('peakAssumed') }]
@@ -447,7 +477,6 @@ function PayoutPlannerAssumptions({
                     funded.riskCents / CENTS_PER_DOLLAR,
                 ),
             ),
-            seed: String(seed),
             takeProfit: write(
                 format.wholeOrCentsCurrency(
                     funded.takeProfitCents / CENTS_PER_DOLLAR,
@@ -534,7 +563,7 @@ function PayoutPlannerInputs({
         field: PayoutPlannerNumberField,
         properties: Pick<
             ComponentProps<typeof CheckedField>,
-            'hint' | 'id' | 'info' | 'isDisabled' | 'isOptional' | 'label'
+            'id' | 'info' | 'isOptional' | 'label'
         >,
     ) => {
         const { patchOf, rule } = PAYOUT_PLANNER_NUMBERS[field];
@@ -597,6 +626,36 @@ function PayoutPlannerInputs({
             </Field>
         );
     };
+    const isBestDayRequired = read.cycleBestDayProfit && isBestDayNeeded(state);
+    const lastPayoutOn = date(PayoutPlannerUrlParameter.LastPayoutOn, {
+        id: 'payout-planner-last-payout-on',
+        isOptional: !read.lastPayoutOn,
+        label: t('lastPayoutOn'),
+    });
+    const cycleBestDay = number(PayoutPlannerUrlParameter.CycleBestDayProfit, {
+        id: 'payout-planner-cycle-best-day',
+        info: t('cycleBestDayInfo'),
+        isOptional: !isBestDayRequired,
+        label: t('cycleBestDay'),
+    });
+    const foldedFields = FOLDED_FIELDS.filter((field) => {
+        switch (field) {
+            case PayoutPlannerUrlParameter.CycleBestDayProfit: {
+                return !isBestDayRequired && read.cycleBestDayProfit;
+            }
+            case PayoutPlannerUrlParameter.FloorAtLastPayout:
+            case PayoutPlannerUrlParameter.Peak: {
+                return true;
+            }
+            case PayoutPlannerUrlParameter.LastPayoutOn: {
+                return !read.lastPayoutOn;
+            }
+        }
+    });
+    const fieldText = (field: PayoutPlannerField) =>
+        isPayoutPlannerDateField(field)
+            ? dateFieldText({ drafts, state }, field)
+            : numberFieldText({ drafts, state }, field);
     return (
         <>
             {firm === undefined ? null : (
@@ -606,10 +665,11 @@ function PayoutPlannerInputs({
                     isStacked
                     onFirmChange={(next) => {
                         const [first] = next.plans;
-                        if (first !== undefined) onChange({ plan: first });
+                        if (first !== undefined)
+                            onChange(planChangeOf(state, first));
                     }}
                     onPlanChange={(plan) => {
-                        onChange({ plan });
+                        onChange(planChangeOf(state, plan));
                     }}
                     plan={state.plan}
                 />
@@ -622,12 +682,6 @@ function PayoutPlannerInputs({
                 {number(PayoutPlannerUrlParameter.Balance, {
                     id: 'payout-planner-balance',
                     label: t('balance'),
-                })}
-                {number(PayoutPlannerUrlParameter.Peak, {
-                    id: 'payout-planner-peak',
-                    info: t('peakInfo'),
-                    isOptional: true,
-                    label: t('peak'),
                 })}
                 {number(PayoutPlannerUrlParameter.RequestSize, {
                     id: 'payout-planner-request',
@@ -643,29 +697,14 @@ function PayoutPlannerInputs({
                     label: t('payoutsTaken'),
                 })}
                 {read.lastPayoutBalance &&
+                    state.payoutsTaken > 0 &&
                     number(PayoutPlannerUrlParameter.BalanceAtLastPayout, {
                         id: 'payout-planner-balance-at-last-payout',
                         info: t('balanceAtLastPayoutInfo'),
-                        isDisabled: state.payoutsTaken === 0,
                         label: t('balanceAtLastPayout'),
                     })}
-                {date(PayoutPlannerUrlParameter.LastPayoutOn, {
-                    id: 'payout-planner-last-payout-on',
-                    isOptional: !read.lastPayoutOn,
-                    label: t('lastPayoutOn'),
-                })}
-                {number(PayoutPlannerUrlParameter.FloorAtLastPayout, {
-                    id: 'payout-planner-floor-at-last-payout',
-                    isOptional: true,
-                    label: t('floor'),
-                })}
-                {read.cycleBestDayProfit &&
-                    number(PayoutPlannerUrlParameter.CycleBestDayProfit, {
-                        id: 'payout-planner-cycle-best-day',
-                        info: t('cycleBestDayInfo'),
-                        isOptional: !isBestDayNeeded(state),
-                        label: t('cycleBestDay'),
-                    })}
+                {read.lastPayoutOn && lastPayoutOn}
+                {isBestDayRequired && cycleBestDay}
                 {read.firstFundedTradeOn &&
                     date(PayoutPlannerUrlParameter.FirstFundedTradeOn, {
                         id: 'payout-planner-first-funded-trade-on',
@@ -673,6 +712,35 @@ function PayoutPlannerInputs({
                         label: t('firstFundedTradeOn'),
                     })}
             </FieldRow>
+            <FoldedFields
+                isInitiallyOpen={foldedFields.some(
+                    (field) => fieldText(field) !== '',
+                )}
+                isKeptOpen={foldedFields.some((field) => errors.has(field))}
+                label={t('more')}
+            >
+                <FieldRow
+                    className="[&>[data-slot=field]:last-child:nth-child(odd)]:col-span-2"
+                    columns={2}
+                    isPairedOnPhone
+                >
+                    {number(PayoutPlannerUrlParameter.Peak, {
+                        id: 'payout-planner-peak',
+                        info: t('peakInfo'),
+                        isOptional: true,
+                        label: t('peak'),
+                    })}
+                    {number(PayoutPlannerUrlParameter.FloorAtLastPayout, {
+                        id: 'payout-planner-floor-at-last-payout',
+                        isOptional: true,
+                        label: t('floor'),
+                    })}
+                    {!read.lastPayoutOn && lastPayoutOn}
+                    {read.cycleBestDayProfit &&
+                        !isBestDayRequired &&
+                        cycleBestDay}
+                </FieldRow>
+            </FoldedFields>
             {state.stored === null ? null : (
                 <StoredAccountFacts
                     onRemove={() => {
@@ -784,11 +852,15 @@ function PayoutPlannerOutlookOffThread({
 
 function PayoutPlannerReadinessSummary({
     isPeakAssumed: isPeakAssumedForState,
+    owner,
     plan,
+    requestSize,
     result,
 }: {
     isPeakAssumed: boolean;
+    owner: RulebookOwner;
     plan: Plan;
+    requestSize: number;
     result: PayoutReadinessResult;
 }) {
     const engineText = useText('propEngine');
@@ -796,27 +868,10 @@ function PayoutPlannerReadinessSummary({
     const { format, t, writeError } = text;
     switch (result.kind) {
         case PayoutPlannerResultKind.Blocked: {
-            const openCount = result.path.filter(
-                (step) => !step.satisfied,
-            ).length;
             return (
                 <>
                     <StatusRow
-                        detail={sentenceOf(result.waitText)}
-                        title={
-                            result.readiness.reason.kind ===
-                            PayoutBlockReasonKind.Gate
-                                ? t('payoutPlanner.readiness.notReady', {
-                                      count: openCount,
-                                  })
-                                : sentenceOf(
-                                      payoutBlockReasonText(
-                                          text,
-                                          engineText,
-                                          result.readiness.reason,
-                                      ),
-                                  )
-                        }
+                        {...blockedLinesOf(text, engineText, result)}
                         tone={StatusTone.Neutral}
                     />
                     {result.firmMinimumNotice !== null && (
@@ -892,11 +947,23 @@ function PayoutPlannerReadinessSummary({
                                 info: t('payoutPlanner.readiness.maximumInfo'),
                                 label: t('payoutPlanner.readiness.maximum'),
                                 value: format.wholeOrCentsCurrency(
-                                    result.ruleCappedWithdrawable,
+                                    result.highestPossible,
                                 ),
                             },
                         ]}
                     />
+                    {result.isLowered && (
+                        <StatusRow
+                            title={t('payoutPlanner.readiness.lowered', {
+                                paid: format.wholeOrCentsCurrency(
+                                    result.readiness.requestedAmount,
+                                ),
+                                requested:
+                                    format.wholeOrCentsCurrency(requestSize),
+                            })}
+                            tone={StatusTone.Neutral}
+                        />
+                    )}
                     <p className="m-0 text-sm text-ink-muted">
                         {sentenceOf(
                             t('payoutPlanner.readiness.cushionKept', {
@@ -916,6 +983,7 @@ function PayoutPlannerReadinessSummary({
                                 'payoutPlanner.readiness.belowCushionRule',
                                 {
                                     minimum: minRetainedCushionText(engineText),
+                                    owner,
                                 },
                             )}
                             tone={StatusTone.Warn}
@@ -961,6 +1029,7 @@ function PayoutPlannerTool({ search }: { readonly search: string }) {
     const [drafts, setDrafts] = useState<PayoutPlannerDrafts>({});
     const {
         rulebook: toolRulebook,
+        source,
         status: rulebookStatus,
         userRulebook,
     } = useToolRulebook();
@@ -968,6 +1037,7 @@ function PayoutPlannerTool({ search }: { readonly search: string }) {
         !isPagePending && rulebookStatus === ToolRulebookStatus.Ready
             ? toolRulebook
             : null;
+    const owner = rulebookOwnerOf(source);
     const isRulebookFailed = rulebookStatus === ToolRulebookStatus.Failed;
     const isRulebookLoading = rulebook === null && !isRulebookFailed;
     const rulebookRequest =
@@ -1098,6 +1168,7 @@ function PayoutPlannerTool({ search }: { readonly search: string }) {
         if (settled !== undefined)
             setDrafts((current) => withoutDraft(current, settled));
     };
+    const sweepBasis = t('payoutPlanner.sweep.basis', { owner });
     const isOutlookShown =
         isInputValid && (result === null || isPlanned(result));
 
@@ -1110,8 +1181,47 @@ function PayoutPlannerTool({ search }: { readonly search: string }) {
                 )}
                 toolId={ToolId.PayoutPlanner}
             />
-            <div className="app-prop-calculator__payout-planner mb-10 flex flex-col gap-6">
+            <div className="app-prop-calculator__payout-planner flex flex-col gap-6">
                 <InputsBesideResults
+                    answer={
+                        <section aria-labelledby={READINESS_HEADING_ID}>
+                            <ToolPanel
+                                info={
+                                    result === null || !isInputValid
+                                        ? undefined
+                                        : payoutReadinessNotes(toolText, result)
+                                }
+                                isComputing={isRulebookLoading}
+                                title={t('payoutPlanner.readiness.title')}
+                                titleId={READINESS_HEADING_ID}
+                            >
+                                {rulebook === null || result === null ? (
+                                    <RulebookStatusNotice
+                                        isFailed={isRulebookFailed}
+                                    >
+                                        <PendingReadiness
+                                            result={sampleResult}
+                                        />
+                                    </RulebookStatusNotice>
+                                ) : isInputValid ? (
+                                    <PayoutPlannerReadinessSummary
+                                        isPeakAssumed={isPeakAssumed(state)}
+                                        owner={owner}
+                                        plan={state.plan}
+                                        requestSize={state.requestSize}
+                                        result={result}
+                                    />
+                                ) : (
+                                    <StatusRow
+                                        title={t('payoutPlanner.fixField', {
+                                            count: errors.size,
+                                        })}
+                                        tone={StatusTone.Neutral}
+                                    />
+                                )}
+                            </ToolPanel>
+                        </section>
+                    }
                     inputs={
                         <section aria-labelledby={INPUTS_HEADING_ID}>
                             <ToolPanel
@@ -1135,80 +1245,44 @@ function PayoutPlannerTool({ search }: { readonly search: string }) {
                         </section>
                     }
                     results={
-                        <div className="flex flex-col gap-6">
-                            <section aria-labelledby={READINESS_HEADING_ID}>
+                        isOutlookShown &&
+                        !isRulebookFailed && (
+                            <section aria-labelledby={OUTLOOK_HEADING_ID}>
                                 <ToolPanel
-                                    info={
-                                        result === null || !isInputValid
-                                            ? undefined
-                                            : payoutReadinessNotes(
-                                                  toolText,
-                                                  result,
-                                              )
+                                    isComputing={
+                                        isRulebookLoading ||
+                                        isAwaitingTaskResult(outlookTask)
                                     }
-                                    isComputing={isRulebookLoading}
-                                    title={t('payoutPlanner.readiness.title')}
-                                    titleId={READINESS_HEADING_ID}
+                                    title={t('payoutPlanner.outlook.title')}
+                                    titleId={OUTLOOK_HEADING_ID}
                                 >
-                                    {rulebook === null || result === null ? (
-                                        <RulebookStatusNotice
-                                            isFailed={isRulebookFailed}
-                                        >
-                                            <PendingReadiness
-                                                result={sampleResult}
-                                            />
-                                        </RulebookStatusNotice>
-                                    ) : isInputValid ? (
-                                        <PayoutPlannerReadinessSummary
-                                            isPeakAssumed={isPeakAssumed(state)}
-                                            plan={state.plan}
-                                            result={result}
-                                        />
+                                    {result === null || !isPlanned(result) ? (
+                                        <PendingOutlook result={sampleResult} />
                                     ) : (
-                                        <StatusRow
-                                            title={t('payoutPlanner.fixField', {
-                                                count: errors.size,
-                                            })}
-                                            tone={StatusTone.Neutral}
-                                        />
+                                        <>
+                                            <PayoutPlannerOutlookOffThread
+                                                task={outlookTask}
+                                            />
+                                            <PayoutPathList
+                                                path={result.path}
+                                            />
+                                        </>
                                     )}
                                 </ToolPanel>
                             </section>
-                            {isOutlookShown && !isRulebookFailed && (
-                                <section aria-labelledby={OUTLOOK_HEADING_ID}>
-                                    <ToolPanel
-                                        isComputing={
-                                            isRulebookLoading ||
-                                            isAwaitingTaskResult(outlookTask)
-                                        }
-                                        title={t('payoutPlanner.outlook.title')}
-                                        titleId={OUTLOOK_HEADING_ID}
-                                    >
-                                        {result === null ||
-                                        !isPlanned(result) ? (
-                                            <PendingOutlook
-                                                result={sampleResult}
-                                            />
-                                        ) : (
-                                            <>
-                                                <PayoutPlannerOutlookOffThread
-                                                    task={outlookTask}
-                                                />
-                                                <PayoutPathList
-                                                    path={result.path}
-                                                />
-                                            </>
-                                        )}
-                                    </ToolPanel>
-                                </section>
-                            )}
-                        </div>
+                        )
                     }
                 />
                 {isRequestSizeValid && !isRulebookFailed && (
                     <section aria-labelledby={SWEEP_HEADING_ID}>
                         <ToolPanel
-                            description={t('payoutPlanner.sweep.basis')}
+                            description={
+                                isRulebookLoading ? (
+                                    <SampledText>{sweepBasis}</SampledText>
+                                ) : (
+                                    sweepBasis
+                                )
+                            }
                             info={payoutSweepNotes(
                                 toolText,
                                 engineText,
@@ -1222,7 +1296,7 @@ function PayoutPlannerTool({ search }: { readonly search: string }) {
                             titleId={SWEEP_HEADING_ID}
                         >
                             {rulebook === null ? (
-                                <PendingSweep plan={state.plan} />
+                                <PendingSweep owner={owner} plan={state.plan} />
                             ) : (
                                 <PayoutSweepOutcome
                                     documentedRequestDollars={
@@ -1230,6 +1304,7 @@ function PayoutPlannerTool({ search }: { readonly search: string }) {
                                         CENTS_PER_DOLLAR
                                     }
                                     enteredRequest={state.requestSize}
+                                    owner={owner}
                                     plan={state.plan}
                                     task={sweepTask}
                                 />
@@ -1296,7 +1371,7 @@ function PayoutStakeComparisonSummary({
             />
         );
     }
-    const withMargin = ({
+    const amountWithMargin = ({
         standardError,
         value,
     }: {
@@ -1337,13 +1412,17 @@ function PayoutStakeComparisonSummary({
                 items={[
                     {
                         id: 'request-now',
-                        label: t('requestNow'),
-                        value: withMargin(requestNow),
+                        label: t('requestNow', {
+                            amount: format.wholeOrCentsCurrency(
+                                stakeComparison.requestedAmount,
+                            ),
+                        }),
+                        value: amountWithMargin(requestNow),
                     },
                     {
                         id: 'continue-now',
                         label: t('continueNow'),
-                        value: withMargin(continueNow),
+                        value: amountWithMargin(continueNow),
                     },
                 ]}
             />
@@ -1398,16 +1477,17 @@ function payoutSweepNotes(
 function PayoutSweepOutcome({
     documentedRequestDollars,
     enteredRequest,
+    owner,
     plan,
     task,
 }: {
     documentedRequestDollars: number;
     enteredRequest: number;
+    owner: RulebookOwner;
     plan: Plan;
     task: WorkerTaskState<never, PayoutSweepResult>;
 }) {
     const writeError = useErrorText();
-    const engineText = useText('propEngine');
     const text = useText('propToolPages');
     if (task.phase === WorkerTaskPhase.Failed) {
         return (
@@ -1417,7 +1497,7 @@ function PayoutSweepOutcome({
         );
     }
     if (task.phase !== WorkerTaskPhase.Done) {
-        return <PendingSweep plan={plan} />;
+        return <PendingSweep owner={owner} plan={plan} />;
     }
     const { result } = task;
     if (result.kind === PayoutSizeSweepResultKind.NoOptimum) {
@@ -1440,16 +1520,18 @@ function PayoutSweepOutcome({
     return (
         <>
             <p className="m-0 text-sm text-ink-muted">
-                {sweepVerdict(text, optimum, documentedSize)}
-                {[documentedSize, optimum.winner.requestSize].some(isMidSize) &&
-                    ` ${text.t('payoutPlanner.sweep.midSize', {
-                        from: text.format.wholeOrCentsCurrency(
-                            MID_SIZE_BAND_MIN,
-                        ),
-                        to: text.format.wholeOrCentsCurrency(MID_SIZE_BAND_MAX),
-                    })}`}
+                {[
+                    sweepVerdict(text, optimum, documentedSize, owner),
+                    sweepLossText(text, optimum.rows, [
+                        documentedSize,
+                        optimum.winner.requestSize,
+                        override?.row.requestSize ?? documentedSize,
+                    ]),
+                ]
+                    .filter((line) => line !== null)
+                    .join(' ')}
             </p>
-            <SweepTable outcome={{ documentedSize, optimum }} />
+            <SweepTable outcome={{ documentedSize, optimum }} owner={owner} />
             {override === null ||
             override.row.requestSize === enteredRequest ? null : (
                 <p className="m-0 text-sm text-ink-muted">
@@ -1478,13 +1560,13 @@ function PayoutSweepOutcome({
             )}
             {override?.warning == null ? null : (
                 <StatusRow
-                    detail={personalPayoutOverrideWarningText(
-                        engineText,
-                        override.warning,
+                    title={sentenceOf(
+                        text.t('payoutPlanner.sweep.outsideSafeBand', {
+                            size: text.format.wholeOrCentsCurrency(
+                                enteredRequest,
+                            ),
+                        }),
                     )}
-                    title={text.t('payoutPlanner.sweep.outsideSafeBand', {
-                        size: text.format.wholeOrCentsCurrency(enteredRequest),
-                    })}
                     tone={StatusTone.Warn}
                 />
             )}
@@ -1526,27 +1608,22 @@ function PendingOutlookFigures() {
 function PendingReadiness({ result }: PendingReadinessProperties) {
     const engineText = useText('propEngine');
     const text = useText('propToolPages');
-    const isBlocked = result?.kind === PayoutPlannerResultKind.Blocked;
+    const lines =
+        result?.kind === PayoutPlannerResultKind.Blocked
+            ? blockedLinesOf(text, engineText, result)
+            : null;
     return (
         <StatusRow
             detail={
-                isBlocked ? (
-                    <SampledText>{result.waitText}</SampledText>
-                ) : (
-                    <SkeletonText className="w-40" />
+                lines?.detail === undefined ? undefined : (
+                    <SampledText>{lines.detail}</SampledText>
                 )
             }
             title={
-                isBlocked ? (
-                    <SampledText>
-                        {payoutBlockReasonText(
-                            text,
-                            engineText,
-                            result.readiness.reason,
-                        )}
-                    </SampledText>
-                ) : (
+                lines === null ? (
                     <SkeletonText className="w-full max-w-sm" />
+                ) : (
+                    <SampledText>{lines.title}</SampledText>
                 )
             }
             tone={StatusTone.Neutral}
@@ -1554,14 +1631,24 @@ function PendingReadiness({ result }: PendingReadinessProperties) {
     );
 }
 
-function PendingSweep({ plan }: { readonly plan: Plan }) {
+function PendingSweep({
+    owner,
+    plan,
+}: {
+    readonly owner: RulebookOwner;
+    readonly plan: Plan;
+}) {
     const { t } = useText('propToolPages.payoutPlanner.sweep');
     return (
         <>
             <p className="m-0 text-sm">
-                <SampledText>{t('optimumIsDocumented')}</SampledText>
+                <SampledText>{t('optimumIsDocumented', { owner })}</SampledText>
             </p>
-            <SweepTable key={serializePlanId(plan.id)} outcome={null} />
+            <SweepTable
+                key={serializePlanId(plan.id)}
+                outcome={null}
+                owner={owner}
+            />
         </>
     );
 }
@@ -1635,7 +1722,7 @@ function standardErrorText(
     standardError: null | number,
     format: (value: number) => string,
 ): string {
-    return standardError === null ? '' : ` ± ${format(standardError)}`;
+    return standardError === null ? '' : withMargin('', format(standardError));
 }
 
 function StoredAccountFacts({
@@ -1697,7 +1784,13 @@ function sweepRowTags(
     ];
 }
 
-function SweepTable({ outcome }: { outcome: null | SweepOutcome }) {
+function SweepTable({
+    outcome,
+    owner,
+}: {
+    outcome: null | SweepOutcome;
+    owner: RulebookOwner;
+}) {
     const { format, t } = useText('propToolPages.payoutPlanner.sweep');
     const isTransferPriced =
         outcome !== null &&
@@ -1722,7 +1815,7 @@ function SweepTable({ outcome }: { outcome: null | SweepOutcome }) {
                                     )}
                                     {sweepRowTags(row, outcome).map((tag) => (
                                         <Badge key={tag}>
-                                            {t(`tag.${tag}`)}
+                                            {t(`tag.${tag}`, { owner })}
                                         </Badge>
                                     ))}
                                 </span>
@@ -1856,32 +1949,6 @@ function SweepTable({ outcome }: { outcome: null | SweepOutcome }) {
             rowId={(row) => String(row.requestSize)}
             skeletonRows={PENDING_SWEEP_SIZES}
         />
-    );
-}
-
-function sweepVerdict(
-    { format, t }: ToolPagesText,
-    optimum: PayoutSizeSweepOptimum,
-    documentedSize: number,
-): string {
-    const { isDocumentedWithinNoise, rows, winner } = optimum;
-    const documented = rows.find((row) => row.requestSize === documentedSize);
-    const own = format.wholeOrCentsCurrency(documentedSize);
-    if (documented === undefined) {
-        return t('payoutPlanner.sweep.offGrid', { size: own });
-    }
-    const size = format.wholeOrCentsCurrency(winner.requestSize);
-    if (winner.requestSize === documentedSize) {
-        return t('payoutPlanner.sweep.optimumIsDocumented');
-    }
-    if (isDocumentedWithinNoise === true) {
-        return t('payoutPlanner.sweep.withinNoise', { own, size });
-    }
-    return t(
-        winner.out.fundedBustProbability > documented.out.fundedBustProbability
-            ? 'payoutPlanner.sweep.higherBust'
-            : 'payoutPlanner.sweep.optimum',
-        { own, size },
     );
 }
 

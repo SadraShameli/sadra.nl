@@ -44,9 +44,10 @@ import {
     DataTable,
     DataTableCardPriority,
     DataTableColumnKind,
+    DataTableSubject,
 } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
-import { EmptyState } from '~/components/ui/empty-state';
+import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { IsoDatePicker } from '~/components/ui/iso-date-picker';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { useSession } from '~/lib/auth/client';
@@ -104,6 +105,13 @@ const EMPTY_EXTERNAL_FIRMS: readonly ExternalFirmName[] = [];
 const EMPTY_ENGAGEMENTS: readonly FirmEngagementRow[] = [];
 const FIRM_ORDER = [{ desc: false, id: FirmRosterColumn.Firm }];
 const PENDING_FIRMS = 5;
+
+const FIRM_REASONS: readonly FirmEngagementReason[] = [
+    ...Object.values(FirmEngagementReason).filter(
+        (reason) => reason !== FirmEngagementReason.Other,
+    ),
+    FirmEngagementReason.Other,
+];
 
 const firmStatusFormShape = z.object({
     reason: z.union([
@@ -249,22 +257,22 @@ export function FirmsView() {
             {edgeQuery.isError && edgeQuery.data === undefined && (
                 <JournalErrorNotice message={edgeQuery.error.message} />
             )}
-            <ToolPanel title={t('rosterTitle')}>
-                {hasNoFirms ? (
-                    <EmptyState
-                        action={
-                            <Button asChild size="sm">
-                                <Link href={routes.propCalculator.accounts.new}>
-                                    <Plus />
-                                    {t('addAccount')}
-                                </Link>
-                            </Button>
-                        }
-                        description={t('emptyDescription')}
-                        icon={Building2}
-                        title={t('emptyTitle')}
-                    />
-                ) : (
+            {hasNoFirms ? (
+                <EmptyStatePanel
+                    action={
+                        <Button asChild>
+                            <Link href={routes.propCalculator.accounts.new}>
+                                <Plus />
+                                {t('addAccount')}
+                            </Link>
+                        </Button>
+                    }
+                    description={t('emptyDescription')}
+                    icon={Building2}
+                    title={t('emptyTitle')}
+                />
+            ) : (
+                <ToolPanel title={t('rosterTitle')}>
                     <DataTable
                         columns={[
                             {
@@ -423,17 +431,16 @@ export function FirmsView() {
                         isLoading={isRosterLoading}
                         onRowOpen={setEditing}
                         rowId={(entry) => firmKeyId(entry.firmKey)}
+                        searchSubject={DataTableSubject.Firms}
                         skeletonRows={PENDING_FIRMS}
                     />
-                )}
-                {!hasNoFirms && (
                     <p className="m-0 text-sm text-muted-foreground">
                         {t('transferRate.minimum', {
                             minimum: String(DEFAULT_MIN_RATE_SAMPLES),
                         })}
                     </p>
-                )}
-            </ToolPanel>
+                </ToolPanel>
+            )}
             {!hasNoFirms && (
                 <ScaleGateCard
                     inputs={model?.scaleGateInputs ?? null}
@@ -604,15 +611,10 @@ function FirmStatusForm({
                     keyOf={(value) => value}
                     label={t('form.reason')}
                     name="reason"
-                    options={Object.values(FirmEngagementReason).map(
-                        (value) => ({
-                            label: firmEngagementReasonLabel(
-                                accountsText,
-                                value,
-                            ),
-                            value,
-                        }),
-                    )}
+                    options={FIRM_REASONS.map((value) => ({
+                        label: firmEngagementReasonLabel(accountsText, value),
+                        value,
+                    }))}
                     placeholder={t('form.chooseReason')}
                 />
             )}

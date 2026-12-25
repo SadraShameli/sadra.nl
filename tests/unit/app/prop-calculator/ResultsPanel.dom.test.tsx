@@ -15,7 +15,10 @@ vi.mock('recharts', async (importOriginal) => {
 
 import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import ResultsPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ResultsPanel';
-import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
+import {
+    buildSimInputs,
+    pinScenario,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { formatCurrency } from '~/lib/format';
 import {
     LifetimeCapScope,
@@ -24,6 +27,7 @@ import {
     type SimOutputs,
     simulate,
 } from '~/lib/prop-calculator';
+import { mean } from '~/lib/prop-calculator/stats';
 
 import {
     mffProLifetimeCapFixture,
@@ -40,7 +44,8 @@ import {
 const COLOUR_CODING_CLASS =
     /(?:text|bg|border)-(?:success|warning|destructive|danger)/;
 
-vi.mock('~/components/ui/info-popover', () => ({
+vi.mock('~/components/ui/info-popover', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
     default: ({ children, title }: { children: ReactNode; title: string }) => (
         <div data-info-title={title}>{children}</div>
     ),
@@ -55,11 +60,16 @@ function calculatorInputs(copyAccounts: number): SimInputs {
 }
 
 function copyTotalLine(result: SimOutputs, copyAccounts: number): string {
-    return `All ${copyAccounts} copied accounts together: gross ${formatCurrency(result.expectedGrossPayout)} − cost ${formatCurrency(result.expectedTotalCost)} = net ${formatCurrency(result.expectedNet)}`;
+    return `One cycle of all ${copyAccounts} accounts: payouts ${formatCurrency(result.expectedGrossPayout)} − cost ${formatCurrency(result.expectedTotalCost)} = net ${formatCurrency(result.expectedNet)}.${monthOf(result)}`;
+}
+
+function monthOf(result: SimOutputs): string {
+    const days = Math.round(mean(result.slotDayValues));
+    return ` With ${formatCurrency(result.expectedHorizonCredit)} still open at the end and ${String(days)} trading days per cycle that is ${formatCurrency(result.expectedMonthlyNet)} per month.`;
 }
 
 function plainLine(result: SimOutputs): string {
-    return `Gross ${formatCurrency(result.expectedGrossPayout)} − cost ${formatCurrency(result.expectedTotalCost)} = net ${formatCurrency(result.expectedNet)}`;
+    return `One cycle: payouts ${formatCurrency(result.expectedGrossPayout)} − cost ${formatCurrency(result.expectedTotalCost)} = net ${formatCurrency(result.expectedNet)}.${monthOf(result)}`;
 }
 
 describe('ResultsPanel monthly net breakdown line reads the copy-account count from the run it describes (N-71, N-72, WP43g, WP43h)', () => {
@@ -262,7 +272,9 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
             '[data-testid="attempt-economics-card"]',
         );
         if (!card) throw new Error('attempt economics card missing');
-        expect(card.textContent).toContain('Payouts for each $1 of cost');
+        expect(card.textContent).toContain(
+            'Payouts once funded, for each $1 of cost',
+        );
         expect(card.textContent).not.toContain('Expected per attempt =');
     });
 
@@ -288,8 +300,8 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
         const labels = [...list.querySelectorAll('dt')].map(
             (term) => term.textContent,
         );
-        expect(labels[0]).toBe('Cost per attempt');
-        expect(labels).toContain('Chance to pass');
+        expect(labels[0]).toBe('Average cost per attempt');
+        expect(labels).toContain('Chance to pass the eval');
         expect(list.querySelectorAll('dd')).toHaveLength(labels.length);
     });
 
@@ -380,15 +392,20 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
                     isPending={false}
                     onPin={vi.fn()}
                     onUnpin={vi.fn()}
-                    pinned={{ planName: 'Topstep $50K', result: pinned }}
+                    pinned={pinScenario(defaultCalculatorState(), pinned)}
                     plan={calculatorInputs(1).plan}
                     result={result}
                 />,
             );
         });
-        const evalPassCaption = statStripCaption(container, 'Chance to pass');
-        const costCaption = statStripCaption(container, 'Average total cost');
-        expect(container.textContent).toContain('Pinned: Topstep $50K');
+        const evalPassCaption = statStripCaption(
+            container,
+            'Chance to pass the eval',
+        );
+        const costCaption = statStripCaption(container, 'Average cost');
+        expect(container.textContent).toContain(
+            'Pinned: Apex Trader Funding $50K · EOD trailing',
+        );
         expect(
             statStripCaption(container, 'Net per month')?.textContent,
         ).toContain('Same as pinned');
@@ -426,7 +443,7 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
             );
         });
         for (const label of [
-            'Chance to pass',
+            'Chance to pass the eval',
             'Chance to stay funded',
             'Net per month',
             'Chance of 5 losses in a row',

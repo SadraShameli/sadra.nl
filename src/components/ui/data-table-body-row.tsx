@@ -33,7 +33,7 @@ import {
 import { cn } from '~/lib/utilities';
 
 const CURRENT_ROW_CLASS =
-    'data-[current=true]:font-medium data-[current=true]:text-foreground';
+    'data-[current=true]:font-medium data-[current=true]:text-foreground data-[current=true]:[&>th]:font-medium';
 
 const OPENABLE_ROW_CLASS =
     'has-[[data-lead]_a[href]]:cursor-pointer has-[[data-row-open]]:cursor-pointer';
@@ -182,6 +182,11 @@ export function DataTableBodyRow<TData extends RowData>({
                                     : undefined
                             }
                             data-lead={isLead ? true : undefined}
+                            data-row-actions={
+                                columnDef.meta?.isRowActions === true
+                                    ? true
+                                    : undefined
+                            }
                             key={cell.id}
                         >
                             <div className={cellTextClassOf(columnDef, value)}>

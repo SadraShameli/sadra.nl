@@ -145,7 +145,7 @@ describe('the daily plan card says a funded rung below one contract cannot be pl
     });
 
     it('names the trades the advisor flags and the risk of one contract it carries', () => {
-        render(sizingFor(TradingPhase.Funded, '20'), {
+        render(null, {
             ...CARD,
             oneContractRisk: 400,
             rungPlacements: [
@@ -178,8 +178,9 @@ describe('the daily plan card says a funded rung below one contract cannot be pl
 
         render(sizingFor(TradingPhase.Funded, '20', true), flagged);
         expect(container.textContent).toContain(
-            ': too small for one contract at this stop, which risks',
+            'No whole NQ contract fits. One contract risks $400.',
         );
+        expect(container.textContent).not.toContain(': too small for one');
     });
 
     it('shows the flag on a card with no stop entry at all (PT-36m)', () => {
@@ -206,6 +207,13 @@ describe('the daily plan card says a funded rung below one contract cannot be pl
         expect(container.textContent).not.toContain(
             ': too small for one contract at this stop, which risks',
         );
+    });
+
+    it('says how many micro contracts fit within the contract limit when no whole contract does', () => {
+        render(sizingFor(TradingPhase.Funded, '20', true));
+
+        expect(container.textContent).toContain('5 MNQ fit and risk $200.');
+        expect(container.textContent).not.toContain('0 on MNQ');
     });
 
     it('does not compute a flag from the stop typed into the card, because the advisor owns the flag (PT-36k)', () => {

@@ -2,6 +2,7 @@ import {
     signedCurrencyText,
     uncertainCurrencyText,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/valueCardsModel';
+import { withMargin } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/withMargin';
 import { type AccountDetailText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountDetailText';
 import { EstimateText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/EstimateText';
 import { InfoNote } from '~/components/InfoNote';
@@ -74,11 +75,17 @@ export function NextTradeTable({
     );
 }
 
-function deltaText({ format }: AccountDetailText, delta: UncertainValue) {
+function deltaText({ format, t }: AccountDetailText, delta: UncertainValue) {
+    if (
+        delta.standardError !== null &&
+        Math.abs(delta.value) < delta.standardError
+    ) {
+        return t('advicePanel.swing.aboutSame');
+    }
     const amount = signedCurrencyText(format, delta.value);
     return delta.standardError === null
         ? amount
-        : `${amount} ± ${format.currency(delta.standardError)}`;
+        : withMargin(amount, format.currency(delta.standardError));
 }
 
 function nextTradeColumns(

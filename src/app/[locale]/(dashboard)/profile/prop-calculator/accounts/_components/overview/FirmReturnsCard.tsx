@@ -1,7 +1,7 @@
 'use client';
 
 import { Building2 } from 'lucide-react';
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
 
 import { type ToolsText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolsText';
 import { FigureText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
@@ -12,6 +12,7 @@ import {
     type DataTableColumn,
     DataTableKind,
 } from '~/components/ui/data-table';
+import { DataTableColumnsMenuPlace } from '~/components/ui/data-table-columns-menu';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { routes } from '~/lib/site/routes';
@@ -96,7 +97,7 @@ function firmReturnsColumns(
         ),
         numericColumn(
             FirmReturnsColumn.Attempts,
-            t('columns.attempts'),
+            t('costs.attempts'),
             'attempts',
             spendReason,
         ),
@@ -104,7 +105,7 @@ function firmReturnsColumns(
             accessorFn: (row) => row.costs?.sortValues.costPerAttempt,
             cell: ({ row: { original: row } }) => (
                 <FigureText
-                    reason={toolsT('missingReason.attemptCost')}
+                    reason={toolsT('missingReason.attemptResult')}
                     text={row.costs?.costPerAttempt ?? format.notApplicable}
                 />
             ),
@@ -229,6 +230,7 @@ export const FirmReturnsCard = memo(function FirmReturnsCard({
     readonly notices: readonly string[];
 }) {
     const isPending = useIsPagePending();
+    const [columnsPlace, setColumnsPlace] = useState<HTMLElement | null>(null);
     const text = useText('propOverview');
     const { t: toolsT } = useText('propTools');
     const { t } = text;
@@ -254,17 +256,21 @@ export const FirmReturnsCard = memo(function FirmReturnsCard({
     return (
         <OverviewPanel
             actions={
-                <Button asChild size="sm" variant="outline">
-                    <Link href={routes.propCalculator.accounts.firms}>
-                        {t('firms.openRoster')}
-                    </Link>
-                </Button>
+                <>
+                    <DataTableColumnsMenuPlace ref={setColumnsPlace} />
+                    <Button asChild size="sm" variant="outline">
+                        <Link href={routes.propCalculator.accounts.firms}>
+                            {t('firms.openRoster')}
+                        </Link>
+                    </Button>
+                </>
             }
             info={infoLinesOf([t('attempts.countingNote'), ...notices])}
             section={OverviewSectionId.FirmReturns}
         >
             <OverviewTable
                 columns={columns}
+                columnsMenuPlace={columnsPlace}
                 data={rows}
                 hasColumnsMenu
                 initialColumnVisibility={HIDDEN_AT_FIRST}

@@ -39,13 +39,13 @@ describe('the checklist screens before their data', () => {
                 'State of mind',
                 'Next',
                 'Recent',
-                'All assessments are in your journal.',
+                'All trades are in your journal.',
             ],
         },
         {
             name: 'journal',
             screen: <PendingJournal />,
-            texts: ['Assessments', 'All grades', 'Any date', 'Score'],
+            texts: ['Trades', 'All grades', 'Any date', 'Score'],
         },
         {
             name: 'prep',

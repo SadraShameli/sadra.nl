@@ -9,9 +9,8 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
         created: 'Aangemaakt',
         emptyDescription: 'Elke import verschijnt hier met de boekingen.',
         emptyTitle: 'Nog geen imports',
-        fetchFailed: 'De imports konden niet worden opgehaald',
         in: 'In',
-        noMatches: 'Geen imports voldoen aan deze filters.',
+        noun: 'imports',
         out: 'Uit',
         result: 'Resultaat',
         search: 'Zoeken op tegenpartij',
@@ -84,6 +83,7 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
         partly: '{posted, number} geboekt, {failed, number} mislukt. De reden staat onder elke boeking.',
         postDescription:
             'Ze komen meteen in {target} te staan. Wijzigen of verwijderen kan daarna alleen daar.',
+        postingNow: 'Wordt nu geboekt: {posted, number} van {total, number}.',
         postTitle:
             '{count, plural, one {# boeking} other {# boekingen}} boeken in {target}?',
         postTo: 'Boeken in {target}',

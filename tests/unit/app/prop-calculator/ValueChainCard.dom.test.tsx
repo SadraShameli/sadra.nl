@@ -295,7 +295,9 @@ describe('ValueChainCard (PT-66)', () => {
             '+$800 compared with the previous step',
         );
         expect(container.textContent).toContain('With last payout');
-        expect(container.textContent).toContain('With last payout $100 ± $5');
+        expect(container.textContent).toContain(
+            'With last payout $100\u{A0}±\u{A0}$5',
+        );
     });
 
     it('lists every failed step by its label with the reason in an alert paragraph next to the built steps', () => {
@@ -443,7 +445,7 @@ describe('ValueChainCard (PT-66)', () => {
         });
 
         const list = infoContent(container, 'Value per step').querySelector(
-            '[aria-label="How this is calculated: First payout ready"]',
+            '[aria-label="First payout ready"]',
         );
         expect(list).not.toBeNull();
         expect(
@@ -456,7 +458,7 @@ describe('ValueChainCard (PT-66)', () => {
         ]);
         expect(
             infoContent(container, 'Value per step').querySelector(
-                '[aria-label="How this is calculated: New eval"]',
+                '[aria-label="New eval"]',
             ),
         ).toBeNull();
     });
@@ -499,20 +501,15 @@ describe('ValueChainCard (PT-66)', () => {
         });
 
         const info = infoContent(container, 'Value per step');
+        expect(info.querySelector('[aria-label="New eval"]')?.textContent).toBe(
+            valueAssumptionText(ENGINE_TEXT, EVAL_ASSUMPTION),
+        );
         expect(
-            info.querySelector(
-                '[aria-label="How this is calculated: New eval"]',
-            )?.textContent,
-        ).toBe(valueAssumptionText(ENGINE_TEXT, EVAL_ASSUMPTION));
-        expect(
-            info.querySelector(
-                '[aria-label="How this is calculated: After the first payout"]',
-            )?.textContent,
+            info.querySelector('[aria-label="After the first payout"]')
+                ?.textContent,
         ).toBe(valueAssumptionText(ENGINE_TEXT, PAYOUT_ASSUMPTION));
         expect(
-            info.querySelector(
-                '[aria-label="How this is calculated: New funded account"]',
-            ),
+            info.querySelector('[aria-label="New funded account"]'),
         ).toBeNull();
     });
 
@@ -549,12 +546,8 @@ describe('ValueChainCard (PT-66)', () => {
         });
 
         const info = infoContent(container, 'Value per step').textContent;
-        expect(info).toContain(
-            'What an account is worth in each stage, when you follow the rulebook.',
-        );
-        expect(info).toContain(
-            'What an account is worth in each stage, when you follow the rulebook.',
-        );
+        expect(info).toContain('What an account is worth in each stage.');
+        expect(info).toContain('What an account is worth in each stage.');
     });
 
     it('waits for the inputs to settle before requesting the value chain again', () => {
@@ -843,7 +836,7 @@ describe('FundedValueCard (PT-66)', () => {
         ];
         expect(request.sampleSize).toBeNull();
         succeedFundedValue(null);
-        expect(container.textContent).toContain('2.5 ± 0.04');
+        expect(container.textContent).toContain('2.5\u{A0}±\u{A0}0.04');
         expect(container.textContent).toContain('10%');
         expect(container.textContent).not.toContain(
             'Range n accounts could show',

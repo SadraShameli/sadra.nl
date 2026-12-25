@@ -828,7 +828,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         );
     });
 
-    it('says what the trades rest on and how many simulations the best choices use', () => {
+    it('says how many simulations the best choices use', () => {
         answerEverything();
         adviceBox.state = {
             advice: {
@@ -844,11 +844,8 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         };
         render();
         expect(
-            withInfoTexts(panelOf(container, 'Your trades for today')),
-        ).toContain('Based on: ');
-        expect(
             withInfoTexts(panelOf(container, 'Best choices in the simulation')),
-        ).toContain('2,000 simulations (number 42).');
+        ).toContain('2,000 simulations.');
     });
 
     it('keeps the steps to a payout and the planner in view while the balance is too old', () => {
@@ -992,7 +989,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             input.dispatchEvent(new Event('input', { bubbles: true }));
         });
         const button = [...dialog.querySelectorAll('button')].find(
-            (candidate) => candidate.textContent === 'Save risk',
+            (candidate) => candidate.type === 'submit',
         );
         if (button === undefined) throw new Error('no Record actual button');
         await act(async () => {
@@ -1566,10 +1563,10 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             readyWith(valuesFor(risk));
 
             const section = sectionOf('What the next trade can do').textContent;
-            expect(section).toContain('+$400 ± $14');
-            expect(section).toContain('-$300 ± $13');
+            expect(section).toContain('+$400\u{A0}±\u{A0}$14');
+            expect(section).toContain('-$300\u{A0}±\u{A0}$13');
             expect(section).toContain(
-                'The account is worth $1,000 now and on average $980 ±',
+                'The account is worth $1,000 now and on average $980\u{A0}±\u{A0}$13 after the first trade.',
             );
             const candidates = sectionOf('Other risks compared').textContent;
             expect(candidates).toContain('Your rule stays your plan.');
@@ -1663,7 +1660,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
 
             const text = withInfoTexts(sectionOf('What the next trade can do'));
             expect(text).toContain(
-                '2,000 simulations (number 42) of 252 funded days and up to 150 eval days; a new account on the same day; commission $0 per trade.',
+                '2,000 simulations of 252 funded days and up to 150 eval days; a new account on the same day; commission $0 per trade.',
             );
             expect(text).toContain('funded days and up to');
         });
@@ -1828,8 +1825,8 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
                         sources: [],
                     },
                     engineHorizonCredit: null,
+                    highestPayout: 500,
                     netAfterSplit: 450,
-                    ruleCappedWithdrawable: 500,
                 },
             }));
             const text = sectionOf('Payout').textContent;
@@ -1877,8 +1874,8 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
                             sources: [],
                         },
                         engineHorizonCredit: null,
+                        highestPayout: null,
                         netAfterSplit: 450,
-                        ruleCappedWithdrawable: null,
                     },
                 }),
             );
@@ -2331,12 +2328,12 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
 
             const text = sectionOf('Payout').textContent;
             expect(text).toContain(
-                '$1,234 with payouts of $750, $4,321 with $2,000; chance to lose the account 34% and 12%; $2,750 stays in the account (from your rulebook).',
+                '$1,234 with payouts of $750, $4,321 with $2,000; chance to lose the account 34% and 12%; $2,750 stays in the account (from the rules).',
             );
             expect(text).toContain('$4,321 with $2,000');
             expect(text).toContain('252 funded days');
             expect(text).toContain(
-                '$2,750 stays in the account (from your rulebook)',
+                '$2,750 stays in the account (from the rules)',
             );
         });
 
@@ -2387,11 +2384,12 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
                     },
                 ],
                 engineHorizonCredit: dollars(1500),
+                highestPayout: dollars(2000),
                 netAfterSplit: dollars(1800),
                 ruleCappedWithdrawable: dollars(2000),
             });
 
-            expect(text).toContain('You can take out now$2,000');
+            expect(text).toContain('Most you can take out now$2,000');
             expect(text).toContain(
                 'At most $2,000 per payout (this holds you back)',
             );
@@ -2407,11 +2405,14 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         it('names what can be taken out when no cap limits it', () => {
             const text = payoutAdviceWith({
                 caps: [],
+                highestPayout: dollars(900),
                 ruleCappedWithdrawable: dollars(900),
             });
 
-            expect(text).toContain('You can take out now$900');
-            expect(text).toContain('The cushion you keep sets this amount.');
+            expect(text).toContain('Most you can take out now$900');
+            expect(text).toContain(
+                'The cushion you keep sets the most you can take out.',
+            );
         });
 
         it('says one payout remaining in the singular', () => {
@@ -2422,6 +2423,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
                         remaining: 1,
                     },
                 ],
+                highestPayout: dollars(900),
                 ruleCappedWithdrawable: dollars(900),
             });
 
@@ -2432,10 +2434,11 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         it('shows no withdrawable line when the advice carries none', () => {
             const text = payoutAdviceWith({
                 caps: [],
+                highestPayout: null,
                 ruleCappedWithdrawable: null,
             });
 
-            expect(text).not.toContain('You can take out now');
+            expect(text).not.toContain('Most you can take out now');
         });
     });
 

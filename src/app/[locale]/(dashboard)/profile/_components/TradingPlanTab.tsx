@@ -134,7 +134,6 @@ export function TradingPlanTab({
     plans,
     ...page
 }: PageTexts & { readonly plans: TradingPlanRow[] }) {
-    const { t } = useText('profile.plans');
     const editor = useText('profile.planEditor');
     const checklist = useText('tradeChecklist');
     const editingId = useSearchParams().get('plan');
@@ -146,7 +145,7 @@ export function TradingPlanTab({
         <DashboardPage
             backLink={{
                 href: routes.profile.tradingPlans,
-                label: t('allPlans'),
+                label: page.title,
             }}
             description={editor.t(
                 isStarterPlan(checklist, editing)
@@ -216,7 +215,7 @@ function PendingPlanRow() {
                     <SkeletonText className="w-28" />
                 </p>
             </TableCell>
-            <TableCell />
+            <TableCell className="max-md:hidden" />
             <TableCell className="max-md:hidden">
                 <SkeletonText className="w-32" />
             </TableCell>
@@ -415,11 +414,16 @@ function PlanRow({
                     <p className="m-0 text-xs text-ink-muted tabular-nums md:hidden">
                         {updated}
                     </p>
+                    {plan.isActive && (
+                        <Badge className="mt-1.5 md:hidden">
+                            {t('active')}
+                        </Badge>
+                    )}
                 </TableCell>
-                <TableCell>
+                <TableCell className="max-md:hidden">
                     {plan.isActive && <Badge>{t('active')}</Badge>}
                 </TableCell>
-                <TableCell className="whitespace-nowrap tabular-nums max-md:hidden">
+                <TableCell className="whitespace-nowrap text-ink-muted tabular-nums max-md:hidden">
                     {updated}
                 </TableCell>
                 <TableCell>
@@ -513,7 +517,9 @@ function PlanTable({
                                         <TableHead className="w-full">
                                             {t('plan')}
                                         </TableHead>
-                                        <TableHead>{t('status')}</TableHead>
+                                        <TableHead className="max-md:hidden">
+                                            {t('status')}
+                                        </TableHead>
                                         <TableHead className="max-md:hidden">
                                             {t('updated')}
                                         </TableHead>

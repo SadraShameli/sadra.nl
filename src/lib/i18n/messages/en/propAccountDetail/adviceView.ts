@@ -74,14 +74,16 @@ export const accountDetailAdviceViewMessages = {
         cashFromHere: 'Expected from now on',
         costPerFunded: 'Cost per funded account',
         creditFreeCash: 'Paid out from now on',
-        creditFreeMonthlyNet: 'Paid out per month',
+        creditFreeMonthlyNet: 'Net without open payouts',
         daysToFunded: 'Days until funded',
-        freshPassRate: 'Chance to pass, new eval',
+        freshFailDays: 'Days when a new eval fails',
+        freshPassDays: 'Days when a new eval passes',
+        freshPassRate: 'Chance to pass the eval, new eval',
         monthlyNet: 'Net per month',
         monthlyNetExpected: 'Expected per month',
-        passRate: 'Chance to pass',
+        passRate: 'Chance to pass the eval',
         realizedCash: 'Paid out from now on',
-        realizedMonthlyNet: 'Paid out per month',
+        realizedMonthlyNet: 'Net without open payouts',
         remainingCost: 'Cost until funded, from now on',
         sessionsToPayout: 'Days until the first payout',
     },
@@ -99,11 +101,9 @@ export const accountDetailAdviceViewMessages = {
             'Every simulated attempt passed, but that does not mean that yours surely will.',
         fastest: 'Fastest ladder: {ladder}.',
         fastestFromState: 'Fastest ladder from now on: {ladder}.',
-        freshAttempt:
-            'A new eval: {passRate} chance to pass, {passDays} days when it passes, {failDays} days when it fails.',
         noneScored: 'No ladder could be compared.',
         recorded:
-            'From {date, select, none {an earlier calculation} other {your calculation of {date}}}: {ladder}. {passRate} chance to pass, {days} days, {cost} per funded account.',
+            'From {date, select, none {an earlier calculation} other {your calculation of {date}}}: {ladder}.',
         recordedStale: 'This result is out of date.',
     },
     limitName: {
@@ -142,8 +142,7 @@ export const accountDetailAdviceViewMessages = {
         waitQualifyingDays:
             'You need {count, plural, one {{count, number} more payout day} other {{count, number} more payout days}}.',
     },
-    simulations:
-        '{trials} simulations{seed, select, none {} other { (number {seed})}}.',
+    simulations: '{trials} simulations.',
     source: {
         documented: 'Your rules',
         'dp-at-state': 'Best risk per trade, from now on',

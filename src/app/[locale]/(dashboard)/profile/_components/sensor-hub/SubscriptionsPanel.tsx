@@ -22,6 +22,7 @@ import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
+    DataTableSubject,
 } from '~/components/ui/data-table';
 import { Switch } from '~/components/ui/switch';
 import { useLocaleFormat } from '~/lib/i18n/useText';
@@ -106,6 +107,7 @@ export function SubscriptionsPanel() {
                             event: t(`events.${row.original.eventType}`),
                         })}
                         checked={row.original.enabled}
+                        className="relative before:absolute before:-inset-x-1 before:-inset-y-2.5 max-md:my-0.5"
                         disabled={notificationPrefMutation.isPending}
                         onCheckedChange={(enabled) =>
                             notificationPrefMutation.mutate({
@@ -133,6 +135,7 @@ export function SubscriptionsPanel() {
                     initialSorting={[{ desc: false, id: 'event' }]}
                     isLoading={prefs.isPending}
                     rowId={(r) => r.eventType}
+                    searchSubject={DataTableSubject.Subscriptions}
                     skeletonRows={EVENT_TYPES.length}
                 />
             </LoadedContent>

@@ -9,10 +9,16 @@ export const propOverviewSharedMessages = {
         number: '{count}{independent, select, same {} other { ({independent})}}',
     },
     engineFailure: 'Some figures could not be calculated: {error}',
+    howCalculated: 'How this is calculated',
     leftOut: 'Not in this table',
     modeledSessions: '{value} days ± {error}',
     noModeledAccount: 'No account with a plan yet',
     notAvailable: 'Not available',
+    notSimulated: {
+        noOpenAccount: 'Only plans you have an open account on are simulated.',
+        severalOptions:
+            'Your accounts on this plan use different options, so there is no single expected figure.',
+    },
     pending: 'Being calculated',
     pooledRate:
         '{value} ({error, select, none {} other {± {error}, }}{lower, select, none {} other {between {lower} and {upper}, }}from {n})',
@@ -29,7 +35,7 @@ export const propOverviewSharedMessages = {
         decisions: 'decisions',
         events: 'events',
         fees: 'fees',
-        firmStatements: 'statements',
+        firmStatements: 'totals of your firms',
         payouts: 'payouts',
         rounds: 'rounds',
         rulebook: 'rulebook',

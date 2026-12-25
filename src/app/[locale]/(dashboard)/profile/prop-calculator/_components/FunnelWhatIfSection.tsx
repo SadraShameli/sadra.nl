@@ -20,6 +20,7 @@ import {
 } from '~/lib/prop-calculator/economics';
 
 import { CheckedField } from './CheckedField';
+import { largeCurrency } from './largeCurrency';
 import { checkNumber, type NumberRule, numberRuleText } from './numberRule';
 
 enum FunnelField {
@@ -127,6 +128,9 @@ export default function FunnelWhatIfSection() {
     const pagesText = useText('propToolPages');
     const [values, setValues] = useState(EMPTY_WHAT_IF_FORM);
     const outcome = funnelWhatIfFromForm(values);
+    const refusedCount = FIELD_ORDER.filter(
+        (field) => checkNumber(values[field], FIELD_RULES[field]).isRefused,
+    ).length;
     const countText = (count: number) =>
         format.number(count, count < WHOLE_COUNT_FROM ? 1 : 0);
 
@@ -166,7 +170,13 @@ export default function FunnelWhatIfSection() {
                 })}
             </FieldRow>
             {outcome === null ? (
-                <p className="m-0 text-sm text-ink-muted">{t('funnel.hint')}</p>
+                <p className="m-0 text-sm text-ink-muted">
+                    {refusedCount === 0
+                        ? t('funnel.hint')
+                        : pagesText.t('payoutPlanner.fixField', {
+                              count: refusedCount,
+                          })}
+                </p>
             ) : (
                 <>
                     <StatStrip
@@ -184,17 +194,26 @@ export default function FunnelWhatIfSection() {
                             {
                                 id: 'fees',
                                 label: t('funnel.fees'),
-                                value: format.currency(outcome.result.fees),
+                                value: largeCurrency(
+                                    format,
+                                    outcome.result.fees,
+                                ),
                             },
                             {
                                 id: 'payouts',
                                 label: t('funnel.payouts'),
-                                value: format.currency(outcome.result.payouts),
+                                value: largeCurrency(
+                                    format,
+                                    outcome.result.payouts,
+                                ),
                             },
                             {
                                 id: 'net',
                                 label: t('funnel.net'),
-                                value: format.currency(outcome.result.net),
+                                value: largeCurrency(
+                                    format,
+                                    outcome.result.net,
+                                ),
                             },
                             {
                                 id: 'payout-multiple',
@@ -216,6 +235,7 @@ export default function FunnelWhatIfSection() {
                                 ),
                             },
                         ]}
+                        mostColumns={3}
                     />
                     <p className="m-0 text-sm text-ink-muted">
                         {t('funnel.fundedWorth', {

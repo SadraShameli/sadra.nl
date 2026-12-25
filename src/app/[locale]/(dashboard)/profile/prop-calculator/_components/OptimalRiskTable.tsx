@@ -1,7 +1,7 @@
 'use client';
 
 import { Target } from 'lucide-react';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { packInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/simulationInputs';
 import { PendingSentence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingSentence';
@@ -10,7 +10,9 @@ import {
     type DataTableColumn,
     DataTableColumnKind,
     DataTableKind,
+    DataTableSubject,
 } from '~/components/ui/data-table';
+import { DataTableColumnsMenuPlace } from '~/components/ui/data-table-columns-menu';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { useText } from '~/lib/i18n/useText';
@@ -83,7 +85,6 @@ interface OptimalRiskTableProperties {
     bankroll?: Dollars | null;
     baseInputs: Omit<SimInputs, 'riskPerTrade'>;
     currentRiskPercent: number;
-    isBankrollPending?: boolean;
     plan: Plan;
 }
 
@@ -91,7 +92,6 @@ export default function OptimalRiskTable({
     bankroll = null,
     baseInputs,
     currentRiskPercent,
-    isBankrollPending = false,
     plan,
 }: OptimalRiskTableProperties) {
     const toolsText = useText('propTools');
@@ -137,6 +137,7 @@ export default function OptimalRiskTable({
         [],
     );
 
+    const [columnsPlace, setColumnsPlace] = useState<HTMLElement | null>(null);
     const cardReference = useRef<HTMLDivElement>(null);
     const isFirstRun = pending && rows.length === 0;
     const engineOptimumText = (percent: string) =>
@@ -160,8 +161,6 @@ export default function OptimalRiskTable({
     );
 
     const closestRiskPct = nearestRisk(currentRiskPercent);
-    const hasBankrollColumns =
-        bankroll !== null || (isBankrollPending && isFirstRun);
 
     const columns = useMemo<DataTableColumn<Row>[]>(
         () => [
@@ -187,12 +186,19 @@ export default function OptimalRiskTable({
             },
             netColumn<Row>(toolsText, SimOutputColumn.MonthlyNet),
             netColumn<Row>(toolsText, SimOutputColumn.CycleNet),
-            chanceColumn<Row>(toolsText, SimOutputColumn.EvalPass),
-            chanceColumn<Row>(toolsText, SimOutputColumn.FundedSurvive),
-            chanceColumn<Row>(toolsText, SimOutputColumn.Bust),
-            passDaysColumn<Row>(toolsText, () => plan.isInstantFunded),
+            ...(plan.isInstantFunded
+                ? [chanceColumn<Row>(toolsText, SimOutputColumn.FundedSurvive)]
+                : [
+                      chanceColumn<Row>(toolsText, SimOutputColumn.EvalPass),
+                      chanceColumn<Row>(
+                          toolsText,
+                          SimOutputColumn.FundedSurvive,
+                      ),
+                      chanceColumn<Row>(toolsText, SimOutputColumn.Bust),
+                      passDaysColumn<Row>(toolsText, () => false),
+                  ]),
             roiColumn<Row>(toolsText),
-            ...(hasBankrollColumns ? bankrollColumns(toolsText) : []),
+            ...(bankroll === null ? [] : bankrollColumns(toolsText, bankroll)),
             {
                 accessorFn: (r) => r.out.maxLosingStreakP95,
                 cell: ({ row }) =>
@@ -202,18 +208,12 @@ export default function OptimalRiskTable({
                 meta: { kind: DataTableColumnKind.Number },
             },
         ],
-        [
-            format,
-            hasBankrollColumns,
-            plan.isInstantFunded,
-            starred,
-            t,
-            toolsText,
-        ],
+        [bankroll, format, plan.isInstantFunded, starred, t, toolsText],
     );
 
     return (
         <ToolSection
+            actions={<DataTableColumnsMenuPlace ref={setColumnsPlace} />}
             description={documentedSizingHeadline(
                 toolsText,
                 pagesText,
@@ -221,19 +221,7 @@ export default function OptimalRiskTable({
                 rulebookSource,
             )}
             id={ToolSectionId.OptimalRisk}
-            info={
-                <>
-                    <p>{panelDescription(pagesText, 'optimalRiskSweep')}</p>
-                    <p>{t('objective.engineOptimum')}</p>
-                    {bankroll !== null && (
-                        <p>
-                            {t('optimalRisk.bankrollInfo', {
-                                bankroll: format.currency(bankroll),
-                            })}
-                        </p>
-                    )}
-                </>
-            }
+            info={panelDescription(pagesText, 'optimalRiskSweep')}
             isComputing={pending}
             isPanel
             title={t('optimalRisk.title')}
@@ -273,6 +261,7 @@ export default function OptimalRiskTable({
             <DataTable<Row>
                 className="app-prop-calculator__optimal-risk-table"
                 columns={columns}
+                columnsMenuPlace={columnsPlace}
                 data={rows}
                 emptyState={
                     <EmptyState
@@ -290,13 +279,18 @@ export default function OptimalRiskTable({
                 isLoading={isFirstRun}
                 kind={DataTableKind.Comparison}
                 rowId={(r) => String(r.riskPct)}
+                searchSubject={DataTableSubject.Risks}
                 skeletonRows={levels.accepted.length}
             />
         </ToolSection>
     );
 }
 
-function bankrollColumns({ format, t }: ToolsText): DataTableColumn<Row>[] {
+function bankrollColumns(
+    { format, t }: ToolsText,
+    bankroll: Dollars,
+): DataTableColumn<Row>[] {
+    const budget = { bankroll: format.currency(bankroll) };
     return [
         {
             accessorFn: (r) => r.bankroll?.noPayoutProbability ?? undefined,
@@ -310,7 +304,7 @@ function bankrollColumns({ format, t }: ToolsText): DataTableColumn<Row>[] {
                     )}
                 />
             ),
-            header: t('column.noPayout'),
+            header: t('optimalRisk.noPayout', budget),
             id: SimOutputColumn.NoPayout,
             meta: { kind: DataTableColumnKind.Number },
             sortUndefined: 'last',
@@ -327,7 +321,7 @@ function bankrollColumns({ format, t }: ToolsText): DataTableColumn<Row>[] {
                     )}
                 />
             ),
-            header: t('optimalRisk.batchLoss'),
+            header: t('optimalRisk.batchLoss', budget),
             id: BATCH_LOSS_COLUMN,
             meta: { kind: DataTableColumnKind.Number },
             sortUndefined: 'last',

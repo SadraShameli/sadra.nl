@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import type { MessageKey } from '~/lib/i18n/Translator';
 import type { Answers, BiasDirection } from '~/lib/trading/types';
 
 import { errorText } from '~/lib/i18n/ErrorText';
@@ -18,6 +19,11 @@ export type WizardValues = z.input<typeof wizardSchema>;
 type BiasAnswers = Pick<
     WizardValues['bias'],
     'daily' | 'fifteenMin' | 'fourHour' | 'oneHour' | 'weekly'
+>;
+
+type ChoiceMessageKey = Extract<
+    MessageKey<'errors'>,
+    `trading.choose${string}`
 >;
 
 const HIGHER_TIMEFRAMES = ['weekly', 'daily', 'fourHour'] as const;
@@ -49,7 +55,7 @@ export const wizardSchema = z.object({
                 if (bias[timeframe] !== null) continue;
                 context.addIssue({
                     code: 'custom',
-                    message: errorText('validation.pickOne'),
+                    message: errorText('trading.chooseDirection'),
                     path: [timeframe],
                 });
             }
@@ -62,11 +68,32 @@ export const wizardSchema = z.object({
                 weekly: bias.weekly ?? 'unclear',
             };
         }),
-    context: shape.context.extend({ accountType: chosen(accountTypeSchema) }),
-    dol: shape.dol.extend({
-        distanceR: positiveNumber(),
-        type: chosen(dolTypeSchema),
+    context: shape.context.extend({
+        accountType: chosen(accountTypeSchema, 'trading.chooseAccountType'),
     }),
+    dol: z
+        .object({
+            bothSided: shape.dol.shape.bothSided,
+            distanceR: z.custom<number>((value) => typeof value === 'number'),
+            singular: shape.dol.shape.singular,
+            type: dolTypeSchema.nullable(),
+        })
+        .transform(({ distanceR, type, ...target }, context) => {
+            if (type === 'None') return { ...target, distanceR: 0, type };
+            if (!Number.isFinite(distanceR) || distanceR <= 0)
+                context.addIssue({
+                    code: 'custom',
+                    message: errorText('validation.enterPositiveNumber'),
+                    path: ['distanceR'],
+                });
+            if (type !== null) return { ...target, distanceR, type };
+            context.addIssue({
+                code: 'custom',
+                message: errorText('trading.choosePriceTarget'),
+                path: ['type'],
+            });
+            return z.NEVER;
+        }),
     entry: shape.entry,
     finals: shape.finals,
     mental: shape.mental,
@@ -76,12 +103,21 @@ export const wizardSchema = z.object({
     }),
     sl: shape.sl,
     state: z.object({
-        dayType: chosen(dayTypeSchema),
-        displacement: chosen(displacementDirectionSchema),
+        dayType: chosen(dayTypeSchema, 'trading.chooseDayType'),
+        displacement: chosen(
+            displacementDirectionSchema,
+            'trading.chooseDisplacement',
+        ),
         opposingSweep: shape.state.shape.opposingSweep,
-        setupType: chosen(setupTypeSchema),
+        setupType: chosen(setupTypeSchema, 'trading.chooseSetupType'),
     }),
 });
+
+export function answeredWizard(answers: Answers): WizardValues {
+    return answers.dol.type === 'None'
+        ? { ...answers, dol: { ...answers.dol, distanceR: NaN } }
+        : answers;
+}
 
 export function askedTimeframes(
     bias: BiasAnswers,
@@ -130,12 +166,15 @@ export function emptyWizard(windowId: null | string): WizardValues {
     };
 }
 
-function chosen<Value>(schema: z.ZodType<Value, Value>) {
+function chosen<Value>(
+    schema: z.ZodType<Value, Value>,
+    messageKey: ChoiceMessageKey,
+) {
     return schema.nullable().transform((value, context): Value => {
         if (value !== null) return value;
         context.addIssue({
             code: 'custom',
-            message: errorText('validation.pickOne'),
+            message: errorText(messageKey),
         });
         return z.NEVER;
     });

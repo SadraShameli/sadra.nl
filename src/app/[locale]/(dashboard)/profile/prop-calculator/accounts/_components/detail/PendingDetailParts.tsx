@@ -17,6 +17,12 @@ const PENDING_CHAIN_STEPS = [1, 2, 3, 4, 5] as const;
 
 const PENDING_RULES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
+const EVAL_VALUE_ROWS = [
+    'value-credit-free',
+    'milestone-value',
+    'milestone-gain',
+] as const;
+
 const PENDING_VALUE_ROWS = [
     'value-credit-free',
     'value-credit-inclusive',
@@ -83,13 +89,23 @@ export function PendingChain() {
     );
 }
 
-export function PendingFromState() {
+export function PendingFromState({
+    hasNextPayout,
+    isEval,
+}: {
+    readonly hasNextPayout: boolean;
+    readonly isEval: boolean;
+}) {
     const { t } = useText('propOverview');
     const labels = {
         'milestone-debited': t('fromState.milestone.debited'),
-        'milestone-gain': t('fromState.milestone.gain'),
+        'milestone-gain': t(
+            `fromState.milestone.gain.${isEval ? 'eval' : 'funded'}`,
+        ),
         'milestone-received': t('fromState.milestone.received'),
-        'milestone-value': t('fromState.milestone.label.funded'),
+        'milestone-value': t(
+            `fromState.milestone.label.${isEval ? 'eval' : 'funded'}`,
+        ),
         'next-payout-account-lost': t('fromState.accountLost'),
         'next-payout-breach': t('fromState.breach'),
         'next-payout-paying-trials': t('fromState.payingTrials'),
@@ -101,11 +117,15 @@ export function PendingFromState() {
     return (
         <div className="flex flex-col gap-3">
             <DetailList
-                items={PENDING_VALUE_ROWS.map((id) => ({
-                    id,
-                    label: labels[id],
-                    value: <SkeletonText className="w-32" />,
-                }))}
+                items={(isEval ? EVAL_VALUE_ROWS : PENDING_VALUE_ROWS)
+                    .filter(
+                        (id) => hasNextPayout || !id.startsWith('next-payout'),
+                    )
+                    .map((id) => ({
+                        id,
+                        label: labels[id],
+                        value: <SkeletonText className="w-32" />,
+                    }))}
                 layout={DetailListLayout.Wide}
             />
             <p className="text-xs text-muted-foreground">
@@ -150,10 +170,7 @@ export function PendingRetire() {
     return (
         <>
             <p className="text-sm">
-                <SkeletonText className="w-40" />
-                <span className="block">
-                    <SkeletonText className="w-64" />
-                </span>
+                <SkeletonText className="w-64" />
             </p>
             <StatStrip
                 isLoading

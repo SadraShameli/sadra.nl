@@ -58,6 +58,7 @@ export default function RuleStressTestPanel({
     const toolsText = useText('propTools');
     const { format, t } = toolsText;
     const chartText = useText('propToolPages.chart');
+    const hasEval = !baseInputs.plan.isInstantFunded;
     const key = buildCacheKey(baseInputs);
     const {
         error,
@@ -83,8 +84,8 @@ export default function RuleStressTestPanel({
                       .filter((row) => row !== baseline && !row.isNoOp)
                       .map((row) => ({
                           difference:
-                              row.out.expectedMonthlyNet -
-                              baseline.out.expectedMonthlyNet,
+                              Math.round(row.out.expectedMonthlyNet) -
+                              Math.round(baseline.out.expectedMonthlyNet),
                           label: t(`ruleStress.scenario.${row.kind}`),
                       })),
         [baseline, rows, t],
@@ -125,8 +126,8 @@ export default function RuleStressTestPanel({
                             />
                         );
                     const delta =
-                        row.original.out.expectedMonthlyNet -
-                        baseline.out.expectedMonthlyNet;
+                        Math.round(row.original.out.expectedMonthlyNet) -
+                        Math.round(baseline.out.expectedMonthlyNet);
                     return format.signedCurrency(delta);
                 },
                 header: t('ruleStress.deltaDollars'),
@@ -153,11 +154,20 @@ export default function RuleStressTestPanel({
                 id: DELTA_PERCENT_COLUMN,
                 meta: { kind: DataTableColumnKind.Number },
             },
-            chanceColumn<ScenarioRow>(toolsText, SimOutputColumn.EvalPass),
+            ...(hasEval
+                ? [
+                      chanceColumn<ScenarioRow>(
+                          toolsText,
+                          SimOutputColumn.EvalPass,
+                      ),
+                  ]
+                : []),
             chanceColumn<ScenarioRow>(toolsText, SimOutputColumn.FundedSurvive),
-            chanceColumn<ScenarioRow>(toolsText, SimOutputColumn.Bust),
+            ...(hasEval
+                ? [chanceColumn<ScenarioRow>(toolsText, SimOutputColumn.Bust)]
+                : []),
         ],
-        [baseline, format, t, toolsText],
+        [baseline, format, hasEval, t, toolsText],
     );
 
     const scenarioCount = useMemo(
@@ -178,7 +188,7 @@ export default function RuleStressTestPanel({
                         title={t('noDataTitle')}
                     />
                 ) : (
-                    <>
+                    <div className="flex flex-col gap-6">
                         <NearViewport
                             fallback={placeholder}
                             idleAfterMs={PRINT_READY_AFTER_MS}
@@ -201,7 +211,7 @@ export default function RuleStressTestPanel({
                             rowId={(r) => r.kind}
                             skeletonRows={scenarioCount}
                         />
-                    </>
+                    </div>
                 )
             ) : (
                 <SimulationFailureNotice message={error} />

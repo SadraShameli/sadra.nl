@@ -1,14 +1,14 @@
 export const propEngineAdvisorValueAssumptionMessages = {
     documentedRequest:
-        'Payouts of {request} ({source, select, rulebook {from your rulebook} other {as you filled in}})',
+        'Payouts of {request} ({source, select, rulebook {from the rules} other {as you filled in}})',
     documentedRequestRaised:
-        'Payouts of {request}, the minimum of the firm, instead of {requested} ({source, select, rulebook {from your rulebook} other {as you filled in}})',
+        'Payouts of {request}, the minimum of the firm, instead of {requested} ({source, select, rulebook {from the rules} other {as you filled in}})',
     equalSessions:
         '{sessions, plural, one {# day with the same profit} other {# days with the same profit}}: {reasons}',
     firstPayoutTaken:
         'After the first payout: {debited} leaves the account, you receive {received} and {balance} is left',
     horizon:
-        '{trials} simulations (number {seed}) of {days} funded days and up to {evalDays} eval days',
+        '{trials} simulations of {days} funded days and up to {evalDays} eval days',
     oneTradePerSession: 'One trade per day until the first payout',
     rebuyLagMeasured:
         'A new account after {days, select, 1 {1 day} other {{days} days}}',
@@ -26,7 +26,7 @@ export const propEngineAdvisorValueAssumptionMessages = {
     sizingComparison:
         '{session} per day is {wins, plural, one {# win} other {# wins}} of {takeProfit}, {isAboveCap, select, yes {more than} other {within}} your {tradesPerDay, select, 1 {1 trade} other {{tradesPerDay} trades}} a day; the whole profit takes at least {days, plural, one {# day} other {# days}}',
     strategy:
-        'Your rulebook: win rate {winrate}%, {rr}, risk {risk} and take profit {takeProfit} per trade, up to {tradesPerDay, select, 1 {1 trade} other {{tradesPerDay} trades}} a day',
+        'The rules: win rate {winrate}%, {rr}, risk {risk} and take profit {takeProfit} per trade, up to {tradesPerDay, select, 1 {1 trade} other {{tradesPerDay} trades}} a day',
     totalProfit:
         '{total} profit, {perSession} per day: the least you need for a payout',
 } as const;

@@ -16,7 +16,7 @@ import { englishOf } from '../../../stubs/engineText';
 import { importSpecifiersOf } from '../../importSpecifiers';
 
 const BASE_FAILURE_TEXT =
-    'The simulation could not run for these inputs, so there is no result to show. Change an input to run it again.';
+    'The simulation cannot run with these inputs, so there is no result. Change an input to try again.';
 const COMPONENTS_ROOT = path.join(
     process.cwd(),
     'src',

@@ -7,6 +7,8 @@ import {
 
 import { type UsdCents, usdCentsFromDollars, usdCentsText } from './UsdCents';
 
+const PLAN_VALUE = 'plan';
+
 export enum AccountsPartKind {
     Cents = 'cents',
     Conjunction = 'conjunction',
@@ -184,10 +186,21 @@ function messageText(text: AccountsText, message: AccountsMessage): string {
     const values = Object.fromEntries(
         Object.entries(message.values).map(([name, value]) => [
             name,
-            typeof value === 'object' ? accountsPartText(text, value) : value,
+            shownValue(text, name, value),
         ]),
     );
     return writeKeyedText(translate, text.t, message.key, values);
+}
+
+function shownValue(
+    text: AccountsText,
+    name: string,
+    value: AccountsValue,
+): number | string {
+    if (typeof value === 'object') return accountsPartText(text, value);
+    return typeof value === 'string' && name === PLAN_VALUE
+        ? text.format.planName(value)
+        : value;
 }
 
 function translate<Key extends MessageKey<'propAccounts'>>(

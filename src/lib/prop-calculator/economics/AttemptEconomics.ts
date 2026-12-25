@@ -208,10 +208,10 @@ export function fundedValueFrom(inputs: FundedValueInputs): Quantity<Dollars> {
 
 export function fundedValueToAttemptCostLabel(
     text: EngineText,
-    netToOne: number,
+    ratio: number,
 ): string {
     return text.t('economics.attemptEv.fundedValueToCost', {
-        ratio: perDollarText(text, netToOne),
+        ratio: perDollarText(text, ratio),
     });
 }
 

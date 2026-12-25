@@ -11,6 +11,7 @@ export {
     describePayoutSplit,
     describePlanRules,
     describeShare,
+    evalTimeText,
     formatPlanRuleLine,
     planConsistencyLabels,
     type PlanConsistencyLabels,

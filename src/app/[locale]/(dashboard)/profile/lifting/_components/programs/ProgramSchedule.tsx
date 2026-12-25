@@ -72,10 +72,6 @@ export function ProgramSchedule({
     const [chosenWeek, setChosenWeek] = useState<null | number>(null);
     const isSame = isEveryWeekTheSame(schedule);
     const shownWeek = chosenWeek ?? position?.week ?? 1;
-    const lead = [
-        ...(isSame ? [t('programs.sameEveryWeek')] : []),
-        ...(position === null ? [] : [positionText(t, schedule, position)]),
-    ].join(' ');
     const weekDays = (week: ProgramWeek, number: number) => (
         <DayGrid count={week.days.length}>
             {week.days.map((day, index) => (
@@ -94,9 +90,11 @@ export function ProgramSchedule({
     const shown = schedule.weeks[shownWeek - 1];
     return (
         <section className="flex flex-col gap-4">
-            <p className="m-0 text-sm text-ink-muted tabular-nums max-md:min-h-10">
-                {lead === '' ? t('programs.scheduleLead') : lead}
-            </p>
+            {isSame && (
+                <p className="m-0 text-sm text-ink-muted">
+                    {t('programs.sameEveryWeek')}
+                </p>
+            )}
             {isSame || schedule.weeks.length === 1 ? (
                 shown !== undefined && weekDays(shown, shownWeek)
             ) : (
@@ -127,6 +125,11 @@ export function ProgramSchedule({
                         </TabsContent>
                     ))}
                 </Tabs>
+            )}
+            {position !== null && (
+                <p className="m-0 text-sm text-ink-muted tabular-nums">
+                    {positionText(t, schedule, position)}
+                </p>
             )}
         </section>
     );

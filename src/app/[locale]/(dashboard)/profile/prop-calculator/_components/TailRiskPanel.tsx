@@ -129,6 +129,37 @@ export default function TailRiskPanel({
         plan.fundedDrawdown.amount,
     );
     const canLoseSmallest = largestLoss >= plan.accountSize * SMALLEST_SHARE;
+    const scenarios = readyValue(figures, (m) =>
+        tailScenarios(m, canLoseSmallest),
+    );
+    const reached = readyValue(scenarios, (rows) =>
+        rows.filter(({ gainP, lossP }) => lossP > 0 || (gainP ?? 0) > 0),
+    );
+    const neverReached = (scenarios ?? []).filter(
+        (row) => reached?.includes(row) === false,
+    );
+    const notes = [
+        ...(canLoseSmallest
+            ? []
+            : [
+                  t('tailRisk.cannotLose', {
+                      amount: format.currency(largestLoss),
+                      percent: format.percent(SMALLEST_SHARE, 0),
+                  }),
+              ]),
+        ...(neverReached.length === 0
+            ? []
+            : [
+                  t('tailRisk.neverReached', {
+                      hasLoss: canLoseSmallest ? 'yes' : 'no',
+                      percents: format.disjunctionList(
+                          neverReached.map(({ fractionOfCapital }) =>
+                              format.percent(fractionOfCapital, 0),
+                          ),
+                      ),
+                  }),
+              ]),
+    ];
     const sharedLoss = figures === null ? null : sharedLossOf(figures);
     const show = (write: (m: NonNullable<typeof figures>) => ReactNode) =>
         readyValue(figures, write);
@@ -189,47 +220,16 @@ export default function TailRiskPanel({
 
             <div className="flex flex-col gap-3">
                 <PanelSubheading>
-                    {t(
-                        canLoseSmallest
-                            ? 'tailRisk.lossProbability'
-                            : 'tailRisk.gainProbability',
-                    )}
+                    {t('tailRisk.lossProbability')}
                 </PanelSubheading>
-                {!canLoseSmallest && (
+                {notes.length > 0 && (
                     <p className="m-0 text-sm text-pretty text-ink-muted">
-                        {t('tailRisk.cannotLose', {
-                            amount: format.currency(largestLoss),
-                            percent: format.percent(SMALLEST_SHARE, 0),
-                        })}
+                        {notes.join(' ')}
                     </p>
                 )}
-                <TailRiskTable
-                    hasLoss={canLoseSmallest}
-                    rows={readyValue(figures, (m) => [
-                        {
-                            fractionOfCapital: SMALLEST_SHARE,
-                            gainP: m.gainProb10,
-                            lossP: m.lossProb10,
-                            threshold: m.accountSize * SMALLEST_SHARE,
-                        },
-                        {
-                            fractionOfCapital: 0.25,
-                            gainP: m.gainProb25,
-                            lossP: m.lossProb25,
-                            threshold: m.accountSize * 0.25,
-                        },
-                        ...(canLoseSmallest
-                            ? [
-                                  {
-                                      fractionOfCapital: 0.5,
-                                      gainP: null,
-                                      lossP: m.lossProb50,
-                                      threshold: m.accountSize * 0.5,
-                                  },
-                              ]
-                            : []),
-                    ])}
-                />
+                {reached?.length !== 0 && (
+                    <TailRiskTable hasLoss={canLoseSmallest} rows={reached} />
+                )}
             </div>
         </div>
     );
@@ -347,4 +347,32 @@ function TailRiskTable({
             tableClassName="app-prop-calculator__tail-risk-table tabular-nums"
         />
     );
+}
+
+function tailScenarios(
+    {
+        accountSize,
+        gainProb10,
+        gainProb25,
+        lossProb10,
+        lossProb25,
+        lossProb50,
+    }: NonNullable<ReturnType<typeof tailRiskFigures>>,
+    hasLoss: boolean,
+): TailRiskRow[] {
+    const scenarios = [
+        {
+            fractionOfCapital: SMALLEST_SHARE,
+            gainP: gainProb10,
+            lossP: lossProb10,
+        },
+        { fractionOfCapital: 0.25, gainP: gainProb25, lossP: lossProb25 },
+        ...(hasLoss
+            ? [{ fractionOfCapital: 0.5, gainP: null, lossP: lossProb50 }]
+            : []),
+    ];
+    return scenarios.map((scenario) => ({
+        ...scenario,
+        threshold: accountSize * scenario.fractionOfCapital,
+    }));
 }

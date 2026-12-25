@@ -1,13 +1,6 @@
-import { type Instant, type Metadata } from 'next';
+import { type Instant } from 'next';
 
 import { ScopedMessages } from '~/components/ScopedMessages';
-
-import { accountingMetadata } from './_components/accountingMetadata';
-import { AccountingSection } from './_components/AccountingSection';
-
-export function generateMetadata(): Promise<Metadata> {
-    return accountingMetadata(AccountingSection.Dashboard);
-}
 
 export const instant: Instant = true;
 

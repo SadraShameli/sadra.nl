@@ -8,6 +8,7 @@ import { routes } from '~/lib/site/routes';
 
 import { describeFirstPayoutGate } from './firstPayoutGate';
 import PlanStats from './PlanStats';
+import { readablePlanName } from './readablePlanName';
 
 interface FirmPlanSummaryProperties {
     readonly firm: Pick<TradingFirm, 'displayName' | 'id'>;
@@ -17,10 +18,11 @@ interface FirmPlanSummaryProperties {
 export function FirmPlanSummary({ firm, plan }: FirmPlanSummaryProperties) {
     const toolsText = useText('propTools');
     const engineText = useText('propEngine');
+    const pagesText = useText('propToolPages');
     const { t } = toolsText;
     return (
         <div className="flex flex-col gap-3">
-            <p>{plan.label}</p>
+            <p>{readablePlanName(pagesText, plan)}</p>
             <PlanStats className="md:grid-cols-1" plan={plan} />
             <p>
                 {t('comparison.firstPayout', {

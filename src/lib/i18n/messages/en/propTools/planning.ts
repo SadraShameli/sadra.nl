@@ -3,12 +3,13 @@ export const propToolsPlanningMessages = {
         accounts: 'Accounts',
         accountsAllowed:
             '{firm} allows at most {max, plural, one {# funded account} other {# funded accounts}} at the same time on this plan',
-        basis: '{trials} simulations of {accounts, select, 1 {1 account} other {{accounts} accounts}}, {trades, select, 1 {1 trade} other {{trades} trades}} per day.',
+        basis: '{trials} simulations of {accounts, select, 1 {1 account} other {{accounts} accounts}}.',
         breakEvenDistribution: 'Month in which you break even',
         cappedDetail: 'This keeps the page fast.',
         cappedTitle:
             'Calculated with {cap} trades per day instead of {setting}',
-        description: 'These settings apply only to this chart.',
+        description:
+            'An account runs until it is lost or has paid out all it can; then you buy a new one. {hasAmount, select, yes {Each payout is {amount}.} other {Each payout is as much as the plan allows.}} The simulator stops a funded account after {days} trading days, so its net per month can differ a lot.',
         everBreakEven: 'Chance to break even',
         everBreakEvenCaption:
             'How many simulations earn back their costs within this period.',
@@ -24,6 +25,8 @@ export const propToolsPlanningMessages = {
             'Half of the simulations that break even do it faster.',
         medianCaption: 'Half of the simulations end higher, half lower.',
         medianFinalNet: 'Net, middle',
+        medianSpend: 'Spend, middle',
+        medianSpendCaption: 'Half of the simulations spend more, half less.',
         months: '{months} months',
         netNegative: 'Chance of a loss',
         netNegativeCaption: 'How many simulations end below zero.',
@@ -52,7 +55,8 @@ export const propToolsPlanningMessages = {
         info: 'Is it better to take the same total risk on one account or to divide it over several copied accounts?',
         monthlyNet: 'Net per month, group',
         netPerFee: 'Net per $1 of fees',
-        noiseNote: 'Rows marked “about equal” are as good as the best row.',
+        noiseNote:
+            'For rows marked “can be chance”, the difference with the best row is too small to be sure of.',
         refused: 'Not possible: {reason}',
         refusedWithoutReason: 'Not possible:',
         row: '{count, plural, one {# account} other {# accounts}} at {risk}',
@@ -64,11 +68,11 @@ export const propToolsPlanningMessages = {
         totalRisk: 'Total risk ($)',
         totalRiskInfo:
             'Risk per trade of all accounts together. It is divided equally over them.',
-        trials: '{trials} simulations per row, with the payout size from the rulebook unless you entered one.',
+        trials: '{trials} simulations per row, with the usual payout size unless you entered one.',
         unchanged:
             'These are the last figures; correct the marked field to update them.',
-        withinNoise: 'About equal',
-        withStandardError: '{value} ± {error}',
+        withinNoise: 'Can be chance',
+        withStandardError: '{value}\u{A0}±\u{A0}{error}',
     },
     funnel: {
         attemptCost: 'Attempt cost ($)',
@@ -80,8 +84,8 @@ export const propToolsPlanningMessages = {
         hint: 'Fill in all five fields to see the result.',
         legend: 'Try your own figures',
         net: 'Net',
-        paid: 'Paid',
-        passed: 'Passed',
+        paid: 'Paid out, on average',
+        passed: 'Passed, on average',
         passRate: 'Passed (%)',
         payoutMultiple: 'Payouts for each $1 of fees',
         payoutRate: 'Paid out (%)',
@@ -111,15 +115,16 @@ export const propToolsPlanningMessages = {
         fundedSurvival: 'Keeps the account',
         globalSizing: 'Use my inputs',
         medianDays: 'Days to pass',
-        netPerAccount: 'Net each',
+        netEach: '{amount} each',
         netPerMonth: 'Net per month',
         noContractLimit: 'no contract limit used',
+        noEval: 'No eval',
         notSimulated: 'Not calculated. The message above the totals says why.',
         passed: 'Passed',
         refused: 'Not in the totals, {label}: {issue}',
         remove: 'Remove',
         removeDescription: 'The firm is removed from the planner.',
-        removeTitle: 'Remove {label}?',
+        removeTitle: 'Remove “{label}”?',
         resetDiscounts: 'Clear discounts',
         roiInfo:
             'Expected net per year as a percentage of all eval cost. Above 0% you earn more than you spend.',
@@ -131,7 +136,7 @@ export const propToolsPlanningMessages = {
         totalAccountsInfo: 'All accounts that are in the calculation.',
         totalEvalCost: 'Total eval cost',
         totalEvalCostInfo:
-            'What all evals cost on average until they pass, with activation and resets.',
+            'What all evals cost on average until you pass them, with activation and resets.',
         totalFunding: 'Total account size',
         totalFundingInfo: 'The size of all accounts together.',
     },

@@ -23,7 +23,7 @@ export const dutchPayoutGateMessages: Translated<typeof payoutGateMessages> = {
             'het plan staat dit bedrag bij deze payout niet toe',
         'lifetime-dollar-cap-reached':
             'het account heeft het maximale bedrag uitbetaald',
-        'nothing-withdrawable': 'er is niets boven de buffer die je houdt',
+        'nothing-withdrawable': 'je kunt nog niets opnemen',
     },
     cleared: {
         'account-concluded': 'het account kan nog uitbetalen',
@@ -50,10 +50,11 @@ export const dutchPayoutGateMessages: Translated<typeof payoutGateMessages> = {
         calendarDays:
             'Wacht {countText} {count, plural, one {kalenderdag} other {kalenderdagen}}',
         never: 'Deze payout is niet meer mogelijk',
-        noClosedForm: 'Vraagt meer winst of tijd',
-        profit: 'Vraagt nog {amount} winst',
+        noClosedForm: 'Je hebt meer winst of tijd nodig',
+        profit: 'Je hebt nog {amount} winst nodig',
         qualifyingDays:
-            'Vraagt nog {countText} {count, plural, one {payoutdag} other {payoutdagen}}',
+            'Je hebt nog {countText} {count, plural, one {payoutdag} other {payoutdagen}} nodig',
+        someProfit: 'Je hebt nog winst nodig',
     },
     wouldTriggerLive: 'deze payout zou het account live zetten ({trigger})',
 };
@@ -66,7 +67,7 @@ export const dutchPayoutPlannerMessages: Translated<
             conservative: 'Hierdoor lijkt het resultaat iets slechter.',
             optimistic: 'Hierdoor lijkt het resultaat iets beter.',
         },
-        lead: 'Risico {risk}, take profit {takeProfit}, winstpercentage {winrate}, opbrengst/risico {ratio}, tot {trades, select, 1 {1 trade} other {{trades} trades}} per dag, buffer {cushion}, {trials} simulaties van {horizon} dagen (nummer {seed}).',
+        lead: 'Risico {risk}, take profit {takeProfit}, winstpercentage {winrate}, opbrengst/risico {ratio}, tot {trades, select, 1 {1 trade} other {{trades} trades}} per dag, buffer {cushion}, {trials} simulaties van {horizon} dagen.',
         sourceOwn:
             'Deze waarden komen uit <link>je regelboek</link>, niet uit de invoer van de andere tools.',
         sourceStandard:
@@ -77,11 +78,11 @@ export const dutchPayoutPlannerMessages: Translated<
         '{count, plural, one {Verbeter het gemarkeerde veld om het resultaat te zien.} other {Verbeter de # gemarkeerde velden om het resultaat te zien.}}',
     implausible: {
         'balance-far-above-account-size':
-            '{field} ligt ver boven de accountgrootte van {size}. Controleer beide.',
+            '{field} ligt ver boven de {size} waarmee dit plan begint. Controleer beide.',
         'balance-looks-nominal':
             '{field} lijkt het volledige saldo. Controleer het bedrag.',
         'balance-looks-zero-based':
-            '{field} ligt onder de drawdownlimiet, dus dit account zou verloren zijn. Vul het volledige saldo in, bijvoorbeeld {size} plus je winst.',
+            '{field} ligt onder de drawdownlimiet. Vul het volledige saldo in: {size} plus je winst.',
         'cushion-above-drawdown':
             '{field} laat meer ruimte dan de drawdown van dit plan toestaat. Controleer het saldo en het hoogste saldo.',
         'floor-at-or-above-balance':
@@ -110,6 +111,7 @@ export const dutchPayoutPlannerMessages: Translated<
         firstFundedTradeOn: 'Datum van de eerste funded trade',
         floor: 'Drawdownlimiet na de laatste payout ($)',
         lastPayoutOn: 'Datum van de laatste payout',
+        more: 'Meer over dit account',
         payoutsTaken: 'Payouts tot nu toe',
         peak: 'Hoogste saldo ($)',
         peakBelowBalance: 'Vul minstens je saldo van {balance} in.',
@@ -148,12 +150,14 @@ export const dutchPayoutPlannerMessages: Translated<
         'Je huidige saldo telt als het hoogste saldo, omdat je er geen hebt ingevuld.',
     readiness: {
         belowCushionRule:
-            'Dit ligt onder {minimum}. Je regelboek staat het toe.',
+            'Dit ligt onder {minimum}. {owner, select, user {Je regelboek staat} other {De standaardregels staan}} het toe.',
         cushionKept: 'Buffer die blijft staan: {amount} ({basis})',
         firmMinimum:
             'Het minimum van de firm is {minimum}, meer dan de {requested} die je vraagt',
         liveTriggersNotChecked:
             'Deze pagina kent je eerdere payouts niet, dus controleer zelf of deze payout het account live zet.',
+        lowered:
+            'Het plan betaalt deze keer hoogstens {paid} uit, minder dan de {requested} die je wilt.',
         maximum: 'Hoogst mogelijk',
         maximumInfo:
             'Dit is een grens, geen advies. Als je alles opneemt, is de kans groter dat je het account verliest.',
@@ -172,7 +176,7 @@ export const dutchPayoutPlannerMessages: Translated<
     stake: {
         continueNow: 'Doorhandelen',
         difference: 'Verschil: {amount}, {verdict}',
-        info: 'Wat je vanaf hier naar verwachting verdient, met payouts. Het getal na ± is de marge van de simulatie.',
+        info: 'Wat je vanaf hier naar verwachting verdient, payouts meegeteld. Latere payouts volgen het standaardbedrag. Het getal na ± is de marge van de simulatie.',
         noise: {
             'beyond-noise': 'groot genoeg om te tellen',
             unknown: 'marge onbekend',
@@ -181,7 +185,7 @@ export const dutchPayoutPlannerMessages: Translated<
         notModeled: {
             'live-not-modeled': 'Niet berekend voor live accounts.',
         },
-        requestNow: 'Nu aanvragen',
+        requestNow: 'Nu {amount} aanvragen',
         title: 'Nu aanvragen of doorhandelen',
     },
     stored: {
@@ -200,12 +204,12 @@ export const dutchPayoutPlannerMessages: Translated<
         title: 'Uit je account',
     },
     sweep: {
-        basis: 'Berekend voor een nieuw account met je regelboek, niet met het saldo hierboven.',
-        bustProbability: 'Kans om het account te verliezen',
+        basis: 'Berekend voor een nieuw account met {owner, select, user {je regelboek} other {de standaardregels}}, niet met het saldo hierboven.',
+        bustProbability: 'Account verloren',
         caption:
             'Netto per maand en kans om het account te verliezen per payoutbedrag',
         covers: 'Ook {sizes}',
-        creditFree: 'Uitbetaald per maand',
+        creditFree: 'Netto zonder open payouts',
         creditInclusive: 'Netto per maand',
         creditSensitive:
             'Als je alleen telt wat is uitbetaald, komt een ander bedrag bovenaan.',
@@ -216,28 +220,33 @@ export const dutchPayoutPlannerMessages: Translated<
         hazardRanking:
             'Kleinere payouts betekenen meer payouts, en dus meer kansen om live te gaan.',
         higherBust:
-            '{size} geeft het hoogste netto, maar verliest het account ook vaker dan je eigen {own}.',
-        midSize:
-            'Payouts van {from} tot {to} laten weinig buffer over, dus veel accounts gaan verloren.',
-        offGrid: 'Je eigen payout van {size} staat niet in deze tabel.',
+            '{size} geeft het hoogste netto, maar verliest het account ook vaker dan {owner, select, user {je eigen} other {de standaard}} {own}.',
+        lowerBust:
+            '{size} geeft een hoger netto dan {owner, select, user {je eigen} other {de standaard}} {own} en verliest het account minder vaak.',
+        offGrid:
+            '{owner, select, user {Je eigen} other {De standaard}} payout van {size} staat niet in deze tabel.',
         optimum:
-            '{size} geeft een hoger netto dan je eigen {own} en verliest het account niet vaker.',
-        optimumIsDocumented: 'Je eigen payoutbedrag geeft het hoogste netto.',
+            '{size} geeft een hoger netto dan {owner, select, user {je eigen} other {de standaard}} {own}. De kans om het account te verliezen is ongeveer gelijk.',
+        optimumIsDocumented:
+            '{owner, select, user {Je eigen payoutbedrag} other {Het standaard payoutbedrag}} geeft het hoogste netto.',
         outsideSafeBand: 'Jouw bedrag van {size} laat weinig buffer over',
         ranking:
             'Netto per maand telt ook de winst die nog in het account staat; uitbetaald telt alleen payouts. Het getal na ± is de marge van de simulatie. Dit is een berekening, geen advies.',
         requestSize: 'Bedrag per payout',
+        riskiest:
+            'In deze simulatie verliest {size} het account vaker dan {safeSize}: {share} tegen {safeShare}.',
         sameAs: 'Zelfde als {size}: het plan betaalt niet meer uit.',
         sentLive: 'Gaan live',
         tag: {
-            documented: 'Jouw regel',
+            documented:
+                '{owner, select, user {Jouw regel} other {Standaardregel}}',
             optimum: 'Hoogste netto',
         },
         title: 'Payoutbedragen vergeleken',
         triggerRanking:
             'Het bedrag bepaalt hoe snel de firm een account live zet.',
         withinNoise:
-            '{size} geeft het hoogste netto, maar je eigen {own} is ongeveer even goed.',
+            '{size} geeft het hoogste netto, maar {owner, select, user {je eigen} other {de standaard}} {own} is ongeveer even goed.',
         yourSizeEffective:
             'Jouw bedrag van {size} wordt uitbetaald als {effective}.',
     },

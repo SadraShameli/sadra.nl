@@ -79,9 +79,9 @@ describe('attemptEconomics (video 50K worked example)', () => {
         expect(
             fundedValueToAttemptCostLabel(
                 ENGINE_TEXT,
-                ratio?.value?.netToOne ?? NaN,
+                ratio?.value?.ratio ?? NaN,
             ),
-        ).toBe('for each $1 of cost; $9 after cost');
+        ).toBe('$10 for each $1 of cost');
     });
 
     it('gives the breakeven pass rate as attempt cost / funded value (0.10)', () => {

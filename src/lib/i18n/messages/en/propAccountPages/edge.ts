@@ -40,12 +40,11 @@ export const edgePageMessages = {
         assumed: 'Your rulebook',
         noObserved: 'No trade in this period has a result.',
         observed: 'Your journal',
-        standardError:
-            'Margin ± {error}{hasInterval, select, true { ({lower} to {upper})} other {}}',
+        standardError: '{hasInterval, select, true {Most likely {lower} to {upper}} other {Margin ± {error}}}',
     },
     readOnly:
         'Only to compare. This never changes your rulebook or your advice.',
-    runChecklist: 'Run the checklist',
+    runChecklist: 'Start checklist',
     truncatedDetail:
         'Only your latest {limit} trades are counted. Choose a shorter period to see older ones.',
     truncatedTitle: 'Only the latest trades are counted',

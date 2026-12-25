@@ -1,11 +1,11 @@
 export const tradeChecklistSharedMessages = {
     allPlans: 'All plans',
     grade: 'Grade',
-    noAssessmentsYet: 'No assessments yet',
+    noAssessmentsYet: 'No trades yet',
     notes: 'Notes',
     outcome: 'Result',
     plan: 'Plan',
-    runChecklist: 'Start the checklist',
+    runChecklist: 'Start checklist',
     setupType: 'Setup type',
     winRate: 'Win rate',
 } as const;

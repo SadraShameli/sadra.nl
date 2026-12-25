@@ -53,15 +53,10 @@ describe('the trade checklist in Dutch', () => {
             ),
         );
         expect(text).toContain('Normaal risico: $\u{A0}100');
-        expect(text).toContain('Binnen je handelstijden, nog trades over');
-        expect(text).toContain(
-            'De instap ligt in een prijsgat (fair value gap).',
-        );
+        expect(text).toContain('Tijdvak gekozen, nog trades over');
+        expect(text).not.toContain('prijsgat');
         expect(text).toContain('Geen koersdoel gekozen.');
-        expect(text).toContain('3,0R netto');
-        expect(text).not.toContain(
-            'The entry is in a price gap (fair value gap).',
-        );
+        expect(text).toContain('3R netto');
         expect(text).not.toContain('assessment-text:');
     });
 

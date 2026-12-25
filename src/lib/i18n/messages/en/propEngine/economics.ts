@@ -1,10 +1,10 @@
 export const propEngineEconomicsMessages = {
     attemptEv: {
         formula:
-            '{pass} chance to pass × {fundedValue} of payouts − {attemptCost} of cost = {result}',
+            '{pass} chance to pass the eval × {fundedValue} of payouts − {attemptCost} of cost = {result}',
         formulaWithLiveTransfer:
-            '{pass} chance to pass × {fundedValue} of payouts + {liveTransferCash} from live − {attemptCost} of cost = {result}',
-        fundedValueToCost: 'for each $1 of cost; {ratio} after cost',
+            '{pass} chance to pass the eval × {fundedValue} of payouts + {liveTransferCash} from live − {attemptCost} of cost = {result}',
+        fundedValueToCost: '{ratio} for each $1 of cost',
     },
     disclosure: {
         'deterministic-illustration': 'an example, not a forecast',

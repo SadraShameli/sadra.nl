@@ -9,10 +9,10 @@ export const dutchPropToolsSharedMessages: Translated<
     },
     column: {
         accounts: 'Accounts',
-        bust: 'Kans account kwijt',
+        bust: 'Kans eval te verliezen',
         cost: 'Kosten',
         cycleNet: 'Netto per cyclus',
-        days: 'Dagen tot gehaald',
+        days: 'Dagen (midden)',
         evalPass: 'Kans eval halen',
         firm: 'Firm',
         fundedSurvive: 'Kans funded blijven',
@@ -82,10 +82,12 @@ export const dutchPropToolsSharedMessages: Translated<
         firm: 'Firm',
         plan: 'Plan en accountgrootte',
         terms: 'Winstdoel {target} · drawdown {drawdown}',
+        termsNoEval: 'Geen eval · drawdown {drawdown}',
     },
     firstPayoutGate: {
         balance: 'Saldo van minstens {amount}',
         newProfit: 'Nieuwe winst in elke cyclus',
+        noMinDays: 'Geen minimum aantal dagen',
         perCycle: '{amount} per cyclus',
         profit: '{amount} winst',
     },
@@ -99,14 +101,16 @@ export const dutchPropToolsSharedMessages: Translated<
         lab: 'De scenario’s in deze link konden niet worden gebruikt ({issue}). Je ziet je eigen scenario’s.',
         parameter:
             '{parameter, select, ds {De dagstopregel} dp {De evalladder} other {Het portfolio}} in deze link of dit opgeslagen scenario is geweigerd ({issue}), dus {parameter, select, ds {de getoonde dagstopregel} dp {de getoonde evalladder} other {het getoonde portfolio}} komt daar niet vandaan.',
+        unread: 'Een deel van deze link is niet te lezen: {fields}. Daar staan nu de standaardwaarden.',
     },
     missingReason: {
         accountLostChance:
             'Geen enkele simulatie kwam vanaf hier tot een payout, of je moet eerst een nieuwer saldo toevoegen.',
         atRiskShare: 'Dit account heeft geen buffer meer.',
-        attemptCost: 'Er is nog geen poging afgelopen.',
+        attemptCost: 'Er is nog geen poging beëindigd.',
+        attemptResult: 'Er is nog geen poging gehaald of verloren.',
         attemptValue:
-            'Hiervoor zijn een afgelopen eval, een afgelopen funded account en de kosten nodig.',
+            'Hiervoor zijn een beëindigde eval, een beëindigd funded account en de kosten nodig.',
         averagePayout: 'Er is nog geen funded account uitbetaald.',
         bankroll: 'Je bankroll is te klein voor een poging op dit plan.',
         baselineRun: 'Er is niets om mee te vergelijken.',
@@ -116,7 +120,7 @@ export const dutchPropToolsSharedMessages: Translated<
             'Je overtredingen of beslissingen konden niet worden geladen.',
         contractCap: 'Hier geldt geen contractlimiet.',
         copySplit: 'Niet mogelijk; de rij zegt waarom.',
-        copySplitDays: 'Geen enkele gesimuleerde poging slaagde.',
+        copySplitDays: 'Geen enkele gesimuleerde poging haalde de eval.',
         copySplitFee: 'Hier zijn geen kosten.',
         drawdownDuration: 'Er was geen afgeronde drawdown om te meten.',
         edge: 'Je wint niet genoeg om boven break-even te komen.',
@@ -126,7 +130,7 @@ export const dutchPropToolsSharedMessages: Translated<
         firmPayoutDate: 'Deze firm heeft nog niet uitbetaald.',
         firmSpend: 'Hier is niets uitgegeven.',
         fundedCost: 'Er is nog geen account funded.',
-        fundedDecided: 'Er is nog geen funded account afgelopen of oud genoeg.',
+        fundedDecided: 'Er is nog geen funded account beëindigd of oud genoeg.',
         fundedSurvival: 'Er is nog geen account funded.',
         growth: 'De maand ervoor heeft geen payouts om mee te vergelijken.',
         impliedAttempts: 'Er is geen prijs voor de evaluatie bekend.',
@@ -147,7 +151,7 @@ export const dutchPropToolsSharedMessages: Translated<
         noFundedAccount: 'Geen enkel gesimuleerd account werd funded.',
         noPass: 'Geen enkele gesimuleerde poging haalde de eval.',
         noPassDays:
-            'Geen enkele gesimuleerde poging slaagde, of het plan heeft geen eval.',
+            'Geen enkele gesimuleerde poging haalde de eval, of het plan heeft geen eval.',
         noPayout: 'Geen enkel gesimuleerd account kreeg een payout.',
         noScreenHour: 'Er is geen netto per maand om te verdelen.',
         noTrade: 'Er is geen enkele gesimuleerde trade genomen.',
@@ -160,9 +164,10 @@ export const dutchPropToolsSharedMessages: Translated<
         rebuyLag: 'Je hebt op dit plan nog geen account vervangen.',
         riskPerPass:
             'Dit plan heeft geen eval, of geen enkele trade haalt die.',
-        roundEnded: 'Er is nog geen account van deze ronde afgelopen.',
+        roundEnded: 'Er is nog geen account van deze ronde beëindigd.',
         sampleRange: 'Er zijn te weinig gesimuleerde accounts.',
-        sessionsToFunded: 'Er is nog geen account met bekende datums geslaagd.',
+        sessionsToFunded:
+            'Er is nog geen account met bekende datums dat de eval haalde.',
         simulatedFinite: 'Geen enkele simulatie geeft een resultaat.',
         sizedLeftover: 'De positie zit op de contractlimiet.',
         sizedStop:
@@ -173,7 +178,7 @@ export const dutchPropToolsSharedMessages: Translated<
         workspaceAlerts: 'De meldingen zijn nog niet berekend.',
     },
     noDataTitle: 'Nog geen gegevens',
-    notEnforced: 'Niet toegepast',
+    notEnforced: 'Geen',
     notSimulated: 'Niet berekend, {label}: {issue}',
     openInSimulator: 'Openen in simulator',
     placedFundedRisk: {
@@ -187,6 +192,7 @@ export const dutchPropToolsSharedMessages: Translated<
         dailyLoss: 'Dagverlies',
         dailyLossHard: '{limit} (beëindigt het account)',
         drawdown: 'Drawdown',
+        evalTime: 'Tijd voor de eval',
         label: 'Planregels',
         minDays: 'Minimum aantal dagen',
         payout: 'Jouw deel van payouts',

@@ -168,10 +168,15 @@ export default function CopySplitSection() {
             : copySplitHeader(toolsText, engineText, shownResult);
     const rows =
         shownResult === null ? [] : copySplitRowViews(toolsText, shownResult);
-    const noiseNote = header?.noiseNote ?? null;
-    const fallbackNote = header?.note ?? null;
+    const notes = [header?.noiseNote, header?.note].filter(
+        (note) => typeof note === 'string',
+    );
     const isOutdated = !hasRequest && shownResult !== null;
-    const columns = useMemo(() => copySplitColumns(toolsText), [toolsText]);
+    const hasEval = !calculatorState.plan.isInstantFunded;
+    const columns = useMemo(
+        () => copySplitColumns(toolsText, hasEval),
+        [hasEval, toolsText],
+    );
 
     return (
         <section aria-labelledby="copy-split-heading">
@@ -267,18 +272,16 @@ export default function CopySplitSection() {
                         skeletonRows={parsed.inputs?.splits.length}
                     />
                 )}
-                {noiseNote === null ? null : <InfoNote>{noiseNote}</InfoNote>}
-                {fallbackNote === null ? null : (
-                    <InfoNote>{fallbackNote}</InfoNote>
-                )}
+                {notes.length > 0 && <InfoNote>{notes.join(' ')}</InfoNote>}
             </ToolPanel>
         </section>
     );
 }
 
-function copySplitColumns({
-    t,
-}: ToolsText): DataTableColumn<CopySplitRowView>[] {
+function copySplitColumns(
+    { t }: ToolsText,
+    hasEval: boolean,
+): DataTableColumn<CopySplitRowView>[] {
     const figure = (
         id: CopySplitFigure,
         header: string,
@@ -326,17 +329,21 @@ function copySplitColumns({
             t('copySplit.cycleNet'),
             (row) => row.cycleNet,
         ),
-        figure(
-            CopySplitFigure.EvalPass,
-            t('column.evalPass'),
-            (row) => row.passRate,
-        ),
-        figure(
-            CopySplitFigure.DaysToPass,
-            t('column.days'),
-            (row) => row.daysToPass,
-            t('missingReason.copySplitDays'),
-        ),
+        ...(hasEval
+            ? [
+                  figure(
+                      CopySplitFigure.EvalPass,
+                      t('column.evalPass'),
+                      (row) => row.passRate,
+                  ),
+                  figure(
+                      CopySplitFigure.DaysToPass,
+                      t('column.days'),
+                      (row) => row.daysToPass,
+                      t('missingReason.copySplitDays'),
+                  ),
+              ]
+            : []),
         figure(CopySplitFigure.Cost, t('column.cost'), (row) => row.totalFees),
         figure(
             CopySplitFigure.NetPerFee,

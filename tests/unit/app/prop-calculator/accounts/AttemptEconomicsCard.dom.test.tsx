@@ -6,6 +6,7 @@ import { AttemptEconomicsCard } from '~/app/[locale]/(dashboard)/profile/prop-ca
 import { type AttemptEconomicsCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 
 import { infoText } from '../infoPopover';
+import { calculationNotesText } from './calculationNotes';
 
 type Row = AttemptEconomicsCardModel['rows'][number];
 
@@ -18,7 +19,7 @@ function row(overrides: Partial<Row> = {}): Row {
         formula:
             'Pass rate 25.0% x funded value $500.00 - attempt cost $150.00 = -$25.00 per attempt',
         fundedValue: '$500.00, n = 2',
-        fundedValueToAttemptCost: 'for each $1 of cost; 2.33:1 after cost',
+        fundedValueToAttemptCost: '$3.33 for each $1 of cost',
         key: 'plan-a',
         marginAboveBreakeven: 'No',
         modeledEvPerAttempt: '$55.00',
@@ -26,6 +27,7 @@ function row(overrides: Partial<Row> = {}): Row {
         modeledPassRate: '30.0%',
         modeledPayoutRate: '40.0%',
         modeledPayoutsPerPaidFunded: '3.75',
+        modeledUnavailableReason: null,
         passRate: '25.0% (n = 8)',
         payoutRate: '100.0% (n = 2)',
         payoutsPerPaidFunded: '1.00, n = 2',
@@ -95,8 +97,8 @@ describe('AttemptEconomicsCard', () => {
             (header) => header.textContent,
         );
         expect(headers).toContain('Your own per attempt');
-        expect(headers).toContain('Expected per attempt');
-        expect(headers).not.toContain('Payouts for each $1 of cost');
+        expect(headers).toContain('Expected per attempt, one account');
+        expect(headers).not.toContain('Payouts once funded');
         expect(
             [...container.querySelectorAll('button')].map(
                 (button) => button.textContent,
@@ -111,7 +113,7 @@ describe('AttemptEconomicsCard', () => {
 
     it('prints the filled formula for each plan', () => {
         render([row()]);
-        expect(infoText(container, 'What your attempts earn')).toContain(
+        expect(calculationNotesText(container)).toContain(
             'Alpha Prop $50K: Pass rate 25.0% x funded value $500.00 - attempt cost $150.00 = -$25.00 per attempt',
         );
         expect(container.textContent).toContain('25.0% (n = 8)');

@@ -5,11 +5,12 @@ import { type ReactNode } from 'react';
 import { CheckedField } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CheckedField';
 import {
     checkNumber,
+    groupedNumberList,
     numberListRefusalText,
     numberRuleText,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/numberRule';
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPagesText';
-import { TypedNumberShape, writeTypedNumber } from '~/lib/i18n/typedNumber';
+import { TypedNumberShape } from '~/lib/i18n/typedNumber';
 import { useText } from '~/lib/i18n/useText';
 
 import {
@@ -50,11 +51,7 @@ export function BankrollField({
             onTextChange={(next) => change(id, next)}
             placeholder={t('numberRule.example', {
                 value: isList
-                    ? writeTypedNumber(
-                          format.locale,
-                          example,
-                          TypedNumberShape.List,
-                      )
+                    ? groupedNumberList(format, example)
                     : format.exact(Number(example)),
             })}
             shape={isList ? TypedNumberShape.List : TypedNumberShape.Single}

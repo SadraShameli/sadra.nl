@@ -9,7 +9,7 @@ export const tradeChecklistAnalyticsMessages = {
     cohortsMissing:
         'Needs at least 3 results where you followed the plan and 3 where you did not.',
     cohortsMissingDetail:
-        'Fill in the “Execution details” when you record a result.',
+        'Answer “Did you follow the plan?” when you record a result.',
     component: 'Part',
     correlationEmptyDescription: 'Record more results to compare this part.',
     correlationEmptyTitle: 'Not enough outcomes yet',
@@ -32,7 +32,9 @@ export const tradeChecklistAnalyticsMessages = {
     expectancy: 'Average per trade',
     followedPlan: 'Followed plan',
     followedVersusDeviated: 'Followed the plan or not',
+    noAssessmentsWithPlan: 'No trades with this plan yet',
     noOutcomesDescription: 'Open a trade in the journal and record its result.',
+    noOutcomesWithPlan: 'No results with this plan yet',
     noOutcomesYet: 'No results yet',
     noRReason: 'Needs at least one result with an R value.',
     openJournal: 'Open the journal',
@@ -45,7 +47,7 @@ export const tradeChecklistAnalyticsMessages = {
     unreadableDetail:
         'Their results still count, but they are missing from the charts per window, part and deviation.',
     unreadableTitle:
-        'Some details of {count, plural, one {# assessment} other {# assessments}} could not be read',
+        'Some details of {count, plural, one {# trade} other {# trades}} could not be read',
     windowsEmptyDescription:
         'Record results of trades inside your trading hours to compare the windows.',
     windowsEmptyTitle: 'No results per window yet',

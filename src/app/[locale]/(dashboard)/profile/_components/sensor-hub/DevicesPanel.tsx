@@ -73,7 +73,7 @@ import { useSensorText } from '~/lib/sensors/useSensorText';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { NewItemAction } from './NewItemAction';
-import { useLocationNames } from './useHubNames';
+import { useDeviceNames, useLocationNames } from './useHubNames';
 
 type DeviceRow = RouterOutputs['device']['listAdmin'][number];
 
@@ -173,19 +173,18 @@ export function DevicesPanel() {
 
     const allRows = useMemo(() => devices.data ?? [], [devices.data]);
     const locOptions = useMemo(() => locations.data ?? [], [locations.data]);
+    const deviceNames = useDeviceNames(devices.data);
     const locationNames = useLocationNames(locations.data);
 
     const columns = useMemo<DataTableColumn<DeviceRow>[]>(
         () => [
             {
-                accessorKey: 'name',
-                cell: ({ row }) => (
-                    <div className="flex flex-col">
-                        <PrimaryCell>{row.original.name}</PrimaryCell>
-                        <MutedCell>#{row.original.device_id}</MutedCell>
-                    </div>
+                accessorFn: (row) => deviceNames.get(row.id) ?? row.name,
+                cell: ({ getValue }) => (
+                    <PrimaryCell>{String(getValue())}</PrimaryCell>
                 ),
                 header: t('devices.device'),
+                id: 'name',
                 meta: { isRowHeader: true },
             },
             {
@@ -347,7 +346,7 @@ export function DevicesPanel() {
                 labelOf: (device) => device.name,
             }),
         ],
-        [del, format, issue, locationNames, revoke, t],
+        [del, deviceNames, format, issue, locationNames, revoke, t],
     );
 
     return (
@@ -497,6 +496,11 @@ function DeviceDialog({
     });
     return (
         <FormDialog
+            description={
+                initial === null
+                    ? undefined
+                    : t('publicIdOf', { id: String(initial.device_id) })
+            }
             form={form}
             onCancel={onClose}
             onSubmit={onSubmit}

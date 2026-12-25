@@ -77,7 +77,7 @@ export function CvList({ resumeName }: { resumeName: string }) {
     return (
         <ToolPanel
             actions={
-                <Button asChild variant="outline">
+                <Button asChild size="sm">
                     <Link href={routes.resume.cvNew}>
                         <Plus />
                         {t('cvs.new')}

@@ -19,14 +19,14 @@ import {
     FormSelectField,
     FormTextField,
 } from '~/components/FormFields';
-import { SwitchCard } from '~/components/ToggleCard';
 import { FieldRow } from '~/components/ui/field';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { useText } from '~/lib/i18n/useText';
 
 import { DialogMode, useDialogSubmitLabels } from './dialogSubmitLabels';
-import { useDirectionOptions } from './DirectionBadge';
+import { directedAmount, useDirectionOptions } from './DirectionBadge';
 import { LedgerCombobox } from './LedgerCombobox';
+import { SwitchField } from './SwitchField';
 import { type TaxCodeOption } from './useTaxCodes';
 
 export interface PurchaseRule {
@@ -134,7 +134,7 @@ export function BookingEditDialog({
 
     return (
         <FormDialog
-            description={`${format.date(booking.date)} · ${format.euros(booking.amountEur)} · ${booking.counterpartName}`}
+            description={`${format.date(booking.date)} · ${format.signedAmount(directedAmount(booking.direction, booking.amountEur), 'EUR')} · ${booking.counterpartName}`}
             form={form}
             onCancel={onClose}
             onSubmit={save}
@@ -187,7 +187,7 @@ export function BookingEditDialog({
                     control={form.control}
                     name="isRefund"
                     render={({ field }) => (
-                        <SwitchCard
+                        <SwitchField
                             checked={field.value}
                             description={
                                 purchaseRule
@@ -196,8 +196,7 @@ export function BookingEditDialog({
                                       })
                                     : t('noPurchaseRule')
                             }
-                            disabled={!purchaseRule}
-                            id="booking-refund"
+                            isDisabled={!purchaseRule}
                             label={t('refund')}
                             onCheckedChange={toggleRefund}
                         />

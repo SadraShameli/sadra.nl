@@ -7,6 +7,7 @@ import { DiversificationCard } from '~/app/[locale]/(dashboard)/profile/prop-cal
 import { FunnelCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/FunnelCard';
 import {
     type CushionBoardCardModel,
+    type FunnelCardModel,
     FunnelCohortStage,
     PooledCapScope,
     type TimelineCardModel,
@@ -16,6 +17,8 @@ import { TimelineCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator
 import { ViolationsCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/ViolationsCard';
 
 type CushionRow = CushionBoardCardModel['rows'][number];
+
+type StageDollarsRow = FunnelCardModel['stageDollars'][number];
 
 type TimelineRow = TimelineCardModel['entries'][number];
 
@@ -48,6 +51,40 @@ function entry(
         description: amount === null ? 'Purchased' : 'Payout paid',
         key: account,
         on,
+    };
+}
+
+function stageDollars(
+    firm: string,
+    netCents: Partial<Record<FunnelCohortStage, number>>,
+): StageDollarsRow {
+    const figuresOf = (stage: FunnelCohortStage) => {
+        const net = netCents[stage];
+        if (net === undefined) return null;
+        const dollars = Math.abs(net / 100).toLocaleString('en-US');
+        return {
+            fees: `$${dollars}`,
+            net: `-$${dollars}`,
+            netPayouts: '$0',
+            sortValues: { fees: -net, net, netPayouts: 0 },
+        };
+    };
+    return {
+        firm,
+        key: firm,
+        stages: {
+            [FunnelCohortStage.FirstPayout]: figuresOf(
+                FunnelCohortStage.FirstPayout,
+            ),
+            [FunnelCohortStage.Funded]: figuresOf(FunnelCohortStage.Funded),
+            [FunnelCohortStage.MovedLive]: figuresOf(
+                FunnelCohortStage.MovedLive,
+            ),
+            [FunnelCohortStage.Passed]: figuresOf(FunnelCohortStage.Passed),
+            [FunnelCohortStage.Purchased]: figuresOf(
+                FunnelCohortStage.Purchased,
+            ),
+        },
     };
 }
 
@@ -116,6 +153,12 @@ describe('sorting the overview cards', () => {
     function column(index: number): (string | undefined)[] {
         return [...container.querySelectorAll(':scope tbody tr')].map(
             (row) => row.querySelectorAll('th, td')[index]?.textContent,
+        );
+    }
+
+    function headers(): string[] {
+        return [...container.querySelectorAll(':scope thead th')].map(
+            ({ textContent }) => textContent,
         );
     }
 
@@ -261,7 +304,7 @@ describe('sorting the overview cards', () => {
         expect(column(0)).toEqual(['Plan 9', 'Plan 10']);
     });
 
-    it('leaves the dollars per funnel stage in stage order', () => {
+    it('sorts the firms by the dollars of a stage and keeps the stages in order', () => {
         render(
             <FunnelCard
                 model={{
@@ -270,21 +313,17 @@ describe('sorting the overview cards', () => {
                     disclosures: [],
                     rows: [],
                     stageDollars: [
-                        {
-                            firm: 'Alpha',
-                            key: 'alpha',
-                            stages: {
-                                [FunnelCohortStage.FirstPayout]: null,
-                                [FunnelCohortStage.Funded]: null,
-                                [FunnelCohortStage.MovedLive]: null,
-                                [FunnelCohortStage.Passed]: null,
-                                [FunnelCohortStage.Purchased]: {
-                                    fees: '$350',
-                                    net: '-$350',
-                                    netPayouts: '$0',
-                                },
-                            },
-                        },
+                        stageDollars('Large', {
+                            [FunnelCohortStage.Passed]: -100_000,
+                            [FunnelCohortStage.Purchased]: -100_000,
+                        }),
+                        stageDollars('Unpassed', {
+                            [FunnelCohortStage.Purchased]: -35_000,
+                        }),
+                        stageDollars('Small', {
+                            [FunnelCohortStage.Passed]: -20_000,
+                            [FunnelCohortStage.Purchased]: -20_000,
+                        }),
                     ],
                     unresolvedNote: null,
                     untestedWeaknesses: [],
@@ -292,6 +331,20 @@ describe('sorting the overview cards', () => {
                 }}
             />,
         );
-        expect(container.querySelector(':scope thead button')).toBeNull();
+        const stages = [
+            'Firm',
+            'Purchased',
+            'Passed',
+            'Funded',
+            'First payout',
+            'Went live',
+        ];
+        expect(headers()).toEqual(stages);
+        expect(column(0)).toEqual(['Small', 'Unpassed', 'Large']);
+        sortBy('Passed');
+        expect(column(0)).toEqual(['Large', 'Small', 'Unpassed']);
+        sortBy('Passed');
+        expect(column(0)).toEqual(['Small', 'Large', 'Unpassed']);
+        expect(headers()).toEqual(stages);
     });
 });

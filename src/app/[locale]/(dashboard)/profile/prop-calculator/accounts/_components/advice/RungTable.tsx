@@ -1,4 +1,5 @@
 import { type AccountDetailText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountDetailText';
+import { riskAmountText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/riskAmountText';
 import { MissingValue } from '~/components/MissingValue';
 import {
     DataTable,
@@ -23,7 +24,6 @@ export interface RungTableRow {
     readonly takeProfit: number;
 }
 
-const CURRENCY_DECIMALS = 2;
 const PENDING_RUNGS = 2;
 
 export function RungTable({
@@ -63,21 +63,21 @@ function rungColumns(
         },
         {
             cell: ({ row: { original: rung } }) =>
-                format.currency(rung.risk, CURRENCY_DECIMALS),
+                riskAmountText(format, rung.risk),
             header: t('advicePanel.rung.column.risk'),
             id: RungColumn.Risk,
             meta: { kind: DataTableColumnKind.Number },
         },
         {
             cell: ({ row: { original: rung } }) =>
-                format.currency(rung.takeProfit, CURRENCY_DECIMALS),
+                riskAmountText(format, rung.takeProfit),
             header: t('advicePanel.rung.column.takeProfit'),
             id: RungColumn.TakeProfit,
             meta: { kind: DataTableColumnKind.Number },
         },
         {
             cell: ({ row: { original: rung } }) =>
-                format.currency(rung.runningLossAfter, CURRENCY_DECIMALS),
+                riskAmountText(format, rung.runningLossAfter),
             header: t('advicePanel.rung.column.runningLoss'),
             id: RungColumn.RunningLossAfter,
             meta: { kind: DataTableColumnKind.Number },

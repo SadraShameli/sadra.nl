@@ -439,7 +439,7 @@ const goalValuesSchema = z.object({
 
 const goalRules = {
     exercise: {
-        error: errorText('validation.pickOne'),
+        error: errorText('lifting.chooseExercise'),
         path: ['exerciseId'],
         when: () => true,
     },
@@ -519,7 +519,7 @@ function requireChoice<Choice>(
     if (choice !== null) return choice;
     context.addIssue({
         code: 'custom',
-        message: errorText('validation.pickOne'),
+        message: errorText('lifting.chooseKind'),
     });
     return z.NEVER;
 }

@@ -1,6 +1,7 @@
 export const propOverviewOutcomesMessages = {
     expected: 'Expected',
     fundedSurvival: 'Stays funded',
+    info: 'How often you pass an eval and keep the funded account, next to what the simulation expects. Higher is better.',
     instantFunded: 'No eval',
     ledgerOnly:
         '{count, plural, one {{count, number} account without a plan is} other {{count, number} accounts without a plan are}} not counted.',

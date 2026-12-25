@@ -279,7 +279,11 @@ describe('NextSlotView', () => {
     }
 
     function sortTrigger(): HTMLButtonElement {
-        return ariaLabelledSelect(container, 'Rank by');
+        const field = container.querySelector(
+            '[data-slot="field"]:has(#next-slot-sort)',
+        );
+        if (field === null) throw new Error('no order for the plans');
+        return ariaLabelledSelect(field, 'Sort by');
     }
 
     function headings(): string[] {
@@ -319,7 +323,7 @@ describe('NextSlotView', () => {
         harness.answer.current = gradedAnswer();
         render();
         expect(headings()).toEqual(['Before you buy', 'All plans']);
-        expect(container.textContent).toContain('No plan gets a place yet');
+        expect(container.textContent).toContain('The plans are not ranked yet');
         expect(container.textContent).toContain(
             'it is not known when they move an account to live',
         );
@@ -333,12 +337,11 @@ describe('NextSlotView', () => {
         );
         expect(nets.length).toBeGreaterThan(10);
         expect(nets).toEqual(nets.toSorted((left, right) => right - left));
-        expect(table?.textContent).toContain('Why it has no place');
+        expect(table?.textContent).not.toContain('Move to live unknown.');
         expect(
-            infoContent(container, 'All plans').querySelector(
-                'ul[aria-label="What is used"]',
-            ),
-        ).not.toBeNull();
+            infoContent(container, 'All plans').querySelectorAll('p').length,
+        ).toBe(3);
+        expect(container.textContent).toContain('Everything that is used');
     });
 
     it('says first that there is no room for another account', () => {
@@ -389,7 +392,9 @@ describe('NextSlotView', () => {
             ),
         ).toBe(true);
         expect(table?.textContent).toContain('40%');
-        expect(container.textContent).not.toContain('No plan gets a place yet');
+        expect(container.textContent).not.toContain(
+            'The plans are not ranked yet',
+        );
     });
 
     it('starts each plan note of a ranked row on its own line under the plan name', () => {

@@ -11,7 +11,11 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
-import { FILTER_CONTROL_CLASS } from '~/components/ui/filter-control';
+import {
+    FILTER_CHOICE_HEIGHT_CLASS,
+    FILTER_CHOICE_TEXT_CLASS,
+    FILTER_CONTROL_CLASS,
+} from '~/components/ui/filter-control';
 import { cn } from '~/lib/utilities';
 
 export interface FilterMultiSelectOption<T extends string> {
@@ -19,7 +23,7 @@ export interface FilterMultiSelectOption<T extends string> {
     readonly value: T;
 }
 
-const SCREEN_MARGIN_PX = 16;
+const LONGEST_NAMED_CHOICE = 28;
 
 export function FilterMultiSelect<T extends string>({
     bulkLabels,
@@ -44,7 +48,13 @@ export function FilterMultiSelect<T extends string>({
     readonly placeholder: string;
     readonly selected: readonly string[];
 }) {
-    const summary = summaryOf(label, placeholder, options, selected, countText);
+    const { full, shown } = summaryOf(
+        label,
+        placeholder,
+        options,
+        selected,
+        countText,
+    );
     const toggle = (value: T, isChecked: boolean) =>
         onChange(
             options
@@ -60,11 +70,12 @@ export function FilterMultiSelect<T extends string>({
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button
-                    aria-description={summary}
+                    aria-description={full}
                     aria-label={label}
                     className={cn(
                         FILTER_CONTROL_CLASS,
-                        'size-auto min-h-10 max-w-64 shrink-0 gap-1.5 px-4 py-1.5 font-normal md:size-auto md:min-h-9',
+                        FILTER_CHOICE_HEIGHT_CLASS,
+                        'max-w-full shrink-0 gap-1.5 px-4 font-normal md:max-w-80',
                         className,
                     )}
                     disabled={disabled}
@@ -72,11 +83,8 @@ export function FilterMultiSelect<T extends string>({
                     type="button"
                     variant="outline"
                 >
-                    <span
-                        className="min-w-0 max-md:wrap-anywhere md:truncate"
-                        title={summary}
-                    >
-                        {summary}
+                    <span className={FILTER_CHOICE_TEXT_CLASS} title={full}>
+                        {shown}
                     </span>
                     <ChevronDown
                         aria-hidden
@@ -87,7 +95,6 @@ export function FilterMultiSelect<T extends string>({
             <DropdownMenuContent
                 align="start"
                 className="max-w-[calc(100vw-2rem)]"
-                collisionPadding={SCREEN_MARGIN_PX}
             >
                 {bulkLabels !== undefined && (
                     <>
@@ -135,12 +142,22 @@ function summaryOf<T extends string>(
     options: readonly FilterMultiSelectOption<T>[],
     selected: readonly string[],
     countText?: (count: number) => string,
-): string {
+): { readonly full: string; readonly shown: string } {
     const chosen = options.filter((option) => selected.includes(option.value));
     const [first, ...rest] = chosen;
-    if (first === undefined) return placeholder;
-    if (countText !== undefined) return countText(chosen.length);
-    return rest.length === 0
-        ? `${label}: ${first.label}`
-        : `${label} (${String(chosen.length)})`;
+    if (first === undefined) return wholly(placeholder);
+    if (countText !== undefined) return wholly(countText(chosen.length));
+    if (rest.length > 0) return wholly(`${label} (${String(chosen.length)})`);
+    const named = `${label}: ${first.label}`;
+    return {
+        full: named,
+        shown: named.length > LONGEST_NAMED_CHOICE ? first.label : named,
+    };
+}
+
+function wholly(text: string): {
+    readonly full: string;
+    readonly shown: string;
+} {
+    return { full: text, shown: text };
 }

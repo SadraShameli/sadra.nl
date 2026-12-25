@@ -41,6 +41,7 @@ export const reviewPageMessages = {
         previous: 'Previous account',
         select: 'Account',
         status: {
+            incomplete: 'Not complete yet',
             'needs-fixes': 'Needs a correction',
             'not-updated': 'No new balance',
             ready: 'Ready to save',
@@ -50,6 +51,8 @@ export const reviewPageMessages = {
     notUpdated:
         '{count, plural, one {{accounts} account has no new balance yet. It is left out until you update it.} other {{accounts} accounts have no new balance yet. They are left out until you update them.}}',
     payout: {
+        countDiffers:
+            '{count, plural, =0 {You recorded no payouts here.} one {You recorded {count, number} payout here.} other {You recorded {count, number} payouts here.}} Check this number, or record the payout on the account page.',
         newer: 'You had a payout after the last balance. Enter the balance after that payout.',
         sameDay:
             'You had a payout on the day of the last balance. Enter the balance after that payout.',
@@ -76,8 +79,11 @@ export const reviewPageMessages = {
             'not-modeled': 'Not known yet: fill in the fields above.',
             'reconstruction-failed':
                 'Not known: no risk could be calculated from this balance.',
-            stale: 'Not known: the balance of {date} is too old.',
+            stale: 'Not known: the balance of {date} is too old. An eval or live account needs the balance of the last trading day.',
         },
+        ownRules:
+            'From your rulebook. Different from the standard rules: {rules}.',
+        standardRules: 'From your rulebook, which has the standard rules.',
         title: 'Risk per trade',
         unchanged: 'The same as last week',
     },

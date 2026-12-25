@@ -2,7 +2,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { attemptEconomicsCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/economics/attemptEconomicsModel';
+import {
+    attemptEconomicsCardModel,
+    AttemptEconomicsRowId,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/economics/attemptEconomicsModel';
 import { estimatePercent } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/uncertainText';
 import { projectSummaryRows } from '~/cli/commands/prop/bankroll/project';
 import { riskRows } from '~/cli/commands/prop/bankroll/risk';
@@ -37,7 +40,7 @@ const SOURCE_ROOTS = [
 ] as const;
 const PLAIN_PERCENT_OF_SIMULATED_SHARE =
     /(?:formatPercent|format\.percent|\bpercent)\(\s*(?:[\w.?]+\.)?(?:accountLostBeforeFirstPayoutProbability|anyPayoutGivenFundedProbability|attemptPassProbability|attemptPaysProbability|bustProbability|evalPassProbability|firstPayoutCausedBreachProbability|fundedBustProbability|fundedSurvivalProbability|inactivityClosureProbability|liveBustProbability|liveInactivityClosureProbability|liveTransferProbability|lossProbability|lossRisk|noPayoutProbability|pathRuin|pEverCashflowPositive|pFinalNetNegative|probabilityZeroPayouts|risk10LossesPercent|risk5LossesPercent|timeoutProbability)(?:\.value)?\b(?!\.standardError)/;
-const PLAIN_CERTAINTY = /\b(?:0|100)\.0+%/;
+const PLAIN_CERTAINTY = /(?<![\d.,])(?:0|100)(?:\.0+)?%/;
 const TRIALS = 200;
 
 function never(): SimInputs {
@@ -84,9 +87,9 @@ describe('a simulated chance never reads as certain', () => {
 
     it('shows the bound in the sim and compare tables', () => {
         const summary = simSummaryRows(out);
-        expect(valueOf(summary, 'eval pass')).toBe('under 1.5%');
-        expect(valueOf(summary, 'bust in eval')).toBe('over 98.5%');
-        expect(compareRowCells(out)[0]).toBe('under 1.5%');
+        expect(valueOf(summary, 'eval pass')).toBe('<2%');
+        expect(valueOf(summary, 'bust in eval')).toBe('>98%');
+        expect(compareRowCells(out)[0]).toBe('<2%');
     });
 
     it('shows the bound in the bankroll risk table and keeps an entered rate as it is', () => {
@@ -97,8 +100,8 @@ describe('a simulated chance never reads as certain', () => {
             payoutRateOverride: null,
         };
         const rows = riskRows(out, risk, 1);
-        expect(valueOf(rows, 'P(attempt pays)')).toBe('under 1.5%');
-        expect(valueOf(rows, 'P(batch net < 0)')).toBe('over 99.97%');
+        expect(valueOf(rows, 'P(attempt pays)')).toBe('<2%');
+        expect(valueOf(rows, 'P(batch net < 0)')).toBe('>99%');
         const entered = riskRows(
             out,
             { ...risk, payoutRateOverride: fraction(0) },
@@ -123,7 +126,7 @@ describe('a simulated chance never reads as certain', () => {
         expect(projection.trials).toBe(TRIALS);
         expect(
             valueOf(projectSummaryRows(projection), 'P(final net < 0)'),
-        ).toBe('over 98.5%');
+        ).toBe('>98%');
     });
 
     it('shows the bound in the economics card, in its rows and its formula', () => {
@@ -134,11 +137,11 @@ describe('a simulated chance never reads as certain', () => {
             21,
         );
         const pass = model.decomposition?.find(
-            (row) => row.label === 'Chance to pass',
+            ({ id }) => id === AttemptEconomicsRowId.PerAttemptPass,
         );
-        expect(pass?.valueText).toMatch(/^under 1\.5%/);
-        expect(pass?.valueText).not.toContain('±');
-        expect(model.formula ?? '').not.toMatch(PLAIN_CERTAINTY);
+        expect(pass?.valueText).toBe('<2%');
+        expect(model.formula).toContain('<2%');
+        expect(model.formula).not.toMatch(PLAIN_CERTAINTY);
     });
 
     it('gives no chance at all for funded accounts when no trial was funded', () => {
@@ -149,9 +152,10 @@ describe('a simulated chance never reads as certain', () => {
             21,
         );
         const paid = model.decomposition?.find(
-            (row) => row.label === 'Chance of a payout once funded',
+            ({ id }) => id === AttemptEconomicsRowId.PayoutGivenFunded,
         );
-        expect(paid?.valueText).toBe('n/a (0 funded accounts)');
+        expect(paid).toBeDefined();
+        expect(paid?.valueText).toBeNull();
         expect(formatSimulatedShare(0, 0)).toBe('n/a');
         expect(formatSimulatedShareWithError(0, null, 0)).toBe('n/a');
     });
@@ -163,7 +167,7 @@ describe('a simulated chance never reads as certain', () => {
                 { standardError: 0, value: 0 },
                 500,
             ),
-        ).toBe('under 0.6%');
+        ).toBe('<1%');
     });
 
     it('counts a batch of several attempts as one trial', () => {

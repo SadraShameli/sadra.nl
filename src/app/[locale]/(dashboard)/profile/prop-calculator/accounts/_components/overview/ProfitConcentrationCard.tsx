@@ -135,7 +135,7 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
                 />
             )}
             {model.caveats.length > 0 && (
-                <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
+                <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
                     {model.caveats.map((caveat) => (
                         <li key={caveat}>{caveat}</li>
                     ))}

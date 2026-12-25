@@ -13,11 +13,11 @@ export function describeUnscorableLadderRun(
     return unscorableCount >= laddersScored
         ? t('ladderLab.unscorableAll', {
               floor,
-              scored: format.count(laddersScored),
+              scored: laddersScored,
           })
         : t('ladderLab.unscorableSome', {
               floor,
               scored: format.count(laddersScored),
-              unscorable: format.count(unscorableCount),
+              unscorable: unscorableCount,
           });
 }

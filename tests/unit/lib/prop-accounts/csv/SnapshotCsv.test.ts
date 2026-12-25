@@ -46,7 +46,7 @@ const ZERO_ID = '44444444-4444-4444-8444-444444444444';
 const GONE_ID = '55555555-5555-4555-8555-555555555555';
 const LIVE_ID = '66666666-6666-4666-8666-666666666666';
 const LEDGER_ONLY_ID = '77777777-7777-4777-8777-777777777777';
-const LEDGER_ONLY_FIELD_MESSAGE = `a ledger-only account takes only ${ledgerOnlySnapshotFieldNames(ACCOUNTS_TEXT)}; this field feeds plan rules it does not have`;
+const LEDGER_ONLY_FIELD_MESSAGE = `Leave this empty: for this account you only keep track of ${ledgerOnlySnapshotFieldNames(ACCOUNTS_TEXT)}.`;
 
 const FIFTY_K_PLAN = findPlan(
     (plan) =>
@@ -179,19 +179,19 @@ describe('previewSnapshotCsv', () => {
             {
                 column: SnapshotCsvColumn.Account,
                 kind: CsvIssueKind.Cell,
-                message: 'no active account is labeled "Ghost"',
+                message: 'You have no active account called “Ghost”.',
                 rowNumber: 2,
             },
             {
                 column: SnapshotCsvColumn.Account,
                 kind: CsvIssueKind.Cell,
-                message: 'no active account is labeled "Retired"',
+                message: 'You have no active account called “Retired”.',
                 rowNumber: 3,
             },
             {
                 column: SnapshotCsvColumn.Account,
                 kind: CsvIssueKind.Cell,
-                message: 'no active account is labeled "alpha"',
+                message: 'You have no active account called “alpha”.',
                 rowNumber: 4,
             },
         ]);
@@ -241,7 +241,7 @@ describe('previewSnapshotCsv', () => {
                 column: SnapshotCsvColumn.AsOf,
                 kind: CsvIssueKind.Batch,
                 message:
-                    'one batch holds only one snapshot per account and date',
+                    'there is more than one balance for the same account and date',
                 rowNumber: 5,
             },
         ]);
@@ -268,7 +268,7 @@ describe('previewSnapshotCsv', () => {
                 column: SnapshotCsvColumn.AsOf,
                 kind: CsvIssueKind.Batch,
                 message:
-                    'a snapshot for this account and date is already stored; remove it first or use another date',
+                    'This account already has a balance on this date. Delete it first or use another date.',
                 rowNumber: 2,
             },
         ]);
@@ -341,9 +341,7 @@ describe('previewSnapshotCsv', () => {
             [3, SnapshotCsvColumn.Balance, CsvIssueKind.Plausibility],
             [3, SnapshotCsvColumn.HighestEodBalance, CsvIssueKind.Plausibility],
         ]);
-        expect(issues[0]?.message).toContain(
-            'set the dashboard convention to $0-based',
-        );
+        expect(issues[0]?.message).toContain('Choose “Starts at $0”');
         expect(csvCommitPayload(preview)).toBeNull();
     });
 
@@ -360,7 +358,7 @@ describe('previewSnapshotCsv', () => {
             rowNumber: 2,
         });
         expect(balanceIssue?.message).toContain(
-            'set the dashboard convention to nominal',
+            'Choose “Starts at the account size”',
         );
         expect(csvCommitPayload(wrong)).toBeNull();
 
@@ -409,7 +407,7 @@ describe('previewSnapshotCsv', () => {
             [2, SnapshotCsvColumn.HighestEodBalance, CsvIssueKind.Plausibility],
         ]);
         expect(warnings[0]?.message).toContain(
-            `above the $${FIFTY_K_PLAN.id.accountSize.toLocaleString('en-US')} account size`,
+            `far above the account size of $${FIFTY_K_PLAN.id.accountSize.toLocaleString('en-US')}`,
         );
     });
 
@@ -468,7 +466,9 @@ describe('previewSnapshotCsv', () => {
             kind: CsvIssueKind.Plausibility,
             rowNumber: 2,
         });
-        expect(issue?.message).toContain('edit the account to fix it');
+        expect(issue?.message).toContain(
+            'You can change this on the edit page of the account.',
+        );
         expect(csvCommitPayload(preview)).toBeNull();
     });
 
@@ -501,7 +501,7 @@ describe('previewSnapshotCsv', () => {
                 column: SnapshotCsvColumn.Account,
                 kind: CsvIssueKind.Cell,
                 message:
-                    'the plan cannot be resolved, so the balances cannot be checked: The firm “gone-firm” is not known',
+                    'The plan of this account cannot be read, so the balance cannot be checked. The firm “gone-firm” is not known',
                 rowNumber: 2,
             },
         ]);

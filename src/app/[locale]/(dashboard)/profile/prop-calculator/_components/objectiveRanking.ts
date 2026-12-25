@@ -62,7 +62,6 @@ export interface PricedComparisonRow extends ComparisonRankFigures {
 
 export interface RankedComparison<Row> {
     readonly effective: SizingObjective;
-    readonly label: string;
     readonly note: null | string;
     readonly rows: Row[];
 }
@@ -241,7 +240,6 @@ function rankedAs<Row>(
 ): RankedComparison<Row> {
     return {
         effective,
-        label: engineText.t(`advisor.objective.label.${effective}`),
         note,
         rows,
     };

@@ -195,7 +195,7 @@ describe('parseSnapshotForm', () => {
             ]),
         );
         expect(messages.get(SnapshotField.TradingDays)).toBe(
-            'Trading days is required',
+            'Enter the number of trading days.',
         );
         expect(messages.get(SnapshotField.DashboardFloor)).toBe(
             'Enter the drawdown limit shown by the firm or the highest balance during a day: the limit of this plan moves with it',
@@ -452,7 +452,7 @@ describe('validateSnapshotDraft', () => {
             (issue) => issue.field === SnapshotField.Balance,
         );
         expect(englishErrorText(balance?.message ?? '')).toContain(
-            'set the dashboard convention to $0-based',
+            'Choose “Starts at $0”',
         );
         expect(result.formIssues).toEqual([]);
     });
@@ -469,7 +469,7 @@ describe('validateSnapshotDraft', () => {
             (issue) => issue.field === SnapshotField.Balance,
         );
         expect(englishErrorText(balance?.message ?? '')).toContain(
-            'set the dashboard convention to nominal',
+            'Choose “Starts at the account size”',
         );
     });
 

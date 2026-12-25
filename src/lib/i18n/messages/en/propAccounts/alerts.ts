@@ -57,8 +57,10 @@ export const alertMessages = {
     capacityExceeded:
         'You have {units} accounts to trade a day, more than the {capacity} you can. That is {active} active accounts, with each copy group counted once',
     concentratedFirmProfit: {
+        accountsWithoutBalance:
+            '{count, plural, one {{count, number} account has} other {{count, number} accounts have}} no balance yet',
         caveat: 'These amounts may be out of date: {caveats}.',
-        firm: 'You can take out {withdrawable} at {firm}{share, select, none {} other {, {share} of your total}}, from {accounts, plural, one {{accounts, number} funded account} other {{accounts, number} funded accounts}} in profit.',
+        firm: 'You can take out {withdrawable} at {firm}{share, select, none {} other {, {share} of what all your funded accounts can pay out}}, from {accounts, plural, one {{accounts, number} funded account} other {{accounts, number} funded accounts}} in profit.',
         note: 'Note: {note}.',
         publishesNoThreshold:
             'The firm does not say when it moves accounts to live.',
@@ -82,13 +84,13 @@ export const alertMessages = {
         fundedWarning:
             'One day with {win} profit breaks the consistency rule of {share}; you have {room} left',
         violatedEval:
-            'Your best day is more than {share} of the profit. You need {needed} more profit to fix that',
+            'Your best day is more than {share} of the profit; {needed} more profit fixes that',
         violatedEvalAboveDoubleBestDay:
-            'Your best day of {bestDay} is more than {share} of the profit. To pass you now need more than {required}, that is more than {more} extra',
+            'Your best day of {bestDay} is more than {share} of the profit. To pass the eval you now need more than {required}, that is more than {more} extra',
         violatedEvalAtTarget:
-            'Your best day is more than {share} of the profit. To pass you need {required}, that is {more} more',
+            'Your best day is more than {share} of the profit. To pass the eval you need {required}, that is {more} more',
         violatedFunded:
-            'Your best day is more than {share} of the profit. You need {needed} more profit before the next payout',
+            'Your best day is more than {share} of the profit; you need {needed} more before the next payout',
     },
     cooldown: {
         active: 'You lost a live account on {bustedOn}, {daysSinceBust} days ago, so you have to wait before you can buy here again',
@@ -154,9 +156,9 @@ export const alertMessages = {
     mixedStages:
         '“{group}” has accounts in different stages ({stages}). Keep one stage per group',
     nearFloor: {
-        eval: 'You have {cushion} left to the drawdown limit. That is less than {share} of the {amount} evaluation drawdown.',
-        funded: 'You have {cushion} left to the drawdown limit. That is less than {trades, plural, one {{trades, number} trade} other {{trades, number} trades}} of {amount}, {basis, select, personal {your own limit per trade} other {the risk per trade in your rulebook}}.',
-        live: 'You have {cushion} left to the drawdown limit. That is less than the {amount} you want to keep in a live account.',
+        eval: 'You have {cushion} left, less than {share} of the {amount} evaluation drawdown.',
+        funded: 'You have {cushion} left, less than {trades, plural, one {{trades, number} trade} other {{trades, number} trades}} of {amount}, {basis, select, personal {your own limit per trade} other {the risk per trade in your rulebook}}.',
+        live: 'You have {cushion} left, less than the {amount} you want to keep in a live account.',
     },
     payoutCountMismatch:
         'Your balance of {asOf} says {taken, select, 1 {1 payout} other {{taken} payouts}}, your ledger has {paid}',
@@ -183,17 +185,14 @@ export const alertMessages = {
         fell: 'You could take out {previous}, now only {latest}{paid, select, none {} other {. You lost {lost} by trading, after a payout of {paid}}}{cushion, select, none {} other { ({cushion})}}',
         reset: 'The account was reset, so you lost {lost} of the {previous} you could take out{paid, select, none {} other { after a payout of {paid}}}{cushion, select, none {} other { ({cushion})}}',
     },
-    planRulesChanged:
-        'The rules of the plan changed since you bought “{account}”. Look at the rules and at your advice again',
+    planRulesChanged: 'The rules changed since you bought this account',
     pooledCapReached:
         'You have {count, plural, one {{count, number} funded {plan} account} other {{count, number} funded {plan} accounts}}, the most this firm allows',
     roundBudgetReached: '“{round}” has used {spent} of its budget of {budget}',
     staleSnapshot: {
-        beforeSession:
-            'The last balance is from {asOf}, before the trading day of {session}. Enter today’s balance to get advice for this {stage, select, eval {eval} funded {funded} other {live}} account',
-        funded: 'The last balance is from {asOf}, {age} days ago (the limit is {staleDays}). Enter this week’s balance',
-        missing:
-            'This {stage, select, eval {eval} funded {funded} other {live}} account has no balance yet. Enter it',
+        beforeSession: 'Last balance {asOf}',
+        funded: 'Last balance {asOf}, {age} days ago (the limit is {staleDays})',
+        missing: 'No balance yet',
     },
     subscriptionRenewal:
         'The monthly fee of {fee} is due {daysUntil, plural, =0 {today} one {in {daysUntil, number} day} other {in {daysUntil, number} days}} ({renewsOn}), every {cycleDays} days since {purchasedOn}',

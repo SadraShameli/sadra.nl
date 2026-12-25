@@ -8,7 +8,6 @@ import { z } from 'zod';
 
 import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
-import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import {
     DataTable,
@@ -16,7 +15,7 @@ import {
     type DataTableColumn,
 } from '~/components/ui/data-table';
 import { DataTableFacetSelect } from '~/components/ui/data-table-facet-select';
-import { EmptyState } from '~/components/ui/empty-state';
+import { EmptyState, NoMatchesState } from '~/components/ui/empty-state';
 import { CredentialRole } from '~/lib/accounting/credentials/index';
 import { LedgerCategory } from '~/lib/accounting/providers/eboekhouden/enums';
 import { useText } from '~/lib/i18n/useText';
@@ -24,6 +23,7 @@ import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { ActiveConnectionNote } from './ActiveConnectionNote';
 import { BrowserCard } from './BrowserCard';
+import { LoadFailure } from './LoadFailure';
 import { NoConnectionPanel } from './NoConnectionPanel';
 import { columnWhenAnyRow, labelledColumn } from './tableColumns';
 import { useActiveCredentials } from './useActiveCredentials';
@@ -141,11 +141,7 @@ export function LedgersBrowser() {
             <LoadNotice noun={loads('connections')} query={connections} />
             <StaleDataNotice queries={[ledgersQ]} subject="ledger accounts" />
             {ledgersQ.error && ledgersQ.data === undefined ? (
-                <EmptyState
-                    action={<RetryFailedLoads />}
-                    description={ledgersQ.error.message}
-                    title={t('fetchFailed')}
-                />
+                <LoadFailure noun={loads('ledgers')} query={ledgersQ} />
             ) : isLoading || credentialId ? (
                 !isLoading && allLedgers.length === 0 ? (
                     <EmptyState
@@ -159,21 +155,15 @@ export function LedgersBrowser() {
                         columns={columns}
                         data={allLedgers}
                         emptyState={
-                            <EmptyState
-                                description={t('noMatches')}
-                                icon={BookOpen}
-                                title={t('noMatchesTitle')}
-                            />
+                            <NoMatchesState icon={BookOpen} noun={t('noun')} />
                         }
                         filterPlaceholder={t('search')}
                         headerActions={(table) => (
-                            <div className="flex flex-wrap items-center gap-2">
-                                <DataTableFacetSelect
-                                    column={table.getColumn('category')}
-                                    format={ledgerCategoryLabel}
-                                    placeholder={t('allCategories')}
-                                />
-                            </div>
+                            <DataTableFacetSelect
+                                column={table.getColumn('category')}
+                                format={ledgerCategoryLabel}
+                                placeholder={t('allCategories')}
+                            />
                         )}
                         initialColumnVisibility={HIDDEN_AT_FIRST}
                         initialSorting={BY_CODE}

@@ -19,7 +19,11 @@ import {
 } from '~/lib/i18n/typedNumber';
 import { useLocaleFormat } from '~/lib/i18n/useText';
 
-import { withoutGrouping } from './numberRule';
+import {
+    groupedNumberList,
+    withoutGrouping,
+    withoutListGrouping,
+} from './numberRule';
 
 interface CheckedFieldProperties {
     readonly children?: ReactNode;
@@ -69,6 +73,7 @@ export function CheckedField({
 }: CheckedFieldProperties) {
     const format = useLocaleFormat();
     const [draft, setDraft] = useState<Draft | null>(null);
+    const [isFocused, setIsFocused] = useState(false);
     const isSingle = shape === TypedNumberShape.Single;
     const plain = writeTypedNumber(format.locale, text, shape);
     const isGroupable =
@@ -78,13 +83,15 @@ export function CheckedField({
         ? draft.typed
         : isGroupable
           ? format.exact(Number(text))
-          : plain;
+          : isSingle || isFocused
+            ? plain
+            : groupedNumberList(format, text);
     const isShownGrouped = isEditing ? draft.isGrouped : isGroupable;
     const errorId = `${id}-error`;
     const hintId = `${id}-hint`;
     const descriptions = [
         describedBy,
-        hint === undefined ? undefined : hintId,
+        hint === undefined || error !== null ? undefined : hintId,
         error === null ? undefined : errorId,
     ].filter((description) => description !== undefined);
     const readTyped = (typed: string) => {
@@ -92,8 +99,8 @@ export function CheckedField({
         const isGrouped = isShownGrouped && typed.includes(separator);
         const plainText = isGrouped
             ? typed.replaceAll(separator, '')
-            : isSingle && format.locale === Locale.English
-              ? withoutGrouping(typed)
+            : format.locale === Locale.English
+              ? (isSingle ? withoutGrouping : withoutListGrouping)(typed)
               : typed;
         const canonical = readTypedNumber(format.locale, plainText, shape);
         setDraft({ canonical, isGrouped, typed });
@@ -117,8 +124,12 @@ export function CheckedField({
             disabled={isDisabled}
             id={id}
             inputMode={isSingle ? (isWhole ? 'numeric' : 'decimal') : undefined}
-            onBlur={() => setDraft(null)}
+            onBlur={() => {
+                setDraft(null);
+                setIsFocused(false);
+            }}
             onChange={({ target }) => readTyped(target.value)}
+            onFocus={() => setIsFocused(true)}
             placeholder={placeholder}
             ref={inputReference}
             type="text"
@@ -142,7 +153,7 @@ export function CheckedField({
                 </div>
             )}
             {children}
-            {hint === undefined ? null : (
+            {hint === undefined || error !== null ? null : (
                 <FieldDescription id={hintId}>{hint}</FieldDescription>
             )}
             {error === null ? null : (

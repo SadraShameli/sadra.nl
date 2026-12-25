@@ -80,6 +80,7 @@ export const dutchPropEngineAdvisorAssumptionMessages: Translated<
         'no-profit-ceiling': 'Er is geen winst om bij te stoppen.',
         'rungs-assume-earlier-losses':
             'Elke volgende trade telt de eerdere als verloren.',
-        'wins-add-no-loss-room': 'Na winst mag je niet meer verliezen.',
+        'wins-add-no-loss-room':
+            'Winst geeft je geen extra ruimte om te verliezen.',
     },
 };

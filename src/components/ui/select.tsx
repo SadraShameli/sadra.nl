@@ -7,24 +7,38 @@ import * as React from 'react';
 import { FIELD_SURFACE_CLASS } from '~/components/ui/field-surface';
 import { cn } from '~/lib/utilities';
 
+type ListAlign = 'end' | 'start';
+
 const PressedTriggerContext =
     React.createContext<null | React.RefObject<HTMLButtonElement | null>>(null);
 
+const ListAlignContext = React.createContext<
+    readonly [ListAlign, (align: ListAlign) => void]
+>(['start', () => undefined]);
+
 const LIST_SCREEN_MARGIN = { bottom: 16, left: 16, right: 16, top: 72 };
+
+function listAlignOf(trigger: HTMLElement): ListAlign {
+    const { left, width } = trigger.getBoundingClientRect();
+    return left + width / 2 > window.innerWidth / 2 ? 'end' : 'start';
+}
 
 function Select({
     ...properties
 }: React.ComponentProps<typeof SelectPrimitive.Root>) {
     const pressedTrigger = React.useRef<HTMLButtonElement>(null);
+    const listAlign = React.useState<ListAlign>('start');
     return (
         <PressedTriggerContext value={pressedTrigger}>
-            <SelectPrimitive.Root data-slot="select" {...properties} />
+            <ListAlignContext value={listAlign}>
+                <SelectPrimitive.Root data-slot="select" {...properties} />
+            </ListAlignContext>
         </PressedTriggerContext>
     );
 }
 
 function SelectContent({
-    align = 'start',
+    align,
     children,
     className,
     collisionPadding = LIST_SCREEN_MARGIN,
@@ -34,12 +48,13 @@ function SelectContent({
     ...properties
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
     const pressedTrigger = React.use(PressedTriggerContext);
+    const [listAlign] = React.use(ListAlignContext);
     return (
         <SelectPrimitive.Portal>
             <SelectPrimitive.Content
-                align={align}
+                align={align ?? listAlign}
                 className={cn(
-                    'relative z-50 max-h-(--radix-select-content-available-height) max-w-(--radix-select-content-available-width) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
+                    'relative z-50 max-h-(--radix-select-content-available-height) max-w-[min(var(--radix-select-content-available-width),max(var(--radix-select-trigger-width),18rem))] min-w-32 md:max-w-[min(var(--radix-select-content-available-width),max(var(--radix-select-trigger-width),28rem))] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
                     position === 'popper' &&
                         'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
                     className,
@@ -190,6 +205,7 @@ function SelectTrigger({
     size?: 'default' | 'sm';
 }) {
     const pressedTrigger = React.use(PressedTriggerContext);
+    const [, setListAlign] = React.use(ListAlignContext);
     return (
         <SelectPrimitive.Trigger
             className={cn(
@@ -201,10 +217,12 @@ function SelectTrigger({
             data-slot="select-trigger"
             onKeyDown={(event) => {
                 onKeyDown?.(event);
+                setListAlign(listAlignOf(event.currentTarget));
                 if (pressedTrigger) pressedTrigger.current = null;
             }}
             onPointerDown={(event) => {
                 onPointerDown?.(event);
+                setListAlign(listAlignOf(event.currentTarget));
                 if (pressedTrigger)
                     pressedTrigger.current = event.currentTarget;
             }}

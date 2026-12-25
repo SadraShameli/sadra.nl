@@ -544,10 +544,10 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         const text = container.textContent;
         expect(text).toContain('One large account or several small ones?');
         expect(text).toContain('2 accounts at $1,000');
-        expect(text).toContain('$300 ± $15');
-        expect(text).toContain('$150 ± $20');
+        expect(text).toContain('$300\u{A0}±\u{A0}$15');
+        expect(text).toContain('$150\u{A0}±\u{A0}$20');
         expect(text).toContain(
-            '150 simulations per row, with the payout size from the rulebook',
+            '150 simulations per row, with the usual payout size',
         );
         expect(text).toContain('below one NQ contract');
     });
@@ -556,9 +556,9 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         harness.result = succeeded();
         render();
         const text = withInfoTexts(container);
-        expect(text).toContain('when funded you risk $250 on every account');
+        expect(text).toContain('When funded you risk $250 on every account.');
         expect(text).toContain(
-            'all accounts take the same trades, so they win and lose together',
+            'All accounts take the same trades, so they win and lose together.',
         );
     });
 
@@ -569,13 +569,13 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         const single = rows.find((row) =>
             row.textContent.startsWith('1 account at $2,000'),
         );
-        expect(single?.textContent).toContain('About equal');
+        expect(single?.textContent).toContain('Can be chance');
         const two = rows.find((row) =>
             row.textContent.startsWith('2 accounts at $1,000'),
         );
-        expect(two?.textContent).not.toContain('About equal');
+        expect(two?.textContent).not.toContain('Can be chance');
         expect(container.textContent).toContain(
-            'Rows marked “about equal” are as good as the best row.',
+            'For rows marked “can be chance”, the difference with the best row is too small to be sure of.',
         );
     });
 

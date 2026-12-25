@@ -5,6 +5,8 @@ import { Link } from '~/lib/i18n/navigation';
 import { serverText } from '~/lib/i18n/serverText';
 import { routes } from '~/lib/site/routes';
 
+export { notFoundMetadata as generateMetadata } from '~/lib/site/notFoundMetadata';
+
 export default async function DashboardNotFound() {
     const { t } = await serverText('profile.shell.notFound');
     return (

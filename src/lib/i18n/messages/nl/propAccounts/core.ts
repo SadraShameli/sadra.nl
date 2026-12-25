@@ -127,7 +127,7 @@ export const dutchAccountEventKindMessages: Translated<
     'closed-inactivity': 'Gesloten omdat je niet handelde',
     concluded: 'Afgerond',
     edited: 'Bewerkt',
-    'eval-passed': 'Eval geslaagd',
+    'eval-passed': 'Eval gehaald',
     'funded-reset': 'Funded reset',
     'moved-live': 'Live gegaan',
     purchased: 'Gekocht',

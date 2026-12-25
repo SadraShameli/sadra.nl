@@ -2,7 +2,6 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { endOfDay, startOfDay } from 'date-fns';
-import { Calendar, Play } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 import { toast } from 'sonner';
@@ -17,7 +16,7 @@ import {
     editRowAction,
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
-import { Button } from '~/components/ui/button';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { Card, CardContent } from '~/components/ui/card';
 import {
     DataTable,
@@ -41,7 +40,11 @@ import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { HISTORY_LIMIT } from './initialQueries';
+import { StartWorkoutButton } from './StartWorkoutButton';
 import { WorkoutEditDialog } from './WorkoutEditDialog';
+
+const COLUMN_WIDTHS_CLASS =
+    'md:min-w-200 md:table-fixed md:[&_th:nth-child(1)]:w-[23%] md:[&_th:nth-child(2)]:w-[19%] md:[&_th:nth-child(3)]:w-[14%] md:[&_th:nth-child(4)]:w-[9%] md:[&_th:nth-child(5)]:w-[17%] md:[&_th:nth-child(6)]:w-[11%] md:[&_th:nth-child(7)]:w-[7%]';
 
 export function HistoryView() {
     type WorkoutRow = RouterOutputs['lifting']['workout']['list'][number];
@@ -164,6 +167,7 @@ export function HistoryView() {
                         description: t('shared.deleteWorkoutDescription'),
                         onDelete: () => remove.mutate({ id: workout.id }),
                         title: t('shared.deleteWorkoutTitle', {
+                            date: format.date(workout.startedAt),
                             name: workoutName({ t }, workout),
                         }),
                     }),
@@ -182,16 +186,9 @@ export function HistoryView() {
     if (dateRange === undefined && workouts.data?.length === 0) {
         return (
             <EmptyStatePanel
-                action={
-                    <Button asChild>
-                        <Link href={routes.lifting.log}>
-                            <Play />
-                            {t('shared.startWorkout')}
-                        </Link>
-                    </Button>
-                }
+                action={<StartWorkoutButton />}
                 description={t('history.emptyDescription')}
-                icon={Calendar}
+                icon={THING_ICON[Thing.Workout]}
                 title={t('history.emptyTitle')}
             />
         );
@@ -207,7 +204,7 @@ export function HistoryView() {
                     data={rows}
                     emptyState={
                         <NoMatchesState
-                            icon={Calendar}
+                            icon={THING_ICON[Thing.Workout]}
                             noun={t('history.noun')}
                         />
                     }
@@ -251,6 +248,7 @@ export function HistoryView() {
                     isLoading={workouts.isPending || settings.isPending}
                     onResetFilters={() => setDateRange(undefined)}
                     rowId={({ id }) => id}
+                    tableClassName={COLUMN_WIDTHS_CLASS}
                 />
                 <ListLimitNote
                     count={rows.length}

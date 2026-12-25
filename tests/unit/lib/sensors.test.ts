@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { Locale } from '~/lib/i18n/Locale';
 import { localeFormat } from '~/lib/i18n/LocaleFormat';
 import { textIn } from '~/lib/i18n/textIn';
-import { recordingTitle } from '~/lib/sensors/recordingTitle';
+import {
+    recordingFileName,
+    recordingName,
+    recordingTitle,
+} from '~/lib/sensors/recordingTitle';
 import { sensorTextOf } from '~/lib/sensors/SensorText';
 
 const dutch = sensorTextOf(textIn(Locale.Dutch, 'sensorHub.sensors'));
@@ -25,6 +29,13 @@ describe('sensor texts', () => {
         expect(english.valueOf(56, '%')).toBe('56%');
         expect(english.valueOf(48_211.4, 'Ohms')).toBe('48,211 Ω');
         expect(english.valueOf(2.345)).toBe('2.35');
+    });
+
+    it('writes a resistance the same way under its old and its new unit', () => {
+        expect(english.unitOf('Ohms')).toBe('Ω');
+        expect(english.valueOf(48_211.4, 'Ω')).toBe(
+            english.valueOf(48_211.4, 'Ohms'),
+        );
     });
 });
 
@@ -49,5 +60,12 @@ describe('recordingTitle', () => {
                 'Kitchen',
             ),
         ).toBe('Door bell');
+    });
+
+    it('shows a name without the file ending, and saves a file with it', () => {
+        expect(recordingName('Door bell.WAV')).toBe('Door bell');
+        expect(recordingName('Door bell')).toBe('Door bell');
+        expect(recordingFileName('Door bell')).toBe('Door bell.wav');
+        expect(recordingFileName('Door bell.wav')).toBe('Door bell.wav');
     });
 });

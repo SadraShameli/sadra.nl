@@ -4,6 +4,7 @@ import {
     parseISO,
     startOfDay,
     startOfHour,
+    startOfMinute,
 } from 'date-fns';
 
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
@@ -16,8 +17,10 @@ export interface TimeAxis {
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
+const SHORTEST_HOUR_SPAN_MS = 6 * HOUR_MS;
 const SHORTEST_DAY_SPAN_MS = 3 * DAY_MS;
 const LONGEST_DAY_SPAN_MONTHS = 11;
+const NEARBY_PARTS = 6;
 
 export function dayTime(isoDate: string): number {
     return parseISO(isoDate).getTime();
@@ -42,7 +45,10 @@ export function timeAxisOf(
             ticks: [start],
         };
     }
-    const middle = middleOf(start, end);
+    const middle =
+        end - start < SHORTEST_DAY_SPAN_MS
+            ? middleOf(start, end)
+            : nearestOf(times, middleOf(start, end), end - start);
     const labelOf = labelFormatOf(format, start, middle, end);
     return {
         domain: [start, end],
@@ -78,7 +84,20 @@ function labelFormatOf(
 
 function middleOf(start: number, end: number): number {
     const middle = (start + end) / 2;
+    if (end - start < SHORTEST_HOUR_SPAN_MS)
+        return startOfMinute(middle).getTime();
     return end - start < SHORTEST_DAY_SPAN_MS && !areDays(start, end)
         ? startOfHour(middle + HOUR_MS / 2).getTime()
         : startOfDay(middle + DAY_MS / 2).getTime();
+}
+
+function nearestOf(
+    times: readonly number[],
+    middle: number,
+    span: number,
+): number {
+    const [nearest = middle] = times.toSorted(
+        (first, second) => Math.abs(first - middle) - Math.abs(second - middle),
+    );
+    return Math.abs(nearest - middle) <= span / NEARBY_PARTS ? nearest : middle;
 }

@@ -8,14 +8,9 @@ import {
     AlertSubjectKind,
     StaleSnapshotRule,
 } from '~/lib/prop-accounts/alerts';
-import {
-    AccountStage,
-    accountStageLabel,
-    AccountStatus,
-} from '~/lib/prop-accounts/core';
+import { AccountStage, AccountStatus } from '~/lib/prop-accounts/core';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
-import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import {
     accountFor,
     alertsOf,
@@ -73,12 +68,9 @@ describe('StaleSnapshotRule', () => {
                 kind: AlertSubjectKind.Account,
                 label: account.label,
             });
-            expect(alert?.message).toContain(formatDisplayDate(MONDAY));
-            expect(alert?.message).toContain(formatDisplayDate(TUESDAY));
-            expect(alert?.message).toContain(
-                `this ${accountStageLabel(ACCOUNTS_TEXT, stage).toLowerCase()} account`,
+            expect(alert?.message).toBe(
+                `Last balance ${formatDisplayDate(MONDAY)}`,
             );
-            expect(alert?.message).not.toContain(`this ${stage}-account`);
             expect(alert?.disclosures).toEqual([
                 AlertDisclosure.NoHolidayCalendar,
             ]);
@@ -129,26 +121,9 @@ describe('StaleSnapshotRule', () => {
         (stage) => {
             const { alerts } = alertsFor(stage, null);
             expect(alerts).toHaveLength(1);
-            expect(alerts[0]?.message).toContain(
-                'account has no balance yet. Enter it',
-            );
-            expect(alerts[0]?.message).toContain(
-                `This ${accountStageLabel(ACCOUNTS_TEXT, stage).toLowerCase()} account`,
-            );
+            expect(alerts[0]?.message).toBe('No balance yet');
         },
     );
-
-    it('names the stage by its label, never by the raw stage value', () => {
-        expect(alertsFor(AccountStage.Eval, null).alerts[0]?.message).toBe(
-            'This eval account has no balance yet. Enter it',
-        );
-        const stale = alertsFor(AccountStage.Eval, MONDAY).alerts[0]?.message;
-        expect(stale).toContain('this eval account');
-        expect(stale).not.toContain('this eval-account');
-        expect(
-            alertsFor(AccountStage.Live, MONDAY).alerts[0]?.message,
-        ).toContain('this live account');
-    });
 
     it('never asks a ledger-only account for a snapshot, since its balances are optional and never valued', () => {
         const account = ledgerOnlyAccountFor(ANY_EVAL_PLAN, {

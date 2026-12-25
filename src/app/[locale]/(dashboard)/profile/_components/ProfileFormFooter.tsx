@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { SaveBar } from '~/components/dashboard';
+import { useAskBeforeLosingChanges } from '~/components/NavigationBlocker';
 import { Button } from '~/components/ui/button';
 
 export function ProfileFormFooter({
@@ -19,11 +20,11 @@ export function ProfileFormFooter({
     readonly onCancel: () => void;
 }) {
     const t = useTranslations('profile.footer');
-    const note = isDirty ? t('unsaved') : null;
+    const askBeforeLosing = useAskBeforeLosingChanges();
     const cancel = isDirty && (
         <Button
             disabled={isPending}
-            onClick={onCancel}
+            onClick={() => askBeforeLosing(onCancel)}
             type="button"
             variant="outline"
         >
@@ -31,21 +32,19 @@ export function ProfileFormFooter({
         </Button>
     );
     const save = (
-        <Button disabled={isPending || isSaveDisabled} type="submit">
+        <Button
+            disabled={isPending || isSaveDisabled || !isDirty}
+            type="submit"
+        >
             {t(isPending ? 'saving' : 'save')}
         </Button>
     );
-    if (isSticky) return <SaveBar cancel={cancel} note={note} save={save} />;
     return (
-        <div className="app-profile__form-footer flex flex-wrap items-center justify-end gap-2">
-            <p
-                className="m-0 mr-auto type-dashboard-detail text-ink-muted"
-                role="status"
-            >
-                {note}
-            </p>
-            {cancel}
-            {save}
-        </div>
+        <SaveBar
+            cancel={cancel}
+            isInCard={!isSticky}
+            note={isDirty && t('unsaved')}
+            save={save}
+        />
     );
 }

@@ -219,8 +219,8 @@ describe('the copy group page names divergent members and every rung (PT-101, F-
         expect(container.textContent).toContain(
             'Risk per trade for each account',
         );
-        expect(container.textContent).toContain('Because of tight');
         const text = sizingNotes();
+        expect(text).toContain('Now that is tight.');
         expect(text).toContain(
             `loose could take ${formatCurrency(divergence?.ownRisk ?? 0, 2)} on trade 1, but the group takes the lowest amount: ${formatCurrency(divergence?.groupRisk ?? 0, 2)}`,
         );
@@ -398,7 +398,7 @@ describe('the group page shows the rule terms behind the ladder and never an emp
         );
     });
 
-    it('prints no headline and no table for a sized result that holds no rung', () => {
+    it('prints no amount and no table for a sized result that holds no rung', () => {
         const section = sectionOf([
             memberOf('a', fundedWithCushion(5000)),
             memberOf('b', fundedWithCushion(5000)),
@@ -411,9 +411,7 @@ describe('the group page shows the rule terms behind the ladder and never an emp
 
         render(emptied, AccountStage.Funded);
 
-        expect(container.textContent).not.toContain(
-            'Risk per trade for each account',
-        );
+        expect(container.textContent).toContain('-Not available');
         expect(container.textContent).not.toContain('$0.00');
         expect(container.querySelector('table')).toBeNull();
     });

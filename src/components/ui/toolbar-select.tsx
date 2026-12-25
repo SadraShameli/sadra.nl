@@ -1,6 +1,10 @@
 'use client';
 
-import { FILTER_CONTROL_CLASS } from '~/components/ui/filter-control';
+import {
+    FILTER_CHOICE_HEIGHT_CLASS,
+    FILTER_CHOICE_TEXT_CLASS,
+    FILTER_CONTROL_CLASS,
+} from '~/components/ui/filter-control';
 import {
     Select,
     SelectContent,
@@ -23,6 +27,7 @@ export type ToolbarSelectProperties = {
     label: string;
     onValueChange: (value: string) => void;
     options: readonly ToolbarSelectOption[];
+    placeholder?: string;
     value: string;
 };
 
@@ -33,6 +38,7 @@ export function ToolbarSelect({
     label,
     onValueChange,
     options,
+    placeholder,
     value,
 }: ToolbarSelectProperties) {
     const shown = options.find((option) => option.value === value)?.label;
@@ -42,15 +48,18 @@ export function ToolbarSelect({
                 aria-label={label}
                 className={cn(
                     FILTER_CONTROL_CLASS,
-                    'size-auto max-w-64 md:size-auto shrink-0 gap-2 [&>span]:truncate',
+                    FILTER_CHOICE_HEIGHT_CLASS,
+                    'w-auto max-w-full shrink-0 gap-2',
                     className,
                 )}
                 id={id}
                 title={typeof shown === 'string' ? shown : undefined}
             >
-                <SelectValue>{shown}</SelectValue>
+                <span className={FILTER_CHOICE_TEXT_CLASS}>
+                    <SelectValue placeholder={placeholder}>{shown}</SelectValue>
+                </span>
             </SelectTrigger>
-            <SelectContent className="max-w-[min(var(--radix-select-content-available-width),28rem)]">
+            <SelectContent>
                 {options.map((option) => (
                     <SelectItem
                         disabled={option.disabled}

@@ -8,7 +8,7 @@ import {
     ChartNumberAxis,
     ChartValueAxis,
 } from '~/components/ui/chart/chart-axes';
-import { ChartEndLabels, ChartLine } from '~/components/ui/chart/chart-series';
+import { ChartLine } from '~/components/ui/chart/chart-series';
 import { ChartTooltip } from '~/components/ui/chart/chart-tooltip';
 import { SeriesLook } from '~/components/ui/chart/series-look';
 import { currencyTicks } from '~/components/ui/chart/tick-text';
@@ -77,7 +77,6 @@ export default function CashFlowPaybackChartView({ result }: Properties) {
                 {SERIES_KEYS.map((key) => (
                     <ChartLine dataKey={key} key={key} />
                 ))}
-                <ChartEndLabels keys={SERIES_KEYS} rows={data} />
             </LineChart>
         </ChartContainer>
     );

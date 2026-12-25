@@ -10,6 +10,7 @@ import {
 } from 'react-hook-form';
 
 import { useResumeEditorFormat } from '~/app/[locale]/(dashboard)/profile/resume/_components/useResumeEditorFormat';
+import { NumberInput } from '~/components/TypedNumberInput';
 import { Button } from '~/components/ui/button';
 import { Checkbox } from '~/components/ui/checkbox';
 import {
@@ -19,7 +20,6 @@ import {
     FieldLegend,
     FieldSet,
 } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
 import {
     Select,
     SelectContent,
@@ -176,21 +176,16 @@ function CvMonthField({
                     name={`${name}.year`}
                     render={({ field, fieldState }) => (
                         <div className="flex flex-col gap-1.5">
-                            <Input
+                            <NumberInput
                                 aria-invalid={fieldState.invalid}
                                 aria-label={yearLabel}
                                 id={yearId}
                                 inputMode="numeric"
                                 name={field.name}
                                 onBlur={field.onBlur}
-                                onChange={(event) =>
-                                    field.onChange(event.target.valueAsNumber)
-                                }
+                                onChange={field.onChange}
                                 ref={field.ref}
-                                type="number"
-                                value={
-                                    Number.isNaN(field.value) ? '' : field.value
-                                }
+                                value={field.value}
                             />
                             {fieldState.error?.message !== undefined && (
                                 <FieldError>

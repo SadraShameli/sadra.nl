@@ -7,16 +7,15 @@ import type { CredentialMetaField } from '~/lib/accounting/credentials/index';
 
 import {
     Field,
-    FieldContent,
     FieldDescription,
     FieldError,
     FieldLabel,
 } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
-import { Switch } from '~/components/ui/switch';
 import { MetaFieldType } from '~/lib/accounting/credentials/index';
 
 import { SelectFieldInput } from './SelectFieldInput';
+import { SwitchField } from './SwitchField';
 
 interface Properties {
     credentialId?: string;
@@ -61,31 +60,13 @@ export function MetaFieldInput({
     }
 
     if (field.type === MetaFieldType.Boolean) {
-        const isChecked = typeof value === 'boolean' && value;
         return (
-            <Field orientation="horizontal">
-                <Switch
-                    aria-describedby={
-                        description === undefined ? undefined : hintId
-                    }
-                    checked={isChecked}
-                    id={fieldId}
-                    onCheckedChange={onChange}
-                />
-                <FieldContent>
-                    <FieldLabel
-                        className="min-h-6 items-center has-data-[state=checked]:bg-transparent"
-                        htmlFor={fieldId}
-                    >
-                        {label}
-                    </FieldLabel>
-                    {description !== undefined && (
-                        <FieldDescription id={hintId}>
-                            {description}
-                        </FieldDescription>
-                    )}
-                </FieldContent>
-            </Field>
+            <SwitchField
+                checked={value === true}
+                description={description}
+                label={label}
+                onCheckedChange={onChange}
+            />
         );
     }
 

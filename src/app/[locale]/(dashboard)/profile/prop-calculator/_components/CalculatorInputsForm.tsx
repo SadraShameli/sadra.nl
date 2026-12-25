@@ -139,6 +139,7 @@ export function CalculatorInputsForm({
             <FirmPlanPicker
                 firm={state.firm}
                 firms={firms}
+                isStacked={aside === undefined}
                 onFirmChange={actions.setFirm}
                 onPlanChange={actions.setPlan}
                 plan={state.plan}

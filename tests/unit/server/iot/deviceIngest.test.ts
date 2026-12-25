@@ -81,7 +81,7 @@ const SENSORS: FakeRow[] = [
 ];
 const AUTHORIZED = { authorization: 'Bearer shdev_test' };
 const INTERNAL_ERROR = {
-    error: 'Something went wrong on our side. Try again.',
+    error: 'Something went wrong here. Try again.',
 };
 
 function oversizedStream(): { body: ReadableStream; pulled: () => number } {

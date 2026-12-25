@@ -36,7 +36,7 @@ const buttonVariants = cva(
             variant: {
                 capsule: 'text-ink-nav hover:bg-surface-high hover:text-ink',
                 default:
-                    'bg-primary text-primary-foreground hover:bg-primary/80',
+                    'bg-primary text-primary-foreground hover:bg-primary/80 disabled:bg-surface disabled:text-ink-muted disabled:opacity-100 disabled:inset-ring disabled:inset-ring-line-hover',
                 destructive:
                     'border border-destructive bg-transparent text-destructive hover:bg-destructive hover:text-destructive-foreground focus-visible:ring-destructive/20',
                 'destructive-ghost':

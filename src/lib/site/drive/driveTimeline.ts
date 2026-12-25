@@ -9,7 +9,7 @@ const TEXT_ENTERS = [-26, -10] as const;
 const TEXT_LEAVES = [38, 56] as const;
 const SCRIM_ENTERS = [12, 44] as const;
 const TITLE_IN_SIGHT = [-48, 44] as const;
-const TITLE_READABLE = [-16, 34] as const;
+const TITLE_READABLE = [-28, 34] as const;
 
 export enum TitlePresence {
     Away = 'away',

@@ -13,7 +13,10 @@ import {
     type Plan,
     TradingPhase,
 } from '~/lib/prop-calculator';
-import { planConsistencyLabels } from '~/lib/prop-calculator/describe';
+import {
+    evalTimeText,
+    planConsistencyLabels,
+} from '~/lib/prop-calculator/describe';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import { modeledLivePlan } from '~/lib/prop-calculator/firms';
 import { cn } from '~/lib/utilities';
@@ -28,6 +31,7 @@ enum PlanStatId {
     Consistency = 'consistency',
     DailyLoss = 'daily-loss',
     Drawdown = 'drawdown',
+    EvalTime = 'eval-time',
     MinDays = 'min-days',
     Payout = 'payout',
     ProfitTargetToDrawdown = 'ptdd',
@@ -57,7 +61,7 @@ export default function PlanStats({
     return (
         <DetailList
             className={cn(
-                'app-prop-calculator__plan-stats md:grid-cols-2 md:gap-x-8',
+                'app-prop-calculator__plan-stats md:grid-cols-2 md:gap-x-4',
                 className,
             )}
             items={stats.map(detailItem)}
@@ -139,12 +143,14 @@ function drawdownStat({ t }: ToolsText, value: string): PlanStat {
 
 function evalOnlyStats(
     { format, t }: ToolsText,
+    engineText: EngineText,
     plan: Plan,
-): Readonly<Record<'minDays' | 'target', readonly PlanStat[]>> {
+): Readonly<Record<'days' | 'target', readonly PlanStat[]>> {
     const ptdd = planPtdd(plan);
+    const evalTime = evalTimeText(engineText, plan);
     return {
-        minDays:
-            plan.minTradingDays > 0
+        days: [
+            ...(plan.minTradingDays > 0 && !plan.isInstantFunded
                 ? [
                       {
                           id: PlanStatId.MinDays,
@@ -152,15 +158,27 @@ function evalOnlyStats(
                           value: String(plan.minTradingDays),
                       },
                   ]
-                : [],
+                : []),
+            ...(evalTime === null
+                ? []
+                : [
+                      {
+                          id: PlanStatId.EvalTime,
+                          label: t('planStats.evalTime'),
+                          value: evalTime,
+                      },
+                  ]),
+        ],
         target: [
             {
                 id: PlanStatId.ProfitTargetToDrawdown,
                 label: t('planStats.ptdd'),
-                value: t('planStats.ptddValue', {
-                    bench: t(`ptddBench.${ptddBench(ptdd)}`),
-                    ratio: formatPtdd(format, ptdd),
-                }),
+                value: plan.isInstantFunded
+                    ? t('column.noEval')
+                    : t('planStats.ptddValue', {
+                          bench: t(`ptddBench.${ptddBench(ptdd)}`),
+                          ratio: formatPtdd(format, ptdd),
+                      }),
             },
         ],
     };
@@ -221,7 +239,7 @@ function planStats(
     engineText: EngineText,
     plan: Plan,
 ): readonly PlanStat[] {
-    const { minDays, target } = evalOnlyStats(toolsText, plan);
+    const { days, target } = evalOnlyStats(toolsText, engineText, plan);
     const evalDrawdown = drawdownLabel(engineText, plan.drawdown);
     const fundedDrawdown = drawdownLabel(engineText, plan.fundedDrawdown);
     return [
@@ -234,7 +252,7 @@ function planStats(
                       evalDrawdown),
         ),
         planPayoutStat(toolsText, plan),
-        ...minDays,
+        ...days,
         ...consistencyStat(
             toolsText,
             describeConsistencyBadge(toolsText, engineText, plan),
@@ -272,7 +290,7 @@ function statsAt(
     const consistency = planConsistencyLabels(engineText, plan);
     switch (stage) {
         case AccountStage.Eval: {
-            const { minDays, target } = evalOnlyStats(toolsText, plan);
+            const { days, target } = evalOnlyStats(toolsText, engineText, plan);
             return [
                 ...target,
                 drawdownStat(
@@ -280,7 +298,7 @@ function statsAt(
                     drawdownLabel(engineText, plan.drawdown),
                 ),
                 planPayoutStat(toolsText, plan),
-                ...minDays,
+                ...days,
                 ...consistencyStat(toolsText, consistency.eval),
                 ...dailyLossStat(
                     toolsText,

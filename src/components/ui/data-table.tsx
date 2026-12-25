@@ -13,6 +13,7 @@ import {
 import { useRef, useState } from 'react';
 
 import { useIsPagePending } from '~/components/PendingPage';
+import { Button } from '~/components/ui/button';
 import {
     DataTableBodyRow,
     DataTablePendingRow,
@@ -44,6 +45,7 @@ import {
     type DataTableRow,
     type DataTableServerPagination,
     type DataTableSlot,
+    type DataTableSubject,
 } from '~/components/ui/data-table.features';
 import { EmptyState } from '~/components/ui/empty-state';
 import {
@@ -78,6 +80,7 @@ export type DataTableProperties<TData extends RowData> = {
     caption?: string;
     className?: string;
     columns: DataTableColumn<TData>[];
+    columnsMenuPlace?: HTMLElement | null;
     data: TData[];
     emptyMessage?: string;
     emptyState?: DataTableSlot<TData>;
@@ -107,6 +110,7 @@ export type DataTableProperties<TData extends RowData> = {
     rowNote?: (row: TData) => React.ReactNode;
     rowSelection?: boolean;
     search?: DataTableSearch;
+    searchSubject?: DataTableSubject;
     serverPagination?: DataTableServerPagination;
     skeletonRows?: number;
     tableClassName?: string;
@@ -121,6 +125,7 @@ export function DataTable<TData extends RowData>({
     caption,
     className,
     columns,
+    columnsMenuPlace,
     data,
     emptyMessage,
     emptyState,
@@ -150,6 +155,7 @@ export function DataTable<TData extends RowData>({
     rowNote,
     rowSelection: enableSelection = false,
     search,
+    searchSubject,
     serverPagination,
     skeletonRows,
     tableClassName,
@@ -304,9 +310,11 @@ export function DataTable<TData extends RowData>({
         (hasTools || areFiltersPermanent || kind !== DataTableKind.Records);
     const areFiltersFoldable = hasTools && !areFiltersPermanent;
     const hasMenu =
-        (hasTools || hasColumnsMenu) &&
+        (hasTools || (hasColumnsMenu && isAnyHidden(firstVisibility))) &&
         hideableColumnsOf(table).length >= COLUMNS_MENU_MINIMUM;
     const cardParts = cardPartsOf(table.getVisibleLeafColumns());
+    const canClearInMessage =
+        hasTools && isFiltered && headerActions !== undefined;
     const hasRowActions = columns.some(
         ({ meta }) => meta?.isRowActions === true,
     );
@@ -327,6 +335,7 @@ export function DataTable<TData extends RowData>({
                     <DataTableToolbar
                         areFiltersFoldable={areFiltersFoldable}
                         areFiltersFolded={areFiltersFolded}
+                        columnsMenuPlace={columnsMenuPlace}
                         end={toolbarEnd}
                         filters={
                             hasFilters
@@ -344,7 +353,11 @@ export function DataTable<TData extends RowData>({
                         onClearFilters={clearFilters}
                         onSort={changeSorting}
                         search={hasTools ? shownSearch : undefined}
-                        searchLabel={filterPlaceholder}
+                        searchLabel={
+                            searchSubject === undefined
+                                ? filterPlaceholder
+                                : t(`searches.${searchSubject}`)
+                        }
                         sort={sorting[0]}
                         table={table}
                     />
@@ -436,7 +449,7 @@ export function DataTable<TData extends RowData>({
                                         className="h-auto p-0! whitespace-normal table-cards:block"
                                         colSpan={colCount}
                                     >
-                                        <div className="sticky left-0 flex min-h-28 w-[100cqw] items-center justify-center px-(--table-gutter) py-6 *:data-[slot=empty]:justify-center *:data-[slot=empty]:text-center">
+                                        <div className="sticky left-0 flex min-h-28 w-[100cqw] flex-col items-center justify-center gap-3 px-(--table-gutter) py-6 *:data-[slot=empty]:justify-center *:data-[slot=empty]:text-center">
                                             {renderDataTableSlot(
                                                 emptyState,
                                                 table,
@@ -451,6 +464,19 @@ export function DataTable<TData extends RowData>({
                                                         )
                                                     }
                                                 />
+                                            )}
+                                            {canClearInMessage && (
+                                                <Button
+                                                    className={cn(
+                                                        !areFiltersFolded &&
+                                                            'md:hidden',
+                                                    )}
+                                                    onClick={clearFilters}
+                                                    type="button"
+                                                    variant="outline"
+                                                >
+                                                    {t('clearFilters')}
+                                                </Button>
                                             )}
                                         </div>
                                     </TableCell>
@@ -527,6 +553,10 @@ export function DataTable<TData extends RowData>({
     );
 }
 
+function isAnyHidden(visibility: ColumnVisibilityState): boolean {
+    return Object.values(visibility).includes(false);
+}
+
 function renderDataTableSlot<TData extends RowData>(
     slot: DataTableSlot<TData> | undefined,
     table: ReactTable<typeof dataTableFeatures, TData>,
@@ -580,5 +610,6 @@ export {
     type DataTableServerPagination,
     type DataTableSlot,
     DataTableSortFunction,
+    DataTableSubject,
     hasActiveTableFilter,
 } from '~/components/ui/data-table.features';

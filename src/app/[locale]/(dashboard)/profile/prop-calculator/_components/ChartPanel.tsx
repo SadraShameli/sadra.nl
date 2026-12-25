@@ -10,7 +10,8 @@ import { type SimOutputs } from '~/lib/prop-calculator';
 import { ToolSectionId } from '~/lib/site/toolSectionIds';
 
 import { PlotPlaceholder } from './charts/PlotPlaceholder';
-import ChartTypeSelector from './ChartTypeSelector';
+import ChartTypeSelector, { EVAL_CHART_TYPES } from './ChartTypeSelector';
+import { OUTDATED_CLASS } from './invalidInputs';
 import { panelDescription } from './kpiDescriptions';
 import PercentileBar from './PercentileBar';
 import { PRINT_READY_AFTER_MS } from './printReady';
@@ -42,7 +43,9 @@ const NEAR_PX = 300;
 interface ChartPanelProperties {
     accountSize: number;
     chartType: ChartType;
-    maxEvalDays: number;
+    evalDayCap: number;
+    hasEval: boolean;
+    isOutdated: boolean;
     onChartTypeChange: (next: ChartType) => void;
     result: null | SimOutputs;
     totalTrials: number;
@@ -50,7 +53,7 @@ interface ChartPanelProperties {
 
 const SUBTITLE_COUNTS: Record<ChartType, (result: SimOutputs) => number> = {
     [ChartType.DaysToPassHistogram]: (r) => r.daysToPassValues.length,
-    [ChartType.Drawdown]: (r) => r.sampleEquityCurves.length,
+    [ChartType.Drawdown]: (r) => r.sampleDrawdownCurves.length,
     [ChartType.Equity]: (r) => r.sampleEquityCurves.length,
     [ChartType.FinalBalanceHistogram]: (r) => r.finalBalances.length,
     [ChartType.PassRate]: (r) => r.daysToPassValues.length,
@@ -68,12 +71,18 @@ const X_AXIS_KEY = {
 
 export default function ChartPanel({
     accountSize,
-    chartType,
-    maxEvalDays,
+    chartType: chosenType,
+    evalDayCap,
+    hasEval,
+    isOutdated,
     onChartTypeChange,
     result,
     totalTrials,
 }: ChartPanelProperties) {
+    const chartType =
+        hasEval || !EVAL_CHART_TYPES.has(chosenType)
+            ? chosenType
+            : ChartType.Equity;
     const { format, t } = useText('propTools');
     const pagesText = useText('propToolPages');
     const chartText = useText('propToolPages.chart');
@@ -89,19 +98,26 @@ export default function ChartPanel({
         <ToolSection
             actions={
                 <ChartTypeSelector
+                    hasEval={hasEval}
                     onChange={onChartTypeChange}
                     value={chartType}
                 />
             }
+            contentClassName={isOutdated ? OUTDATED_CLASS : undefined}
             description={
-                result === null ? (
+                isOutdated ? (
+                    t('results.outdated')
+                ) : result === null ? (
                     <PendingSentence className="w-8" write={subtitle} />
+                ) : SUBTITLE_COUNTS[chartType](result) === 0 ? (
+                    t('chart.nothing')
                 ) : (
                     subtitle(format.count(SUBTITLE_COUNTS[chartType](result)))
                 )
             }
             id={ToolSectionId.Charts}
             info={panelDescription(pagesText, chartType)}
+            isComputing={result === null}
             isPanel
             title={t('chart.heading')}
         >
@@ -112,7 +128,7 @@ export default function ChartPanel({
             >
                 {result === null
                     ? placeholder
-                    : chartOf(chartType, result, maxEvalDays, totalTrials)}
+                    : chartOf(chartType, result, evalDayCap, totalTrials)}
             </NearViewport>
             <ChartPercentiles
                 accountSize={accountSize}
@@ -126,7 +142,7 @@ export default function ChartPanel({
 function chartOf(
     chartType: ChartType,
     result: SimOutputs,
-    maxEvalDays: number,
+    evalDayCap: number,
     totalTrials: number,
 ): ReactNode {
     switch (chartType) {
@@ -134,10 +150,17 @@ function chartOf(
             return <DaysToPassHistogramView result={result} />;
         }
         case ChartType.Drawdown: {
-            return <DrawdownCurveChartView result={result} />;
+            return (
+                <DrawdownCurveChartView
+                    evalDayCap={evalDayCap}
+                    result={result}
+                />
+            );
         }
         case ChartType.Equity: {
-            return <EquityCurveChartView result={result} />;
+            return (
+                <EquityCurveChartView evalDayCap={evalDayCap} result={result} />
+            );
         }
         case ChartType.FinalBalanceHistogram: {
             return <FinalBalanceHistogramView result={result} />;
@@ -145,7 +168,7 @@ function chartOf(
         case ChartType.PassRate: {
             return (
                 <PassRateByDayChartView
-                    maxEvalDays={maxEvalDays}
+                    maxEvalDays={evalDayCap}
                     result={result}
                     totalTrials={totalTrials}
                 />

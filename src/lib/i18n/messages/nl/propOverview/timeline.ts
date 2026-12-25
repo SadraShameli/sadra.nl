@@ -10,7 +10,7 @@ export const dutchPropOverviewTimelineMessages: Translated<
     emptyTitle: 'Er is nog niets gebeurd',
     entry: 'Soort',
     info: 'Geld dat je ontving heeft een plus, geld dat je uitgaf een min.',
-    noMatch: 'Niets gevonden',
+    noMatch: 'Geen gebeurtenissen gevonden',
     payoutGrossCounted: '{status} (bruto geteld)',
     payoutNoCash: '{status} ({amount}, niet ontvangen)',
     search: 'Tijdlijn doorzoeken',

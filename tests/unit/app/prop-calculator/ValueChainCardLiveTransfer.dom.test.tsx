@@ -135,17 +135,9 @@ const PRICED_TRIGGER: CumulativePayoutTriggerAssumption = {
     },
 };
 
-const FUNDED_TRIGGER_LIST =
-    'ul[aria-label="When the firm moves the account to live: New funded account"]';
-const EVAL_TRIGGER_LIST =
-    'ul[aria-label="When the firm moves the account to live: New eval"]';
-
-const FUNDED_STEP_LIST =
-    'ul[aria-label="How the value of “New funded account” is calculated"]';
-const POST_PAYOUT_STEP_LIST =
-    'ul[aria-label="How the value of “After the first payout” is calculated"]';
-const EVAL_STEP_LIST =
-    'ul[aria-label="How the value of “New eval” is calculated"]';
+const FUNDED_STEP_LIST = 'ul[aria-label="New funded account"]';
+const POST_PAYOUT_STEP_LIST = 'ul[aria-label="After the first payout"]';
+const EVAL_STEP_LIST = 'ul[aria-label="New eval"]';
 
 function chainSteps(
     hazardSteps: readonly ValueChainStepKind[],
@@ -280,18 +272,19 @@ describe('ValueChainCard prints the live-transfer hazard behind each step (PT-73
         succeedWith([], [ValueChainStepKind.FreshFunded]);
 
         const info = valueChainInfo();
-        const list = info.querySelector(FUNDED_TRIGGER_LIST);
+        const list = info.querySelector(FUNDED_STEP_LIST);
         expect(list).not.toBeNull();
         expect(list?.textContent).toContain(
             assumptionText(ENGINE_TEXT, PRICED_TRIGGER),
         );
-        expect(info.querySelector(EVAL_TRIGGER_LIST)).toBeNull();
-        expect(info.querySelector(FUNDED_STEP_LIST)).toBeNull();
+        expect(info.querySelector(EVAL_STEP_LIST)).toBeNull();
     });
 
     it('prints no trigger line when no step priced a trigger', () => {
         succeedWith([ValueChainStepKind.FreshFunded]);
 
-        expect(valueChainInfo().querySelector(FUNDED_TRIGGER_LIST)).toBeNull();
+        expect(valueChainInfo().textContent).not.toContain(
+            assumptionText(ENGINE_TEXT, PRICED_TRIGGER),
+        );
     });
 });

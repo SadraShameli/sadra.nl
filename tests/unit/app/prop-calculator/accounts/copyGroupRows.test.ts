@@ -513,16 +513,16 @@ describe('copyGroupNameError', () => {
 
     it('names the limit when the name is too long', () => {
         expect(nameErrorOf('x'.repeat(MAX_ACCOUNT_LABEL_LENGTH + 1))).toBe(
-            `Keep the group name to ${MAX_ACCOUNT_LABEL_LENGTH} characters or fewer.`,
+            `Use at most ${MAX_ACCOUNT_LABEL_LENGTH} characters for the name of the group.`,
         );
     });
 
     it('refuses control, bidirectional and invisible characters', () => {
         expect(
             englishErrorText(copyGroupNameError('Main\ncopy') ?? ''),
-        ).toMatch(/^The group name must be one line/);
+        ).toMatch(/^The name of the group must be one line/);
         expect(englishErrorText(copyGroupNameError('Main‮copy') ?? '')).toMatch(
-            /^The group name must be one line/,
+            /^The name of the group must be one line/,
         );
     });
 });

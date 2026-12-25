@@ -65,7 +65,7 @@ describe('account screens in Dutch', () => {
         },
         {
             screen: <ForgotPasswordScreen isSent={Promise.resolve(false)} />,
-            texts: ['Wachtwoord vergeten?', 'sturen we je een resetlink'],
+            texts: ['Wachtwoord vergeten?', 'om een resetlink te krijgen'],
         },
         {
             screen: <ResetPasswordScreen token={Promise.resolve('token')} />,

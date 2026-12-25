@@ -92,7 +92,7 @@ describe('externalFirmNameError', () => {
     it('rejects a blank name, a name over the label limit and one of your firms again, ignoring letter case', () => {
         expect(nameErrorOf(' '.repeat(3), [])).toBe('Enter the firm name.');
         expect(nameErrorOf('x'.repeat(MAX_ACCOUNT_LABEL_LENGTH + 1), [])).toBe(
-            `Keep the firm name to ${MAX_ACCOUNT_LABEL_LENGTH} characters or fewer.`,
+            `Use at most ${MAX_ACCOUNT_LABEL_LENGTH} characters for the name of the firm.`,
         );
         expect(nameErrorOf('hola PRIME', [HOLA])).toBe(
             'One of your firms already has this name.',
@@ -102,7 +102,7 @@ describe('externalFirmNameError', () => {
     it('rejects a name that a listed firm already has, so the listed firm is picked instead', () => {
         const listed = ALL_FIRMS[0];
         expect(nameErrorOf(listed?.displayName.toUpperCase() ?? '', [])).toBe(
-            `${listed?.displayName ?? ''} is a listed firm; pick it from the list instead.`,
+            `${listed?.displayName ?? ''} is already in the list. Choose it there.`,
         );
     });
 });

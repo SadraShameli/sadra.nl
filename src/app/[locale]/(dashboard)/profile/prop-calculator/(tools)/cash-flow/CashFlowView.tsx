@@ -17,7 +17,7 @@ export function CashFlowView() {
     return (
         <>
             <ToolPageHeading toolId={ToolId.CashFlow} />
-            <div className="app-prop-calculator__cash-flow mb-10 flex flex-col gap-6">
+            <div className="app-prop-calculator__cash-flow flex flex-col gap-6">
                 <InputsSummary />
                 <ToolSection
                     id={ToolSectionId.CashFlow}

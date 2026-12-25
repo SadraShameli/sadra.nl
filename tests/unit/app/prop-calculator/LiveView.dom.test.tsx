@@ -313,7 +313,7 @@ describe('LiveView (PT-31b)', () => {
         currentState.state = state;
         await render(<LiveView key="first" />);
         const first = yearlyAverage();
-        expect(first).toMatch(/^\$[\d,]+ ± \$[\d,]+$/);
+        expect(first).toMatch(/^\$[\d,]+\u{A0}±\u{A0}\$[\d,]+$/u);
         expect(container.textContent).toContain('700 simulations');
         await render(<LiveView key="second" />);
         expect(yearlyAverage()).toBe(first);

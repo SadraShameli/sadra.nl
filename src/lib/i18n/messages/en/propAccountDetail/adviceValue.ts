@@ -18,10 +18,11 @@ export const accountDetailAdviceValueMessages = {
     },
     liveTransferUnknownPlan:
         'It is not known whether the chance to go live counts here.',
+    margin: 'The figure behind ± is the margin of error of the simulation.',
     requestNowTransfer:
         'Asking now also counts the chance that this payout moves you to live.',
     runBasis:
-        '{trials} simulations (number {seed}) of {horizon} funded days and up to {evalDays} eval days; {lag, select, measured {{days} days until a new account} other {a new account on the same day}}; commission {commission} per trade.',
+        '{trials} simulations of {horizon} funded days and up to {evalDays} eval days; {lag, select, measured {{days} days until a new account} other {a new account on the same day}}; commission {commission} per trade.',
     sentLiveContinuing: 'Keep trading: {share}',
     sentLiveRequestNow: 'Ask for it now: {share}',
     valueBasis:

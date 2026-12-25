@@ -17,11 +17,6 @@ export type SensorHubScopeController = {
     setSensor: (sensorId: number | undefined) => void;
 };
 
-export type SensorHubScopeCounts = {
-    device?: ReadonlyMap<number, number>;
-    location?: ReadonlyMap<number, number>;
-};
-
 type ScopeDevice = {
     device_id: number;
     id: number;
@@ -47,13 +42,11 @@ const EMPTY_SCOPE: SensorHubScope = {
 
 export function SensorHubScopeFilters({
     controller,
-    counts,
     devices,
     locations,
     sensors,
 }: {
     controller: SensorHubScopeController;
-    counts?: SensorHubScopeCounts;
     devices?: readonly ScopeDevice[];
     locations: readonly ScopeLocation[];
     sensors?: readonly ScopeEntity[];
@@ -80,7 +73,6 @@ export function SensorHubScopeFilters({
                 label={t('location')}
                 onValueChange={(value) => controller.setLocation(toId(value))}
                 options={locations.map((location) => ({
-                    count: counts?.location?.get(location.id),
                     label: locationNames.get(location.id),
                     value: String(location.id),
                 }))}
@@ -92,7 +84,6 @@ export function SensorHubScopeFilters({
                     label={t('device')}
                     onValueChange={(value) => controller.setDevice(toId(value))}
                     options={devicesInLocation.map((device) => ({
-                        count: counts?.device?.get(device.id),
                         label: deviceNames.get(device.id),
                         value: String(device.id),
                     }))}

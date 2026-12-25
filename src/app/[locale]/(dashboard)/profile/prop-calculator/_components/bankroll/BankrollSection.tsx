@@ -4,6 +4,7 @@ import { ToolPanel } from '~/components/ToolPanel';
 
 interface BankrollSectionProperties {
     readonly children: ReactNode;
+    readonly description?: ReactNode;
     readonly headingId: string;
     readonly info: ReactNode;
     readonly isComputing?: boolean;
@@ -12,6 +13,7 @@ interface BankrollSectionProperties {
 
 export function BankrollSection({
     children,
+    description,
     headingId,
     info,
     isComputing = false,
@@ -20,6 +22,7 @@ export function BankrollSection({
     return (
         <section aria-labelledby={headingId}>
             <ToolPanel
+                description={description}
                 info={info}
                 isComputing={isComputing}
                 title={title}

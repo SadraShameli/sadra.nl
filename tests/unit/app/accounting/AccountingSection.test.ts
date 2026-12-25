@@ -37,7 +37,7 @@ describe('accounting page headers', () => {
                 navigationLabel(accountingSectionPage(section).titleKey),
             ),
         ).toEqual([
-            'Import',
+            'New import',
             'Visualizations',
             'Imports',
             'Transactions',
@@ -53,7 +53,7 @@ describe('ACCOUNTING_NAV', () => {
     it('lists the short section nav in order', () => {
         expect(
             ACCOUNTING_NAV.map((item) => navigationLabel(item.labelKey)),
-        ).toEqual(['Import', 'Visualizations', 'Imports', 'Data', 'Setup']);
+        ).toEqual(['New import', 'Visualizations', 'Imports', 'Data', 'Setup']);
         expect(ACCOUNTING_NAV.map((item) => item.href)).toEqual([
             accounting.index,
             accounting.visualizations,
@@ -168,6 +168,6 @@ describe('ACCOUNTING_NAV', () => {
         }
         expect(currentLabels(accounting.mutations)).toEqual(['Entries']);
         expect(currentLabels(accounting.connections)).toEqual(['Connections']);
-        expect(currentLabels(accounting.index)).toEqual(['Import']);
+        expect(currentLabels(accounting.index)).toEqual(['New import']);
     });
 });

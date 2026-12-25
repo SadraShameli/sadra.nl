@@ -27,6 +27,7 @@ import {
     DataTable,
     DataTableCardPriority,
     DataTableColumnKind,
+    DataTableSubject,
 } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -41,6 +42,7 @@ import {
 } from '~/components/ui/select';
 import { Textarea } from '~/components/ui/textarea';
 import { errorText } from '~/lib/i18n/ErrorText';
+import { TypedNumberUnit } from '~/lib/i18n/typedNumber';
 import { useText } from '~/lib/i18n/useText';
 import {
     EntryTextKind,
@@ -60,9 +62,12 @@ import {
     isListPending,
     type ListQuery,
     ListQueryStatus,
+    withoutEmptyColumns,
 } from './DetailParts';
 import { nullIfBlank, parsedOrIssues } from './formParsing';
+import { SaveFailureNotice } from './SaveFailureNotice';
 import { useRecordDialog } from './useRecordDialog';
+import { useSaveFailure } from './useSaveFailure';
 
 enum PayoutsSectionColumn {
     ApprovedOn = 'approved-on',
@@ -152,139 +157,160 @@ export function PayoutsSection({
             {hasListRows(query) && (
                 <>
                     <DataTable
-                        columns={[
-                            {
-                                accessorFn: (row) => row.requestedOn,
-                                cell: ({ row: { original: row } }) => (
-                                    <div className="tabular-nums">
-                                        {format.date(row.requestedOn)}
-                                    </div>
-                                ),
-                                header: t('ledgerRecords.payouts.requested'),
-                                id: PayoutsSectionColumn.Requested,
-                                meta: {
-                                    isRowHeader: true,
-                                    kind: DataTableColumnKind.Date,
+                        columns={withoutEmptyColumns<PayoutRow>(
+                            [
+                                {
+                                    accessorFn: (row) => row.requestedOn,
+                                    cell: ({ row: { original: row } }) => (
+                                        <div className="tabular-nums">
+                                            {format.date(row.requestedOn)}
+                                        </div>
+                                    ),
+                                    header: t(
+                                        'ledgerRecords.payouts.requested',
+                                    ),
+                                    id: PayoutsSectionColumn.Requested,
+                                    meta: {
+                                        isRowHeader: true,
+                                        kind: DataTableColumnKind.Date,
+                                    },
                                 },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    payoutStatusLabel(accountsText, row.status),
-                                cell: ({ row: { original: row } }) => (
-                                    <StatusBadge
-                                        tone={PAYOUT_STATUS_TONE[row.status]}
-                                    >
-                                        {payoutStatusLabel(
+                                {
+                                    accessorFn: (row) =>
+                                        payoutStatusLabel(
                                             accountsText,
                                             row.status,
-                                        )}
-                                    </StatusBadge>
-                                ),
-                                header: t('ledgerRecords.status'),
-                                id: PayoutsSectionColumn.Status,
-                                meta: {
-                                    cardPriority: DataTableCardPriority.Main,
-                                },
-                            },
-                            {
-                                accessorFn: (row) => row.grossCents,
-                                cell: ({ row: { original: row } }) => (
-                                    <>{usdCentsText(format, row.grossCents)}</>
-                                ),
-                                header: t('ledgerRecords.payouts.gross'),
-                                id: PayoutsSectionColumn.Gross,
-                                meta: {
-                                    cardPriority: DataTableCardPriority.Main,
-                                    kind: DataTableColumnKind.Number,
-                                },
-                            },
-                            {
-                                accessorFn: (row) => row.netCents,
-                                cell: ({ row: { original: row } }) => (
-                                    <ReceivedPayout payout={row} />
-                                ),
-                                header: t('ledgerRecords.payouts.received'),
-                                id: PayoutsSectionColumn.Received,
-                                meta: {
-                                    cardPriority: DataTableCardPriority.Main,
-                                    kind: DataTableColumnKind.Number,
-                                },
-                            },
-                            {
-                                accessorFn: (row) => row.approvedOn,
-                                cell: ({ row: { original: row } }) =>
-                                    row.approvedOn === null ? (
-                                        <MissingValue />
-                                    ) : (
-                                        format.date(row.approvedOn)
-                                    ),
-                                header: t('ledgerRecords.payouts.approvedOn'),
-                                id: PayoutsSectionColumn.ApprovedOn,
-                                meta: { kind: DataTableColumnKind.Date },
-                            },
-                            {
-                                accessorFn: (row) => row.paidOn,
-                                cell: ({ row: { original: row } }) =>
-                                    row.paidOn === null ? (
-                                        <MissingValue />
-                                    ) : (
-                                        format.date(row.paidOn)
-                                    ),
-                                header: t('ledgerRecords.paidOn'),
-                                id: PayoutsSectionColumn.PaidOn,
-                                meta: { kind: DataTableColumnKind.Date },
-                            },
-                            {
-                                accessorFn: (row) => row.note,
-                                cell: ({ row: { original: row } }) =>
-                                    row.note ?? <MissingValue />,
-                                header: t('ledgerRecords.note'),
-                                id: PayoutsSectionColumn.Note,
-                                meta: { isLongText: true },
-                            },
-                            rowActionsColumn<PayoutRow>({
-                                actionsOf: (row) => [
-                                    ...(canRecord
-                                        ? [
-                                              editRowAction(() => {
-                                                  dialog.startEditing(row);
-                                              }),
-                                          ]
-                                        : []),
-                                    deleteRowAction({
-                                        description: t(
-                                            'ledgerRecords.payouts.deleteDescription',
                                         ),
-                                        onDelete: () => {
-                                            remove.mutate({ id: row.id });
-                                        },
-                                        title: t(
-                                            'ledgerRecords.payouts.deleteTitle',
-                                            {
-                                                amount: usdCentsText(
-                                                    format,
-                                                    row.grossCents,
-                                                ),
-                                                date: format.date(
-                                                    row.requestedOn,
-                                                ),
+                                    cell: ({ row: { original: row } }) => (
+                                        <StatusBadge
+                                            tone={
+                                                PAYOUT_STATUS_TONE[row.status]
+                                            }
+                                        >
+                                            {payoutStatusLabel(
+                                                accountsText,
+                                                row.status,
+                                            )}
+                                        </StatusBadge>
+                                    ),
+                                    header: t('ledgerRecords.status'),
+                                    id: PayoutsSectionColumn.Status,
+                                    meta: {
+                                        cardPriority:
+                                            DataTableCardPriority.Main,
+                                    },
+                                },
+                                {
+                                    accessorFn: (row) => row.grossCents,
+                                    cell: ({ row: { original: row } }) => (
+                                        <>
+                                            {usdCentsText(
+                                                format,
+                                                row.grossCents,
+                                            )}
+                                        </>
+                                    ),
+                                    header: t('ledgerRecords.payouts.gross'),
+                                    id: PayoutsSectionColumn.Gross,
+                                    meta: {
+                                        cardPriority:
+                                            DataTableCardPriority.Main,
+                                        kind: DataTableColumnKind.Number,
+                                    },
+                                },
+                                {
+                                    accessorFn: (row) => row.netCents,
+                                    cell: ({ row: { original: row } }) => (
+                                        <ReceivedPayout payout={row} />
+                                    ),
+                                    header: t('ledgerRecords.payouts.received'),
+                                    id: PayoutsSectionColumn.Received,
+                                    meta: {
+                                        cardPriority:
+                                            DataTableCardPriority.Main,
+                                        kind: DataTableColumnKind.Number,
+                                    },
+                                },
+                                {
+                                    accessorFn: (row) => row.approvedOn,
+                                    cell: ({ row: { original: row } }) =>
+                                        row.approvedOn === null ? (
+                                            <MissingValue />
+                                        ) : (
+                                            format.date(row.approvedOn)
+                                        ),
+                                    header: t(
+                                        'ledgerRecords.payouts.approvedOn',
+                                    ),
+                                    id: PayoutsSectionColumn.ApprovedOn,
+                                    meta: { kind: DataTableColumnKind.Date },
+                                },
+                                {
+                                    accessorFn: (row) => row.paidOn,
+                                    cell: ({ row: { original: row } }) =>
+                                        row.paidOn === null ? (
+                                            <MissingValue />
+                                        ) : (
+                                            format.date(row.paidOn)
+                                        ),
+                                    header: t('ledgerRecords.paidOn'),
+                                    id: PayoutsSectionColumn.PaidOn,
+                                    meta: { kind: DataTableColumnKind.Date },
+                                },
+                                {
+                                    accessorFn: (row) => row.note,
+                                    cell: ({ row: { original: row } }) =>
+                                        row.note ?? <MissingValue />,
+                                    header: t('ledgerRecords.note'),
+                                    id: PayoutsSectionColumn.Note,
+                                    meta: { isLongText: true },
+                                },
+                                rowActionsColumn<PayoutRow>({
+                                    actionsOf: (row) => [
+                                        ...(canRecord
+                                            ? [
+                                                  editRowAction(() => {
+                                                      dialog.startEditing(row);
+                                                  }),
+                                              ]
+                                            : []),
+                                        deleteRowAction({
+                                            description: t(
+                                                'ledgerRecords.payouts.deleteDescription',
+                                            ),
+                                            onDelete: () => {
+                                                remove.mutate({ id: row.id });
                                             },
-                                        ),
-                                    }),
-                                ],
-                                isPendingOf: (row) =>
-                                    remove.isPending &&
-                                    remove.variables.id === row.id,
-                                labelOf: (row) =>
-                                    t('ledgerRecords.payouts.row', {
-                                        date: format.date(row.requestedOn),
-                                    }),
-                            }),
-                        ]}
+                                            title: t(
+                                                'ledgerRecords.payouts.deleteTitle',
+                                                {
+                                                    amount: usdCentsText(
+                                                        format,
+                                                        row.grossCents,
+                                                    ),
+                                                    date: format.date(
+                                                        row.requestedOn,
+                                                    ),
+                                                },
+                                            ),
+                                        }),
+                                    ],
+                                    isPendingOf: (row) =>
+                                        remove.isPending &&
+                                        remove.variables.id === row.id,
+                                    labelOf: (row) =>
+                                        t('ledgerRecords.payouts.row', {
+                                            date: format.date(row.requestedOn),
+                                        }),
+                                }),
+                            ],
+                            query,
+                        )}
                         data={[...(rows ?? [])]}
                         initialSorting={NEWEST_FIRST}
                         isLoading={isListPending(query)}
                         rowId={(row) => row.id}
+                        searchSubject={DataTableSubject.Payouts}
                         skeletonRows={2}
                     />
                     <GrossOnlyPayoutsNote
@@ -381,6 +407,8 @@ function MoneyField({
                     <MoneyInput
                         aria-invalid={fieldState.invalid}
                         id={`${formId}-${field.name}`}
+                        isGrouped
+                        unit={TypedNumberUnit.Dollar}
                         {...field}
                     />
                     <FieldError errors={[fieldState.error]} />
@@ -422,6 +450,7 @@ function PayoutForm({
         resolver: zodResolver(schema, undefined, { raw: true }),
     });
     const formId = useId();
+    const failure = useSaveFailure(onFailure);
     const status = useWatch({ control: form.control, name: 'status' });
     const hasStoredApproval = defaults.approvedOn !== '';
     const hasStoredPayment = defaults.paidOn !== '';
@@ -438,6 +467,7 @@ function PayoutForm({
     const save = async (values: PayoutFormValues) => {
         const parsed = schema.safeParse(values);
         if (!parsed.success) return;
+        failure.clear();
         const draft = parsed.data;
         try {
             if (editing === null) {
@@ -458,7 +488,7 @@ function PayoutForm({
             }
             onDone();
         } catch (error) {
-            onFailure(error);
+            failure.report(error);
         } finally {
             await queryClient.invalidateQueries(api.propAccounts.pathFilter());
         }
@@ -586,6 +616,7 @@ function PayoutForm({
                     </Field>
                 )}
             />
+            <SaveFailureNotice message={failure.message} />
         </FormDialog>
     );
 }

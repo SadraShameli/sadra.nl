@@ -5,12 +5,15 @@ import { CircleCheck, FileUp } from 'lucide-react';
 import {
     type ReactNode,
     useDeferredValue,
+    useEffect,
+    useEffectEvent,
     useId,
     useMemo,
     useRef,
     useState,
 } from 'react';
 import { toast } from 'sonner';
+import { z } from 'zod';
 
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
 import { accountFirmOptions } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountPlanOptions';
@@ -18,10 +21,8 @@ import {
     ErrorNoticeTitle,
     QueryErrorNotice,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
-import {
-    messageWithConsequence,
-    sentenceOf,
-} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
+import { messageWithConsequence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
+import { useIsPagePending } from '~/components/PendingPage';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
@@ -32,30 +33,41 @@ import {
     DataTableCardPriority,
     type DataTableColumn,
     DataTableKind,
+    DataTableSubject,
 } from '~/components/ui/data-table';
 import { Field, FieldLabel } from '~/components/ui/field';
 import { FilePicker } from '~/components/ui/file-picker';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { Textarea } from '~/components/ui/textarea';
+import { WarningNote } from '~/components/WarningNote';
+import { sentenceOf } from '~/lib/i18n/sentenceOf';
 import { type FullTextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 import {
     AccountStage,
+    accountStageLabel,
     AccountTracking,
     DashboardBalanceConvention,
     type ExternalFirmName,
+    planNameOf,
+    RoundStatus,
+    usdCentsText,
 } from '~/lib/prop-accounts';
+import { type AccountsText } from '~/lib/prop-accounts/core';
 import {
     ACCOUNT_CSV_COLUMNS,
     AccountCsvColumn,
+    type AccountImportRow,
     csvCommitPayload,
     CsvFailureKind,
     type CsvIssue,
     csvIssues,
     type CsvPreview,
+    type CsvPreviewRow,
     CsvTableKind,
     describeCsvFailure,
     type ExistingAccountLabel,
+    type ExistingRoundLabel,
     MAX_CSV_BYTES,
     previewAccountCsv,
     previewSnapshotCsv,
@@ -65,10 +77,13 @@ import {
     type SnapshotCsvAccount,
     SnapshotCsvColumn,
     snapshotCsvWarnings,
+    type SnapshotImportRow,
 } from '~/lib/prop-accounts/csv';
+import { findFirm } from '~/lib/prop-calculator';
 import { useTRPC } from '~/trpc/react';
 
 import { ColumnsCard } from './ColumnsCard';
+import { takeEarlyText } from './earlyText';
 import { EXAMPLE_ACCOUNT_CSV, EXAMPLE_SNAPSHOT_CSV } from './exampleCsv';
 import { ImportKind } from './importKind';
 import { PlanCodesDialog } from './PlanCodesDialog';
@@ -78,9 +93,11 @@ enum PreviewColumn {
     Line = 'line',
 }
 
+type ImportColumn = AccountCsvColumn | SnapshotCsvColumn;
+
 type ImportPageText = FullTextContext<'propAccountPages.import'>;
 
-interface ImportPanelProperties<Column extends string, Value> {
+interface ImportPanelProperties<Column extends ImportColumn, Value> {
     readonly columns: readonly Column[];
     readonly commitError: null | string;
     readonly describeColumn: (column: Column) => string;
@@ -95,8 +112,10 @@ interface ImportPanelProperties<Column extends string, Value> {
     readonly previewIsCurrent: boolean;
     readonly reference?: ReactNode;
     readonly required: readonly Column[];
+    readonly showCell: ShowCell<Column, Value>;
     readonly shownColumns: readonly (Column & ShownColumn)[];
     readonly text: string;
+    readonly titleOf: (column: Column) => string;
     readonly warnings: readonly CsvIssue[];
 }
 
@@ -106,6 +125,11 @@ interface ImportText {
     readonly setText: (text: string) => void;
     readonly text: string;
 }
+
+type ShowCell<Column extends string, Value> = (
+    column: Column,
+    row: CsvPreviewRow<Column, Value>,
+) => string | undefined;
 
 type ShownColumn =
     | (typeof ACCOUNT_SHOWN_COLUMNS)[number]
@@ -183,10 +207,34 @@ export function ImportView() {
     );
 }
 
-function accountColumnHints({
-    format,
-    t,
-}: ImportPageText): Readonly<Record<AccountCsvColumn, string>> {
+function accountCellText(
+    text: AccountsText,
+    column: AccountCsvColumn,
+    { cells, value }: CsvPreviewRow<AccountCsvColumn, AccountImportRow>,
+): string | undefined {
+    const written = cells.get(column);
+    if (column === AccountCsvColumn.Stage) {
+        const stage = z
+            .enum(AccountStage)
+            .safeParse(written?.trim().toLowerCase());
+        return stage.success ? accountStageLabel(text, stage.data) : written;
+    }
+    if (value === null || value.tracking === AccountTracking.LedgerOnly) {
+        return written;
+    }
+    const firm = findFirm(value.firmId);
+    if (column === AccountCsvColumn.Firm) return firm?.displayName ?? written;
+    if (column !== AccountCsvColumn.Plan) return written;
+    const plan = firm?.findPlanBySerial(value.planSerial) ?? null;
+    return plan === null
+        ? written
+        : text.format.planName(planNameOf(plan.label));
+}
+
+function accountColumnHints(
+    { format, t }: ImportPageText,
+    accountsText: AccountsText,
+): Readonly<Record<AccountCsvColumn, string>> {
     const date = t('hint.date');
     const personalCap = t('hint.personalCap');
     return {
@@ -202,9 +250,8 @@ function accountColumnHints({
         [AccountCsvColumn.ExternalAlias]: t('hint.externalAlias'),
         [AccountCsvColumn.Firm]: t('hint.firm', {
             firms: accountFirmOptions()
-                .map(({ firmId, label }) => `${label} (${firmId})`)
+                .map(({ label }) => label)
                 .join(', '),
-            ledgerOnly: AccountTracking.LedgerOnly,
         }),
         [AccountCsvColumn.FirstFundedTradeOn]: date,
         [AccountCsvColumn.FundedOn]: date,
@@ -220,14 +267,16 @@ function accountColumnHints({
         [AccountCsvColumn.PayoutRequestOverride]: t(
             'hint.payoutRequestOverride',
         ),
-        [AccountCsvColumn.Plan]: t('hint.plan', {
-            ledgerOnly: AccountTracking.LedgerOnly,
-        }),
+        [AccountCsvColumn.Plan]: t('hint.plan'),
         [AccountCsvColumn.PurchasedOn]: date,
         [AccountCsvColumn.RetainedCushion]: t('hint.retainedCushion'),
         [AccountCsvColumn.Round]: t('hint.round'),
         [AccountCsvColumn.Stage]: t('hint.stage', {
-            stages: Object.values(AccountStage).join(', '),
+            stages: format.disjunctionList(
+                Object.values(AccountStage).map((stage) =>
+                    accountStageLabel(accountsText, stage),
+                ),
+            ),
         }),
         [AccountCsvColumn.Tags]: t('hint.tags'),
         [AccountCsvColumn.Tracking]: t('hint.tracking', {
@@ -242,12 +291,15 @@ function AccountImport({
     accounts,
     externalFirms,
     isOutdated,
+    rounds,
 }: {
     accounts: readonly ExistingAccountLabel[] | undefined;
     externalFirms: readonly ExternalFirmName[] | undefined;
     isOutdated: boolean;
+    rounds: readonly ExistingRoundLabel[] | undefined;
 }) {
     const pageText = useText('propAccountPages.import');
+    const accountsText = useText('propAccounts');
     const { t } = pageText;
     const api = useTRPC();
     const { clearCommitted, markCommitted, setText, text } = useImportText();
@@ -273,12 +325,18 @@ function AccountImport({
         () =>
             accounts === undefined ||
             externalFirms === undefined ||
+            rounds === undefined ||
             deferredText.trim() === ''
                 ? null
-                : previewAccountCsv(deferredText, accounts, externalFirms),
-        [deferredText, accounts, externalFirms],
+                : previewAccountCsv(
+                      deferredText,
+                      accounts,
+                      externalFirms,
+                      rounds,
+                  ),
+        [deferredText, accounts, externalFirms, rounds],
     );
-    const columnHints = accountColumnHints(pageText);
+    const columnHints = accountColumnHints(pageText, accountsText);
 
     return (
         <div className="flex flex-col gap-6">
@@ -302,8 +360,12 @@ function AccountImport({
                 previewIsCurrent={deferredText === text}
                 reference={<PlanCodesDialog />}
                 required={REQUIRED_ACCOUNT_CSV_COLUMNS}
+                showCell={(column, row) =>
+                    accountCellText(accountsText, column, row)
+                }
                 shownColumns={ACCOUNT_SHOWN_COLUMNS}
                 text={text}
+                titleOf={(column) => t(`accountColumn.${column}`)}
                 warnings={NO_CSV_WARNINGS}
             />
         </div>
@@ -322,12 +384,22 @@ function AccountImportTab({
     const externalFirmsQuery = useQuery(
         api.propAccounts.externalFirm.list.queryOptions(),
     );
+    const roundsQuery = useQuery(api.propAccounts.round.list.queryOptions());
     if (externalFirmsQuery.isError && externalFirmsQuery.data === undefined) {
         return (
             <QueryErrorNotice
                 consequence={t('consequence.firms')}
                 query={externalFirmsQuery}
                 title={ErrorNoticeTitle.Firms}
+            />
+        );
+    }
+    if (roundsQuery.isError && roundsQuery.data === undefined) {
+        return (
+            <QueryErrorNotice
+                consequence={t('consequence.rounds')}
+                query={roundsQuery}
+                title={t('roundsLoadFailed')}
             />
         );
     }
@@ -341,17 +413,20 @@ function AccountImportTab({
             <AccountImport
                 accounts={accounts}
                 externalFirms={externalFirmsQuery.data}
-                isOutdated={isOutdated || externalFirmsQuery.isError}
+                isOutdated={
+                    isOutdated ||
+                    externalFirmsQuery.isError ||
+                    roundsQuery.isError
+                }
+                rounds={roundsQuery.data?.filter(
+                    (round) => round.status !== RoundStatus.Closed,
+                )}
             />
         </>
     );
 }
 
-function columnTitle(t: ImportPageText['t'], column: ShownColumn): string {
-    return t(`column.${column}`);
-}
-
-function CsvImportPanel<Column extends string, Value>({
+function CsvImportPanel<Column extends ImportColumn, Value>({
     columns,
     commitError,
     describeColumn,
@@ -366,12 +441,25 @@ function CsvImportPanel<Column extends string, Value>({
     previewIsCurrent,
     reference,
     required,
+    showCell,
     shownColumns,
     text,
+    titleOf,
     warnings,
 }: ImportPanelProperties<Column, Value>) {
     const { t } = useText('propAccountPages.import');
     const accountsText = useText('propAccounts');
+    const isPending = useIsPagePending();
+    const textReference = useRef<HTMLTextAreaElement>(null);
+    const readEarlyText = useEffectEvent(() => {
+        if (isPending) return;
+        const kept = takeEarlyText(kind);
+        const early = kept === '' ? (textReference.current?.value ?? '') : kept;
+        if (early !== '' && early !== text) onTextChange(early);
+    });
+    useEffect(() => {
+        readEarlyText();
+    }, []);
     const baseId = useId();
     const textId = `${baseId}-text`;
     const fileId = `${baseId}-file`;
@@ -409,7 +497,6 @@ function CsvImportPanel<Column extends string, Value>({
             className={`app-prop-accounts__import-${kind} flex flex-col gap-6`}
         >
             <ToolPanel
-                actions={reference}
                 contentClassName="gap-4"
                 info={info}
                 title={t(`heading.${kind}`)}
@@ -435,6 +522,7 @@ function CsvImportPanel<Column extends string, Value>({
                     <FieldLabel htmlFor={textId}>{t('csvText')}</FieldLabel>
                     <Textarea
                         className="min-h-36"
+                        data-early-text={kind}
                         disabled={isCommitting}
                         id={textId}
                         onChange={(event) => {
@@ -443,6 +531,7 @@ function CsvImportPanel<Column extends string, Value>({
                             onTextChange(event.target.value);
                         }}
                         placeholder={t(`placeholder.${kind}`)}
+                        ref={textReference}
                         spellCheck={false}
                         value={text}
                     />
@@ -467,7 +556,16 @@ function CsvImportPanel<Column extends string, Value>({
                         issueCount={issues.length}
                         kind={kind}
                         preview={preview}
+                        showCell={showCell}
                         shownColumns={shownColumns}
+                        titleOf={(column) => {
+                            const known = columns.find(
+                                (name) => name === column,
+                            );
+                            return known === undefined
+                                ? column
+                                : titleOf(known);
+                        }}
                         warnings={warnings}
                     />
                 )}
@@ -478,6 +576,14 @@ function CsvImportPanel<Column extends string, Value>({
                     />
                 )}
                 <div className="flex flex-wrap items-center justify-end gap-2">
+                    {preview === null && text.trim() !== '' && (
+                        <p
+                            className="m-0 mr-auto text-sm text-ink-muted"
+                            role="status"
+                        >
+                            {t('preview.checking')}
+                        </p>
+                    )}
                     {preview !== null && payload === null && (
                         <p className="m-0 mr-auto text-sm text-ink-muted">
                             {t('fixIssues')}
@@ -503,7 +609,6 @@ function CsvImportPanel<Column extends string, Value>({
                             if (payload !== null) onCommit(payload);
                         }}
                         type="button"
-                        variant={canCommit ? 'default' : 'outline'}
                     >
                         <FileUp />
                         {payload === null
@@ -520,7 +625,9 @@ function CsvImportPanel<Column extends string, Value>({
                 describeColumn={describeColumn}
                 example={example}
                 kind={kind}
+                reference={reference}
                 required={required}
+                titleOf={titleOf}
             />
         </section>
     );
@@ -529,24 +636,29 @@ function CsvImportPanel<Column extends string, Value>({
 function describeIssue(
     { t, writeError }: ImportPageText,
     issue: CsvIssue,
+    titleOf: (column: string) => string,
 ): string {
-    const problem = writeError(issue.message);
+    const problem = sentenceOf(writeError(issue.message));
     return issue.column === null
-        ? t('preview.lineIssue', { problem })
-        : t('preview.columnIssue', { column: issue.column, problem });
+        ? problem
+        : t('preview.columnIssue', { column: titleOf(issue.column), problem });
 }
 
 function PreviewTable<Column extends string, Value>({
     issueCount,
     kind,
     preview,
+    showCell,
     shownColumns,
+    titleOf,
     warnings,
 }: {
     issueCount: number;
     kind: ImportKind;
     preview: Extract<CsvPreview<Column, Value>, { kind: CsvTableKind.Parsed }>;
+    showCell: ShowCell<Column, Value>;
     shownColumns: readonly (Column & ShownColumn)[];
+    titleOf: (column: string) => string;
     warnings: readonly CsvIssue[];
 }) {
     const text = useText('propAccountPages.import');
@@ -609,6 +721,7 @@ function PreviewTable<Column extends string, Value>({
                                         {t('preview.ready')}
                                     </span>
                                     <RowWarnings
+                                        titleOf={titleOf}
                                         warnings={
                                             warningsByRow.get(row.rowNumber) ??
                                             NO_CSV_WARNINGS
@@ -619,7 +732,11 @@ function PreviewTable<Column extends string, Value>({
                                 <ul className="m-0 flex list-none flex-col gap-1 p-0">
                                     {row.issues.map((issue, index) => (
                                         <li key={index}>
-                                            {describeIssue(text, issue)}
+                                            {describeIssue(
+                                                text,
+                                                issue,
+                                                titleOf,
+                                            )}
                                         </li>
                                     ))}
                                 </ul>
@@ -633,8 +750,8 @@ function PreviewTable<Column extends string, Value>({
                     },
                     ...shownColumns.map(
                         (column, index): DataTableColumn<PreviewRow> => ({
-                            accessorFn: (row) => row.cells.get(column),
-                            header: columnTitle(t, column),
+                            accessorFn: (row) => showCell(column, row),
+                            header: titleOf(column),
                             id: column,
                             meta: {
                                 cardPriority:
@@ -649,25 +766,45 @@ function PreviewTable<Column extends string, Value>({
                 data={[...preview.rows]}
                 kind={DataTableKind.Sequence}
                 rowId={(row) => String(row.rowNumber)}
+                searchSubject={DataTableSubject.Rows}
             />
         </div>
     );
 }
 
-function RowWarnings({ warnings }: { warnings: readonly CsvIssue[] }) {
+function RowWarnings({
+    titleOf,
+    warnings,
+}: {
+    titleOf: (column: string) => string;
+    warnings: readonly CsvIssue[];
+}) {
     const text = useText('propAccountPages.import');
     if (warnings.length === 0) return null;
     return (
         <ul className="flex flex-col gap-1">
             {warnings.map((warning, index) => (
                 <li key={index}>
-                    {text.t('preview.warning', {
-                        issue: describeIssue(text, warning),
-                    })}
+                    <WarningNote>
+                        {describeIssue(text, warning, titleOf)}
+                    </WarningNote>
                 </li>
             ))}
         </ul>
     );
+}
+
+function snapshotCellText(
+    { format }: ImportPageText,
+    column: SnapshotCsvColumn,
+    { cells, value }: CsvPreviewRow<SnapshotCsvColumn, SnapshotImportRow>,
+): string | undefined {
+    if (value !== null && column === SnapshotCsvColumn.AsOf) {
+        return format.date(value.asOf);
+    }
+    return value !== null && column === SnapshotCsvColumn.Balance
+        ? usdCentsText(format, value.balanceCents)
+        : cells.get(column);
 }
 
 function snapshotColumnHints({
@@ -792,8 +929,12 @@ function SnapshotImport({
                 preview={preview}
                 previewIsCurrent={deferredText === text}
                 required={REQUIRED_SNAPSHOT_CSV_COLUMNS}
+                showCell={(column, row) =>
+                    snapshotCellText(pageText, column, row)
+                }
                 shownColumns={SNAPSHOT_SHOWN_COLUMNS}
                 text={text}
+                titleOf={(column) => t(`balanceColumn.${column}`)}
                 warnings={warnings}
             />
         </div>

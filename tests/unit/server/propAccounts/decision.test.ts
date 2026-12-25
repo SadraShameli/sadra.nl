@@ -60,7 +60,7 @@ describe('propAccounts.decision', () => {
             await rejectionOf(caller.decision.create(DECISION)),
         );
         expect(shape.data.code).toBe('BAD_REQUEST');
-        expect(shape.message).toContain('"Ledger one"');
+        expect(shape.message).toContain('“Ledger one”');
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.NotModeledForOperation),
         );

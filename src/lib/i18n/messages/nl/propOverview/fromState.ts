@@ -27,12 +27,19 @@ export const dutchPropOverviewFromStateMessages: Translated<
         'consistency-not-met':
             'Als alle winst op één dag komt, is de consistentieregel overtreden.',
         'min-trading-days-not-met':
-            'Je hebt nog meer handelsdagen nodig om te slagen.',
+            'Je hebt nog meer handelsdagen nodig om de eval te halen.',
     },
     gatesLabel: 'Nog nodig',
     milestone: {
         debited: 'Payout die je aanvraagt',
-        gain: 'Wat het oplevert',
+        gain: {
+            eval: 'Wat het oplevert',
+            funded: 'Effect van de payout op de waarde',
+        },
+        gainInfo: {
+            eval: 'De waarde zodra je het winstdoel haalt, min de waarde nu.',
+            funded: 'De waarde na de payout, met het geld dat je ontvangt, min de waarde nu. Een min betekent dat wachten gemiddeld meer waard is.',
+        },
         label: {
             eval: 'Zodra je het winstdoel haalt',
             funded: 'Na de volgende payout, met het geld dat je ontvangt',
@@ -56,6 +63,7 @@ export const dutchPropOverviewFromStateMessages: Translated<
     resetFees: 'Resetkosten voor de volgende payout',
     sessionDays:
         '{value} handelsdagen{error, select, none {} other { ± {error}}}',
+    sessionTime: 'Volgende payout, in handelsdagen',
     startBasis: 'Vanaf het saldo van {date}',
     valueCreditFree: 'Waarde nu',
     valueInclusive: 'Waarde nu, met de laatste open payout',

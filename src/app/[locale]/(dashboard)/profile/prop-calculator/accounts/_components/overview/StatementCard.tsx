@@ -8,6 +8,7 @@ import { SegmentedSwitch } from '~/components/dashboard';
 import { PanelErrorBoundary } from '~/components/PanelErrorBoundary';
 import { useIsPagePending } from '~/components/PendingPage';
 import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
+import { DataTableColumnsMenuPlace } from '~/components/ui/data-table-columns-menu';
 import { useText } from '~/lib/i18n/useText';
 
 import { MonthlyPayoutChart } from './MonthlyPayoutChart';
@@ -52,6 +53,7 @@ export const StatementCard = memo(function StatementCard({
 }) {
     const isPending = useIsPagePending();
     const { t } = useText('propOverview');
+    const [columnsPlace, setColumnsPlace] = useState<HTMLElement | null>(null);
     const [view, setView] = useState(StatementView.CashByMonth);
     return !isPending && model.months.length === 0 ? (
         <OverviewEmptyPanel
@@ -86,9 +88,14 @@ export const StatementCard = memo(function StatementCard({
                     ]}
                     value={view}
                 />
+                {view === StatementView.CashByMonth && (
+                    <span className="ml-auto">
+                        <DataTableColumnsMenuPlace ref={setColumnsPlace} />
+                    </span>
+                )}
             </div>
             {view === StatementView.CashByMonth ? (
-                <CashByMonthTable model={model} />
+                <CashByMonthTable columnsPlace={columnsPlace} model={model} />
             ) : (
                 <PurchaseCohortsView rows={model.purchaseCohorts} />
             )}
@@ -96,7 +103,13 @@ export const StatementCard = memo(function StatementCard({
     );
 });
 
-function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
+function CashByMonthTable({
+    columnsPlace,
+    model,
+}: {
+    readonly columnsPlace: HTMLElement | null;
+    readonly model: StatementCardModel;
+}) {
     const text = useText('propOverview');
     const { t: toolsT } = useText('propTools');
     const { format, t } = text;
@@ -202,6 +215,7 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                     id: StatementCardColumn.MeetsTarget,
                 },
             ]}
+            columnsMenuPlace={columnsPlace}
             data={[...model.months].toReversed()}
             hasColumnsMenu
             initialColumnVisibility={HIDDEN_AT_FIRST}

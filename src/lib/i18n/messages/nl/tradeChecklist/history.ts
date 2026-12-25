@@ -5,20 +5,20 @@ export const dutchTradeChecklistHistoryMessages: Translated<
     typeof tradeChecklistHistoryMessages
 > = {
     activePlan: 'Actief plan',
-    allInJournal: 'Alle beoordelingen staan in je <link>journal</link>.',
-    count: '{count, plural, one {# beoordeling} other {# beoordelingen}}',
+    allInJournal: 'Alle trades staan in je <link>journal</link>.',
+    count: '{count, plural, one {# trade} other {# trades}}',
     deleteAll: 'Alles verwijderen',
     deleteAllDescription:
-        'Alle cijfers en resultaten worden definitief verwijderd.',
-    deleteAllFailed: 'De beoordelingen konden niet worden verwijderd.',
-    deleteAllTitle: 'Alle {count, number} beoordelingen verwijderen?',
+        'Alle beoordelingen en resultaten worden definitief verwijderd.',
+    deleteAllFailed: 'De trades konden niet worden verwijderd.',
+    deleteAllTitle: 'Alle {count, number} trades verwijderen?',
     deleteDescription:
-        'Het cijfer en het resultaat worden definitief verwijderd.',
-    deleteFailed: 'De beoordeling kon niet worden verwijderd.',
-    deleteTitle: 'De beoordeling van {date} verwijderen?',
+        'De beoordeling en het resultaat worden definitief verwijderd.',
+    deleteFailed: 'De trade kon niet worden verwijderd.',
+    deleteTitle: 'De trade van {date} verwijderen?',
     editPlan: 'Plan bewerken',
     emptyDescription: 'Beoordeel een setup om je geschiedenis te beginnen.',
-    manage: 'recente beoordelingen',
+    manage: 'recente trades',
     newest: 'Nieuwste {shown, number} van {total, number}',
     openJournal: 'Journal openen',
     recent: 'Recent',
@@ -26,5 +26,5 @@ export const dutchTradeChecklistHistoryMessages: Translated<
     starterPlan: 'Startplan: vul je eigen regels in',
     switchPlan: 'Plan wisselen',
     switchPlanFailed: 'Wisselen van plan is niet gelukt.',
-    unlistedPlan: 'Plan ten tijde van deze beoordeling',
+    unlistedPlan: 'Plan ten tijde van deze trade',
 };

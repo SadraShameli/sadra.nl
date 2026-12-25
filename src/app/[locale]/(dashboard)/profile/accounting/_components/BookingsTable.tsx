@@ -1,6 +1,6 @@
 'use client';
 
-import { Lock } from 'lucide-react';
+import { Lock, ReceiptText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { createContext, use, useMemo, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
@@ -25,14 +25,13 @@ import {
 } from '~/components/ui/data-table';
 import { DataTableFacetSelect } from '~/components/ui/data-table-facet-select';
 import { Dialog } from '~/components/ui/dialog';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { NoMatchesState } from '~/components/ui/empty-state';
 import { FilterDateRange } from '~/components/ui/filter-date-range';
 import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from '~/components/ui/tooltip';
-import { sentenceOf } from '~/lib/i18n/sentenceOf';
 import { useErrorText, useText } from '~/lib/i18n/useText';
 import { isIsoDateInRange } from '~/lib/localDate';
 
@@ -42,6 +41,7 @@ import { directedAmount, useDirectionLabel } from './DirectionBadge';
 import { DirectionFacet } from './DirectionFacet';
 import { LedgerCombobox } from './LedgerCombobox';
 import { labelledColumn } from './tableColumns';
+import { useFailureText } from './useFailureText';
 import { type BookingPosting, BookingPostingState } from './useRunPosting';
 import { useTaxCodes } from './useTaxCodes';
 
@@ -54,6 +54,14 @@ const BookingLedgerContext = createContext<BookingLedgerEditing>({
     onEdit: () => undefined,
     options: [],
 });
+
+const REFERENCE_COLUMN = 'txnId';
+
+const HIDDEN_AT_FIRST = {
+    direction: false,
+    [REFERENCE_COLUMN]: false,
+    sourceCurrency: false,
+};
 
 const NO_LOCKS: Readonly<Record<string, string>> = {};
 
@@ -206,7 +214,7 @@ export function BookingsTable({
                 header: t('currency'),
             },
             {
-                accessorKey: 'txnId',
+                accessorKey: REFERENCE_COLUMN,
                 header: t('reference'),
             },
             ...(isEveryBookingLocked
@@ -245,10 +253,7 @@ export function BookingsTable({
                 columns={columns}
                 data={rows}
                 emptyState={
-                    <EmptyState
-                        size={EmptyStateSize.Compact}
-                        title={t('noMatches')}
-                    />
+                    <NoMatchesState icon={ReceiptText} noun={t('noun')} />
                 }
                 filterPlaceholder={t('filter')}
                 getRowCanExpand={() => true}
@@ -277,15 +282,16 @@ export function BookingsTable({
                         )}
                     </>
                 )}
-                initialColumnVisibility={{
-                    direction: false,
-                    sourceCurrency: false,
-                    txnId: false,
-                }}
+                initialColumnVisibility={HIDDEN_AT_FIRST}
                 onResetFilters={() => setDateRange(undefined)}
                 renderExpanded={(row) => (
                     <BookingDetail
                         booking={row.original}
+                        hasReference={row
+                            .getVisibleCells()
+                            .every(
+                                ({ column }) => column.id !== REFERENCE_COLUMN,
+                            )}
                         lock={bookingLocks[row.original.txnId]}
                         posting={postings.get(row.original.txnId)}
                     />
@@ -323,10 +329,12 @@ export function BookingsTable({
 
 function BookingDetail({
     booking,
+    hasReference,
     lock,
     posting,
 }: {
     readonly booking: Booking;
+    readonly hasReference: boolean;
     readonly lock: string | undefined;
     readonly posting: BookingPosting | undefined;
 }) {
@@ -357,11 +365,15 @@ function BookingDetail({
                                   value: posting.externalId,
                               },
                           ]),
-                    {
-                        id: 'reference',
-                        label: t('reference'),
-                        value: booking.txnId,
-                    },
+                    ...(hasReference
+                        ? [
+                              {
+                                  id: 'reference',
+                                  label: t('reference'),
+                                  value: booking.txnId,
+                              },
+                          ]
+                        : []),
                 ]}
                 label={t('detailsOf', {
                     counterpart: booking.counterpartName,
@@ -400,10 +412,10 @@ function BookingLedgerCell({
 }
 
 function FailureNote({ reason }: { readonly reason: string }) {
-    const translateError = useErrorText();
+    const failureText = useFailureText();
     return (
         <p className="m-0 text-sm text-pretty text-ink-muted">
-            {sentenceOf(translateError(reason))}
+            {failureText(reason)}
         </p>
     );
 }

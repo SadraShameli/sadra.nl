@@ -15,7 +15,7 @@ import {
     OTHER_USER_ID,
     payout,
 } from '../../../lib/prop-accounts/metrics/ledgerFixtures';
-import { statStripValue } from '../statStripValue';
+import { statStripLabels, statStripValue } from '../statStripValue';
 import { CardWithFields } from './CardWithFields';
 
 interface Harness {
@@ -232,18 +232,22 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
     }
 
     function realizedValueOf(label: string): string {
-        const value = statStripValue(realizedPart(), label);
+        const part = realizedPart();
+        const full =
+            statStripLabels(part).find((shown) => shown.startsWith(label)) ??
+            label;
+        const value = statStripValue(part, full);
         if (value === undefined) throw new Error(`no realized stat ${label}`);
         return value.textContent;
     }
 
     it('shows the realized figures beside the modeled ones, with the sample count', () => {
         render('bkb=400&bkt=0.1');
-        expect(container.textContent).toContain('6 ended attempts');
-        expect(realizedValueOf('Attempts that paid out')).toBe('67%');
-        expect(realizedValueOf('Chance of no payout in 4 attempts')).toBe(
-            '1.235%',
+        expect(container.textContent).toContain(
+            '6 attempts that ended or had time for a payout',
         );
+        expect(realizedValueOf('Attempts that paid out')).toBe('67%');
+        expect(realizedValueOf('Chance of no payout in 4 attempts')).toBe('1%');
         expect(realizedValueOf('Chance of a loss')).toMatch(/^1\d%$/);
         expect(realizedValueOf('Bankroll you need')).toMatch(
             /^\$[\d,]+ \(\d+ attempts\)$/,
@@ -253,7 +257,9 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
 
     it('reads only the signed-in user rows', () => {
         render('bkb=400');
-        expect(container.textContent).toContain('6 ended attempts');
+        expect(container.textContent).toContain(
+            '6 attempts that ended or had time for a payout',
+        );
     });
 
     it('reads the four lists with the overview inputs', () => {
@@ -373,7 +379,9 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
             },
         };
         render('bkb=400');
-        expect(container.textContent).toContain('6 ended attempts');
+        expect(container.textContent).toContain(
+            '6 attempts that ended or had time for a payout',
+        );
         expect(container.textContent).toContain(
             'The realized figures could not be refreshed',
         );

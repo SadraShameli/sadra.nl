@@ -197,7 +197,7 @@ describe('ExistingMutationGuard', () => {
 
         await expect(
             load(many, [booking()]).findDuplicate(booking()),
-        ).rejects.toThrow(/more than can be checked/);
+        ).rejects.toThrow(/too many to check/);
     });
 
     it('ignores what another booking of the same run posted', async () => {

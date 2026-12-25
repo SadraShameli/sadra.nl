@@ -7,6 +7,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { ledgerOnlyFirmOptions } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/externalFirmOptions';
 import {
     firmValueSchema,
     optionalMoneyTextSchema,
@@ -34,6 +35,7 @@ import { TypedNumberUnit } from '~/lib/i18n/typedNumber';
 import { useText } from '~/lib/i18n/useText';
 import {
     EntryTextKind,
+    type ExternalFirmName,
     firmColumnsOf,
     firmKeyId,
     firmKeyOf,
@@ -51,7 +53,6 @@ import {
     roundAccountsToChoose,
     type StoredRound,
 } from './roundRecords';
-import { firmSelectOptions } from './roundsModel';
 
 export interface RoundDraft {
     readonly accountIds: readonly string[];
@@ -75,13 +76,13 @@ export function RoundDialog({
 }: {
     readonly accounts: readonly RoundAccount[];
     readonly draft: RoundDraft;
-    readonly externalFirms: Parameters<typeof firmSelectOptions>[0];
+    readonly externalFirms: readonly ExternalFirmName[];
     readonly isOutdated: boolean;
     readonly onDone: () => void;
     readonly spentCents: number;
     readonly takenNames: ReadonlySet<string>;
 }) {
-    const { t } = useText('propAccountPages.rounds');
+    const { format, t } = useText('propAccountPages.rounds');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const create = useMutation(api.propAccounts.round.create.mutationOptions());
@@ -159,7 +160,7 @@ export function RoundDialog({
                     keyOf={(value) => value}
                     label={t('form.firm')}
                     name="firmValue"
-                    options={firmSelectOptions(externalFirms)}
+                    options={ledgerOnlyFirmOptions(format, externalFirms)}
                     placeholder={t('form.chooseFirm')}
                 />
                 <FormTextField

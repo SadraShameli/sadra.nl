@@ -358,7 +358,7 @@ describe('checkEdgeRange', () => {
         const check = checkEdgeRange({ from: '2026-09-30', to: '2026-09-01' });
         expect(check.isValid).toBe(false);
         expect(writtenIssues(check)).toEqual([
-            ['to', 'the range ends before it starts'],
+            ['to', 'the period ends before it starts'],
         ]);
     });
 });

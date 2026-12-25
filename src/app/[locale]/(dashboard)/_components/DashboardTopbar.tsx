@@ -7,6 +7,7 @@ import { type ReactNode, Suspense } from 'react';
 import { LanguagePicker } from '~/app/[locale]/(app)/_components/LanguagePicker';
 import { ColorModeToggle } from '~/components/ColorModeToggle';
 import { BlockableLink } from '~/components/NavigationBlocker';
+import { useIsPageTitlePassed } from '~/components/pageTitleStore';
 import {
     Breadcrumb,
     BreadcrumbItem,
@@ -17,10 +18,10 @@ import {
 } from '~/components/ui/breadcrumb';
 import { Button } from '~/components/ui/button';
 import { useSidebar } from '~/components/ui/sidebar';
-import { SkeletonText } from '~/components/ui/skeleton';
 import { type AppRoute } from '~/lib/i18n/AppRoute';
 import { usePathname } from '~/lib/i18n/navigation';
 import { parseSameOriginRoute, routes } from '~/lib/site/routes';
+import { cn } from '~/lib/utilities';
 
 import { dashboardLocation } from './navigationItems';
 import { usePublishedCrumb } from './pageCrumbStore';
@@ -87,13 +88,57 @@ export function DashboardTopbar() {
     );
 }
 
-function CurrentCrumb({ children }: { readonly children: ReactNode }) {
+function CrumbTrail({
+    current,
+    parents,
+}: {
+    readonly current: string | undefined;
+    readonly parents: readonly Crumb[];
+}) {
     return (
-        <BreadcrumbItem className="min-w-0">
-            <BreadcrumbPage className="truncate font-medium">
-                {children}
-            </BreadcrumbPage>
-        </BreadcrumbItem>
+        <Breadcrumb className="min-w-0">
+            <BreadcrumbList className="flex-nowrap gap-2 sm:gap-2">
+                {parents.map((crumb, index) => (
+                    <ParentCrumb
+                        crumb={crumb}
+                        isFirst={index === 0}
+                        key={crumb.name}
+                    />
+                ))}
+                {current !== undefined && (
+                    <CurrentCrumb hasParents={parents.length > 0}>
+                        {current}
+                    </CurrentCrumb>
+                )}
+            </BreadcrumbList>
+        </Breadcrumb>
+    );
+}
+
+function CurrentCrumb({
+    children,
+    hasParents,
+}: {
+    readonly children: ReactNode;
+    readonly hasParents: boolean;
+}) {
+    const visibility = cn(
+        'transition-opacity duration-150 motion-reduce:transition-none',
+        !useIsPageTitlePassed() && 'opacity-0',
+    );
+    return (
+        <>
+            {hasParents && (
+                <BreadcrumbSeparator
+                    className={cn('hidden lg:block', visibility)}
+                />
+            )}
+            <BreadcrumbItem className={cn('min-w-0', visibility)}>
+                <BreadcrumbPage className="truncate font-medium">
+                    {children}
+                </BreadcrumbPage>
+            </BreadcrumbItem>
+        </>
     );
 }
 
@@ -103,15 +148,7 @@ function DashboardCrumbs() {
     const location = dashboardLocation(usePathname());
     const published = usePublishedCrumb();
     if (location === null)
-        return (
-            <Breadcrumb className="min-w-0">
-                <BreadcrumbList className="flex-nowrap">
-                    <CurrentCrumb>
-                        {published?.name ?? t('shell.profile')}
-                    </CurrentCrumb>
-                </BreadcrumbList>
-            </Breadcrumb>
-        );
+        return <CrumbTrail current={published?.name} parents={[]} />;
     const { isDetail, item, page } = location;
     const listed: readonly Crumb[] = [
         { href: item.href, name: t(`navigation.items.${item.label}`) },
@@ -126,33 +163,24 @@ function DashboardCrumbs() {
         ...(published?.parent == null ? [] : [published.parent]),
     ];
     const isItemShown = isDetail || published !== null;
-    const parents = isItemShown ? listed : listed.slice(0, -1);
     return (
-        <Breadcrumb className="min-w-0">
-            <BreadcrumbList className="flex-nowrap gap-2 sm:gap-2">
-                {parents.map((crumb) => (
-                    <ParentCrumb crumb={crumb} key={crumb.name} />
-                ))}
-                <CurrentCrumb>
-                    {isItemShown
-                        ? (published?.name ?? (
-                              <>
-                                  <span className="sr-only">
-                                      {t('shell.loadingName')}
-                                  </span>
-                                  <SkeletonText className="w-24" />
-                              </>
-                          ))
-                        : listed.at(-1)?.name}
-                </CurrentCrumb>
-            </BreadcrumbList>
-        </Breadcrumb>
+        <CrumbTrail
+            current={isItemShown ? published?.name : listed.at(-1)?.name}
+            parents={isItemShown ? listed : listed.slice(0, -1)}
+        />
     );
 }
 
-function ParentCrumb({ crumb }: { readonly crumb: Crumb }) {
+function ParentCrumb({
+    crumb,
+    isFirst,
+}: {
+    readonly crumb: Crumb;
+    readonly isFirst: boolean;
+}) {
     return (
         <>
+            {!isFirst && <BreadcrumbSeparator className="hidden lg:block" />}
             <BreadcrumbItem className="hidden shrink-0 lg:inline-flex">
                 <BreadcrumbLink asChild>
                     <BlockableLink href={crumb.href}>
@@ -160,7 +188,6 @@ function ParentCrumb({ crumb }: { readonly crumb: Crumb }) {
                     </BlockableLink>
                 </BreadcrumbLink>
             </BreadcrumbItem>
-            <BreadcrumbSeparator className="hidden lg:block" />
         </>
     );
 }

@@ -16,7 +16,6 @@ import { type RunPosting } from './useRunPosting';
 
 export enum PostingQuestion {
     Continue = 'continue',
-    None = 'none',
     Post = 'post',
 }
 
@@ -89,10 +88,7 @@ export function PostRunButton({
     const left = bookingCount - counts.posted;
     const handleSend = () => void send();
     const button = (
-        <Button
-            disabled={!canSend}
-            onClick={question === PostingQuestion.None ? handleSend : undefined}
-        >
+        <Button disabled={!canSend}>
             {isSending ? <Spinner /> : <Send />}
             {question === PostingQuestion.Continue
                 ? t('continuePosting')
@@ -114,9 +110,6 @@ export function PostRunButton({
                     {button}
                 </ConfirmDialog>
             );
-        }
-        case PostingQuestion.None: {
-            return button;
         }
         case PostingQuestion.Post: {
             return (

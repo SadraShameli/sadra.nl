@@ -7,7 +7,11 @@ import {
     type ReconstructedFundedOrEvalAccount,
     ReconstructedLiveKind,
 } from '~/lib/prop-calculator/advisor/ReconstructedAccount';
-import { CENTS_PER_DOLLAR, TradingPhase } from '~/lib/prop-calculator/core';
+import {
+    CENTS_PER_DOLLAR,
+    dollars,
+    TradingPhase,
+} from '~/lib/prop-calculator/core';
 
 import { MilestoneKind, milestoneState } from './MilestoneState';
 import { valueAtState } from './ValueAtState';
@@ -28,6 +32,7 @@ export type PayoutStakeComparisonOutcome =
 
 export interface PayoutStakeComparisonRequest {
     readonly reducedRiskDollars?: number;
+    readonly requestNowDollars?: number;
 }
 
 export interface PayoutStakeComparisonResult {
@@ -63,7 +68,10 @@ export function payoutStakeComparison(
             'payoutStakeComparison: a funded account needs its funded cycle tracker',
         );
     }
-    const milestone = milestoneState(account, spec);
+    const milestone = milestoneState(
+        account,
+        withPayoutRequest(spec, request.requestNowDollars),
+    );
     if (milestone.kind !== MilestoneKind.Funded) {
         throw new Error(
             'payoutStakeComparison: expected a funded milestone for a funded account',
@@ -87,6 +95,21 @@ export function payoutStakeComparison(
         requestNow,
         traderReceivesNow: traderReceives,
     };
+}
+
+export function withPayoutRequest(
+    spec: DocumentedPolicySpec,
+    payoutRequest: number | undefined,
+): DocumentedPolicySpec {
+    return payoutRequest === undefined
+        ? spec
+        : {
+              ...spec,
+              enginePolicy: {
+                  ...spec.enginePolicy,
+                  payoutRequestOverride: dollars(payoutRequest),
+              },
+          };
 }
 
 function reducedRiskWhatIf(

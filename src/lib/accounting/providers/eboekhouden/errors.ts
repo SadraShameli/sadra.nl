@@ -1,11 +1,10 @@
 import { z } from 'zod';
 
+import { answerText } from '~/lib/accounting/core/answerText';
 import { AccountingProviderError } from '~/lib/accounting/core/provider-error';
 import { SecurityErrorType } from '~/lib/accounting/providers/eboekhouden/enums';
-import { errorText } from '~/lib/i18n/ErrorText';
-import { withoutSecrets } from '~/lib/observability/Redaction';
 
-const UNAUTHORIZED = 401;
+const LABEL = 'eBoekhouden';
 
 const titlesSchema = z.array(z.string());
 const titlesByFieldSchema = z.record(z.string(), titlesSchema);
@@ -27,15 +26,10 @@ export type ApiErrorPayload = z.infer<typeof apiErrorPayloadSchema>;
 export class EBoekhoudenError extends AccountingProviderError {
     readonly payload: ApiErrorPayload;
     constructor(payload: ApiErrorPayload) {
-        const code = payload.code ?? String(payload.status);
         super(
-            payload.status === UNAUTHORIZED
-                ? errorText('accounting.eboekhoudenKeyRefused')
-                : errorText('accounting.eboekhoudenFailed', {
-                      code: withoutSecrets(code),
-                      reason: withoutSecrets(payload.title),
-                  }),
+            answerText(LABEL, payload.status, payload.title),
             payload.status,
+            `[${payload.code ?? payload.type}] ${payload.title} (status=${payload.status})`,
         );
         this.name = 'EBoekhoudenError';
         this.payload = payload;

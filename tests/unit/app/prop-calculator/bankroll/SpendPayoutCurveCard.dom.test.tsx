@@ -267,6 +267,7 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
             toolsWorkerBox.instances[0]?.setState({
                 phase: RealToolsWorkerPhase.Succeeded,
                 result: {
+                    attemptCost: 165,
                     kind: ToolsResponseKind.SpendPayoutCurve,
                     rows: CURVE_ROWS,
                     runId: 1,
@@ -303,7 +304,7 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
         expect(rows[2]?.textContent).not.toContain('SE');
         expect(rows[0]?.textContent).toContain('$50');
         expect(rows[0]?.textContent).toContain(
-            'a figure is missing or not possible',
+            'Too low for one attempt ($165).',
         );
         expect(rows[0]?.textContent).not.toContain('n/a');
     });
@@ -334,6 +335,7 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
             toolsWorkerBox.instances[0]?.setState({
                 phase: RealToolsWorkerPhase.Succeeded,
                 result: {
+                    attemptCost: 165,
                     kind: ToolsResponseKind.SpendPayoutCurve,
                     rows: CURVE_ROWS,
                     runId: 1,
@@ -373,6 +375,36 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
         );
     });
 
+    it.each([
+        [Locale.English, '5000, 10000', '5,000, 10,000'],
+        [Locale.English, '5,000, 10,000', '5,000, 10,000'],
+        [Locale.Dutch, '5000; 10000', '5.000; 10.000'],
+    ])(
+        'writes thousands signs in a %s list after leaving the field: %s',
+        (locale, typed, written) => {
+            act(() => {
+                root.render(
+                    withMessages(
+                        locale,
+                        <CardWithFields card={SpendPayoutCurveCard} />,
+                    ),
+                );
+            });
+            const input = requireInput(
+                container.querySelector('#bankroll-curve-budgets'),
+            );
+            act(() => input.focus());
+            act(() => setInputValue(input, typed));
+            act(() => input.blur());
+            expect(input.value).toBe(written);
+            expect(
+                toolsWorkerBox.instances[0]?.runSpy,
+            ).toHaveBeenLastCalledWith(
+                expect.objectContaining({ budgets: [5000, 10_000] }),
+            );
+        },
+    );
+
     it('marks an unreadable Dutch list instead of dropping it silently', () => {
         act(() => {
             root.render(
@@ -385,7 +417,7 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
         const input = requireInput(
             container.querySelector('#bankroll-curve-budgets'),
         );
-        expect(input.placeholder).toBe('Bijv. 5000; 10000; 20000');
+        expect(input.placeholder).toBe('Bijv. 5.000; 10.000; 20.000');
         act(() => {
             setInputValue(input, '1,2,3');
         });

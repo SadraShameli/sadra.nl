@@ -83,7 +83,7 @@ describe('the pages of a tool in the sidebar', () => {
     it('lists every accounting page and marks the open one', () => {
         render(routes.accounting.index, routes.accounting.rules);
         expect(links().map((anchor) => anchor.textContent)).toEqual([
-            'Import',
+            'New import',
             'Visualizations',
             'Imports',
             'Transactions',

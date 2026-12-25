@@ -93,7 +93,7 @@ describe.each([
 });
 
 describe('FilterMultiSelect', () => {
-    it('names the filter, stays on one line on the desktop and keeps a long choice in its title', () => {
+    it('stays on one line, gives a long choice all the room and names the filter in its title', () => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         const container = document.createElement('div');
         document.body.append(container);
@@ -112,8 +112,10 @@ describe('FilterMultiSelect', () => {
             );
         });
         const text = container.querySelector(':scope button span');
-        expect(text?.textContent).toBe(`Income ledgers: ${LONG_LEDGER.label}`);
-        expect(text?.getAttribute('title')).toBe(text?.textContent);
+        expect(text?.textContent).toBe(LONG_LEDGER.label);
+        expect(text?.getAttribute('title')).toBe(
+            `Income ledgers: ${LONG_LEDGER.label}`,
+        );
         expect([...(text?.classList ?? [])]).toContain('md:truncate');
         act(() => {
             root.unmount();

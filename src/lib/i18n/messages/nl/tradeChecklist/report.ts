@@ -6,7 +6,9 @@ export const dutchTradeChecklistReportMessages: Translated<
 > = {
     changeAnswers: 'Antwoorden wijzigen',
     comparable:
-        '{count, plural, one {# trade} other {# trades}} met dit cijfer, waarvan {withR, number} met een resultaat in R.',
+        '{count, plural, one {# trade} other {# trades}} met deze beoordeling, waarvan {withR, number} met een resultaat in R.',
+    comparableAll:
+        '{count, plural, one {# trade} other {# trades}} met deze beoordeling.',
     headlines: {
         hardSkip: 'Neem deze trade niet.',
         marginal: 'Twijfelachtige setup: riskeer {sized} in plaats van {base}.',
@@ -15,9 +17,9 @@ export const dutchTradeChecklistReportMessages: Translated<
         strongTake: 'Neem deze trade met volledig risico ({sized}).',
         take: 'Neem deze trade ({sized}).',
     },
-    hindsight: 'Je resultaten met cijfer {grade}',
+    hindsight: 'Je resultaten met beoordeling {grade}',
     hindsightMissing:
-        '{count, plural, =0 {Geen trade heeft} one {Maar # trade heeft} other {Maar # trades hebben}} een resultaat bij dit cijfer. Vanaf {needed, number} zie je hoe ze afliepen.',
+        '{count, plural, =0 {Geen trade heeft} one {Maar # trade heeft} other {Maar # trades hebben}} een resultaat bij deze beoordeling. Vanaf {needed, number} zie je hoe ze afliepen.',
     improvements: 'Zo maak je deze setup beter',
     normalRisk: 'Normaal risico: {risk}',
     notScored: 'Geen score',
@@ -30,7 +32,7 @@ export const dutchTradeChecklistReportMessages: Translated<
     save: 'Opslaan',
     saveAndRecord: 'Opslaan met resultaat',
     saved: 'Opgeslagen',
-    saveFailed: 'De beoordeling kon niet worden opgeslagen.',
+    saveFailed: 'De trade kon niet worden opgeslagen.',
     scorecard: 'Score per onderdeel',
     unsaved: 'Nog niet opgeslagen',
     whatNow: 'Wat je nu doet',

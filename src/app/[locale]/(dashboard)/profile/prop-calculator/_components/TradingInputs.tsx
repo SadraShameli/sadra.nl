@@ -54,7 +54,7 @@ import DayStopRulePicker from './DayStopRulePicker';
 import { purchaseCouponDiscounts } from './feePreview';
 import { InstrumentSelect } from './InstrumentSelect';
 import { inputHint } from './kpiDescriptions';
-import { type NumberRule } from './numberRule';
+import { type NumberRule, withoutGrouping } from './numberRule';
 import { describePlacedFundedRisk, placedFundedRisk } from './placedFundedRisk';
 import { describeRetry } from './retryDescription';
 import { riskDollarsToPercent, riskPercentToDollars } from './riskConversion';
@@ -69,7 +69,9 @@ const COMPOUND_START_ERROR_ID = 'compounding-start-error';
 const RISK_PERCENT_PRESETS = [0.25, 0.5, 1, 2, 5] as const;
 const RISK_PRESET_TOLERANCE = 0.01;
 const MOST_DOLLARS = 1_000_000;
-const PROBABILITY_RULE: NumberRule = { max: 1, min: 0 };
+const PERCENT = 100;
+const PERCENT_DIGITS = 6;
+const PERCENT_RULE: NumberRule = { max: PERCENT, min: 0 };
 const RISK_PERCENT_RULE: NumberRule = { max: 5, min: 0.05 };
 const STOP_RULE: NumberRule = { max: 10_000, min: 0.25 };
 export const PLAUSIBILITY_NOTE_ID = 'plausibility-note';
@@ -140,7 +142,7 @@ interface TradingInputsProperties {
 }
 
 export function compoundStartDollarsOf(text: string): number | undefined {
-    const start = Number(text.replaceAll(',', '').trim());
+    const start = Number(withoutGrouping(text));
     return text.trim() !== '' && Number.isFinite(start) && start > 0
         ? start
         : undefined;
@@ -519,6 +521,11 @@ export default function TradingInputs({
                     id="position-sizing-stop"
                     isDisabled={instrument === null}
                     label={t('fieldLabel.stopPoints')}
+                    missingText={
+                        instrument === null
+                            ? undefined
+                            : t('inputs.stopMissing')
+                    }
                     onValid={onStopPointsChange}
                     rule={STOP_RULE}
                     value={stopPoints}
@@ -630,7 +637,7 @@ export default function TradingInputs({
                             value={seed}
                         />
                     </FieldRow>
-                    <FieldRow columns={2} isPairedOnPhone>
+                    <FieldRow columns={2}>
                         <RuleNumberField
                             hint={inputHint(pagesText, 'maxEvalDays')}
                             id="max-eval-days"
@@ -730,17 +737,21 @@ export default function TradingInputs({
                             id="idle-day-probability"
                             info={t('inputs.idleDayInfo')}
                             label={t('inputs.idleDay')}
-                            onValid={onIdleDayProbabilityChange}
-                            rule={PROBABILITY_RULE}
-                            value={idleDayProbability}
+                            onValid={(percent) =>
+                                onIdleDayProbabilityChange(percent / PERCENT)
+                            }
+                            rule={PERCENT_RULE}
+                            value={percentOf(idleDayProbability)}
                         />
                         <RuleNumberField
                             id="live-transfer-hazard"
                             info={t('inputs.liveTransferHazardInfo')}
                             label={t('inputs.liveTransferHazard')}
-                            onValid={onLiveTransferHazardChange}
-                            rule={PROBABILITY_RULE}
-                            value={liveTransferHazard}
+                            onValid={(percent) =>
+                                onLiveTransferHazardChange(percent / PERCENT)
+                            }
+                            rule={PERCENT_RULE}
+                            value={percentOf(liveTransferHazard)}
                         />
                     </FieldRow>
                     <Field>
@@ -804,6 +815,10 @@ function Frame({
             {children}
         </ToolPanel>
     );
+}
+
+function percentOf(share: number): number {
+    return Number((share * PERCENT).toFixed(PERCENT_DIGITS));
 }
 
 function TakenToggle({

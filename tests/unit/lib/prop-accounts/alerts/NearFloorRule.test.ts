@@ -43,7 +43,7 @@ describe('NearFloorRule', () => {
         expect(alerts[0]).toMatchObject({
             kind: AlertKind.NearFloor,
             message:
-                'You have $250 left to the drawdown limit. That is less than 2 trades of $250, the risk per trade in your rulebook.',
+                'You have $250 left, less than 2 trades of $250, the risk per trade in your rulebook.',
             severity: AlertSeverity.Warning,
         });
     });
@@ -98,7 +98,7 @@ describe('NearFloorRule', () => {
         });
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.message).toBe(
-            'You have $62.50 left to the drawdown limit. That is less than 2 trades of $62.50, your own limit per trade.',
+            'You have $62.50 left, less than 2 trades of $62.50, your own limit per trade.',
         );
     });
 
@@ -142,7 +142,7 @@ describe('NearFloorRule', () => {
         });
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.message).toBe(
-            'You have $250 left to the drawdown limit. That is less than 25% of the $2,000 evaluation drawdown.',
+            'You have $250 left, less than 25% of the $2,000 evaluation drawdown.',
         );
     });
 

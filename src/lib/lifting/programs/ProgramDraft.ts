@@ -109,7 +109,7 @@ export const programDraftSchema = z.object({
     category: programCategorySchema
         .or(z.literal(''))
         .refine((category) => category !== '', {
-            error: errorText('validation.pickOne'),
+            error: errorText('lifting.chooseAim'),
         }),
     description: z
         .string()

@@ -9,6 +9,8 @@ export const dutchAccountDetailAccountsMessages: Translated<
         archiveDescription:
             'Het verdwijnt uit de lijst, maar de geschiedenis blijft in je totalen. Je kunt het terugzetten.',
         archiveTitle: '“{account}” archiveren?',
+        deleteArchivedDescription:
+            'Het account en alles wat erin zit wordt definitief verwijderd, ook uit je totalen.',
         deleteDescription:
             'Het account en alles wat erin zit wordt definitief verwijderd. Archiveer het om het in je totalen te houden.',
         deleteTitle: '“{account}” verwijderen?',
@@ -41,17 +43,16 @@ export const dutchAccountDetailAccountsMessages: Translated<
     copyGroupsFailed: 'Je copy groups konden niet worden geladen',
     cushionNotLoaded: 'Verschijnt zodra alles geladen is.',
     empty: {
-        add: 'Account toevoegen',
         description:
             'Voeg een account toe of importeer een lijst. Je regelboek bepaalt het risico per trade.',
         import: 'Accounts importeren',
         rulebook: 'Regelboek bekijken',
         title: 'Nog geen accounts',
     },
-    ended: 'Dit account is afgelopen.',
+    ended: 'Dit account is beëindigd.',
     filter: {
         all: {
-            copyGroups: 'Alle copy groups',
+            copyGroups: 'Alle groepen',
             firms: 'Alle firms',
             stages: 'Alle fases',
             statuses: 'Alle statussen',
@@ -69,10 +70,7 @@ export const dutchAccountDetailAccountsMessages: Translated<
     loadedConsequence: 'Je ziet de laatst geladen accounts.',
     noBalance: 'Dit account heeft nog geen saldo.',
     noCopyGroup: 'Geen',
-    noMatch: {
-        description: 'Geen account past bij deze filters.',
-        title: 'Geen accounts gevonden',
-    },
+    noMatchTitle: 'Geen accounts gevonden',
     readOnly: {
         archivedCushion: 'Niet berekend voor gearchiveerde accounts.',
         badge: '{issue}. Alleen bekijken.',

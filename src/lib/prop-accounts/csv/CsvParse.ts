@@ -1,13 +1,14 @@
 import Papa from 'papaparse';
 import { type z } from 'zod';
 
-import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     type AccountsText,
     EntryTextKind,
     isAccountDate,
     MAX_ACCOUNT_DATE_YEAR,
     MIN_ACCOUNT_DATE_YEAR,
+    MONEY_ENTRY_MESSAGE,
     parseCountText,
     parseMoneyText,
     type UsdCents,
@@ -170,16 +171,7 @@ export class CsvRowReader<Column extends string> {
         for (const issue of issues) {
             const column = columnOfPath(issue.path, columns);
             if (column !== null && this.hasIssue(column)) continue;
-            this.addIssue(
-                column,
-                CsvIssueKind.Schema,
-                column === null && issue.path.length > 0
-                    ? errorText('propAccounts.csv.atPath', {
-                          path: issue.path.map(String).join('.'),
-                          problem: errorTextList([issue.message]),
-                      })
-                    : issue.message,
-            );
+            this.addIssue(column, CsvIssueKind.Schema, issue.message);
         }
     }
 
@@ -201,7 +193,12 @@ export class CsvRowReader<Column extends string> {
                 column,
                 CsvIssueKind.Cell,
                 errorText('propAccounts.csv.choice', {
-                    options: options.join(', '),
+                    options: options
+                        .map((option) => {
+                            const [name = option] = names?.[option] ?? [];
+                            return name;
+                        })
+                        .join(', '),
                 }),
             );
         }
@@ -256,7 +253,14 @@ export class CsvRowReader<Column extends string> {
         if (cell === undefined) return undefined;
         const parsed = parseMoneyText(cell);
         if (parsed.kind === EntryTextKind.Valid) return parsed.cents;
-        this.addIssue(column, CsvIssueKind.Cell, MONEY_MESSAGE);
+        this.addIssue(
+            column,
+            CsvIssueKind.Cell,
+            parsed.kind === EntryTextKind.Invalid &&
+                parsed.message !== MONEY_ENTRY_MESSAGE
+                ? parsed.message
+                : MONEY_MESSAGE,
+        );
         return undefined;
     }
 

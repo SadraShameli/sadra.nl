@@ -198,14 +198,14 @@ function NavigationGroup({
         </SidebarMenu>
     );
     if (group.id === DashboardGroupId.Workspace)
-        return <SidebarGroup className="px-0 py-1.5">{items}</SidebarGroup>;
+        return <SidebarGroup className="px-0 py-1">{items}</SidebarGroup>;
     return (
         <Collapsible
             className="group/collapsible"
             onOpenChange={setIsOpen}
             open={isOpen || state === 'collapsed'}
         >
-            <SidebarGroup className="px-0 py-1.5">
+            <SidebarGroup className="px-0 py-1">
                 <SidebarGroupLabel
                     asChild
                     className={cn(

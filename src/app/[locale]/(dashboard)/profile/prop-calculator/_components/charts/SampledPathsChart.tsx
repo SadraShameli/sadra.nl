@@ -7,8 +7,6 @@ import { ChartSize } from '~/components/ChartSkeleton';
 import { type ChartConfig, ChartContainer } from '~/components/ui/chart';
 import {
     CHART_MARGIN,
-    CHART_REFERENCE_LABEL_PROPS,
-    CHART_REFERENCE_LINE_PROPS,
     ChartNumberAxis,
     ChartValueAxis,
 } from '~/components/ui/chart/chart-axes';
@@ -20,14 +18,24 @@ import { numberAxisOf, valueScaleOf } from '~/components/ui/chart/value-scale';
 import { useText } from '~/lib/i18n/useText';
 
 import { ChartEmptyState } from './ChartEmptyState';
-import { type SampledPathRow, sampledPathRows } from './sampledPaths';
+import {
+    type EvalEnd,
+    type SampledPathRow,
+    sampledPathRows,
+} from './sampledPaths';
+
+interface PathLimit {
+    readonly label: string;
+    readonly look: SeriesLook;
+    readonly y: number;
+}
 
 interface SampledPathsChartProperties {
     readonly className: string;
     readonly curves: readonly (readonly number[])[];
-    readonly evalEndDay: null | number;
+    readonly evalEnd: EvalEnd | null;
     readonly hasZero?: boolean;
-    readonly limits: readonly { readonly label: string; readonly y: number }[];
+    readonly limits: readonly PathLimit[];
     readonly medianLabel: string;
     readonly sampleLabel: string;
 }
@@ -38,7 +46,7 @@ const SAMPLE_OPACITY = 0.45;
 export function SampledPathsChart({
     className,
     curves,
-    evalEndDay,
+    evalEnd,
     hasZero,
     limits,
     medianLabel,
@@ -61,6 +69,18 @@ export function SampledPathsChart({
     const config: ChartConfig = {
         median: { label: medianLabel, look: SeriesLook.Solid },
         sample: { label: sampleLabel, look: SeriesLook.Soft },
+        ...Object.fromEntries(
+            limits.map(({ label, look }, index) => [
+                `limit${String(index)}`,
+                { label, look },
+            ]),
+        ),
+        ...(evalEnd !== null && {
+            evalEnd: {
+                label: t(`line.evalEnd.${evalEnd.line}`),
+                look: SeriesLook.Striped,
+            },
+        }),
     };
     return (
         <ChartContainer
@@ -101,27 +121,13 @@ export function SampledPathsChart({
                         type="linear"
                     />
                 ))}
-                {limits.map(({ label, y }) => (
-                    <ReferenceLine
-                        {...CHART_REFERENCE_LINE_PROPS}
-                        key={label}
-                        label={{
-                            ...CHART_REFERENCE_LABEL_PROPS,
-                            position: 'insideBottomLeft',
-                            value: label,
-                        }}
-                        y={y}
-                    />
+                {limits.map(({ label, look, y }) => (
+                    <ReferenceLine {...linePaint(look)} key={label} y={y} />
                 ))}
-                {evalEndDay !== null && (
+                {evalEnd !== null && (
                     <ReferenceLine
-                        {...CHART_REFERENCE_LINE_PROPS}
-                        label={{
-                            ...CHART_REFERENCE_LABEL_PROPS,
-                            position: 'insideTopLeft',
-                            value: t('line.evalEnd'),
-                        }}
-                        x={evalEndDay}
+                        {...linePaint(SeriesLook.Striped)}
+                        x={evalEnd.day}
                     />
                 )}
                 <ChartLine dataKey="median" />

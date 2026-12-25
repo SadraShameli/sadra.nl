@@ -151,7 +151,9 @@ describe('HistoryView row menu', () => {
 
     it('names the workout in the delete question', () => {
         chooseRowAction('Workout', 'Delete');
-        expect(document.body.textContent).toContain('Delete “Workout”?');
+        expect(document.body.textContent).toContain(
+            'Delete “Workout” of 1 Oct 2026?',
+        );
     });
 
     it('saves the name, body weight and notes of a workout', async () => {

@@ -53,7 +53,7 @@ export const firmsPageMessages = {
         profit: '{profit} a month per funded account, needs more than {needed}',
         profitWithoutMargin:
             '{profit} a month per funded account, needs a second month',
-        progress: '{count} of {needed}',
+        progress: '{count}, at least {needed} needed',
         ready: 'Ready',
         return: '{multiple}, needs more than {needed}',
         thresholdsNotSet:

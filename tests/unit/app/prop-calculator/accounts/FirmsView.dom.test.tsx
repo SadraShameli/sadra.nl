@@ -425,7 +425,9 @@ describe('FirmsView', () => {
         chooseSelectValue(document.body, 'sent-live');
         await submitFirmForm();
         expect(harness.set).not.toHaveBeenCalled();
-        expect(document.body.textContent).toContain('needs the date');
+        expect(document.body.textContent).toContain(
+            'Choose the date on which the firm sent you live.',
+        );
     });
 
     it('shows an error instead of an indefinite loading skeleton when a required query fails', () => {
@@ -673,7 +675,7 @@ describe('FirmsView', () => {
         harness.queries.set('edge.summary', loading());
         render();
         expect(isScaleGateBusy(container)).toBe(true);
-        expect(container.textContent).not.toContain('0 of 5');
+        expect(container.textContent).not.toContain('0, at least 5');
 
         harness.queries.set(
             'edge.summary',
@@ -681,7 +683,9 @@ describe('FirmsView', () => {
         );
         render();
         expect(isScaleGateBusy(container)).toBe(false);
-        expect(container.textContent).toContain('Trades in your journal0 of 5');
+        expect(container.textContent).toContain(
+            'Trades in your journal0, at least 5',
+        );
     });
 
     it('shows the scale gate once both the rulebook and the journal have answered', () => {

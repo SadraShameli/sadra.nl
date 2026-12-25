@@ -56,6 +56,7 @@ import {
     type PortfolioEntry,
     type SizingMode,
 } from './types';
+import { type UnreadLinkField, unreadLinkFields } from './unreadLinkFields';
 import {
     decodeState,
     encodeState,
@@ -68,6 +69,8 @@ import { useDebouncedValue } from './useDebouncedSimulation';
 export { buildSimInputs } from './calculatorSimInputs';
 
 export const SIM_DEBOUNCE_MS = 180;
+
+const NO_UNREAD_LINK: readonly UnreadLinkField[] = [];
 
 const objectiveInLinkSchema = z.enum(SizingObjective);
 
@@ -124,8 +127,7 @@ export interface CalculatorActions {
     updateLabScenario: (id: string, patch: Partial<LabScenario>) => void;
 }
 
-export interface PinnedScenario {
-    planName: string;
+export interface PinnedScenario extends Pick<CalculatorState, 'firm' | 'plan'> {
     result: SimOutputs;
 }
 
@@ -151,6 +153,7 @@ export interface UseCalculatorReturn {
     rememberAutomaticObjective: (objective: null | SizingObjective) => void;
     simInputs: SimInputs;
     state: CalculatorState;
+    unreadLink: readonly UnreadLinkField[];
 }
 
 interface ObjectiveOriginState {
@@ -347,7 +350,7 @@ export function pinScenario(
     { firm, plan }: Pick<CalculatorState, 'firm' | 'plan'>,
     result: SimOutputs,
 ): PinnedScenario {
-    return { planName: `${firm.displayName} ${plan.label}`, result };
+    return { firm, plan, result };
 }
 
 export function signedInAutomaticObjective(
@@ -576,6 +579,16 @@ export function useCalculator(): UseCalculatorReturn {
         ],
     );
 
+    const [linkInputs] = useState(simInputs);
+    const [linkIssues] = useState(() =>
+        isCalculatorInputsPath(pathname)
+            ? unreadLinkFields(
+                  new URLSearchParams(searchParameters.toString()),
+                  ALL_FIRMS,
+              )
+            : NO_UNREAD_LINK,
+    );
+
     const query = useMemo(
         () => encodeState(state, encodeOptions).toString(),
         [encodeOptions, state],
@@ -598,6 +611,7 @@ export function useCalculator(): UseCalculatorReturn {
         rememberAutomaticObjective,
         simInputs,
         state,
+        unreadLink: simInputs === linkInputs ? linkIssues : NO_UNREAD_LINK,
     };
 }
 

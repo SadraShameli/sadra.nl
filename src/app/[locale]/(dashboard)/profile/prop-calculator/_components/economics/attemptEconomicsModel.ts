@@ -1,5 +1,6 @@
 import { kpiDescription } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/kpiDescriptions';
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPagesText';
+import { withMargin } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/withMargin';
 import { simulatedShareError } from '~/lib/i18n/LocaleFormat';
 import {
     attemptEconomicsOfRun,
@@ -116,28 +117,35 @@ export function attemptEconomicsCardModel(
             breakevenPassRate.value === null
                 ? null
                 : `${format.percent(breakevenPassRate.value)} ${allTrials}`,
-        [AttemptEconomicsRowId.FundedValue]: withUncertainty(
-            format.currency(economics.fundedValue),
-            fundedValueStandardError,
-            format.currency,
-            fundedTrials,
-        ),
-        [AttemptEconomicsRowId.FundedValueToCost]:
-            fundedValueToAttemptCost.value === null
+        [AttemptEconomicsRowId.FundedValue]:
+            fundedCount === 0
                 ? null
-                : `${t('economics.ratio', { net: perDollarText(engineText, fundedValueToAttemptCost.value.netToOne), ratio: perDollarText(engineText, fundedValueToAttemptCost.value.ratio) })} ${allTrials}`,
-        [AttemptEconomicsRowId.PayoutGivenFunded]: withUncertainty(
-            format.simulatedShare(
-                outputs.anyPayoutGivenFundedProbability,
-                fundedCount,
-            ),
-            simulatedShareError(
-                outputs.anyPayoutGivenFundedProbability,
-                outputs.estimates.anyPayoutGivenFundedProbability.standardError,
-            ),
-            format.percent,
-            fundedTrials,
-        ),
+                : withUncertainty(
+                      format.currency(economics.fundedValue),
+                      fundedValueStandardError,
+                      format.currency,
+                      fundedTrials,
+                  ),
+        [AttemptEconomicsRowId.FundedValueToCost]:
+            fundedCount === 0 || fundedValueToAttemptCost.value === null
+                ? null
+                : `${perDollarText(engineText, fundedValueToAttemptCost.value.ratio)} ${allTrials}`,
+        [AttemptEconomicsRowId.PayoutGivenFunded]:
+            fundedCount === 0
+                ? null
+                : withUncertainty(
+                      format.simulatedShare(
+                          outputs.anyPayoutGivenFundedProbability,
+                          fundedCount,
+                      ),
+                      simulatedShareError(
+                          outputs.anyPayoutGivenFundedProbability,
+                          outputs.estimates.anyPayoutGivenFundedProbability
+                              .standardError,
+                      ),
+                      format.percent,
+                      fundedTrials,
+                  ),
         [AttemptEconomicsRowId.PayoutsPerPaidFunded]:
             payoutsPerPaidFunded === null
                 ? null
@@ -228,19 +236,14 @@ export function attemptEconomicsLabels(
     ];
 }
 
-function standardErrorSuffix(
-    standardError: null | number,
-    format: (value: number) => string,
-): string {
-    return standardError === null ? '' : ` ± ${format(standardError)}`;
-}
-
 function withStandardError(
     text: string,
     standardError: null | number,
     format: (value: number) => string,
 ): string {
-    return `${text}${standardErrorSuffix(standardError, format)}`;
+    return standardError === null || format(standardError) === format(0)
+        ? text
+        : withMargin(text, format(standardError));
 }
 
 function withUncertainty(

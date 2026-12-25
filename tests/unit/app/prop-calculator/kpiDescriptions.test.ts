@@ -372,7 +372,7 @@ describe('the optimalRiskSweep panel description (PT-63d)', () => {
     it('calls the starred row the engine optimum, as the table does, and never the best monthly net', () => {
         const text = panelDescription(TOOL_PAGES_TEXT, 'optimalRiskSweep');
         expect(text).toContain(
-            'Your inputs with 10 different risks per trade. The star marks the best one for your goal.',
+            'Your inputs with 10 different risks per trade. The star marks the best one for your goal and does not look at your own rules.',
         );
         expect(text).not.toMatch(/\bbest monthly net\b/);
     });

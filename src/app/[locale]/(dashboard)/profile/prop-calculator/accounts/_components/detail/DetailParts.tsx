@@ -1,5 +1,6 @@
 'use client';
 
+import { type RowData } from '@tanstack/react-table';
 import { Plus, Trash2 } from 'lucide-react';
 import { type ComponentProps, type ReactNode } from 'react';
 
@@ -11,6 +12,10 @@ import {
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { ConfirmDialog } from '~/components/ui/confirm-dialog';
+import {
+    DataTableCardPriority,
+    type DataTableColumn,
+} from '~/components/ui/data-table';
 import { type Messages } from '~/lib/i18n/messages';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
@@ -134,10 +139,23 @@ export function RemoveRecordDialog({
             onConfirm={onConfirm}
             title={title}
         >
-            <Button disabled={isPending} type="button" variant="outline">
+            <Button disabled={isPending} type="button" variant="destructive">
                 <Trash2 />
                 {triggerLabel}
             </Button>
         </ConfirmDialog>
+    );
+}
+
+export function withoutEmptyColumns<Row extends RowData>(
+    columns: readonly DataTableColumn<Row>[],
+    { data }: Pick<ListQuery<Row>, 'data'>,
+): DataTableColumn<Row>[] {
+    return columns.filter(
+        (column) =>
+            data === undefined ||
+            !('accessorFn' in column) ||
+            column.meta?.cardPriority === DataTableCardPriority.Main ||
+            data.some((row, index) => column.accessorFn(row, index) != null),
     );
 }

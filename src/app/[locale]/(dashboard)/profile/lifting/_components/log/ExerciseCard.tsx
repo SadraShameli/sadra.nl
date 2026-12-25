@@ -112,7 +112,7 @@ export function ExerciseCard({
     return (
         <ToolPanel
             actions={
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 max-md:-ml-2 md:-mr-2">
                     {!isCardio && (
                         <IconToggle
                             icon={Dumbbell}

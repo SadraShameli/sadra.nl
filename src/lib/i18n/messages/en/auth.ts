@@ -8,7 +8,7 @@ export const authMessages = {
         cancelled:
             'You canceled the login with Google or GitHub. Go back to try again or use your email.',
         configuration:
-            'Logging in does not work right now, and that is our mistake. Try again later.',
+            'Logging in does not work right now, and that is my mistake. Try again later.',
         contact: 'Does it keep going wrong? <link>Send me a message</link>',
         emailNotSent: 'Could not send the login email. Please try again.',
         emailNotShared:
@@ -38,7 +38,7 @@ export const authMessages = {
         providerNotStarted:
             'Could not open Google or GitHub. Try again or use your email.',
         rateLimited: 'Too many requests. Wait a few minutes and try again.',
-        signInFailed: 'We could not log you in. Please try again.',
+        signInFailed: 'Could not log you in. Please try again.',
         signInFirst: 'Log in first, then open the link in the email again.',
         signInRequired: 'Please log in to continue.',
         signupDisabled:
@@ -48,9 +48,9 @@ export const authMessages = {
     },
     backToSignIn: 'Back to log in',
     code: {
-        checkFailed: 'We could not check that code. Please try again.',
+        checkFailed: 'Could not check that code. Please try again.',
         label: '{digits, number}-digit code',
-        lead: 'Enter the {digits, number}-digit code we emailed to <email></email>. It works for {lifetime}.',
+        lead: 'Enter the {digits, number}-digit code sent to <email></email>. It works for {lifetime}.',
         otherEmail: 'Use another email',
         rejected:
             'That code is wrong or no longer valid. Check it or send a new one.',
@@ -77,7 +77,7 @@ export const authMessages = {
         password: 'Password',
     },
     forgotPassword: {
-        intro: 'Enter your email and we’ll send you a reset link.',
+        intro: 'Enter your email to get a reset link.',
         submit: 'Send reset link',
         title: 'Forgot password',
     },
@@ -94,6 +94,7 @@ export const authMessages = {
         signup: { before: '', emphasis: 'Sign up' },
     },
     login: {
+        backToHome: 'Back to the homepage',
         failed: 'Could not log you in. Please try again.',
         forgotPassword: 'Forgot password?',
         freeTools: 'Back to the free prop calculator',
@@ -107,9 +108,8 @@ export const authMessages = {
     },
     newLink: {
         lead: {
-            'sign-in': 'Enter your email and we’ll send you a new login link.',
-            verification:
-                'Enter your email and we’ll send you a new verification link.',
+            'sign-in': 'Enter your email to get a new login link.',
+            verification: 'Enter your email to get a new verification link.',
         },
         submit: 'Send a new link',
     },
@@ -169,5 +169,5 @@ export const authMessages = {
         message: 'Your email address is not verified yet.',
         send: 'Send a new verification link',
     },
-    verifyRequest: { title: 'Email link' },
+    verifyRequest: { title: 'Check your email' },
 } as const;

@@ -124,9 +124,9 @@ describe('the runs table', () => {
     });
 });
 
-it('renders a stable UTC timestamp before hydration', () => {
+it('renders the Dutch time before hydration', () => {
     const html = renderToString(<RunsBrowser />);
-    expect(html).toContain('1 Oct 2026, 09:30');
+    expect(html).toContain('1 Oct 2026, 11:30');
 });
 
 it('names an interrupted run in the list', () => {

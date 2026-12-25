@@ -78,6 +78,7 @@ export function CompareView() {
                                       RankingSurface.Compare,
                                   )
                         }
+                        noteClassName="min-h-10.5 md:min-h-5"
                         objective={objective}
                         onChange={(next) =>
                             dispatch({
@@ -85,7 +86,6 @@ export function CompareView() {
                                 type: CalculatorActionType.SetObjective,
                             })
                         }
-                        surface={RankingSurface.Compare}
                     />
                     <ScreenHourInputs {...screenHourFilters} />
                 </ToolPanel>

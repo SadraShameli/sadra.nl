@@ -1,15 +1,15 @@
 'use client';
 
 import {
-    CalendarDays,
     ChevronLeft,
     ChevronRight,
-    ClipboardCheck,
+    ListChecks,
     type LucideIcon,
 } from 'lucide-react';
 import { useMemo } from 'react';
 
 import { PendingPage, useIsPagePending } from '~/components/PendingPage';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
@@ -63,13 +63,13 @@ export function CalendarView({
                 action={
                     <Button asChild>
                         <Link href={routes.tradeChecklist.index}>
-                            <ClipboardCheck data-icon="inline-start" />
+                            <ListChecks data-icon="inline-start" />
                             {t('shared.runChecklist')}
                         </Link>
                     </Button>
                 }
                 description={t('calendar.emptyDescription')}
-                icon={CalendarDays}
+                icon={THING_ICON[Thing.Trade]}
                 title={t('shared.noAssessmentsYet')}
             />
         );

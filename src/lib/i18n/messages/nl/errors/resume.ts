@@ -3,31 +3,35 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchResumeErrorMessages: Translated<typeof resumeErrorMessages> =
     {
-        bulletRequired: 'Schrijf het opsommingspunt of verwijder het',
-        cvTitleRequired: 'Geef het cv een titel',
-        entryTitleRequired: 'Geef het onderdeel een titel',
-        groupNameRequired: 'Geef de groep een naam',
-        headlineRequired: 'Schrijf een kopregel',
+        bulletRequired: 'Schrijf dit punt of verwijder het',
+        cvTitleRequired: 'Vul een titel voor het cv in',
+        entryTitleRequired: 'Vul een titel voor dit onderdeel in',
+        groupNameRequired: 'Vul een naam voor deze groep in',
+        headlineRequired: 'Vul een functietitel in',
         languageRequired: 'Kies een taal',
         languageTaken:
             '{document, select, cv {Dit cv} other {Deze motivatiebrief}} bestaat al in het {language, select, nl {Nederlands} other {Engels}}',
         letterRequired: 'Schrijf de brief',
-        letterTitleRequired: 'Geef de brief een titel',
+        letterTitleRequired: 'Vul een titel voor de brief in',
         letterTooLong: 'Houd de brief onder {max, number} tekens',
         levelRequired: 'Kies een niveau',
-        linkNameRequired: 'Geef de link een naam',
-        linkProtocol: 'Gebruik een web- of e-maillink',
+        linkNameRequired: 'Vul een naam voor deze link in',
+        linkProtocol:
+            'Vul een link in die met https:// begint, of een e-mailadres',
         monthRequired: 'Kies een maand',
         notFound:
-            '{document, select, cv {Cv} other {Motivatiebrief}} niet gevonden',
-        periodOrder: 'Laat de periode eindigen nadat die begint',
-        sectionIdRequired: 'Geef de sectie een ID',
-        sectionIdUnique: 'Elke sectie heeft een unieke ID nodig',
+            '{document, select, cv {Dit cv} other {Deze motivatiebrief}} is niet gevonden.',
+        periodOrder: 'Kies een einde na het begin',
+        sectionIdRequired:
+            'Dit hoofdstuk is niet herkend. Verwijder het en voeg het opnieuw toe.',
+        sectionIdUnique:
+            'Een hoofdstuk staat twee keer in het cv. Verwijder er een.',
         sectionKindLimit:
-            'Neem hooguit één sectie met vaardigheden en één met talen op',
-        sectionTitleRequired: 'Geef de sectie een titel',
-        skillNameRequired: 'Geef de vaardigheid een naam of verwijder die',
-        skillRequired: 'Noem minstens één vaardigheid',
+            'Gebruik hoogstens één hoofdstuk met vaardigheden en één met talen',
+        sectionTitleRequired: 'Vul een titel voor dit hoofdstuk in',
+        skillNameRequired:
+            'Vul een naam voor deze vaardigheid in of verwijder die',
+        skillRequired: 'Vul minstens één vaardigheid in',
         summaryTooLong: 'Houd de samenvatting onder {max, number} tekens',
         yearMax: 'Vul een jaar tot en met {year} in',
         yearMin: 'Vul een jaar vanaf {year} in',

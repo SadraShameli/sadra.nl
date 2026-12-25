@@ -123,14 +123,14 @@ describe('the retire model carries its hazard lines as a typed list (PT-73g step
         });
 
         expect(model.liveTransferNotes).toStrictEqual([
-            `Keep this account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
+            `This account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
             `A new account. ${assumptionText(ENGINE_TEXT, hazardOf(0.52))}`,
         ]);
         expect(model.comparedWith.toLowerCase()).toContain(
             'this is information, not advice',
         );
         expect(model.comparedWith).not.toContain('Live transfer');
-        expect(model.comparedWith).not.toContain('Keep this account.');
+        expect(model.comparedWith).not.toContain('This account.');
     });
 
     it('lists the slot-rate sentence between the keep and fresh-account lines, not inside the note', () => {
@@ -142,7 +142,7 @@ describe('the retire model carries its hazard lines as a typed list (PT-73g step
         });
 
         expect(model.liveTransferNotes).toStrictEqual([
-            `Keep this account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
+            `This account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
             SLOT_RATE_TEXT,
         ]);
         expect(model.comparedWith).not.toContain(SLOT_RATE_TEXT);

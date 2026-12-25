@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { DisclosureTrigger } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/DisclosureTrigger';
 import { SegmentedSwitch } from '~/components/dashboard';
@@ -13,6 +13,7 @@ import { Collapsible, CollapsibleContent } from '~/components/ui/collapsible';
 import { IsInDataTable } from '~/components/ui/data-table-context';
 import { DATA_TABLE_EDGE_CLASS } from '~/components/ui/data-table-layout';
 import { Field, FieldLabel } from '~/components/ui/field';
+import { FilterMultiSelect } from '~/components/ui/filter-multi-select';
 import InfoPopover from '~/components/ui/info-popover';
 import {
     Select,
@@ -40,8 +41,11 @@ import {
     type PlanColumn,
     type PlanRulesTable,
     type RuleGroup,
+    type RuleRow,
     type RuleValue,
 } from './planRulesTable';
+
+const PLANS_BESIDE_EACH_OTHER = 4;
 
 export interface FirmRules {
     readonly checkedOn: string;
@@ -96,7 +100,11 @@ export function PlanRulesCard({ firm }: { readonly firm: FirmRules }) {
                 </div>
             )}
             <PlanRulesList groups={table.groups} key={size} plans={plans} />
-            <PlanRulesGrid groups={table.groups} plans={plans} />
+            <PlanRulesGrid
+                groups={table.groups}
+                key={`grid-${size}`}
+                plans={plans}
+            />
             {openItems.length > 0 && (
                 <Collapsible className="flex flex-col text-sm text-ink-muted">
                     <DisclosureTrigger>
@@ -112,6 +120,12 @@ export function PlanRulesCard({ firm }: { readonly firm: FirmRules }) {
                 </Collapsible>
             )}
         </ToolPanel>
+    );
+}
+
+function hasAnyValue(row: RuleRow, plans: readonly ShownPlan[]): boolean {
+    return plans.some(
+        ({ index }) => typeof row.values[index]?.text === 'string',
     );
 }
 
@@ -134,13 +148,43 @@ function PlanRulesGrid({
     readonly plans: readonly ShownPlan[];
 }) {
     const { t } = useText('propToolPages.rules');
+    const selectId = useId();
+    const [comparedIds, setComparedIds] = useState(() =>
+        plans.slice(0, PLANS_BESIDE_EACH_OTHER).map(({ id }) => id),
+    );
+    const compared = plans.filter(({ id }) => comparedIds.includes(id));
     const scrollerReference = useRef<HTMLDivElement>(null);
     const edges = useScrollStrip(scrollerReference, {
         activeKey: undefined,
         activeSelector: '',
     });
     return (
-        <div className="min-w-0 max-md:hidden" data-slot="data-table">
+        <div
+            className="flex min-w-0 flex-col gap-5 max-md:hidden"
+            data-slot="data-table"
+        >
+            {plans.length > PLANS_BESIDE_EACH_OTHER && (
+                <Field className="w-72">
+                    <FieldLabel htmlFor={selectId}>{t('compared')}</FieldLabel>
+                    <FilterMultiSelect
+                        className="w-full max-w-none justify-between rounded-md px-3"
+                        countText={(count) =>
+                            t('comparedCount', { count, total: plans.length })
+                        }
+                        id={selectId}
+                        label={t('compared')}
+                        onChange={(ids) => {
+                            if (ids.length > 0) setComparedIds(ids);
+                        }}
+                        options={plans.map(({ id, name }) => ({
+                            label: name,
+                            value: id,
+                        }))}
+                        placeholder={t('compared')}
+                        selected={comparedIds}
+                    />
+                </Field>
+            )}
             <div
                 className={cn(
                     'overflow-clip rounded-lg border border-line',
@@ -159,7 +203,7 @@ function PlanRulesGrid({
                             <TableHead className="h-auto w-48 min-w-48 py-3 align-top">
                                 {t('rule')}
                             </TableHead>
-                            {plans.map((plan) => (
+                            {compared.map((plan) => (
                                 <TableHead
                                     className="h-auto min-w-44 py-3 align-top text-ink"
                                     key={plan.id}
@@ -179,29 +223,23 @@ function PlanRulesGrid({
                                 <TableGroupHeader>
                                     {group.title}
                                 </TableGroupHeader>
-                                <TableCell colSpan={plans.length} />
+                                <TableCell colSpan={compared.length} />
                             </TableRow>
-                            {group.rows.map((row) => (
-                                <TableRow key={row.id}>
-                                    <TableRowHeader className="text-ink-muted">
-                                        {row.label}
-                                    </TableRowHeader>
-                                    {plans.map((plan) => (
-                                        <TableCell
-                                            className="text-pretty tabular-nums"
-                                            key={plan.id}
-                                        >
-                                            <IsInDataTable value>
-                                                <RuleText
-                                                    value={
-                                                        row.values[plan.index]
-                                                    }
-                                                />
-                                            </IsInDataTable>
-                                        </TableCell>
-                                    ))}
-                                </TableRow>
-                            ))}
+                            {group.rows
+                                .filter((row) => hasAnyValue(row, compared))
+                                .map((row) => (
+                                    <TableRow key={row.id}>
+                                        <TableRowHeader className="text-ink-muted">
+                                            {row.label}
+                                        </TableRowHeader>
+                                        <IsInDataTable value>
+                                            <RuleCells
+                                                plans={compared}
+                                                row={row}
+                                            />
+                                        </IsInDataTable>
+                                    </TableRow>
+                                ))}
                         </TableBody>
                     ))}
                 </Table>
@@ -269,24 +307,70 @@ function PlanRulesList({
     );
 }
 
-function RuleText({ value }: { readonly value: RuleValue | undefined }) {
+function RuleCells({
+    plans,
+    row,
+}: {
+    readonly plans: readonly ShownPlan[];
+    readonly row: RuleRow;
+}) {
+    const [first, ...others] = plans.map(({ index }) => row.values[index]);
+    const isShared =
+        others.length > 0 &&
+        others.every(
+            (value) =>
+                value?.text === first?.text && value?.note === first?.note,
+        );
+    if (isShared) {
+        return (
+            <TableCell
+                className="text-pretty tabular-nums"
+                colSpan={plans.length}
+            >
+                <RuleText sharedBy={plans.length} value={first} />
+            </TableCell>
+        );
+    }
+    return plans.map((plan) => (
+        <TableCell className="text-pretty tabular-nums" key={plan.id}>
+            <RuleText value={row.values[plan.index]} />
+        </TableCell>
+    ));
+}
+
+function RuleText({
+    sharedBy = null,
+    value,
+}: {
+    readonly sharedBy?: null | number;
+    readonly value: RuleValue | undefined;
+}) {
     const { t } = useText('propToolPages.rules');
     const text = value?.text ?? null;
     if (text === null) {
         return <MissingValue reason={t('noSuchRule')} />;
     }
     const note = value?.note ?? null;
-    const shown = (
-        <span className="inline-block first-letter:uppercase">{text}</span>
-    );
-    return note === null ? (
-        shown
-    ) : (
-        <span>
-            {shown}{' '}
-            <InfoPopover className="align-[-0.15em]" title={t('contracts')}>
-                {note}
-            </InfoPopover>
+    return (
+        <span className="block first-letter:uppercase">
+            {text}
+            {note !== null && (
+                <>
+                    {' '}
+                    <InfoPopover
+                        className="align-[-0.15em]"
+                        title={t('contracts')}
+                    >
+                        {note}
+                    </InfoPopover>
+                </>
+            )}
+            {sharedBy !== null && (
+                <span className="text-ink-muted">
+                    {' '}
+                    · {t('sameForAll', { count: sharedBy })}
+                </span>
+            )}
         </span>
     );
 }

@@ -28,7 +28,7 @@ export function buildStressScenarios(basePlan: Plan): StressScenario[] {
         buildDllHalvedScenario(basePlan),
         buildLadderCutScenario(basePlan),
         buildSafetyNetScenario(basePlan),
-        buildQualifyingBarScenario(basePlan),
+        ...buildQualifyingBarScenario(basePlan),
     ];
 }
 
@@ -73,24 +73,31 @@ function buildLadderCutScenario(basePlan: Plan): StressScenario {
     };
 }
 
-function buildQualifyingBarScenario(basePlan: Plan): StressScenario {
-    return basePlan.minQualifyingDayProfit === null
-        ? {
-              isNoOp: false,
-              kind: StressScenarioKind.ProfitTarget,
-              plan: basePlan.withOverrides({
-                  profitTarget: dollars(basePlan.profitTarget * 1.4),
-              }),
-          }
-        : {
-              isNoOp: false,
-              kind: StressScenarioKind.QualifyingBar,
-              plan: basePlan.withOverrides({
-                  minQualifyingDayProfit: dollars(
-                      basePlan.minQualifyingDayProfit * 1.4,
-                  ),
-              }),
-          };
+function buildQualifyingBarScenario(basePlan: Plan): StressScenario[] {
+    if (basePlan.minQualifyingDayProfit !== null) {
+        return [
+            {
+                isNoOp: false,
+                kind: StressScenarioKind.QualifyingBar,
+                plan: basePlan.withOverrides({
+                    minQualifyingDayProfit: dollars(
+                        basePlan.minQualifyingDayProfit * 1.4,
+                    ),
+                }),
+            },
+        ];
+    }
+    return basePlan.isInstantFunded
+        ? []
+        : [
+              {
+                  isNoOp: false,
+                  kind: StressScenarioKind.ProfitTarget,
+                  plan: basePlan.withOverrides({
+                      profitTarget: dollars(basePlan.profitTarget * 1.4),
+                  }),
+              },
+          ];
 }
 
 function buildSafetyNetScenario(basePlan: Plan): StressScenario {

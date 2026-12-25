@@ -558,7 +558,6 @@ describe('rankComparison orders the compare tables by the objective (PT-83, F-V1
         const ranked = rankFixture(rows, SizingObjective.MonthlyNet, null);
         expect(ids(ranked.rows)).toStrictEqual(['a', 'c', 'b']);
         expect(ranked.effective).toBe(SizingObjective.MonthlyNet);
-        expect(ranked.label).toBe('Net per month');
         expect(ranked.note).toBeNull();
     });
 
@@ -566,7 +565,6 @@ describe('rankComparison orders the compare tables by the objective (PT-83, F-V1
         const ranked = rankFixture(rows, SizingObjective.CycleCash, null);
         expect(ids(ranked.rows)).toStrictEqual(['b', 'c', 'a']);
         expect(ranked.effective).toBe(SizingObjective.CycleCash);
-        expect(ranked.label).toBe('Net per cycle');
         expect(ranked.note).toBeNull();
     });
 
@@ -597,7 +595,6 @@ describe('rankComparison orders the compare tables by the objective (PT-83, F-V1
             );
             expect(ids(ranked.rows)).toStrictEqual(['a', 'c', 'b']);
             expect(ranked.effective).toBe(SizingObjective.MonthlyNet);
-            expect(ranked.label).toBe('Net per month');
             expect(ranked.note).toBe(
                 ENGINE_TEXT.t('economics.ruinFirstFallback.needs-bankroll'),
             );
@@ -626,7 +623,6 @@ describe('rankComparison orders the compare tables by the objective (PT-83, F-V1
             'negative-small',
         ]);
         expect(ranked.effective).toBe(SizingObjective.RuinFirst);
-        expect(ranked.label).toBe('Survive first');
         expect(ranked.note).toBeNull();
     });
 

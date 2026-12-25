@@ -15,6 +15,7 @@ import { type Locale, LOCALES } from '~/lib/i18n/Locale';
 import { sharedCatalog } from '~/lib/i18n/messageScope';
 import { serverText } from '~/lib/i18n/serverText';
 import { siteContent } from '~/lib/site/content';
+import { tabTitle } from '~/lib/site/tabTitle';
 import { THEME_BACKGROUND_COLOR } from '~/lib/site/themeColor';
 import { getPublicSiteOrigin } from '~/lib/site/url';
 import { cn } from '~/lib/utilities';
@@ -40,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
         },
         title: {
             default: siteContent.metaTitle,
-            template: `%s · ${siteContent.metaTitle}`,
+            template: tabTitle('%s'),
         },
         twitter: {
             card: 'summary_large_image',

@@ -549,9 +549,7 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
             render();
             const section = sectionOf(container, heading);
             typeSearch(section, 'nothing like this');
-            expect(section.textContent).toContain(
-                'No payout or fee matches these filters.',
-            );
+            expect(section.textContent).toContain('No payouts or fees found');
             act(() => {
                 buttonLabelled(section, 'Clear filters').click();
             });
@@ -881,7 +879,7 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         await submitForm('Add firm total');
         expect(harness.mutateOf('firmStatement.create')).not.toHaveBeenCalled();
         expect(form.textContent).toContain(
-            'Choose whether the reported total is gross or net',
+            'Choose whether this amount is gross or net.',
         );
         chooseSelectValue(form, ReportedPayoutBasis.Gross);
         await submitForm('Add firm total');

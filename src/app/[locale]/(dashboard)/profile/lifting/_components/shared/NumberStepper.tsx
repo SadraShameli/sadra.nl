@@ -24,7 +24,7 @@ const STEPS_BEFORE_DOUBLE_SPEED = 10;
 const FRACTION_DIGITS = 2;
 
 const STEP_BUTTON_CLASS =
-    'h-full w-9 shrink-0 rounded-none p-0 text-muted-foreground focus-visible:-outline-offset-2! hover:text-foreground has-[>svg]:px-0';
+    'h-full w-10 shrink-0 md:w-9 rounded-none p-0 text-muted-foreground focus-visible:-outline-offset-2! hover:text-foreground has-[>svg]:px-0';
 
 export function NumberStepper({
     describedBy,

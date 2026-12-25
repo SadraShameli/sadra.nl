@@ -39,9 +39,9 @@ export function HeadphoneStage({
 }) {
     const track = useRef<HTMLDivElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
-    const { exact } = useStageProgress(track, RESTING_AT, STARTS_AT);
+    const { exact, isStill } = useStageProgress(track, RESTING_AT, STARTS_AT);
     const { canvasKey, status } = useStage(canvas, loadHeadphone, exact);
-    const hasStage = status !== StageStatus.Unavailable;
+    const hasStage = isStill || status !== StageStatus.Unavailable;
 
     return (
         <div
@@ -56,7 +56,7 @@ export function HeadphoneStage({
                     'relative min-w-0',
                     hasStage
                         ? ['pointer-events-none', HEADPHONE_TRACK]
-                        : 'aspect-square overflow-hidden rounded-xl border border-line bg-media-black lg:order-last lg:aspect-auto',
+                        : 'aspect-square overflow-hidden rounded-xl border border-line bg-media-black lg:order-last lg:aspect-16/10 lg:self-start',
                 )}
                 ref={track}
             >

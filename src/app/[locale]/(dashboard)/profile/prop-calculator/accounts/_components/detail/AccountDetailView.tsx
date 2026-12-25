@@ -20,8 +20,16 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
 import { missingCushionReason } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountStateReasonText';
 import { ACCOUNT_STATUS_TONE } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountStatusTone';
+import {
+    isOutdatedByPlanRules,
+    nextActionOf,
+    NextActionSourceKind,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountValueColumns';
 import { adviceRunOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdviceOutlook';
-import { useAdvice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdviceProvider';
+import {
+    AdviceKind,
+    useAdvice,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdviceProvider';
 import { type LastFigures } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/lastFigures';
 import { reconstructedMaxRiskOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/personalRuleOptions';
 import { FiguresRun } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FiguresRun';
@@ -43,12 +51,17 @@ import {
     FirmListNotice,
     QueryErrorNotice,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
+import { shownAccountTags } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/shownAccountTags';
 import { useAccountDetailValues } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/useAccountValues';
 import { StatusBadge, StatusBadgeTone } from '~/components/dashboard';
 import { DetailList } from '~/components/DetailList';
 import { InfoNote } from '~/components/InfoNote';
 import { PageHeader } from '~/components/PageHeader';
-import { type PageTab, PageTabs, UrlPageTabs } from '~/components/PageTabs';
+import {
+    type PageTab,
+    PendingUrlPageTabs,
+    UrlPageTabs,
+} from '~/components/PageTabs';
 import { PendingPage } from '~/components/PendingPage';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
@@ -58,6 +71,7 @@ import { Dialog } from '~/components/ui/dialog';
 import { WarningNote } from '~/components/WarningNote';
 import { errorMessage } from '~/lib/errorMessage';
 import { Link, useRouter } from '~/lib/i18n/navigation';
+import { sentenceOf } from '~/lib/i18n/sentenceOf';
 import { useText } from '~/lib/i18n/useText';
 import {
     type AccountLifecycleState,
@@ -109,7 +123,7 @@ import {
     accountTabsOf,
 } from './accountTabs';
 import { BalanceDialog } from './BalanceDialog';
-import { type BalanceFormContext, type BalanceRow } from './balanceForm';
+import { type BalanceRow } from './balanceForm';
 import { balancePointsOf } from './balancePoints';
 import { BalancesSection } from './BalancesSection';
 import {
@@ -167,7 +181,10 @@ const PENDING_LIST = { data: undefined, error: null } as const;
 const ALERTS_IN_NEXT_ACTION: Partial<
     Readonly<Record<AccountAction, readonly AlertKind[]>>
 > = {
-    [AccountAction.EnterSnapshot]: [AlertKind.StaleSnapshot],
+    [AccountAction.EnterSnapshot]: [
+        AlertKind.PayoutEligible,
+        AlertKind.StaleSnapshot,
+    ],
     [AccountAction.RequestPayout]: [AlertKind.PayoutEligible],
 };
 
@@ -186,6 +203,12 @@ type StoredAccount = TrackedAccountRow<
 >;
 
 type ViolationRow = RouterOutputs['propAccounts']['violation']['list'][number];
+
+const NOT_ABOUT_ROOM: ReadonlySet<AssumptionKind> = new Set([
+    AssumptionKind.ContractCapInstrumentAssumed,
+    AssumptionKind.CumulativeQualifyingDaysAssumed,
+    AssumptionKind.SizingRule,
+]);
 
 const PENDING_OUTLOOK: OutlookViews = {
     account: { kind: AccountFromStateViewKind.Pending },
@@ -430,7 +453,11 @@ export function AccountDetailView({
         stage: accountQuery.data?.stage,
         userId,
     });
-    const adviceRun = adviceRunOf(useAdvice());
+    const advice = useAdvice();
+    const adviceRun = adviceRunOf(advice);
+    const haveRulesChanged =
+        advice.kind === AdviceKind.Ready &&
+        isOutdatedByPlanRules(advice.input.input.advisor.staleness());
     const balanceDialog = useRecordDialog<BalanceRow>();
     const [isUpgrading, setIsUpgrading] = useState(false);
 
@@ -576,9 +603,11 @@ export function AccountDetailView({
     const hasAdvice =
         !isEndedAccountRow(account) && !isLedgerOnly && !isReadOnly;
     const alertsInAction =
-        hasAdvice && columns !== undefined
-            ? (ALERTS_IN_NEXT_ACTION[columns.action.action] ?? [])
-            : [];
+        !hasAdvice || columns === undefined
+            ? []
+            : haveRulesChanged
+              ? [AlertKind.PlanRulesChanged]
+              : (ALERTS_IN_NEXT_ACTION[columns.action.action] ?? []);
     const otherAlerts =
         hasAdvice && columns === undefined
             ? []
@@ -628,6 +657,8 @@ export function AccountDetailView({
                 stage={ready.input.stage}
             />
         );
+    const isAskingBalance =
+        columns?.action.action === AccountAction.EnterSnapshot;
     const tabs = accountTabsOf({ hasAdvice, hasOutlook });
     const canRecord = !isReadOnly;
     const contents: Readonly<Record<AccountTab, ReactNode>> = {
@@ -700,7 +731,9 @@ export function AccountDetailView({
                 ) : (
                     <>
                         <ValueNow
+                            isAskingBalance={isAskingBalance}
                             isComputing={figures.isRunning}
+                            isEval={account.stage === AccountStage.Eval}
                             view={figures.outlook.account}
                         />
                         <KeepOrStartAgain
@@ -876,7 +909,16 @@ export function AccountDetailView({
                     ) : (
                         <>
                             <NowCard
-                                action={columns.action}
+                                action={
+                                    haveRulesChanged
+                                        ? nextActionOf(text, engineText, {
+                                              kind: NextActionSourceKind.NotModeled,
+                                              reason: t(
+                                                  'values.nextAction.planRulesChanged',
+                                              ),
+                                          })
+                                        : columns.action
+                                }
                                 issues={
                                     state === null ||
                                     state.view.kind === StateCardKind.NoSnapshot
@@ -903,6 +945,7 @@ export function AccountDetailView({
                     {ready !== null && (
                         <AccountStrip
                             columns={undefined}
+                            isEnded={isEndedAccountRow(account)}
                             isSimulated={false}
                             last={null}
                             room={room}
@@ -922,7 +965,13 @@ export function AccountDetailView({
             />
             <BalanceDialog
                 accountId={account.id}
-                context={balanceContextOf(account, events ?? [], plan)}
+                context={{
+                    account,
+                    events: events ?? [],
+                    payouts: payouts ?? [],
+                    plan: isLedgerOnly ? null : plan,
+                    previous: latestTwoSnapshots(snapshots ?? []).latest,
+                }}
                 editing={balanceDialog.editing}
                 isOpen={balanceDialog.isOpen}
                 onClose={balanceDialog.close}
@@ -1021,8 +1070,9 @@ export function PendingAccountDetail({
             <div className="flex flex-col gap-6">
                 <PendingAccountHeader />
                 <PendingNow />
-                <PageTabs
+                <PendingUrlPageTabs
                     defaultValue={tabs[0]}
+                    searchParameter={ACCOUNT_TAB_PARAMETER}
                     tabs={accountPageTabs(text, tabs, contents)}
                 />
             </div>
@@ -1045,15 +1095,12 @@ function AccountHeader({
     const accountsText = useText('propAccounts');
     const editIntent = useIntentPrefetch();
     const router = useRouter();
-    const labels = new Set(
-        [
-            accountStageLabel(accountsText, account.stage),
-            accountStatusLabel(text, account.status),
-            t('accounts.archived'),
-            t('accounts.ledgerOnly'),
-        ].map((label) => label.toLowerCase()),
-    );
-    const tags = account.tags.filter((tag) => !labels.has(tag.toLowerCase()));
+    const tags = shownAccountTags(account, [
+        accountStageLabel(accountsText, account.stage),
+        accountStatusLabel(text, account.status),
+        t('accounts.archived'),
+        t('accounts.ledgerOnly'),
+    ]);
     return (
         <>
             <PageCrumb name={account.label} />
@@ -1090,7 +1137,7 @@ function AccountHeader({
                 className="mb-0"
                 lead={t('state.planRules.name', {
                     firm: firmName,
-                    plan: accountPlanLabel(account),
+                    plan: accountPlanLabel(accountsText, account),
                 })}
                 meta={
                     <>
@@ -1133,18 +1180,6 @@ function accountPageTabs(
     }));
 }
 
-function balanceContextOf(
-    account: StoredAccount,
-    events: readonly AccountEventRow[],
-    plan: BalanceFormContext['plan'],
-): BalanceFormContext {
-    return {
-        account,
-        events,
-        plan: account.tracking === AccountTracking.LedgerOnly ? null : plan,
-    };
-}
-
 function EndedNotice({
     account,
     decisionsQuery,
@@ -1185,7 +1220,9 @@ function EndedNotice({
                               className="block"
                               key={`${item.kind}-${String(index)}`}
                           >
-                              {accountsPartText(accountsText, item.detail)}
+                              {sentenceOf(
+                                  accountsPartText(accountsText, item.detail),
+                              )}
                           </span>
                       ))
             }
@@ -1257,7 +1294,7 @@ function roomNotesOf(
     ready: null | ReadyState,
 ): readonly string[] {
     return (ready?.account.assumptions ?? [])
-        .filter(({ kind }) => kind !== AssumptionKind.SizingRule)
+        .filter(({ kind }) => !NOT_ABOUT_ROOM.has(kind))
         .map((assumption) => assumptionText(engineText, assumption));
 }
 

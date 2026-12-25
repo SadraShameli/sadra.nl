@@ -274,7 +274,9 @@ describe('the copy-group sizing view words a verified live trigger and a sub-con
 
         setStop('100');
 
-        expect(container.textContent).toContain('cannot be sized at this stop');
+        expect(container.textContent).toContain(
+            'at this stop one contract already risks more than the limits of the accounts allow',
+        );
         expect(container.textContent).toContain(
             'One contract at this stop risks more than a and b may take.',
         );

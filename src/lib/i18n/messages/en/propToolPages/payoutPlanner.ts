@@ -17,7 +17,7 @@ export const payoutGateMessages = {
             'the plan does not allow this amount for this payout',
         'lifetime-dollar-cap-reached':
             'the account has paid out the maximum amount',
-        'nothing-withdrawable': 'there is nothing above the cushion you keep',
+        'nothing-withdrawable': 'you cannot take out anything yet',
     },
     cleared: {
         'account-concluded': 'the account can still pay out',
@@ -44,10 +44,11 @@ export const payoutGateMessages = {
         calendarDays:
             'Wait {countText} {count, plural, one {calendar day} other {calendar days}}',
         never: 'This payout is no longer possible',
-        noClosedForm: 'Needs more profit or time',
-        profit: 'Needs {amount} more profit',
+        noClosedForm: 'You need more profit or time',
+        profit: 'You need {amount} more profit',
         qualifyingDays:
-            'Needs {countText} more {count, plural, one {payout day} other {payout days}}',
+            'You need {countText} more {count, plural, one {payout day} other {payout days}}',
+        someProfit: 'You still need profit',
     },
     wouldTriggerLive: 'this payout would move the account to live ({trigger})',
 } as const;
@@ -58,7 +59,7 @@ export const payoutPlannerMessages = {
             conservative: 'This makes the result look a little worse.',
             optimistic: 'This makes the result look a little better.',
         },
-        lead: 'Risk {risk}, take profit {takeProfit}, win rate {winrate}, reward to risk {ratio}, up to {trades, select, 1 {1 trade} other {{trades} trades}} a day, cushion {cushion}, {trials} simulations of {horizon} days (number {seed}).',
+        lead: 'Risk {risk}, take profit {takeProfit}, win rate {winrate}, reward to risk {ratio}, up to {trades, select, 1 {1 trade} other {{trades} trades}} a day, cushion {cushion}, {trials} simulations of {horizon} days.',
         sourceOwn:
             'These values come from <link>your rulebook</link>, not from the inputs of the other tools.',
         sourceStandard:
@@ -69,11 +70,11 @@ export const payoutPlannerMessages = {
         '{count, plural, one {Correct the marked field to see the result.} other {Correct the # marked fields to see the result.}}',
     implausible: {
         'balance-far-above-account-size':
-            '{field} is far above the account size of {size}. Check both.',
+            '{field} is far above the {size} this plan starts with. Check both.',
         'balance-looks-nominal':
             '{field} looks like the full balance. Check the amount.',
         'balance-looks-zero-based':
-            '{field} is below the drawdown limit, so this account would be lost. Enter the full balance, for example {size} plus your profit.',
+            '{field} is below the drawdown limit. Enter the full balance: {size} plus your profit.',
         'cushion-above-drawdown':
             '{field} leaves more room than the drawdown of this plan allows. Check the balance and the highest balance.',
         'floor-at-or-above-balance':
@@ -101,6 +102,7 @@ export const payoutPlannerMessages = {
         firstFundedTradeOn: 'Date of the first funded trade',
         floor: 'Drawdown limit after the last payout ($)',
         lastPayoutOn: 'Date of the last payout',
+        more: 'More about this account',
         payoutsTaken: 'Payouts so far',
         peak: 'Highest balance ($)',
         peakBelowBalance: 'Enter at least your balance of {balance}.',
@@ -138,12 +140,15 @@ export const payoutPlannerMessages = {
     peakAssumed:
         'Your current balance is used as the highest balance, because you did not enter one.',
     readiness: {
-        belowCushionRule: 'This is below {minimum}. Your rulebook allows it.',
+        belowCushionRule:
+            'This is below {minimum}. {owner, select, user {Your rulebook allows} other {The standard rules allow}} it.',
         cushionKept: 'Cushion that stays: {amount} ({basis})',
         firmMinimum:
             'The minimum of the firm is {minimum}, more than the {requested} you ask for',
         liveTriggersNotChecked:
             'This page does not know your earlier payouts, so check yourself whether this payout moves the account to live.',
+        lowered:
+            'The plan pays out at most {paid} this time, less than the {requested} you want.',
         maximum: 'Highest possible',
         maximumInfo:
             'This is a limit, not advice. Taking out everything makes it more likely that you lose the account.',
@@ -162,7 +167,7 @@ export const payoutPlannerMessages = {
     stake: {
         continueNow: 'Keep trading',
         difference: 'Difference: {amount}, {verdict}',
-        info: 'What you are expected to earn from here, payouts included. The number after ± is the margin of the simulation.',
+        info: 'What you are expected to earn from here, payouts included. Later payouts follow the standard amount. The number after ± is the margin of the simulation.',
         noise: {
             'beyond-noise': 'large enough to count',
             unknown: 'margin unknown',
@@ -171,7 +176,7 @@ export const payoutPlannerMessages = {
         notModeled: {
             'live-not-modeled': 'Not calculated for live accounts.',
         },
-        requestNow: 'Ask for it now',
+        requestNow: 'Ask for {amount} now',
         title: 'Ask for it now or keep trading',
     },
     stored: {
@@ -190,12 +195,12 @@ export const payoutPlannerMessages = {
         title: 'From your account',
     },
     sweep: {
-        basis: 'Calculated for a new account with your rulebook, not with the balance above.',
-        bustProbability: 'Chance to lose the account',
+        basis: 'Calculated for a new account with {owner, select, user {your rulebook} other {the standard rules}}, not with the balance above.',
+        bustProbability: 'Account lost',
         caption:
             'Net per month and chance to lose the account for each payout amount',
         covers: 'Also {sizes}',
-        creditFree: 'Paid out per month',
+        creditFree: 'Net without open payouts',
         creditInclusive: 'Net per month',
         creditSensitive:
             'Counting only what is paid out, another amount comes first.',
@@ -206,28 +211,33 @@ export const payoutPlannerMessages = {
         hazardRanking:
             'Smaller payouts mean more payouts, and so more chances to go live.',
         higherBust:
-            '{size} gives the highest net, but also loses the account more often than your own {own}.',
-        midSize:
-            'Payouts from {from} to {to} leave little cushion, so many accounts are lost.',
-        offGrid: 'Your own payout of {size} is not in this table.',
+            '{size} gives the highest net, but also loses the account more often than {owner, select, user {your own} other {the standard}} {own}.',
+        lowerBust:
+            '{size} gives a higher net than {owner, select, user {your own} other {the standard}} {own} and loses the account less often.',
+        offGrid:
+            '{owner, select, user {Your own} other {The standard}} payout of {size} is not in this table.',
         optimum:
-            '{size} gives a higher net than your own {own}, and does not lose the account more often.',
-        optimumIsDocumented: 'Your own payout amount gives the highest net.',
+            '{size} gives a higher net than {owner, select, user {your own} other {the standard}} {own}. The chance to lose the account is about the same.',
+        optimumIsDocumented:
+            '{owner, select, user {Your own} other {The standard}} payout amount gives the highest net.',
         outsideSafeBand: 'Your amount of {size} leaves little cushion',
         ranking:
             'Net per month counts the profit you still have in the account; paid out counts only payouts. The number after ± is the margin of the simulation. This is a calculation, not advice.',
         requestSize: 'Amount per payout',
+        riskiest:
+            'In this simulation {size} loses the account more often than {safeSize}: {share} against {safeShare}.',
         sameAs: 'Same as {size}: the plan does not pay out more.',
         sentLive: 'Go live',
         tag: {
-            documented: 'Your rule',
+            documented:
+                '{owner, select, user {Your rule} other {Standard rule}}',
             optimum: 'Highest net',
         },
         title: 'Payout amounts compared',
         triggerRanking:
             'The amount changes how soon the firm moves an account to live.',
         withinNoise:
-            '{size} gives the highest net, but your own {own} is about equally good.',
+            '{size} gives the highest net, but {owner, select, user {your own} other {the standard}} {own} is about equally good.',
         yourSizeEffective: 'Your amount of {size} is paid out as {effective}.',
     },
 } as const;

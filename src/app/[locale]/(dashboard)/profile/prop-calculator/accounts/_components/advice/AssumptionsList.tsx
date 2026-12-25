@@ -1,6 +1,7 @@
 import { useText } from '~/lib/i18n/useText';
 import {
     AssumptionBias,
+    AssumptionKind,
     type SizingAssumption,
 } from '~/lib/prop-calculator/advisor';
 
@@ -29,7 +30,8 @@ export function AssumptionsList({
             ))}
             {assumptions.map((assumption) => (
                 <li key={assumption.text}>
-                    {assumption.bias === AssumptionBias.Neutral
+                    {assumption.bias === AssumptionBias.Neutral ||
+                    assumption.kind === AssumptionKind.LiveTriggersNotChecked
                         ? assumption.text
                         : t(`advicePanel.assumptions.bias.${assumption.bias}`, {
                               text: assumption.text,

@@ -252,7 +252,7 @@ describe('the accounting screens in Dutch', () => {
 
         expect(container.textContent).toContain('Mislukt');
         expect(container.textContent).not.toContain('Request timed out');
-        expect(container.textContent).toContain('Het verzoek duurde te lang.');
+        expect(container.textContent).toContain('Het antwoord duurde te lang.');
     });
 
     it('still shows the failure text stored with an older run', () => {

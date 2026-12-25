@@ -296,7 +296,7 @@ describe('a lifting view whose requests failed', () => {
     it('does not offer to enroll twice', () => {
         render(<ProgramDetail exerciseNames={{}} program={PROGRAM} />);
         expect(button('Enroll')?.disabled).toBe(true);
-        expect(button('Copy program')?.disabled).toBe(false);
+        expect(button('Duplicate')?.disabled).toBe(false);
     });
 
     it('says so in the exercise search', () => {

@@ -1,5 +1,6 @@
 import { createElement, type ReactNode } from 'react';
 
+import { largeCurrency } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/largeCurrency';
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPagesText';
 import { MissingValue } from '~/components/MissingValue';
 import { type StatStripItem } from '~/components/StatStrip';
@@ -9,6 +10,8 @@ import {
     type BankrollCycleFigure,
     type BankrollProjectionSummary,
 } from './bankrollModel';
+
+const MOST_SHOWN = 999_000_000_000;
 
 export function finalBankrollItems(
     { format, t }: ToolPagesText,
@@ -70,7 +73,7 @@ export function ownGrowthItem(
     figure: BankrollCycleFigure,
     missingReason: string,
 ): StatStripItem {
-    const { format, t } = text;
+    const { t } = text;
     return {
         caption: t('bankroll.growth.ownCaption', {
             cycle: bankrollCycleDescription(text, figure),
@@ -80,8 +83,17 @@ export function ownGrowthItem(
         value:
             figure.quantity.value === null
                 ? createElement(MissingValue, { reason: missingReason })
-                : format.currency(figure.quantity.value),
+                : ownGrowthText(text, figure.quantity.value),
     };
+}
+
+export function ownGrowthText(
+    { format }: ToolPagesText,
+    amount: number,
+): string {
+    return amount > MOST_SHOWN
+        ? `>${format.compactCurrency(MOST_SHOWN)}`
+        : largeCurrency(format, amount);
 }
 
 export function readyValue<T, TValue = ReactNode>(

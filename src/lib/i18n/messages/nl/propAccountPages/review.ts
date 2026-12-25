@@ -45,6 +45,7 @@ export const dutchReviewPageMessages: Translated<typeof reviewPageMessages> = {
         previous: 'Vorig account',
         select: 'Account',
         status: {
+            incomplete: 'Nog niet compleet',
             'needs-fixes': 'Verbetering nodig',
             'not-updated': 'Geen nieuw saldo',
             ready: 'Klaar om op te slaan',
@@ -54,6 +55,8 @@ export const dutchReviewPageMessages: Translated<typeof reviewPageMessages> = {
     notUpdated:
         '{count, plural, one {{accounts} account heeft nog geen nieuw saldo. Het telt pas mee als je het bijwerkt.} other {{accounts} accounts hebben nog geen nieuw saldo. Ze tellen pas mee als je ze bijwerkt.}}',
     payout: {
+        countDiffers:
+            '{count, plural, =0 {Je hebt hier geen payouts vastgelegd.} one {Je hebt hier {count, number} payout vastgelegd.} other {Je hebt hier {count, number} payouts vastgelegd.}} Controleer dit aantal, of leg de payout vast op de pagina van het account.',
         newer: 'Je had een payout na het laatste saldo. Vul het saldo na die payout in.',
         sameDay:
             'Je had een payout op de dag van het laatste saldo. Vul het saldo na die payout in.',
@@ -80,8 +83,10 @@ export const dutchReviewPageMessages: Translated<typeof reviewPageMessages> = {
             'not-modeled': 'Nog niet bekend: vul de velden hierboven in.',
             'reconstruction-failed':
                 'Niet bekend: uit dit saldo was geen risico te berekenen.',
-            stale: 'Niet bekend: het saldo van {date} is te oud.',
+            stale: 'Niet bekend: het saldo van {date} is te oud. Een eval of live account heeft het saldo van de laatste handelsdag nodig.',
         },
+        ownRules: 'Uit je regelboek. Anders dan de standaardregels: {rules}.',
+        standardRules: 'Uit je regelboek, met de standaardregels.',
         title: 'Risico per trade',
         unchanged: 'Hetzelfde als vorige week',
     },

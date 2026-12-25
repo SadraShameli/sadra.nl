@@ -27,12 +27,12 @@ export const dutchPropOverviewKpisMessages: Translated<
         noActualRisk:
             '{count, select, 1 {1 beslissing} other {{count} beslissingen}} zonder het risico dat je echt nam',
         noRulebook: 'Heeft je regelboek nodig',
-        pending: 'Wacht op je sizingbeslissingen',
+        pending: 'Wacht op je risicobeslissingen',
         ready: '{n, select, 1 {{followed} van 1 beslissing} other {{followed} van {n} beslissingen}}',
     },
     funding: {
         detail: 'Niet je eigen geld. Evals: {amount} in {count, plural, one {{count, number} account} other {{count, number} accounts}}.',
-        label: 'Totale accountgrootte',
+        label: 'Totale grootte funded accounts',
     },
     net: {
         label: 'Netto',

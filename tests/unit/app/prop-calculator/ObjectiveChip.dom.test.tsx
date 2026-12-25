@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ObjectiveSelect } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ObjectiveChip';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
-import { RankingSurface } from '~/lib/prop-calculator/advisor/actions';
 
 import { objectiveSelect } from './objectiveSelect';
 
@@ -28,7 +27,6 @@ describe('ObjectiveSelect', () => {
                     note={{ isWarning: false, text: 'A note.' }}
                     objective={SizingObjective.MonthlyNet}
                     onChange={vi.fn()}
-                    surface={RankingSurface.DocumentedRules}
                 />,
             );
         });
@@ -49,6 +47,6 @@ describe('ObjectiveSelect', () => {
         );
         expect(note?.textContent).toBe('A note.');
         expect(trigger.nextElementSibling).toBe(note);
-        expect(note?.classList.contains('min-h-22')).toBe(true);
+        expect(note?.classList.contains('min-h-16')).toBe(true);
     });
 });

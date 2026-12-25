@@ -15,12 +15,12 @@ export const labelMessages = {
     currencyPicker: {
         any: 'Any currency',
         empty: 'No currency found.',
-        placeholder: 'Select currency…',
+        placeholder: 'Choose a currency',
         search: 'Search',
     },
     dialogs: {
         create: { pending: 'Adding…', submit: 'Add' },
-        edit: { pending: 'Saving…', submit: 'Save changes' },
+        edit: { pending: 'Saving…', submit: 'Save' },
     },
     directions: { IN: 'In', OUT: 'Out' },
     leads: {
@@ -44,7 +44,9 @@ export const labelMessages = {
     loads: {
         bankAccounts: 'the bank accounts',
         connections: 'your connections',
+        entries: 'the entries',
         filters: 'the income and spending filters',
+        imports: 'the imports',
         latestBooking: 'the date of your latest booking',
         ledgerMovements: 'the ledger movements',
         ledgers: 'the ledger accounts',
@@ -53,6 +55,7 @@ export const labelMessages = {
         rulePreview: 'the rule preview',
         rules: 'the booking rules',
         run: 'this import',
+        transactions: 'the transactions',
         vatCodes: 'the VAT codes',
     },
     mutationKinds: {

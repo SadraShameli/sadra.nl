@@ -10,7 +10,7 @@ import type { location } from '~/server/db/schemas/iot';
 
 import { ListLimitNote } from '~/components/ListLimitNote';
 import { LoadNotice } from '~/components/LoadedContent';
-import { StatStrip, StatStripSize } from '~/components/StatStrip';
+import { knownCaption, StatStrip, StatStripSize } from '~/components/StatStrip';
 import { TabsStrip } from '~/components/TabsStrip';
 import { ChartEmpty } from '~/components/ui/chart/chart-empty';
 import { unitTicks } from '~/components/ui/chart/tick-text';
@@ -50,6 +50,13 @@ const EARLY_PX = 6000;
 const TABS_CLASS = 'flex h-auto w-max justify-start bg-transparent p-0';
 const TAB_CLASS =
     'min-h-10 px-3.5 md:min-h-9 data-[state=active]:bg-surface-high data-[state=active]:shadow-none';
+const FILTERS_CLASS =
+    'grid grid-cols-2 items-center gap-2.5 border-b border-line-faint p-4 lg:flex max-lg:[&_button]:text-sm!';
+const FULL_ROW_CLASS =
+    'max-lg:col-span-2 max-lg:[&_button]:w-full! max-lg:[&_button]:max-w-none!';
+const FIGURES_CLASS =
+    'm-4 mb-0 [--stat-gutter:0.75rem] md:m-6 md:mb-0 md:[--stat-gutter:1rem]';
+const CHART_CLASS = 'm-4 md:m-6';
 const PENDING_LOCATION = 'pending';
 const PENDING_SENSOR_WIDTHS = ['w-20', 'w-16', 'w-24'] as const;
 
@@ -138,6 +145,8 @@ export default function ReadingSection() {
               value: String(loc.id),
           }));
 
+    const averageText =
+        granularity === 'raw' ? undefined : t(`averages.${granularity}`);
     const hasFilters =
         date !== undefined ||
         currentDevice !== undefined ||
@@ -163,47 +172,79 @@ export default function ReadingSection() {
                 onValueChange={(value) => setChosenSensor(Number(value))}
                 value={String(activeSensor?.id ?? '')}
             >
-                <div className="flex flex-wrap items-center gap-2.5 border-b border-line-faint p-4">
+                <div className={FILTERS_CLASS}>
+                    <div className={FULL_ROW_CLASS}>
+                        <ToolbarSelect
+                            disabled={!locations.data?.data}
+                            label={t('location')}
+                            onValueChange={(value) => {
+                                const loc = locations.data?.data.find(
+                                    (l) => String(l.id) === value,
+                                );
+                                setChosenLocation(loc);
+                                setCurrentDevice(undefined);
+                            }}
+                            options={locationOptions}
+                            value={
+                                locations.isPending
+                                    ? PENDING_LOCATION
+                                    : String(activeLocation?.id ?? '')
+                            }
+                        />
+                    </div>
+                    <div className={FULL_ROW_CLASS}>
+                        <FilterSelect
+                            disabled={deviceList.length === 0}
+                            label={t('device')}
+                            onValueChange={(value) => {
+                                setCurrentDevice(
+                                    value === undefined
+                                        ? undefined
+                                        : deviceList.find(
+                                              (x) =>
+                                                  String(x.device_id) === value,
+                                          ),
+                                );
+                            }}
+                            options={deviceList.map((d) => ({
+                                label: d.name,
+                                value: String(d.device_id),
+                            }))}
+                            placeholder={t('allDevices')}
+                            value={
+                                currentDevice && String(currentDevice.device_id)
+                            }
+                        />
+                    </div>
+                    <div className={FULL_ROW_CLASS}>
+                        <FilterDateRange
+                            label={t('readingDate')}
+                            maxDate={today}
+                            minDate={today && earliestReadingDay(today)}
+                            onChange={(range) => {
+                                const { date_from, date_to } =
+                                    readingsWindowOf(range);
+                                setDate(range);
+                                setGranularity((current) =>
+                                    isReadingsSpanWithinCap(
+                                        current,
+                                        date_from,
+                                        date_to,
+                                    )
+                                        ? current
+                                        : (finestGranularityForRange(
+                                              date_from,
+                                              date_to,
+                                          ) ?? current),
+                                );
+                            }}
+                            placeholder={t('pickDate')}
+                            value={date}
+                        />
+                    </div>
                     <ToolbarSelect
-                        disabled={!locations.data?.data}
-                        label={t('location')}
-                        onValueChange={(value) => {
-                            const loc = locations.data?.data.find(
-                                (l) => String(l.id) === value,
-                            );
-                            setChosenLocation(loc);
-                            setCurrentDevice(undefined);
-                        }}
-                        options={locationOptions}
-                        value={
-                            locations.isPending
-                                ? PENDING_LOCATION
-                                : String(activeLocation?.id ?? '')
-                        }
-                    />
-
-                    <FilterSelect
-                        disabled={deviceList.length === 0}
-                        label={t('device')}
-                        onValueChange={(value) => {
-                            setCurrentDevice(
-                                value === undefined
-                                    ? undefined
-                                    : deviceList.find(
-                                          (x) => String(x.device_id) === value,
-                                      ),
-                            );
-                        }}
-                        options={deviceList.map((d) => ({
-                            label: d.name,
-                            value: String(d.device_id),
-                        }))}
-                        placeholder={t('allDevices')}
-                        value={currentDevice && String(currentDevice.device_id)}
-                    />
-
-                    <ToolbarSelect
-                        disabled={!currentReading.data?.data}
+                        className="max-lg:w-full!"
+                        disabled={currentReading.data === undefined}
                         label={t('granularity')}
                         onValueChange={(value) => {
                             const next = granularitySchema.options.find(
@@ -222,31 +263,6 @@ export default function ReadingSection() {
                         }))}
                         value={granularity}
                     />
-                    <FilterDateRange
-                        label={t('readingDate')}
-                        maxDate={today}
-                        minDate={today && earliestReadingDay(today)}
-                        onChange={(range) => {
-                            const { date_from, date_to } =
-                                readingsWindowOf(range);
-                            setDate(range);
-                            setGranularity((current) =>
-                                isReadingsSpanWithinCap(
-                                    current,
-                                    date_from,
-                                    date_to,
-                                )
-                                    ? current
-                                    : (finestGranularityForRange(
-                                          date_from,
-                                          date_to,
-                                      ) ?? current),
-                            );
-                        }}
-                        placeholder={t('pickDate')}
-                        value={date}
-                    />
-
                     <ClearFiltersButton
                         active={hasFilters}
                         className="h-9"
@@ -298,9 +314,12 @@ export default function ReadingSection() {
                             value={String(reading.sensor.id)}
                         >
                             <StatStrip
-                                className="m-6 mb-0"
+                                className={FIGURES_CLASS}
                                 items={[
                                     {
+                                        caption: format.dateTime(
+                                            new Date(reading.latestReading.at),
+                                        ),
                                         id: 'latest',
                                         label: t('latest'),
                                         value: (
@@ -313,6 +332,7 @@ export default function ReadingSection() {
                                         ),
                                     },
                                     {
+                                        caption: averageText,
                                         id: 'high',
                                         label: t('high', {
                                             period: readingsPeriodText(
@@ -328,6 +348,7 @@ export default function ReadingSection() {
                                         ),
                                     },
                                     {
+                                        caption: averageText,
                                         id: 'low',
                                         label: t('low', {
                                             period: readingsPeriodText(
@@ -349,9 +370,15 @@ export default function ReadingSection() {
                             {isChartNear ? (
                                 <Suspense fallback={<ReadingPlot />}>
                                     <TimeLineChart
-                                        className="app-reading__chart m-6 w-auto"
+                                        className={cn(
+                                            'app-reading__chart w-auto',
+                                            CHART_CLASS,
+                                        )}
                                         label={sensorText.nameOf(
                                             reading.sensor.name,
+                                        )}
+                                        minStep={sensorText.smallestStepOf(
+                                            reading.sensor.unit,
                                         )}
                                         points={reading.readings}
                                         tickTextOf={(scale) =>
@@ -377,7 +404,7 @@ export default function ReadingSection() {
                             )}
                             {reading.is_truncated && (
                                 <ListLimitNote
-                                    className="mx-6 mb-6"
+                                    className="mx-4 mb-4 md:mx-6 md:mb-6"
                                     count={reading.readings.length}
                                     hint={t('truncatedHint')}
                                     limit={reading.readings.length}
@@ -392,7 +419,7 @@ export default function ReadingSection() {
             {isAwaitingReadings && <PendingReadings />}
             {activeLocation === undefined && locations.data !== undefined ? (
                 <ChartEmpty
-                    className="m-6 w-auto"
+                    className="m-4 w-auto md:m-6"
                     description={t('noLocationsDescription')}
                     icon={ChartIcon}
                     title={t('noLocationsTitle')}
@@ -400,7 +427,7 @@ export default function ReadingSection() {
             ) : currentReading.data === undefined ||
               currentReading.data.data ? null : (
                 <ChartEmpty
-                    className="m-6 w-auto"
+                    className="m-4 w-auto md:m-6"
                     description={t('emptyDescription')}
                     icon={ChartIcon}
                     title={
@@ -418,6 +445,7 @@ function PendingReadings() {
     const text = useText('sensorHub.series');
     const { t } = text;
     const period = readingsPeriodText(text, DEFAULT_PERIOD);
+    const average = knownCaption(t('averages.hour'));
     return (
         <div aria-busy="true" aria-label={t('loading')} role="group">
             <div className="border-b border-line-faint px-4 py-3">
@@ -439,12 +467,27 @@ function PendingReadings() {
                 </Tabs>
             </div>
             <StatStrip
-                className="m-6 mb-0"
+                className={FIGURES_CLASS}
                 isLoading
                 items={[
-                    { id: 'latest', label: t('latest'), value: null },
-                    { id: 'high', label: t('high', { period }), value: null },
-                    { id: 'low', label: t('low', { period }), value: null },
+                    {
+                        caption: '',
+                        id: 'latest',
+                        label: t('latest'),
+                        value: null,
+                    },
+                    {
+                        ...average,
+                        id: 'high',
+                        label: t('high', { period }),
+                        value: null,
+                    },
+                    {
+                        ...average,
+                        id: 'low',
+                        label: t('low', { period }),
+                        value: null,
+                    },
                 ]}
                 size={StatStripSize.Large}
             />
@@ -463,17 +506,15 @@ function ReadingFigure({
     const format = useLocaleFormat();
     const { numberOf, unitOf } = useSensorText();
     return (
-        <>
-            <span className="whitespace-nowrap max-md:text-2xl">
-                {numberOf(value, unit)}
-            </span>
-            <span className="text-sm text-ink-muted italic md:text-2xl">
+        <span className="whitespace-nowrap max-md:text-[min(1.25rem,6.4cqi)]">
+            {numberOf(value, unit)}
+            <span className="text-xs text-ink-muted italic md:text-2xl">
                 {format.withUnit('', unitOf(unit))}
             </span>
-        </>
+        </span>
     );
 }
 
 function ReadingPlot() {
-    return <Skeleton className="m-6 h-64 rounded-md lg:h-80" />;
+    return <Skeleton className={cn('h-64 rounded-md lg:h-80', CHART_CLASS)} />;
 }

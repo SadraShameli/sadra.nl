@@ -6,7 +6,7 @@ import { CostCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/acc
 import { type CostCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import { FeeKind, SampleLevel } from '~/lib/prop-accounts';
 
-import { infoText } from '../infoPopover';
+import { calculationNotesText } from './calculationNotes';
 
 function model(overrides: Partial<CostCardModel> = {}): CostCardModel {
     return {
@@ -62,7 +62,7 @@ describe('CostCard', () => {
                     '2 fees of accounts without a plan are not in this table.',
             }),
         );
-        expect(infoText(container, 'Costs')).toContain(
+        expect(calculationNotesText(container)).toContain(
             '2 fees of accounts without a plan are not in this table.',
         );
     });
@@ -82,6 +82,7 @@ describe('CostCard', () => {
                         impliedAttempts: '3.53',
                         key: 'plan-a',
                         modeled: 'Pending',
+                        modeledUnavailableReason: null,
                         pendingEvalAccounts: '0',
                         pendingSpend: '$0.00',
                         plan: 'Alpha Prop $50K',
@@ -106,7 +107,7 @@ describe('CostCard', () => {
         expect(head).toEqual([
             'Plan',
             'Expected',
-            'Attempts',
+            'Attempts passed or lost',
             'Cost per attempt',
         ]);
         expect(row?.slice(2)).toEqual(['4', '$132.50']);
@@ -158,7 +159,7 @@ describe('CostCard', () => {
 
     it('says once what the calculations assume until an account has been replaced', () => {
         render(model());
-        expect(infoText(container, 'Costs')).toContain(
+        expect(calculationNotesText(container)).toContain(
             'calculations assume that you buy again the same day',
         );
     });
@@ -171,7 +172,7 @@ describe('CostCard', () => {
                 ],
             }),
         );
-        expect(infoText(container, 'Costs')).toContain(
+        expect(calculationNotesText(container)).toContain(
             'Attempt throughput counts started attempts; cost per attempt counts decided attempts only.',
         );
     });

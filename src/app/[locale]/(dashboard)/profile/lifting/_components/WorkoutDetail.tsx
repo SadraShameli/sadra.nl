@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookmarkPlus, Layers, Trash2 } from 'lucide-react';
+import { BookmarkPlus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -18,6 +18,7 @@ import { MissingValue } from '~/components/MissingValue';
 import { PageHeader } from '~/components/PageHeader';
 import { useIsPagePending } from '~/components/PendingPage';
 import { StatStrip } from '~/components/StatStrip';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
@@ -44,6 +45,7 @@ import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { setResultText, setTypeText, type SetUnits } from './setText';
+import { UnbrokenFacts } from './shared/UnbrokenFacts';
 
 type LoggedSet = WorkoutExercise['sets'][number];
 type WorkoutDetail = RouterOutputs['lifting']['workout']['get'];
@@ -159,7 +161,7 @@ export function WorkoutDetailView({
                 {workout.exercises.length === 0 ? (
                     <EmptyStatePanel
                         description={t('workout.exercisesEmptyDescription')}
-                        icon={Layers}
+                        icon={THING_ICON[Thing.Exercise]}
                         title={t('workout.exercisesEmptyTitle')}
                     />
                 ) : (
@@ -266,7 +268,7 @@ function totalsOf(exercises: readonly WorkoutExercise[]) {
 }
 
 function WorkoutActions({ workout }: { readonly workout: WorkoutDetail }) {
-    const { t } = useText('lifting');
+    const { format, t } = useText('lifting');
     const api = useTRPC();
     const router = useRouter();
     const queryClient = useQueryClient();
@@ -291,6 +293,7 @@ function WorkoutActions({ workout }: { readonly workout: WorkoutDetail }) {
                 isPending={remove.isPending}
                 onConfirm={() => remove.mutate({ id: workout.id })}
                 title={t('shared.deleteWorkoutTitle', {
+                    date: format.date(workout.startedAt),
                     name: workoutName({ t }, workout),
                 })}
             >
@@ -313,7 +316,7 @@ function WorkoutFacts({
     const { format, t } = useText('lifting');
     const formatDateTime = useDisplayDateTime();
     const seconds = WorkoutDuration.seconds(workout);
-    return [
+    const facts = [
         formatDateTime(workout.startedAt),
         seconds === null ? null : DurationFormat.seconds(format, seconds),
         workout.bodyweightKg === null
@@ -325,9 +328,8 @@ function WorkoutFacts({
                       unitWeight,
                   ),
               }),
-    ]
-        .filter((fact) => fact !== null)
-        .join(' · ');
+    ];
+    return <UnbrokenFacts facts={facts} />;
 }
 
 function workoutLines(

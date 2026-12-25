@@ -54,7 +54,7 @@ export default async function Footer() {
                         <div className="flex items-center gap-2">
                             <EverywhereExcept route={routes.contact}>
                                 <BlockableLink
-                                    className="inline-flex h-11 items-center rounded-full selected-pill px-5 text-sm font-semibold focus-camel md:h-10"
+                                    className="inline-flex h-11 items-center rounded-full selected-pill px-5 text-sm font-semibold focus-camel md:h-10 dark:bg-camel-strong"
                                     href={routes.contact}
                                 >
                                     {t('footer.contactMe')}

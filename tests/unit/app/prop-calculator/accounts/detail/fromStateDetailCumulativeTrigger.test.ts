@@ -233,7 +233,7 @@ describe('the retire comparison names the cumulative trigger it priced (PT-36r, 
         });
 
         expect(model.liveTransferNotes).toStrictEqual([
-            `Keep this account. ${assumptionText(ENGINE_TEXT, triggerOf(100_000))}`,
+            `This account. ${assumptionText(ENGINE_TEXT, triggerOf(100_000))}`,
             `A new account. ${assumptionText(ENGINE_TEXT, triggerOf(100_000))}`,
         ]);
     });
@@ -247,7 +247,7 @@ describe('the retire comparison names the cumulative trigger it priced (PT-36r, 
         });
 
         expect(model.liveTransferNotes).toStrictEqual([
-            `Keep this account. ${assumptionText(ENGINE_TEXT, triggerOf(100_000))}`,
+            `This account. ${assumptionText(ENGINE_TEXT, triggerOf(100_000))}`,
             SLOT_RATE_TRIGGER_TEXT,
         ]);
     });

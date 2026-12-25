@@ -133,7 +133,7 @@ describe('BodyView', () => {
                 <BodyView />
             </TooltipProvider>,
         );
-        expect(html).toContain('1 Oct 2026');
+        expect(html).toContain('2 Oct 2026');
         renderView();
         expect(
             [...container.querySelectorAll('dd')].map(

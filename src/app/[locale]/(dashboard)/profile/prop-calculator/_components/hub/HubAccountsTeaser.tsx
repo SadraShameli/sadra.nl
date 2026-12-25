@@ -59,31 +59,39 @@ export function HubAccountsTeaser({
     );
 }
 
+function SignInButton({ className }: { readonly className: string }) {
+    const t = useTranslations('propToolPages.hub.accounts');
+    return (
+        <Button asChild className={className} size="sm">
+            <Link href={loginRedirectFor(routes.propCalculator.accounts.index)}>
+                {t('signIn')}
+            </Link>
+        </Button>
+    );
+}
+
 function SignInCallToAction() {
     const t = useTranslations('propToolPages.hub.accounts');
     return (
         <TeaserFrame
-            action={
-                <Button asChild size="sm">
-                    <Link
-                        href={loginRedirectFor(
-                            routes.propCalculator.accounts.index,
-                        )}
-                    >
-                        {t('signIn')}
-                    </Link>
-                </Button>
-            }
+            action={<SignInButton className="max-md:hidden" />}
+            contentClassName="min-h-68 justify-between md:justify-start"
         >
-            <p className="m-0 text-sm text-ink-muted">{t('signInLead')}</p>
-            <ul className="m-0 grid list-none gap-x-6 gap-y-3 p-0 text-sm text-ink md:grid-cols-3">
-                {VISITOR_REASONS.map(({ icon: Icon, id }) => (
-                    <li className="flex items-start gap-2.5" key={id}>
-                        <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
-                        {t(`visitor.${id}`)}
-                    </li>
-                ))}
-            </ul>
+            <div className="flex flex-col gap-4">
+                <p className="m-0 text-sm text-ink-muted">{t('signInLead')}</p>
+                <ul className="m-0 grid list-none gap-x-6 gap-y-4 p-0 text-sm text-ink md:grid-cols-3">
+                    {VISITOR_REASONS.map(({ icon: Icon, id }) => (
+                        <li className="flex items-start gap-2.5" key={id}>
+                            <Icon
+                                aria-hidden
+                                className="mt-0.5 size-4 shrink-0"
+                            />
+                            {t(`visitor.${id}`)}
+                        </li>
+                    ))}
+                </ul>
+            </div>
+            <SignInButton className="md:hidden" />
         </TeaserFrame>
     );
 }

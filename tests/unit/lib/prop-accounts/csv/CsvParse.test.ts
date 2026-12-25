@@ -208,7 +208,7 @@ describe('parseCsvTable', () => {
             {
                 column: null,
                 kind: CsvIssueKind.Format,
-                message: 'has 3 fields, the header has 2',
+                message: 'This line has 3 fields, the first line has 2.',
                 rowNumber: 3,
             },
         ]);
@@ -216,7 +216,7 @@ describe('parseCsvTable', () => {
             {
                 column: null,
                 kind: CsvIssueKind.Format,
-                message: 'has 1 field, the header has 2',
+                message: 'This line has 1 field, the first line has 2.',
                 rowNumber: 4,
             },
         ]);
@@ -231,7 +231,7 @@ describe('parseCsvTable', () => {
         expect(englishIssues(records.at(-1)?.issues ?? [])).toContainEqual({
             column: null,
             kind: CsvIssueKind.Format,
-            message: 'has a quote that is never closed',
+            message: 'This line has a quote that is never closed.',
             rowNumber: 3,
         });
     });
@@ -306,9 +306,15 @@ describe('CsvRowReader', () => {
         expect(englishIssues(reader.issues)).toEqual([]);
     });
 
-    it.each(['12.345', 'abc', '1e3', '21474836.48', '-21474836.49'])(
-        'rejects the money cell "%s" with a cell issue naming the format',
-        (text) => {
+    it.each([
+        ['12.345', 'Enter an amount in dollars, like 1234.56.'],
+        ['abc', 'Enter an amount in dollars, like 1234.56.'],
+        ['1e3', 'Enter an amount in dollars, like 1234.56.'],
+        ['21474836.48', 'This amount is too large'],
+        ['-21474836.49', 'This amount is too large'],
+    ])(
+        'rejects the money cell "%s" and says what is wrong with it',
+        (text, message) => {
             const reader = readerFor({ [Column.Amount]: text });
 
             expect(reader.money(Column.Amount)).toBeUndefined();
@@ -316,7 +322,7 @@ describe('CsvRowReader', () => {
                 {
                     column: Column.Amount,
                     kind: CsvIssueKind.Cell,
-                    message: 'must be a dollar amount like 1234.56',
+                    message,
                     rowNumber: 7,
                 },
             ]);
@@ -333,13 +339,13 @@ describe('CsvRowReader', () => {
             {
                 column: Column.Amount,
                 kind: CsvIssueKind.Cell,
-                message: 'is required',
+                message: 'Fill this in.',
                 rowNumber: 7,
             },
             {
                 column: Column.Label,
                 kind: CsvIssueKind.Cell,
-                message: 'is required',
+                message: 'Fill this in.',
                 rowNumber: 7,
             },
         ]);
@@ -386,10 +392,10 @@ describe('CsvRowReader', () => {
                 (issue) => issue.message,
             ),
         ).toEqual([
-            'must be a whole number of 0 or more',
-            'must be one of: dark-blue, red',
-            'must be a real date written as YYYY-MM-DD, such as 2026-12-24, in the years 2000 to 2100',
-            'must be yes or no',
+            'Enter a whole number of 0 or more.',
+            'Use one of these: dark-blue, red.',
+            'Enter a date like 2026-12-24, from 2000 to 2100.',
+            'Enter yes or no.',
         ]);
     });
 
@@ -403,8 +409,7 @@ describe('CsvRowReader', () => {
                 {
                     column: Column.Note,
                     kind: CsvIssueKind.Cell,
-                    message:
-                        'must be a real date written as YYYY-MM-DD, such as 2026-12-24, in the years 2000 to 2100',
+                    message: 'Enter a date like 2026-12-24, from 2000 to 2100.',
                     rowNumber: 7,
                 },
             ]);

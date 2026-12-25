@@ -6,10 +6,10 @@ export const dutchPropEngineEconomicsMessages: Translated<
 > = {
     attemptEv: {
         formula:
-            '{pass} kans om te slagen × {fundedValue} aan payouts − {attemptCost} aan kosten = {result}',
+            '{pass} kans om de eval te halen × {fundedValue} aan payouts − {attemptCost} aan kosten = {result}',
         formulaWithLiveTransfer:
-            '{pass} kans om te slagen × {fundedValue} aan payouts + {liveTransferCash} uit live − {attemptCost} aan kosten = {result}',
-        fundedValueToCost: 'per $ 1 kosten; {ratio} na kosten',
+            '{pass} kans om de eval te halen × {fundedValue} aan payouts + {liveTransferCash} uit live − {attemptCost} aan kosten = {result}',
+        fundedValueToCost: '{ratio} per $ 1 kosten',
     },
     disclosure: {
         'deterministic-illustration': 'een voorbeeld, geen voorspelling',
@@ -57,7 +57,7 @@ export const dutchPropEngineEconomicsMessages: Translated<
         'no-positive-edge': 'je verliest gemiddeld geld',
         'threshold-not-set':
             'je hebt niet ingevuld welke kans op verlies je accepteert',
-        'too-few-attempts': 'er zijn te weinig pogingen afgelopen',
+        'too-few-attempts': 'er zijn te weinig pogingen beëindigd',
         unreachable: 'dit kan niet met deze invoer',
         'zero-attempt-cost': 'de poging kost niets',
     },

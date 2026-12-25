@@ -26,6 +26,8 @@ import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 import { withMessages } from '../../../../stubs/withMessages';
 import { typeInto } from '../../../components/formDialog';
 import { infoText } from '../infoPopover';
+import { labelledSelect } from '../labelledControl';
+import { pickOption } from './pickOption';
 
 interface FakeRulebookQuery {
     data: unknown;
@@ -892,6 +894,30 @@ describe('RulebookView v2 sections', () => {
         ]);
     });
 
+    it('hides the steps of the ladder while evals use the largest risk', async () => {
+        openTab(container, 'Evals');
+        expect(container.textContent).toContain('First step');
+        await pickOption(
+            labelledSelect(container, 'How you trade evals'),
+            'Largest risk the plan allows',
+        );
+        expect(container.textContent).not.toContain('First step');
+        expect(container.textContent).not.toContain('Increase per step');
+    });
+
+    it('offers no way back to standard while every value is standard', () => {
+        expect(requireButton(container, 'Back to standard').disabled).toBe(
+            true,
+        );
+    });
+
+    it('says which standard value is not set', () => {
+        openTab(container, 'Bankroll');
+        expect(container.textContent).toContain('Standard: not set');
+        openTab(container, 'Alerts');
+        expect(container.textContent).toContain('Standard: off');
+    });
+
     it('shows no plausibility note for the default 40% winrate at 1:2, a typical edge', () => {
         expect(itemOf('Win rate').textContent).not.toContain('edge:');
         const note = container.querySelector('[role="status"]');
@@ -1040,7 +1066,7 @@ describe('RulebookView v2 sections', () => {
 
         expect(harness.upsert).not.toHaveBeenCalled();
         expect(container.textContent).toContain(
-            'must not exceed the strong one',
+            'must not be above the limit for a strong one',
         );
     });
 });

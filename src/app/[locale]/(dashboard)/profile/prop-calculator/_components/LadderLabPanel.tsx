@@ -32,7 +32,7 @@ import {
     SelectValue,
 } from '~/components/ui/select';
 import { WarningNote } from '~/components/WarningNote';
-import { useErrorText, useText } from '~/lib/i18n/useText';
+import { useErrorText, useLocaleFormat, useText } from '~/lib/i18n/useText';
 import {
     type DayPolicy,
     DEFAULT_RUNG_SIZING,
@@ -90,6 +90,7 @@ import {
 import { describeUnscorableLadderRun } from './ladderUnscorable';
 import { ladderRungPlacements } from './objectiveRanking';
 import { RUNG_SIZING_OPTIONS } from './rungSizingLabels';
+import { shownMargin } from './shownMargin';
 import { type ToolsText } from './ToolsText';
 import { useLadderSearch } from './useLadderSearch';
 import { ValueOrMissing } from './ValueOrMissing';
@@ -440,7 +441,7 @@ export default function LadderLabPanel({
                 title={t('ladderLab.title')}
                 titleAs="h3"
             >
-                <FieldRow columns={4}>
+                <FieldRow className="md:grid-cols-2 xl:grid-cols-4" columns={4}>
                     {NUMBER_FIELDS.map((field) => (
                         <CheckedField
                             error={fieldErrors[field]}
@@ -524,7 +525,11 @@ export default function LadderLabPanel({
 
                 <p className="m-0 text-sm text-pretty text-ink-muted">
                     {positionSizing === null
-                        ? t('ladderLab.limitNotApplied')
+                        ? t(
+                              sizingInstrument === undefined
+                                  ? 'ladderLab.limitNotApplied'
+                                  : 'ladderLab.limitNeedsStop',
+                          )
                         : t('ladderLab.limitApplied', {
                               stop: format.exact(positionSizing.stopPoints),
                               symbol: positionSizing.instrument.symbol,
@@ -919,14 +924,12 @@ function WithStandardError({
     standardError: null | string;
     value: string;
 }) {
+    const margin = shownMargin(useLocaleFormat(), standardError);
     return (
-        <span>
+        <span className="whitespace-nowrap">
             {value}
-            {standardError !== null && (
-                <span className="text-muted-foreground">
-                    {' '}
-                    ± {standardError}
-                </span>
+            {margin !== null && (
+                <span className="text-muted-foreground"> ± {margin}</span>
             )}
         </span>
     );

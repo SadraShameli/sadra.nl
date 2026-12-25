@@ -59,6 +59,7 @@ import {
     type DocumentedSizing,
     SizingAssumption,
     SizingConstraint,
+    SizingStage,
 } from '~/lib/prop-calculator/advisor';
 
 import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
@@ -591,7 +592,12 @@ describe('the copy group sizing is withheld for a stale balance (PT-101)', () =>
 
         expect(section.asOf).toBe(EIGHT_DAYS_OLD);
         expect(section.staleMembers).toEqual([
-            { asOf: EIGHT_DAYS_OLD, label: 'tight', memberId: 'tight' },
+            {
+                asOf: EIGHT_DAYS_OLD,
+                label: 'tight',
+                memberId: 'tight',
+                stage: SizingStage.Funded,
+            },
         ]);
     });
 
@@ -657,7 +663,12 @@ describe('the copy group sizing is withheld for a stale eval balance (PT-101b, F
             'old',
         ]);
         expect(stale.staleMembers).toEqual([
-            { asOf: MONDAY, label: 'old', memberId: 'old' },
+            {
+                asOf: MONDAY,
+                label: 'old',
+                memberId: 'old',
+                stage: SizingStage.Eval,
+            },
         ]);
         expect(stale.asOf).toBe(MONDAY);
         expect(evalSection({ old: TUESDAY }).staleMembers).toEqual([]);

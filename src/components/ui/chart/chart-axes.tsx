@@ -37,6 +37,11 @@ const FONT_SIZE = 12;
 const LINE_HEIGHT = 16;
 const TICK_GAP = 8;
 const LETTER_WIDTH = 7;
+const PERIOD_GAP = 16;
+const FEWEST_EVEN_PERIODS = 4;
+const EDGE_PERIODS = 3;
+
+export const NAME_BREAK = '\n';
 
 interface AxisIdentity {
     readonly axisId?: number | string;
@@ -141,11 +146,25 @@ export function ChartNumberAxis({
 
 export function ChartPeriodAxis({
     dataKey,
+    names,
     text,
 }: {
     readonly dataKey: string;
+    readonly names?: readonly string[];
     readonly text?: (value: string) => string;
 }) {
+    const plot = usePlotArea();
+    if (names !== undefined)
+        return (
+            <XAxis
+                {...X_AXIS_PROPS}
+                dataKey={dataKey}
+                interval={0}
+                tick={edgeTick}
+                tickFormatter={text}
+                ticks={periodTicksOf(names, plot?.width, text)}
+            />
+        );
     return (
         <XAxis
             {...X_AXIS_PROPS}
@@ -235,6 +254,26 @@ export function ChartValueAxis({
     );
 }
 
+export function periodTicksOf(
+    names: readonly string[],
+    width = Infinity,
+    text: (name: string) => string = (name) => name,
+): string[] {
+    const widest = Math.max(1, ...names.map((name) => textWidthOf(text(name))));
+    const fitting = Math.max(1, Math.floor(width / (widest + PERIOD_GAP)));
+    const step = Math.ceil(names.length / fitting);
+    const even = names.filter((_, index) => index % step === 0);
+    if (step === 1 || even.length >= FEWEST_EVEN_PERIODS) return even;
+    const hasMiddle =
+        names.length >= EDGE_PERIODS &&
+        width >= EDGE_PERIODS * widest + 2 * TICK_GAP;
+    const last = names.length - 1;
+    const shown = new Set(
+        hasMiddle ? [0, Math.round(last / 2), last] : [0, last],
+    );
+    return names.filter((_, index) => shown.has(index));
+}
+
 function edgeTick(properties: XAxisTickContentProps) {
     return <EdgeTick {...properties} />;
 }
@@ -262,11 +301,14 @@ function EdgeTick({ payload, tickFormatter, x, y }: XAxisTickContentProps) {
 function nameLinesOf(name: string, width: number): string[] {
     const lettersPerLine = Math.max(1, Math.floor(width / LETTER_WIDTH));
     const lines: string[] = [];
-    for (const word of name.split(' ')) {
-        const longer = [lines.at(-1), word].filter(Boolean).join(' ');
-        if (lines.length > 0 && longer.length <= lettersPerLine)
-            lines[lines.length - 1] = longer;
-        else lines.push(word);
+    for (const part of name.split(NAME_BREAK)) {
+        const first = lines.length;
+        for (const word of part.split(' ')) {
+            const longer = `${lines.at(-1) ?? ''} ${word}`;
+            if (lines.length > first && longer.length <= lettersPerLine)
+                lines[lines.length - 1] = longer;
+            else lines.push(word);
+        }
     }
     return lines;
 }

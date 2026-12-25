@@ -112,6 +112,7 @@ export const dutchPropEngineDescribeMessages: Translated<
         'eval-daily-loss-limit': 'Limiet voor dagverlies in de eval',
         'eval-drawdown': 'Drawdown in de eval',
         'eval-fee': 'Evalkosten',
+        'eval-time': 'Tijd voor de eval',
         'first-payout-gate': 'Winst voor de eerste payout',
         'funded-breach': 'Als je het funded account verliest',
         'funded-consistency': 'Consistentieregel in funded',
@@ -143,6 +144,7 @@ export const dutchPropEngineDescribeMessages: Translated<
         evalDailyLossLimit: 'dagverlies eval',
         evalDrawdown: 'drawdown eval',
         evalFee: 'kosten eval',
+        evalTime: 'tijd voor de eval',
         firstPayout: 'eerste',
         funded: 'funded',
         fundedDailyLossLimit: 'dagverlies funded',
@@ -175,6 +177,8 @@ export const dutchPropEngineDescribeMessages: Translated<
         drawdownLockedOnPayout:
             '{drawdown}; na de eerste payout blijft de grens op {floor}',
         drawdownNotLocked: '{drawdown}, blijft meestijgen',
+        evalTime:
+            '{tradingDays} handelsdagen, ongeveer {calendarDays} kalenderdagen',
         flatContracts: '{count} {unit}',
         fromPayout: 'vanaf payout {payout}: {cap}',
         fromQualifyingDay: 'vanaf payoutdag {day}: {cap}',

@@ -13,8 +13,9 @@ export const accountDetailValuesMessages = {
     evPerAttempt: {
         basisEngine: 'Payouts: from the simulation.',
         basisFundedRealized: 'Payouts: from {n} of your own accounts.',
-        basisPassModeled: 'Chance to pass: from the simulation.',
-        basisPassRealized: 'Chance to pass: from {n} of your own attempts.',
+        basisPassModeled: 'Chance to pass the eval: from the simulation.',
+        basisPassRealized:
+            'Chance to pass the eval: from {n} of your own attempts.',
         note: 'Does not count how long an attempt takes.',
         value: 'Expected per attempt: {amount}',
     },
@@ -32,10 +33,12 @@ export const accountDetailValuesMessages = {
         planRulesChanged:
             'The rules of the plan changed since you bought this account.',
         reasonTitle: 'Why',
-        request: 'Ask for {amount}; {cushion} stays in the account.',
+        request: 'Ask for {amount}; at least {cushion} stays in the account.',
         requestWithNet:
-            'Ask for {amount}, you receive {net}; {cushion} stays in the account.',
+            'Ask for {amount}, you receive {net}; at least {cushion} stays in the account.',
         sizingUnchanged: 'Your risk per trade stays {risk}.',
+        staleSession:
+            'Your last balance is from {date}. For {stage, select, live {a live account} other {an eval}} you need the balance of the last trading day.',
         staleSnapshot: 'Your last balance ({date}) is too old.',
         stopForToday: 'Your rules allow no more risk today.',
         trade: 'Trade with a risk of {risk}',

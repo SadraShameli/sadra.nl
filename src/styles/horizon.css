@@ -89,5 +89,12 @@
     position: absolute;
     top: calc(var(--horizon-top) + var(--horizon-depth) - 4rem);
     translate: -50%;
-    width: min(38rem, 100%);
+    width: 38rem;
+}
+
+@media (width < 768px) {
+    .horizon__hush {
+        height: 18rem;
+        top: calc(var(--horizon-top) + var(--horizon-depth) - 5rem);
+    }
 }

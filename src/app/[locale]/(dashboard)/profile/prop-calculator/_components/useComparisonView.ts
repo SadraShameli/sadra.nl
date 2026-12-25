@@ -38,9 +38,7 @@ export function comparePlans<Candidate extends { readonly plan: Plan }>(
     signal: AbortSignal,
     candidates: readonly Candidate[],
     { baseInputs, planOptIns }: ComparisonRequest,
-): Promise<
-    (Candidate & { readonly isBest: boolean; readonly out: SimOutputs })[]
-> {
+): Promise<(Candidate & { readonly out: SimOutputs })[]> {
     if (candidates.length === 0) return Promise.resolve([]);
     return runSimulation(
         signal,
@@ -51,19 +49,11 @@ export function comparePlans<Candidate extends { readonly plan: Plan }>(
                 plan: withPlanOptIns(plan, planOptIns),
             }),
         ),
-        (outputs) => {
-            const rows = candidates.map((candidate, index) => ({
+        (outputs) =>
+            candidates.map((candidate, index) => ({
                 ...candidate,
                 out: outputAt(outputs, index),
-            }));
-            const best = Math.max(
-                ...rows.map(({ out }) => out.expectedMonthlyNet),
-            );
-            return rows.map((row) => ({
-                ...row,
-                isBest: row.out.expectedMonthlyNet === best,
-            }));
-        },
+            })),
     );
 }
 
@@ -104,11 +94,15 @@ export function useComparisonView<Row extends PricedComparisonRow>(
         screenTime === null
             ? null
             : parseTopLimit(screenHourFilters.topLimitInput);
+    const rankedRows = useMemo(
+        () =>
+            ranked.rows.map((row, index) => ({ ...row, isBest: index === 0 })),
+        [ranked.rows],
+    );
     return {
         note: isBankrollPending || bankrollCents === null ? null : ranked.note,
-        ranked,
         screenTime,
         shownRows:
-            topLimit === null ? ranked.rows : ranked.rows.slice(0, topLimit),
+            topLimit === null ? rankedRows : rankedRows.slice(0, topLimit),
     };
 }

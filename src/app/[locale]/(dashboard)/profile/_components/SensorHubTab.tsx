@@ -3,7 +3,11 @@
 import { useTranslations } from 'next-intl';
 import { type ReactNode } from 'react';
 
-import { type PageTab, PageTabs, UrlPageTabs } from '~/components/PageTabs';
+import {
+    type PageTab,
+    PendingUrlPageTabs,
+    UrlPageTabs,
+} from '~/components/PageTabs';
 import { PendingPage } from '~/components/PendingPage';
 import { Card, CardContent } from '~/components/ui/card';
 import {
@@ -41,9 +45,10 @@ export function PendingSensorHub() {
     const tabs = useSensorHubTabs();
     return (
         <PendingPage>
-            <PageTabs
+            <PendingUrlPageTabs
                 className="app-profile__sensor-hub"
                 defaultValue={DEFAULT_SENSOR_HUB_TAB}
+                searchParameter={SENSOR_HUB_TAB_PARAMETER}
                 tabs={tabs}
             />
         </PendingPage>

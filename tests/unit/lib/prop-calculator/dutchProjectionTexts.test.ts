@@ -56,7 +56,7 @@ describe('the projection texts in Dutch', () => {
             'Je hebt hoogstens 3 tegelijk, evals meegerekend, en koopt een nieuw account als je ook de activatie kunt betalen.',
         );
         expect(text).toContain(
-            'Na het slagen verlies je het account als het 5 handelsdagen niet wordt gebruikt.',
+            'Na het halen van de eval verlies je het account als het 5 handelsdagen niet wordt gebruikt.',
         );
         expect(text).toContain(
             'Na elke payout is de kans om live te gaan 10%. Geld van live accounts telt niet mee.',
@@ -68,8 +68,8 @@ describe('the projection texts in Dutch', () => {
 
     it('write a share no trial showed as a bound', () => {
         const { simulatedShare } = localeFormat(Locale.Dutch);
-        expect(simulatedShare(0, 2000)).toBe('onder 0,15%');
-        expect(simulatedShare(1, 2000)).toBe('boven 99,85%');
+        expect(simulatedShare(0, 2000)).toBe('<1%');
+        expect(simulatedShare(1, 2000)).toBe('>99%');
         expect(simulatedShare(0.4, 2000)).toBe('40%');
         expect(simulatedShare(0, 0)).toBe('n.v.t.');
     });
@@ -83,6 +83,6 @@ describe('the projection texts in Dutch', () => {
             note === null
                 ? null
                 : accountsPartText(DUTCH_ACCOUNTS_TEXT, note.message),
-        ).toBe('2 van de 5 benodigde afgelopen pogingen');
+        ).toBe('2 van de 5 benodigde beëindigde pogingen');
     });
 });

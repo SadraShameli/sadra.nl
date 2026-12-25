@@ -27,6 +27,8 @@ export const positionSizeMessages = {
             'The {phase, select, eval {eval} other {funded}} limit is {cap} {symbol}, while {fitting} would fit with a stop of {stop} points. With a stop of {tickStop} points you risk {tickRisk}.',
         exactStop:
             'For {risk} on {contracts} {symbol} the stop is {exactStop} points. The closest step of {tick} is {tickStop} points and risks {tickRisk}.',
+        limitedByRoom:
+            'You may still lose {room} today, so the position is made for {room} and not for your {risk}.',
     },
     phase: { eval: 'Eval', funded: 'Funded' },
     sibling: {
@@ -41,13 +43,14 @@ export const positionSizeMessages = {
         belowOneContractRefused:
             'No whole {symbol} contract fits. One contract risks {contractRisk}.',
         capped: '{contracts} {symbol}, held to the {phase, select, eval {eval} other {funded}} contract limit{hasStop, select, yes {; the stop for the exact risk is {stop} points, risking {stopRisk}} other {}}.',
+        noRoomToday:
+            'You may still lose {room} today, less than the {contractRisk} of one {symbol} contract. Do not take this trade.',
         placed: '{contracts} {symbol}{hasLeftover, select, yes {, {leftover} left over} other {}}{hasStop, select, yes {; the stop for the exact risk is {stop} points, risking {stopRisk}} other {}}.',
     },
     summary: {
         contracts: 'Contracts',
         contractsCaption:
             'With a stop of {stop} points; one contract risks {contractRisk}',
-        evNeedsAccount: 'Open one of your accounts to see this.',
         exactStop: 'Stop for the exact risk',
         exactStopCaption: 'Risks {risk} on {contracts} {symbol}',
         feeEquivalent: 'In cost of a new attempt: {disclosure}.',

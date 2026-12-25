@@ -73,10 +73,14 @@ describe('BookingPoster at the time limit', () => {
         });
 
         expect(await poster.post(BOOKING)).toBeNull();
-        expect(inEnglish(poster.pausedBecause ?? '')).toContain('time limit');
+        expect(inEnglish(poster.pausedBecause ?? '')).toContain(
+            'The time for one attempt was over.',
+        );
 
         vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 26_000);
-        expect(() => lateAttempt?.assertMaySend()).toThrow('time limit');
+        expect(() => lateAttempt?.assertMaySend()).toThrow(
+            'The time for one attempt was over.',
+        );
         late.resolve(undefined);
     });
 });

@@ -16,7 +16,7 @@ const LONGEST_UNWRAPPED_HEADING = 16;
 
 export const DATA_TABLE_CARD_CLASS = {
     actionsCell:
-        'table-cards:absolute table-cards:top-2 table-cards:right-(--table-gutter) table-cards:h-auto table-cards:w-auto! table-cards:p-0!',
+        'table-cards:absolute table-cards:top-2 table-cards:right-(--table-gutter) table-cards:h-auto table-cards:bg-transparent table-cards:w-auto! table-cards:p-0!',
     body: 'table-cards:flex table-cards:flex-col',
     foldedCell: 'not-print:table-cards:hidden!',
     fullRow: 'table-cards:block',
@@ -26,13 +26,14 @@ export const DATA_TABLE_CARD_CLASS = {
     labelledCell:
         'table-cards:flex table-cards:h-auto table-cards:items-baseline table-cards:justify-between table-cards:gap-4 table-cards:p-0! table-cards:text-right table-cards:before:max-w-1/2 table-cards:before:shrink-0 table-cards:before:text-left table-cards:before:text-sm table-cards:before:text-muted-foreground table-cards:before:content-[attr(data-label)] table-cards:has-[>div:empty]:hidden table-cards:has-[>div>[data-slot=missing-value]:only-child]:hidden table-cards:has-[>div>:only-child>[data-slot=missing-value]:only-child]:hidden table-cards:[&>*]:min-w-0',
     longCell:
-        'table-cards:block table-cards:h-auto table-cards:p-0! table-cards:text-left table-cards:before:block table-cards:before:text-sm table-cards:before:text-muted-foreground table-cards:before:content-[attr(data-label)]',
+        'table-cards:block table-cards:h-auto table-cards:p-0! table-cards:text-left table-cards:before:block table-cards:before:text-sm table-cards:before:text-muted-foreground table-cards:before:content-[attr(data-label)] table-cards:has-[>div:empty]:hidden table-cards:has-[>div>[data-slot=missing-value]:only-child]:hidden table-cards:has-[>div>:only-child>[data-slot=missing-value]:only-child]:hidden',
     plainCell:
         'table-cards:block table-cards:h-auto table-cards:min-w-0 table-cards:p-0! table-cards:text-left',
     row: 'table-cards:relative table-cards:flex table-cards:flex-col table-cards:gap-1.5 table-cards:px-(--table-gutter) table-cards:py-3',
     rowHeaderCell:
         'table-cards:order-first table-cards:block table-cards:h-auto table-cards:p-0! table-cards:pr-10! table-cards:text-left table-cards:font-medium table-cards:text-ink',
-    rowHeaderCellBesideTwo: 'table-cards:pr-20!',
+    rowHeaderCellBesideTwo:
+        'table-cards:in-[tr:has([data-row-actions]_:is(button,span))]:pr-20!',
     table: 'table-cards:block table-cards:min-w-0 table-cards:whitespace-normal',
 } as const;
 

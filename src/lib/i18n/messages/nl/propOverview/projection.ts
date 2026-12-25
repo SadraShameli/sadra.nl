@@ -11,13 +11,9 @@ export const dutchPropOverviewProjectionMessages: Translated<
     chartTitle: 'Netto per maand',
     creditBasis: 'Telt alleen payouts die je ontvangt.',
     disclosure: {
-        freshStart:
-            'Begint met nieuwe accounts en je regelboek, niet met je saldo’s van vandaag.',
         fromState:
             'Cijfers voor de accounts die je nu hebt, staan onder “Volgende payout”.',
         independent: 'Elk account neemt zijn eigen trades.',
-        noCredit:
-            'Een payout die aan het einde nog openstaat telt niet mee, dus dit wijkt af van “Verwacht netto”.',
         noInstrument:
             'Zonder instrument en stop worden risico’s niet op hele contracten afgerond.',
     },
@@ -29,6 +25,7 @@ export const dutchPropOverviewProjectionMessages: Translated<
     finalNetP10: 'Slecht scenario',
     finalNetP90: 'Goed scenario',
     horizon: '{days} handelsdagen',
+    info: 'Wat nieuwe accounts kunnen opleveren, gehandeld volgens je regelboek. Een goed plan eindigt ruim boven $ 0, met een kleine kans op verlies.',
     lessExact:
         'Bij een intraday trailing drawdown is deze grafiek minder precies.',
     medianPayouts: 'Payouts',

@@ -72,7 +72,7 @@ const tierProfitSchema = finiteNumberSchema.transform(dollars);
 
 const instrumentSchema = z.enum(InstrumentSymbol);
 const phaseSchema = z.enum(TradingPhase);
-const riskUnitSchema = z.enum(RiskDisplayUnit);
+const riskUnitSchema = z.enum(RiskDisplayUnit).exclude(['EvAtStake']);
 
 export function decodePositionSize(
     parameters: URLSearchParams,

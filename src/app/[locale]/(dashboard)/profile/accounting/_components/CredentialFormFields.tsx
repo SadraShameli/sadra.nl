@@ -29,6 +29,8 @@ import {
 
 import { MetaFieldInput } from './MetaFieldInput';
 
+const SECRET_HINT_ID = 'cred-secret-hint';
+
 interface CredentialErrorFields {
     label?: string;
     meta?: Record<string, unknown>;
@@ -130,6 +132,9 @@ export function CredentialFormFields({
                         {credentialText(descriptor.secret.labelKey)}
                     </FieldLabel>
                     <Input
+                        aria-describedby={
+                            isSecretStored ? SECRET_HINT_ID : undefined
+                        }
                         aria-invalid={errors?.secret !== undefined}
                         autoComplete="new-password"
                         id="cred-secret"
@@ -142,6 +147,11 @@ export function CredentialFormFields({
                         type="password"
                         value={secret}
                     />
+                    {isSecretStored && (
+                        <FieldDescription id={SECRET_HINT_ID}>
+                            {t('secretHint')}
+                        </FieldDescription>
+                    )}
                     <FieldError errors={[errors?.secret]} />
                 </Field>
             )}

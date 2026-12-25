@@ -54,7 +54,7 @@ export function CardToggle({
             className={cn(
                 'absolute top-2 z-1 -mr-2 hidden size-8 items-center justify-center text-muted-foreground transition-colors before:absolute before:-inset-1 hover:text-ink table-cards:flex print:hidden!',
                 isBesideActions
-                    ? 'right-[calc(var(--table-gutter)+2.5rem)]'
+                    ? 'right-[calc(var(--table-gutter)+2.5rem)] in-[tr:not(:has([data-row-actions]_:is(button,span)))]:right-(--table-gutter)'
                     : 'right-(--table-gutter)',
             )}
             data-slot="card-toggle"
@@ -168,7 +168,7 @@ export function DataTableHead<TData extends RowData>({
                         headingClass,
                         sorted !== false && 'text-ink',
                         align === DataTableAlign.End
-                            ? '-mr-5 gap-0.5 pr-1 text-right in-[th:last-child]:-mr-3 in-[th:last-child]:gap-0 in-[th:last-child]:pr-0 in-[th:last-child]:[&_svg]:size-3'
+                            ? '-mr-5 gap-0.5 pr-1 text-right in-[th:last-child]:-mr-4 in-[th:last-child]:pr-0'
                             : 'text-left',
                     )}
                     onClick={column.getToggleSortingHandler()}

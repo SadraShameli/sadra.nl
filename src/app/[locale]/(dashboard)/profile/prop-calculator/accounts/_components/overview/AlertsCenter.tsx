@@ -25,6 +25,7 @@ import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { AlertKind, AlertSeverity } from '~/lib/prop-accounts';
 
+import { type AlertAction } from './alertAction';
 import { type AlertGroup, groupAlertsByKind } from './AlertGroups';
 import { type OverviewAlert } from './overviewModel';
 
@@ -101,14 +102,20 @@ export function firstGroupsOf(
 function AlertGroupItem({ group }: { readonly group: AlertGroup }) {
     const { t } = useText('propOverview');
     const isUrgent = group.severity === AlertSeverity.Critical;
-    const [first] = group.alerts;
+    const action = sharedActionOf(group);
+    const explanations = [
+        ...(group.kind === AlertKind.StaleSnapshot
+            ? [t('alerts.staleBalance')]
+            : []),
+        ...group.disclosures,
+    ];
     return (
         <StepRow
             action={
-                first !== undefined && (
+                action !== null && (
                     <Button asChild size="sm" variant="outline">
-                        <Link href={first.action.href}>
-                            {t(`alerts.action.${first.action.target}`)}
+                        <Link href={action.href}>
+                            {t(`alerts.action.${action.target}`)}
                         </Link>
                     </Button>
                 )
@@ -136,9 +143,9 @@ function AlertGroupItem({ group }: { readonly group: AlertGroup }) {
                             {t('alerts.severity.critical')}
                         </StatusBadge>
                     )}
-                    {group.disclosures.length > 0 && (
+                    {explanations.length > 0 && (
                         <InfoPopover title={t('alerts.about')}>
-                            {group.disclosures.join(' ')}
+                            {explanations.join(' ')}
                         </InfoPopover>
                     )}
                 </span>
@@ -213,4 +220,12 @@ function PendingAlerts({ count }: { readonly count: number }) {
             )}
         </>
     );
+}
+
+function sharedActionOf({ alerts }: AlertGroup): AlertAction | null {
+    const [first] = alerts;
+    return first !== undefined &&
+        alerts.every(({ action }) => action.href === first.action.href)
+        ? first.action
+        : null;
 }

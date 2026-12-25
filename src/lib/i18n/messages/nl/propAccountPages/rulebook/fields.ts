@@ -101,7 +101,7 @@ export const dutchRulebookFieldMessages: Translated<
     execution: {
         maxTradesPerWindow: {
             hint: 'Per account.',
-            label: 'Trades per venster, hoogstens',
+            label: 'Trades per tijdvak, hoogstens',
         },
     },
     funded: {
@@ -181,7 +181,7 @@ export const dutchRulebookFieldMessages: Translated<
         },
         minEndedAccounts: {
             hint: 'Met minder accounts kan het resultaat geluk zijn. Leeg gebruikt het aantal funded accounts.',
-            label: 'Afgelopen accounts',
+            label: 'Beëindigde accounts',
         },
         minEvalAttempts: {
             hint: 'Met minder evals kan je slagingspercentage geluk zijn. Voorbeeld: 50.',

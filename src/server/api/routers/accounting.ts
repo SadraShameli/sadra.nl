@@ -335,6 +335,7 @@ async function withVisualizationSession<T>(
             throw new TRPCError({ code: 'CLIENT_CLOSED_REQUEST' });
         }
         logger.warn('Could not read accounting visualization data', {
+            err: error,
             operation,
         });
         throw new TRPCError({

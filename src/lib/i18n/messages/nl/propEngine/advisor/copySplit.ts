@@ -14,13 +14,13 @@ export const dutchPropEngineAdvisorCopySplitMessages: Translated<
         afterTarget: 'bij {amount} winst',
         dayGreen: 'zodra de dag winst heeft',
         firstWin: 'na de eerste winst',
-        none: 'nooit',
+        none: 'geen',
     },
-    evalStop: 'in de eval stop je voor de dag: {stop}',
+    evalStop: 'dagstop in de eval: {stop}',
     fundedRiskFixed: 'in een funded account riskeer je {amount} per account',
     fundedRiskGiven: 'in een funded account riskeer je {amount} per account',
-    fundedStopDefault: 'funded stop je voor de dag: {stop} (standaardregels)',
-    fundedStopOwn: 'funded stop je voor de dag: {stop} (je regelboek)',
+    fundedStopDefault: 'dagstop als je funded bent: {stop} (standaardregels)',
+    fundedStopOwn: 'dagstop als je funded bent: {stop} (uit de regels)',
     fundedStrategy:
         'funded {trades, select, 1 {1 trade} other {{trades} trades}} per dag met {rr}:1',
     lifetimeCapNotChecked:

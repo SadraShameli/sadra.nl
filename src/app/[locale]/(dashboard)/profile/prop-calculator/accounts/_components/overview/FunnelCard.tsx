@@ -15,8 +15,9 @@ import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 
+import { CalculationNotes } from './CalculationNotes';
 import { FUNNEL_COHORT_STAGES, type FunnelCardModel } from './overviewModel';
-import { infoLinesOf, OverviewPanel } from './OverviewPanel';
+import { OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
 import { OverviewTable } from './OverviewTable';
 
@@ -54,7 +55,7 @@ export const FunnelCard = memo(function FunnelCard({
     );
     return (
         <OverviewPanel
-            info={infoLinesOf(model.disclosures)}
+            info={t('funnel.info')}
             section={OverviewSectionId.Funnel}
         >
             {!isPending && model.rows.length === 0 ? (
@@ -224,6 +225,7 @@ export const FunnelCard = memo(function FunnelCard({
                     ))}
                 </ul>
             )}
+            <CalculationNotes lines={model.disclosures} />
         </OverviewPanel>
     );
 });
@@ -256,7 +258,7 @@ function StageDollars({
             <OverviewTable
                 columns={[
                     {
-                        cell: ({ row }) => row.original.firm,
+                        accessorFn: (row) => row.firm,
                         header: t('columns.firm'),
                         id: FunnelByFirmColumn.Firm,
                         meta: { isRowHeader: true },
@@ -267,6 +269,8 @@ function StageDollars({
                         ): DataTableColumn<
                             FunnelCardModel['stageDollars'][number]
                         > => ({
+                            accessorFn: (row) =>
+                                row.stages[stage]?.sortValues[figure],
                             cell: ({ row }) => {
                                 const dollars = row.original.stages[stage];
                                 return dollars === null ? (
@@ -284,7 +288,10 @@ function StageDollars({
                     ),
                 ]}
                 data={[...rows]}
-                kind={DataTableKind.Sequence}
+                initialSorting={[
+                    { desc: true, id: FunnelByFirmColumn.Purchased },
+                ]}
+                kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
             />
         </>

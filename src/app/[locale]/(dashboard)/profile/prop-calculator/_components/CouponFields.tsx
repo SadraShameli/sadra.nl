@@ -143,7 +143,7 @@ export function CouponFields({
                         >
                             {hasEval && (
                                 <Toggle
-                                    className="h-9 whitespace-nowrap text-ink max-md:h-10 print:hidden"
+                                    className="h-9 w-fit! whitespace-nowrap text-ink max-md:h-10 print:hidden"
                                     onPressedChange={(isPressed: boolean) =>
                                         onChange({
                                             linkActivationDiscount: isPressed,
@@ -223,22 +223,20 @@ function DiscountField({
     return (
         <Field data-invalid={error !== undefined}>
             <LabelWithInfo htmlFor={id} info={info} label={label} />
-            <div className="flex flex-wrap items-stretch gap-2">
-                <PercentInput
-                    describedBy={noteId}
-                    id={id}
-                    isDisabled={isDisabled}
-                    isInvalid={error !== undefined}
-                    onChange={onChange}
-                    value={value}
-                />
-                {children}
-            </div>
+            <PercentInput
+                describedBy={noteId}
+                id={id}
+                isDisabled={isDisabled}
+                isInvalid={error !== undefined}
+                onChange={onChange}
+                value={value}
+            />
             {error === undefined ? (
                 <FieldDescription id={noteId}>{price}</FieldDescription>
             ) : (
                 <FieldError id={noteId}>{error}</FieldError>
             )}
+            {children}
         </Field>
     );
 }

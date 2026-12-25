@@ -42,6 +42,7 @@ export function payoutAdviceOf(
         assumptions: [],
         caps: [],
         engineHorizonCredit: null,
+        highestPayout: null,
         netAfterSplit: null,
         ruleCappedWithdrawable: null,
         ...overrides,

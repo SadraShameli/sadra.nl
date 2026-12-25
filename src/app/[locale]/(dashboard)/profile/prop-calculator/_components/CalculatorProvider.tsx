@@ -31,6 +31,7 @@ import {
     type LadderSlotEvent,
 } from './ladderResultSlot';
 import { type CalculatorState, ChartType } from './types';
+import { type UnreadLinkField } from './unreadLinkFields';
 import { encodeState, type EncodeStateOptions } from './urlState';
 import { type BaseSimulationRun, useBaseSimulation } from './useBaseSimulation';
 import {
@@ -47,7 +48,6 @@ import {
 } from './useCalculator';
 import { ComputationCacheContext } from './useDebouncedSimulation';
 import { useToolRulebook } from './useToolRulebook';
-
 export enum ObjectiveQueryFailure {
     BankrollSummary = 'bankroll-summary',
     Rulebook = 'rulebook',
@@ -70,6 +70,7 @@ export interface CalculatorInputs {
     planOptIns: PlanOptIns;
     simInputs: SimInputs;
     state: CalculatorState;
+    unreadLink: readonly UnreadLinkField[];
 }
 
 export interface CalculatorLabSlots {
@@ -274,8 +275,14 @@ export function CalculatorProvider({ children }: CalculatorProviderProperties) {
         [calculatorActions],
     );
 
-    const { debouncedQuery, encodeOptions, planOptIns, simInputs, state } =
-        calculator;
+    const {
+        debouncedQuery,
+        encodeOptions,
+        planOptIns,
+        simInputs,
+        state,
+        unreadLink,
+    } = calculator;
     const inputs = useMemo<CalculatorInputs>(
         () => ({
             debouncedQuery,
@@ -284,8 +291,16 @@ export function CalculatorProvider({ children }: CalculatorProviderProperties) {
             planOptIns,
             simInputs,
             state,
+            unreadLink,
         }),
-        [debouncedQuery, encodeOptions, planOptIns, simInputs, state],
+        [
+            debouncedQuery,
+            encodeOptions,
+            planOptIns,
+            simInputs,
+            state,
+            unreadLink,
+        ],
     );
 
     const { error, isPending, result } = base;
@@ -424,6 +439,7 @@ function pendingCalculatorContexts(): CalculatorContextValues {
             },
             simInputs: buildSimInputs(state),
             state,
+            unreadLink: [],
         },
         labSlots: {
             chartType: DEFAULT_CHART_TYPE,

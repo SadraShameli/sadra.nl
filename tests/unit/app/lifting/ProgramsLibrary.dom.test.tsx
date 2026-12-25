@@ -219,7 +219,7 @@ describe('ProgramsLibrary active enrollment', () => {
         });
         expect(container.textContent).toContain('Paused');
         expect(container.textContent).toContain(
-            'Week 1 of 1, day 2. Started on 31 May 2026.',
+            'Week 1 of 1, day 2 · Started on 31 May 2026',
         );
         openRowActions(PROGRAM_NAME, 0);
         expect(rowActionLabels()).toEqual([
@@ -253,7 +253,7 @@ describe('ProgramsLibrary active enrollment', () => {
                     />,
                 );
             });
-            expect(container.textContent).toContain('Started on 31 May 2026.');
+            expect(container.textContent).toContain('Started on 31 May 2026');
             vi.unstubAllEnvs();
         },
     );

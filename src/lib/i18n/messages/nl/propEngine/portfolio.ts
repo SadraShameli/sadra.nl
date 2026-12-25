@@ -43,10 +43,10 @@ export const dutchPropEnginePortfolioMessages: Translated<
     },
     waitingLimit: {
         activation:
-            'Na het slagen heb je {sessions} handelsdagen om het account te activeren.',
+            'Na het halen van de eval heb je {sessions} handelsdagen om het account te activeren.',
         'at-least':
-            'Na het slagen kun je minstens {days} dagen ({sessions} handelsdagen) wachten met de activatie.',
-        idle: 'Na het slagen verlies je het account als het {sessions} handelsdagen niet wordt gebruikt.',
+            'Na het halen van de eval kun je minstens {days} dagen ({sessions} handelsdagen) wachten met de activatie.',
+        idle: 'Na het halen van de eval verlies je het account als het {sessions} handelsdagen niet wordt gebruikt.',
         kept: 'Je kunt een gehaalde eval bewaren zolang je wilt.',
         none: 'De firm zegt niet hoelang je met de activatie kunt wachten.',
     },

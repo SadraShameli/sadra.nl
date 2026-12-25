@@ -10,11 +10,7 @@ import {
     ChartNumberAxis,
     ChartValueAxis,
 } from '~/components/ui/chart/chart-axes';
-import {
-    ChartBand,
-    ChartEndLabels,
-    ChartLine,
-} from '~/components/ui/chart/chart-series';
+import { ChartBand, ChartLine } from '~/components/ui/chart/chart-series';
 import { ChartTooltip } from '~/components/ui/chart/chart-tooltip';
 import { SeriesLook, SeriesShape } from '~/components/ui/chart/series-look';
 import { currencyTicks } from '~/components/ui/chart/tick-text';
@@ -110,7 +106,6 @@ export default function CurveChart({
                 {LINE_KEYS.map((key) => (
                     <ChartLine dataKey={key} hasDots key={key} />
                 ))}
-                <ChartEndLabels keys={LINE_KEYS} rows={data} />
             </ComposedChart>
         </ChartContainer>
     );

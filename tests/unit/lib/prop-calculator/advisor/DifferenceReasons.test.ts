@@ -353,11 +353,11 @@ describe('personalPayoutOverrideWarningText (PT-19i review, one text for every s
             'Over 252 funded days your payout amount earns less than the best one. Net per month: $1,234',
         );
         expect(text).toContain(
-            '$1,234 with payouts of $750, $4,321 with $2,000; chance to lose the account 34% and 12%; $2,750 stays in the account (from your rulebook).',
+            '$1,234 with payouts of $750, $4,321 with $2,000; chance to lose the account 34% and 12%; $2,750 stays in the account (from the rules).',
         );
         expect(text).toContain('$4,321 with $2,000');
         expect(text).toContain(
-            '$1,234 with payouts of $750, $4,321 with $2,000; chance to lose the account 34% and 12%; $2,750 stays in the account (from your rulebook).',
+            '$1,234 with payouts of $750, $4,321 with $2,000; chance to lose the account 34% and 12%; $2,750 stays in the account (from the rules).',
         );
     });
 

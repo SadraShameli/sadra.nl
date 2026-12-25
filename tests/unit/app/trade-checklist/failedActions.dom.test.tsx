@@ -126,7 +126,7 @@ const CASES: readonly {
     {
         fail: () => {
             press('Win');
-            press('Save result');
+            press('Save');
         },
         message: 'The result could not be saved. Your changes are still here.',
         view: (
@@ -142,7 +142,7 @@ const CASES: readonly {
         fail: () => {
             press('Save');
         },
-        message: 'The assessment could not be saved.',
+        message: 'The trade could not be saved.',
         view: (
             <AnalysisReport
                 answers={ROW.answers}
@@ -171,7 +171,7 @@ const CASES: readonly {
                 confirmButton('Delete').click();
             });
         },
-        message: 'The assessment could not be deleted.',
+        message: 'The trade could not be deleted.',
         view: (
             <ChecklistShell
                 activePlan={PLAN}

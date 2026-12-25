@@ -10,7 +10,7 @@ export const liftingExercisesMessages = {
     customOnly: 'Only my own',
     deleted: 'Exercise deleted.',
     deleteDescription:
-        'The exercise disappears from the library. This only works while no workout uses it.',
+        'The exercise disappears from the library. This only works if no workout uses it.',
     deleteTitle: 'Delete “{name}”?',
     edit: 'Edit exercise',
     equipment: 'Equipment',
@@ -27,7 +27,7 @@ export const liftingExercisesMessages = {
     instructions: 'Description',
     instructionsPlaceholder: 'How you do this exercise',
     library: 'Library',
-    mechanic: 'Type',
+    mechanic: 'Kind',
     mechanics: {
         compound: 'Compound: several joints',
         isolation: 'Isolation: one joint',
@@ -35,16 +35,17 @@ export const liftingExercisesMessages = {
     muscle: 'Main muscle',
     name: 'Name',
     namePlaceholder: 'Chest-supported row',
-    noOwn: 'You have no exercises of your own yet. Add one that is not in the library.',
+    noOwnDescription: 'Add one that is not in the library.',
+    noOwnTitle: 'You have no exercises of your own yet',
     noun: 'exercises',
     personalRecords: 'Personal records',
     prsEmptyDescription:
-        'Log a few sets of this exercise and your records appear here.',
+        'Records and your estimated 1RM are made from sets with a weight. For an exercise on body weight, log the weight you add.',
     saved: 'Exercise saved.',
     search: 'Search exercises',
     searchForOthers: 'Search to find the others.',
     trendEmptyDescription:
-        'Log a few sets of this exercise to see your estimated 1RM.',
+        'There are no sets in this period. Choose a longer one.',
     trendPeriod: 'Trend period',
     trendTitle: 'Estimated 1RM',
     watchDemo: 'Watch demo',

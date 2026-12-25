@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function ProfileOverviewPage() {
     return (
-        <ScopedMessages namespaces={['tradeChecklist']}>
+        <ScopedMessages namespaces={['lifting', 'tradeChecklist']}>
             <Suspense fallback={<PendingOverview />}>
                 <OverviewContent />
             </Suspense>

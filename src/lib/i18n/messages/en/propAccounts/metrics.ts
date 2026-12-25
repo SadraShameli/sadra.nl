@@ -48,6 +48,8 @@ export const sampleNoteMessages = {
     tooFew: '{minimum, select, none {{count, plural, one {{count} ended attempt is} other {{count} ended attempts are}} too few} other {{count} of {minimum} ended attempts needed}}',
     tooFewForRate:
         '{count, plural, one {only # result} other {only # results}}',
+    tooFewWithTime:
+        '{minimum, select, none {{count, plural, one {{count} attempt} other {{count} attempts}} that ended or had time for a payout: too few} other {{count} of the {minimum} attempts needed have ended or had time for a payout}}',
 } as const;
 
 export const scaleGateMessages = {

@@ -32,7 +32,12 @@ import { useText } from '~/lib/i18n/useText';
 import { findCurrentWindow, scoreAssessment } from '~/lib/trading/scoring';
 
 import { ChecklistFrame } from './ChecklistFrame';
-import { emptyWizard, wizardSchema, type WizardValues } from './wizardForm';
+import {
+    answeredWizard,
+    emptyWizard,
+    wizardSchema,
+    type WizardValues,
+} from './wizardForm';
 import { StepBody, WIZARD_STEPS, type WizardStep } from './WizardSteps';
 
 const FULL_PERCENT = 100;
@@ -53,8 +58,11 @@ export function WizardStepper({
     const methods = useForm<WizardValues, unknown, Answers>({
         defaultValues: useMemo(
             () =>
-                initialAnswers ??
-                emptyWizard(isPending ? null : findCurrentWindow(plan.config)),
+                initialAnswers === null
+                    ? emptyWizard(
+                          isPending ? null : findCurrentWindow(plan.config),
+                      )
+                    : answeredWizard(initialAnswers),
             [initialAnswers, isPending, plan],
         ),
         mode: 'onChange',

@@ -16,7 +16,6 @@ import {
 import {
     type DayStopReason,
     NextTradeRiskVerdict,
-    RungPlacement,
     type SizingAdvisor,
 } from '~/lib/prop-calculator/advisor';
 import {
@@ -72,7 +71,6 @@ export interface RiskCheckView {
     readonly excess: number;
     readonly isViolationOffered: boolean;
     readonly payoutEligibleAboveRung: boolean;
-    readonly placementText: null | string;
     readonly stopText: null | string;
     readonly verdict: NextTradeRiskVerdict;
     readonly verdictText: string;
@@ -257,12 +255,6 @@ export function riskCheckViewOf(
             result.verdict === NextTradeRiskVerdict.AboveDocumented &&
             losses > 0,
         payoutEligibleAboveRung: result.payoutEligibleAboveRung,
-        placementText:
-            result.documentedRungPlacement === RungPlacement.BelowOneContract
-                ? text.t('riskCheck.placement', {
-                      reason: engineText.t('advisor.engine.belowOneContract'),
-                  })
-                : null,
         stopText,
         verdict: result.verdict,
         verdictText: verdictTextOf(text, result, excess, stopText),

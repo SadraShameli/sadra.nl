@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 
+import { FILTER_ROW_CLASS } from '~/components/ui/filter-control';
 import { cn } from '~/lib/utilities';
 
 export function FilterToolbar({
@@ -16,7 +17,9 @@ export function FilterToolbar({
             aria-label={label}
             className={cn(
                 'app-filter-toolbar',
-                'flex flex-wrap items-center gap-2 max-md:[&>button]:w-[calc(50%-0.25rem)] max-md:[&>button]:max-w-none max-md:[&>button]:justify-between max-md:[&>button:only-child]:w-full max-md:[&>div:has(input[type=search])]:w-full max-md:[&>div:has(input[type=search])]:max-w-none',
+                FILTER_ROW_CLASS,
+                'max-md:*:data-clear-filters:min-w-10 max-md:*:data-clear-filters:flex-none max-md:*:data-clear-filters:justify-center max-md:[&>[data-clear-filters]>span]:sr-only',
+                'md:w-auto max-md:[&>div:has(input[type=search])]:w-full max-md:[&>div:has(input[type=search])]:max-w-none',
                 className,
             )}
             role="group"

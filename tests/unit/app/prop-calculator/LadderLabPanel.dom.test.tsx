@@ -434,7 +434,8 @@ describe('LadderLabPanel', () => {
             row?.querySelectorAll(':scope > [data-slot="field"]'),
         ).toHaveLength(8);
         expect(row?.classList.contains('grid-cols-1')).toBe(true);
-        expect(row?.classList.contains('md:grid-cols-4')).toBe(true);
+        expect(row?.classList.contains('md:grid-cols-2')).toBe(true);
+        expect(row?.classList.contains('xl:grid-cols-4')).toBe(true);
     });
 
     it('marks every wrong field with its own message and does not start', () => {

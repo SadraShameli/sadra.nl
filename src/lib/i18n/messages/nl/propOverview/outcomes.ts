@@ -6,6 +6,7 @@ export const dutchPropOverviewOutcomesMessages: Translated<
 > = {
     expected: 'Verwacht',
     fundedSurvival: 'Blijft funded',
+    info: 'Hoe vaak je een eval haalt en het funded account houdt, naast wat de simulatie verwacht. Hoger is beter.',
     instantFunded: 'Geen eval',
     ledgerOnly:
         '{count, plural, one {{count, number} account zonder plan telt} other {{count, number} accounts zonder plan tellen}} niet mee.',

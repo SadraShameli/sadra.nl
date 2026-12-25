@@ -19,6 +19,5 @@ export const dutchLiftingRoutinesMessages: Translated<
     namePlaceholder: 'Bovenlichaam A',
     neverDone: 'Nog niet gedaan',
     saved: 'Routine opgeslagen.',
-    start: 'Training starten',
     unreadable: 'De oefeningen van deze routine zijn niet te lezen.',
 };

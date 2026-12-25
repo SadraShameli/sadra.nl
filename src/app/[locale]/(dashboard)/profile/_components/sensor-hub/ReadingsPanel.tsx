@@ -47,6 +47,7 @@ import {
     readingCreateAdminSchema,
 } from '~/lib/schemas/sensor-hub';
 import { useSensorText } from '~/lib/sensors/useSensorText';
+import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
 
 import { NewItemAction } from './NewItemAction';
@@ -122,6 +123,8 @@ export function ReadingsPanel() {
             },
         }),
     );
+    const deleteSelected = () =>
+        delBulk.mutate({ ids: selected.map(({ id }) => id) });
     const [newOpen, setNewOpen] = useState(false);
 
     const rows = readings.data ?? [];
@@ -229,9 +232,11 @@ export function ReadingsPanel() {
             rowActionsColumn<ReadingRow>({
                 actionsOf: (reading) => [
                     deleteRowAction({
-                        description: `${describeReading(reading)}.`,
+                        description: t('readings.deleteManyDescription'),
                         onDelete: () => del.mutate({ id: reading.id }),
-                        title: t('readings.deleteTitle'),
+                        title: t('readings.deleteTitle', {
+                            reading: describeReading(reading),
+                        }),
                     }),
                 ],
                 isPendingOf: (reading) =>
@@ -292,35 +297,6 @@ export function ReadingsPanel() {
                         onRowSelectionChange={setSelected}
                         rowId={(r) => String(r.id)}
                         rowSelection
-                        toolbarEnd={
-                            <ConfirmDialog
-                                confirmLabel={t('readings.deleteConfirm')}
-                                description={t(
-                                    'readings.deleteManyDescription',
-                                )}
-                                onConfirm={() =>
-                                    delBulk.mutate({
-                                        ids: selected.map((r) => r.id),
-                                    })
-                                }
-                                title={t('readings.deleteManyTitle', {
-                                    count: selected.length,
-                                })}
-                            >
-                                <Button
-                                    aria-label={t('readings.deleteMany', {
-                                        count: selected.length,
-                                    })}
-                                    className="min-w-12 px-2.5 tabular-nums"
-                                    disabled={selected.length === 0}
-                                    variant="destructive"
-                                >
-                                    <Trash2 />
-                                    {selected.length > 0 &&
-                                        format.number(selected.length)}
-                                </Button>
-                            </ConfirmDialog>
-                        }
                     />
                 )}
                 <ListLimitNote
@@ -329,6 +305,15 @@ export function ReadingsPanel() {
                     limit={READING_LIMIT}
                     noun="readings"
                 />
+                {selected.length > 0 && (
+                    <div className="sticky bottom-0 z-20 -mx-(--card-gutter) mt-3 flex justify-end border-t border-line bg-ground px-(--card-gutter) py-3">
+                        <DeleteSelectedButton
+                            className="max-md:w-full"
+                            count={selected.length}
+                            onConfirm={deleteSelected}
+                        />
+                    </div>
+                )}
             </LoadedContent>
             {newOpen && (
                 <NewReadingDialog
@@ -355,6 +340,35 @@ export function ReadingsPanel() {
                 />
             )}
         </Dialog>
+    );
+}
+
+function DeleteSelectedButton({
+    className,
+    count,
+    onConfirm,
+}: {
+    readonly className?: string;
+    readonly count: number;
+    readonly onConfirm: () => void;
+}) {
+    const { format, t } = useText('sensorHub.readings');
+    return (
+        <ConfirmDialog
+            confirmLabel={t('deleteConfirm')}
+            description={t('deleteManyDescription')}
+            onConfirm={onConfirm}
+            title={t('deleteManyTitle', { count })}
+        >
+            <Button
+                aria-label={t('deleteMany', { count })}
+                className={cn('tabular-nums', className)}
+                variant="destructive"
+            >
+                <Trash2 />
+                {t('deleteSelected', { count: format.count(count) })}
+            </Button>
+        </ConfirmDialog>
     );
 }
 

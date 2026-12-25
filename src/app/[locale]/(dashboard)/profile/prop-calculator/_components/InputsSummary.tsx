@@ -29,6 +29,7 @@ export function InputsSummary({
 }: InputsSummaryProperties) {
     const toolsText = useText('propTools');
     const accountsText = useText('propAccounts');
+    const pagesText = useText('propToolPages');
     const { state } = useCalculatorInputs();
     const summaryReference = useRef<HTMLDivElement>(null);
     return (
@@ -42,19 +43,20 @@ export function InputsSummary({
             tabIndex={-1}
             title={toolsText.t('inputsSummary.title')}
         >
-            <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-1.5 p-0 text-sm text-ink tabular-nums">
-                {inputsSummaryRows(toolsText, accountsText, state).map(
-                    (row) => (
-                        <li key={row.field}>
-                            {!NAMED_BY_VALUE.has(row.field) && (
-                                <span className="text-ink-muted">
-                                    {row.label}{' '}
-                                </span>
-                            )}
-                            {row.value}
-                        </li>
-                    ),
-                )}
+            <ul className="m-0 list-none p-0 text-sm/6 text-balance text-ink tabular-nums">
+                {inputsSummaryRows(
+                    toolsText,
+                    accountsText,
+                    pagesText,
+                    state,
+                ).map((row) => (
+                    <li className="mr-4 inline-block" key={row.field}>
+                        {!NAMED_BY_VALUE.has(row.field) && (
+                            <span className="text-ink-muted">{row.label} </span>
+                        )}
+                        {row.value}
+                    </li>
+                ))}
             </ul>
             <AppliedEvalLadderNotice
                 onCleared={() => summaryReference.current?.focus()}

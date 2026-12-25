@@ -10,7 +10,7 @@ export const accountDetailStateMessages = {
                 'Losing a payout that was ready is only checked on “Prop accounts”.',
         },
     },
-    allAccounts: 'All accounts',
+    allAccounts: 'Prop accounts',
     asOf: 'On {date}',
     bust: {
         empty: 'Nothing recorded about this.',
@@ -78,6 +78,7 @@ export const accountDetailStateMessages = {
     noFirmAccount:
         'No account of this firm was found, so the number of payouts is unknown.',
     notLocked: 'Still moves up with your balance',
+    notSaved: 'Not saved',
     performance: {
         incomparable: {
             'funded-reset':
@@ -160,8 +161,10 @@ export const accountDetailStateMessages = {
     snapshotForm: {
         add: 'Add balance',
         added: 'Balance of {date} added.',
+        carriedOver:
+            'The figures already filled in come from your balance of {date}. Change what is different now.',
         edit: 'Edit balance',
-        save: 'Save balance',
+        save: 'Save',
         saved: 'Balance of {date} saved.',
     },
     storedRecord: {

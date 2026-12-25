@@ -6,7 +6,6 @@ import { Fragment, type ReactNode, useState } from 'react';
 import type { StoredAssessment } from '~/lib/trading/storedAssessment';
 
 import {
-    gradeText,
     MENTAL_FLAGS,
     recommendationLabel,
 } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AssessmentBadges';
@@ -36,6 +35,7 @@ import { Separator } from '~/components/ui/separator';
 import { useText } from '~/lib/i18n/useText';
 import { readAssessmentText } from '~/lib/trading/AssessmentText';
 import { weightCategories } from '~/lib/trading/defaults';
+import { explainedResult } from '~/lib/trading/explainedResult';
 import { planDateTime } from '~/lib/trading/planTime';
 import { hasUnreadableDetails } from '~/lib/trading/storedAssessment';
 import { cn } from '~/lib/utilities';
@@ -62,7 +62,8 @@ export function AssessmentDetailDialog({
 
     if (!row) return null;
 
-    const { answers, result } = row;
+    const { answers } = row;
+    const result = explainedResult(row);
     const windowLabel = row.planSnapshot.windows.find(
         (w) => w.id === answers.context?.windowId,
     )?.label;
@@ -246,7 +247,7 @@ export function AssessmentDetailDialog({
         ...reasonSection(
             ReasonKind.Improvement,
             t('report.improvements'),
-            hasUnreadableDetails(row) ? [] : row.result.improvements,
+            'improvements' in result ? result.improvements : [],
         ),
     ];
 
@@ -260,9 +261,7 @@ export function AssessmentDetailDialog({
             >
                 <DialogHeader>
                     <DialogTitle className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
-                        <span className="font-serif text-3xl">
-                            {gradeText(row.grade)}
-                        </span>
+                        <span className="font-serif text-3xl">{row.grade}</span>
                         <span className="text-sm text-muted-foreground tabular-nums">
                             {format.score(row.score)}
                         </span>

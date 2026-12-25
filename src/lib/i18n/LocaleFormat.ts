@@ -26,15 +26,17 @@ export interface DeltaText {
 export type FormatDate = (value: Date | string) => string;
 
 interface LocaleConventions {
+    readonly dailyLimit: string;
     readonly date: DateLocale;
     readonly day: PluralText;
     readonly hour: string;
+    readonly noDailyLimit: string;
     readonly notApplicable: string;
     readonly number: string;
-    readonly over: string;
     readonly percentPoint: PluralText;
     readonly prose: string;
-    readonly under: string;
+    readonly through: string;
+    readonly to: string;
 }
 
 interface PluralText {
@@ -52,26 +54,30 @@ const DUTCH_DATES: DateLocale = {
 
 const CONVENTIONS: Readonly<Record<Locale, LocaleConventions>> = {
     [Locale.Dutch]: {
+        dailyLimit: 'daglimiet',
         date: DUTCH_DATES,
         day: { one: 'dag', other: 'dagen' },
         hour: 'u',
+        noDailyLimit: 'geen daglimiet',
         notApplicable: 'n.v.t.',
         number: 'nl-NL',
-        over: 'boven',
         percentPoint: { one: 'procentpunt', other: 'procentpunt' },
         prose: 'nl-NL',
-        under: 'onder',
+        through: 't/m',
+        to: 'tot',
     },
     [Locale.English]: {
+        dailyLimit: 'daily limit',
         date: enUS,
         day: { one: 'day', other: 'days' },
         hour: 'h',
+        noDailyLimit: 'no daily limit',
         notApplicable: 'n/a',
         number: 'en-US',
-        over: 'over',
         percentPoint: { one: 'point', other: 'points' },
         prose: 'en-GB',
-        under: 'under',
+        through: 'to',
+        to: 'to',
     },
 };
 
@@ -80,7 +86,16 @@ const DOLLARS = {
     currencyDisplay: 'narrowSymbol',
 } as const satisfies Intl.NumberFormatOptions;
 
-const RANGE_SEPARATOR = ' – ';
+const DAILY_LIMIT_CODE = /\bDLL(?: Add-On)?\b/u;
+const NO_DAILY_LIMIT_CODE = /\bno DLL\b/u;
+const DOLLAR_AMOUNT = /\$(?=\d)/gu;
+const SHOWN_DIGITS: Readonly<Record<DeltaKind, number>> = {
+    currency: 0,
+    days: 1,
+    number: 2,
+    percent: 2,
+    r: 2,
+};
 const MS_PER_SECOND = 1000;
 const THOUSAND = 1000;
 const MILLION = 1_000_000;
@@ -92,8 +107,6 @@ const MAX_SCORE = 100;
 const EXACT_PERCENT_DIGITS = 2;
 const NEGLIGIBLE_DELTA = 1e-6;
 const MAX_FRACTION_DIGITS = 20;
-const BOUND_ROUNDING_SLACK = 0.05;
-const MAX_BOUND_DECIMALS = 6;
 const UNSEEN_CHANCE = 0.05;
 
 enum DatePattern {
@@ -101,6 +114,7 @@ enum DatePattern {
     DateTime = 'd MMM yyyy, HH:mm',
     DayMonth = 'd MMM',
     DayMonthTime = 'd MMM, HH:mm',
+    DayOfMonth = 'd',
     Month = 'MMM yyyy',
     MonthTitle = 'MMMM yyyy',
     Time = 'HH:mm',
@@ -111,7 +125,9 @@ enum DatePattern {
 export class LocaleFormat {
     private readonly conjunction: Intl.ListFormat;
     private readonly conventions: LocaleConventions;
+    private readonly dayOfMonth = this.dateIn(DatePattern.DayOfMonth);
     private readonly disjunction: Intl.ListFormat;
+    private readonly dollarSign: string;
     private readonly numberFormats = new Map<string, Intl.NumberFormat>();
     readonly collator: Intl.Collator;
     readonly hourUnit: string;
@@ -161,10 +177,14 @@ export class LocaleFormat {
         const end = dateOf(to);
         if (isSameDay(start, end)) return this.date(end);
         if (isWholeMonth(start, end)) return this.month(start);
-        const startText = isSameYear(start, end)
-            ? this.dayMonth(start)
-            : this.date(start);
-        return `${startText}${RANGE_SEPARATOR}${this.date(end)}`;
+        const isOneYear = isSameYear(start, end);
+        const startText =
+            isOneYear && isSameMonth(start, end)
+                ? this.dayOfMonth(start)
+                : isOneYear
+                  ? this.dayMonth(start)
+                  : this.date(start);
+        return `${startText} ${this.conventions.through} ${this.date(end)}`;
     };
 
     readonly dateTime = this.dateIn(DatePattern.DateTime);
@@ -194,7 +214,9 @@ export class LocaleFormat {
         pinned: number,
         kind: DeltaKind,
     ): DeltaText => {
-        const difference = current - pinned;
+        const difference =
+            rounded(current, SHOWN_DIGITS[kind]) -
+            rounded(pinned, SHOWN_DIGITS[kind]);
         if (Math.abs(difference) < NEGLIGIBLE_DELTA)
             return { positive: null, text: '·' };
         return {
@@ -278,8 +300,17 @@ export class LocaleFormat {
         return `${plusOf(points)}${this.counted(points, 1, this.conventions.percentPoint)}`;
     };
 
+    readonly planName = (label: string): string =>
+        label
+            .replaceAll(DOLLAR_AMOUNT, () => this.dollarSign)
+            .replace(NO_DAILY_LIMIT_CODE, () => this.conventions.noDailyLimit)
+            .replace(DAILY_LIMIT_CODE, () => this.conventions.dailyLimit);
+
     readonly r = (value: number, fractionDigits = 2): string =>
         `${this.signed(value, fractionDigits)}R`;
+
+    readonly range = (from: string, to: string): string =>
+        `${from} ${this.conventions.to} ${to}`;
 
     readonly ratio = (value: number, fractionDigits = 2): string =>
         Number.isFinite(value)
@@ -308,21 +339,18 @@ export class LocaleFormat {
     readonly simulatedShare = (
         share: number,
         trials: null | number,
-        fractionDigits = simulatedShareDigits(share),
     ): string => {
         if (trials === 0) return this.notApplicable;
-        if (trials !== null && (share <= 0 || share >= 1)) {
-            const bound = unseenShareBound(trials);
-            return share <= 0
-                ? this.underPoints(bound)
-                : this.overPoints(PERCENT - bound);
+        const bound = trials === null ? 1 : unseenShareBound(trials);
+        if (trials !== null && share <= 0) return this.underPoints(bound);
+        if (trials !== null && share >= 1) {
+            return this.overPoints(PERCENT - bound);
         }
-        const points = rounded(share * PERCENT, fractionDigits);
-        const step = 10 ** -fractionDigits;
-        if (share > 0 && points <= 0) return this.underPoints(step);
-        if (share < 1 && points >= PERCENT)
-            return this.overPoints(PERCENT - step);
-        return this.percent(share, fractionDigits);
+        if (share > 0 && share * PERCENT < 1) return this.underPoints(1);
+        if (share < 1 && share * PERCENT > PERCENT - 1) {
+            return this.overPoints(PERCENT - 1);
+        }
+        return this.percent(share, 0);
     };
 
     readonly simulatedShareWithError = (
@@ -375,6 +403,7 @@ export class LocaleFormat {
         this.conventions = CONVENTIONS[locale];
         this.hourUnit = this.conventions.hour;
         this.notApplicable = this.conventions.notApplicable;
+        this.dollarSign = this.currency(0).replace('0', '');
         this.collator = new Intl.Collator(locale, {
             numeric: true,
             sensitivity: 'base',
@@ -450,7 +479,7 @@ export class LocaleFormat {
     }
 
     private overPoints(points: number): string {
-        return `${this.conventions.over} ${this.number(points, MAX_BOUND_DECIMALS)}%`;
+        return `>${this.count(points)}%`;
     }
 
     private scaledCurrency(
@@ -477,7 +506,7 @@ export class LocaleFormat {
     }
 
     private underPoints(points: number): string {
-        return `${this.conventions.under} ${this.number(points, MAX_BOUND_DECIMALS)}%`;
+        return `<${this.count(points)}%`;
     }
 }
 
@@ -494,7 +523,8 @@ export function simulatedShareError(
     share: number,
     standardError: null | number,
 ): null | number {
-    return share <= 0 || share >= 1 ? null : standardError;
+    const points = share * PERCENT;
+    return points < 1 || points > PERCENT - 1 ? null : standardError;
 }
 
 function dateOf(value: Date | string): Date {
@@ -521,14 +551,6 @@ function rounded(value: number, fractionDigits: number): number {
     return Number(value.toFixed(fractionDigits)) + 0;
 }
 
-function simulatedShareDigits(share: number): number {
-    const digits = percentDigits(share);
-    return rounded(share * PERCENT, digits) >= PERCENT ? 1 : digits;
-}
-
 function unseenShareBound(trials: number): number {
-    const points = 100 * (1 - UNSEEN_CHANCE ** (1 / trials));
-    const decimals = Math.max(0, 1 - Math.floor(Math.log10(points)));
-    const scale = 10 ** Math.min(decimals, MAX_BOUND_DECIMALS);
-    return Math.ceil(points * scale - BOUND_ROUNDING_SLACK) / scale;
+    return Math.ceil(PERCENT * (1 - UNSEEN_CHANCE ** (1 / trials)));
 }

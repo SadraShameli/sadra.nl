@@ -39,6 +39,7 @@ import {
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { NewItemAction } from './NewItemAction';
+import { useLocationNames } from './useHubNames';
 
 type EditLocationValues = {
     location_name: string;
@@ -96,6 +97,7 @@ export function LocationsPanel() {
 
     const rows = useMemo(() => locs.data ?? [], [locs.data]);
 
+    const locationNames = useLocationNames(locs.data);
     const deviceRows = useMemo(() => devices.data ?? [], [devices.data]);
     const deviceCounts = useMemo(() => {
         const counts = new Map<number, number>();
@@ -123,14 +125,13 @@ export function LocationsPanel() {
         };
         return [
             {
-                accessorKey: 'name',
-                cell: ({ row }) => (
-                    <div className="flex flex-col">
-                        <PrimaryCell>{row.original.name}</PrimaryCell>
-                        <MutedCell>#{row.original.location_id}</MutedCell>
-                    </div>
+                accessorFn: (location) =>
+                    locationNames.get(location.id) ?? location.name,
+                cell: ({ getValue }) => (
+                    <PrimaryCell>{String(getValue())}</PrimaryCell>
                 ),
                 header: t('location'),
+                id: 'name',
                 meta: { isRowHeader: true },
             },
             {
@@ -170,7 +171,7 @@ export function LocationsPanel() {
                 labelOf: (location) => location.name,
             }),
         ];
-    }, [del, deviceCounts, devices.data, t]);
+    }, [del, deviceCounts, devices.data, locationNames, t]);
 
     return (
         <>
@@ -257,6 +258,7 @@ function EditLocationDialog({
     });
     return (
         <FormDialog
+            description={t('publicIdOf', { id: String(initial.location_id) })}
             form={form}
             onCancel={onClose}
             onSubmit={onSubmit}

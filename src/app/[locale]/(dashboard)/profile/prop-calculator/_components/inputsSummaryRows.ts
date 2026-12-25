@@ -7,7 +7,9 @@ import {
 } from '~/lib/prop-calculator';
 
 import { DayStopRuleStyle, describeDayStopRule } from './describeDayStopRule';
+import { readablePlanName } from './readablePlanName';
 import { riskPercentToDollars } from './riskConversion';
+import { type ToolPagesText } from './ToolPagesText';
 import { type ToolsText } from './ToolsText';
 import { type CalculatorState, SizingMode } from './types';
 
@@ -67,12 +69,16 @@ export function describeNonDefaultRungSizing(
 export function inputsSummaryRows(
     toolsText: ToolsText,
     accountsText: AccountsText,
+    pagesText: ToolPagesText,
     state: CalculatorState,
 ): InputsSummaryRow[] {
     const { format, t } = toolsText;
     const values: { field: InputsSummaryField; value: string }[] = [
         { field: InputsSummaryField.Firm, value: state.firm.displayName },
-        { field: InputsSummaryField.Plan, value: state.plan.label },
+        {
+            field: InputsSummaryField.Plan,
+            value: readablePlanName(pagesText, state.plan),
+        },
         ...optInRows(accountsText, state),
         {
             field: InputsSummaryField.Winrate,

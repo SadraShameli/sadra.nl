@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { type AccountDetailText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountDetailText';
+import { SaveFailureNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/SaveFailureNotice';
 import { FormDialog } from '~/components/FormDialog';
 import { MissingValue } from '~/components/MissingValue';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
@@ -17,11 +18,13 @@ import {
     DataTable,
     type DataTableColumn,
     DataTableColumnKind,
+    DataTableSubject,
 } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import { errorMessage } from '~/lib/errorMessage';
 import { errorText } from '~/lib/i18n/ErrorText';
+import { TypedNumberUnit } from '~/lib/i18n/typedNumber';
 import { useText } from '~/lib/i18n/useText';
 import {
     type AccountStage,
@@ -91,10 +94,11 @@ export function DecisionLog({
     const api = useTRPC();
     const queryClient = useQueryClient();
     const [recording, setRecording] = useState<DecisionRow | null>(null);
+    const [failure, setFailure] = useState<null | string>(null);
     const recordActual = useMutation(
         api.propAccounts.decision.recordActual.mutationOptions({
             onError: (error) => {
-                toast.error(errorMessage(error));
+                setFailure(errorMessage(error));
             },
             onSuccess: () => {
                 toast.success(t('advicePanel.decisions.actualRecorded'));
@@ -130,6 +134,7 @@ export function DecisionLog({
                                 kind: RowActionKind.Select,
                                 label: t('advicePanel.decisions.recordActual'),
                                 onSelect: () => {
+                                    setFailure(null);
                                     setRecording(decision);
                                 },
                             },
@@ -147,6 +152,7 @@ export function DecisionLog({
                 initialSorting={NEWEST_FIRST}
                 isLoading={decisions === undefined}
                 rowId={(decision) => decision.id}
+                searchSubject={DataTableSubject.Decisions}
                 skeletonRows={PENDING_DECISIONS}
             />
             <Dialog
@@ -158,6 +164,7 @@ export function DecisionLog({
                 {recording !== null && (
                     <ActualRiskForm
                         decision={recording}
+                        failure={failure}
                         isPending={recordActual.isPending}
                         onCancel={() => {
                             setRecording(null);
@@ -213,11 +220,13 @@ const CURRENCY_DECIMALS = 2;
 
 function ActualRiskForm({
     decision,
+    failure,
     isPending,
     onCancel,
     onRecord,
 }: {
     readonly decision: DecisionRow;
+    readonly failure: null | string;
     readonly isPending: boolean;
     readonly onCancel: () => void;
     readonly onRecord: (actualRiskCents: number) => void;
@@ -255,12 +264,15 @@ function ActualRiskForm({
                         <MoneyInput
                             aria-invalid={fieldState.invalid}
                             id={inputId}
+                            isGrouped
+                            unit={TypedNumberUnit.Dollar}
                             {...field}
                         />
                         <FieldError errors={[fieldState.error]} />
                     </Field>
                 )}
             />
+            <SaveFailureNotice message={failure} />
         </FormDialog>
     );
 }
@@ -294,10 +306,7 @@ function decisionColumns(
         {
             accessorFn: (decision) => decision.headlineRiskCents,
             cell: ({ row: { original: decision } }) =>
-                format.currency(
-                    usdCentsToDollars(decision.headlineRiskCents),
-                    CURRENCY_DECIMALS,
-                ),
+                format.currency(usdCentsToDollars(decision.headlineRiskCents)),
             header: t('advicePanel.decisions.column.headline'),
             id: DecisionColumn.Headline,
             meta: { kind: DataTableColumnKind.Number },
@@ -305,10 +314,7 @@ function decisionColumns(
         {
             accessorFn: (decision) => decision.acceptedRiskCents,
             cell: ({ row: { original: decision } }) =>
-                format.currency(
-                    usdCentsToDollars(decision.acceptedRiskCents),
-                    CURRENCY_DECIMALS,
-                ),
+                format.currency(usdCentsToDollars(decision.acceptedRiskCents)),
             header: t('advicePanel.decisions.column.accepted'),
             id: DecisionColumn.Accepted,
             meta: { kind: DataTableColumnKind.Number },

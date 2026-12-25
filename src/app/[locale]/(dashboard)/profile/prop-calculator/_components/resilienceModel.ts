@@ -14,7 +14,6 @@ export interface ResilienceFigures {
     readonly p95: number;
     readonly rows: readonly ResilienceRow[];
     readonly safeRisk: number;
-    readonly safeRiskPct: number;
 }
 
 export interface ResilienceRow {
@@ -23,6 +22,12 @@ export interface ResilienceRow {
     readonly n: number;
     readonly prob: null | number;
     readonly survives: boolean;
+}
+
+export interface ShownSafeRisk {
+    readonly amount: number;
+    readonly isBelow: boolean;
+    readonly share: number;
 }
 
 const BASE_STREAKS = [3, 4, 5, 6, 7, 8, 9, 10] as const;
@@ -42,8 +47,7 @@ export function resilienceFigures(
     >,
 ): ResilienceFigures {
     const { plan, riskPerTrade, winrate } = inputs;
-    const { accountSize, drawdown } = plan;
-    const dd = drawdown.amount;
+    const dd = plan.drawdown.amount;
     const canSurvive = survivalOf(plan);
     const lossToler = lossTolerance(inputs);
     const p95 = Math.round(result.maxLosingStreakP95);
@@ -65,7 +69,6 @@ export function resilienceFigures(
 
     const safeRisk = p95 > 0 ? largestSurvivingRisk(dd, p95, canSurvive) : 0;
     const evenSplit = p95 > 0 ? floorToWholeCents(dd / p95) : 0;
-    const safeRiskPct = accountSize > 0 ? (safeRisk / accountSize) * 100 : 0;
 
     return {
         evenSplit,
@@ -74,7 +77,23 @@ export function resilienceFigures(
         p95,
         rows,
         safeRisk,
-        safeRiskPct,
+    };
+}
+
+export function shownSafeRisk(
+    { evenSplit, isJustUnderSplit, safeRisk }: ResilienceFigures,
+    accountSize: number,
+): ShownSafeRisk {
+    const isBelow = isJustUnderSplit && Number.isSafeInteger(evenSplit);
+    const amount = isBelow
+        ? evenSplit
+        : safeRisk >= 1
+          ? Math.floor(safeRisk)
+          : safeRisk;
+    return {
+        amount,
+        isBelow,
+        share: accountSize > 0 ? amount / accountSize : 0,
     };
 }
 

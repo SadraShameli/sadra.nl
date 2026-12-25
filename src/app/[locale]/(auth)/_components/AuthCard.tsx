@@ -10,7 +10,7 @@ enum AuthTransition {
     Footer = 'auth-footer',
 }
 
-type AuthHeadingId = keyof Messages['auth']['headings'];
+export type AuthHeadingId = keyof Messages['auth']['headings'];
 
 export function AuthCard({
     children,

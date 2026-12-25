@@ -19,16 +19,19 @@ export function ClearFiltersButton({ active, className, onReset }: Properties) {
         <Button
             className={cn(
                 FILTER_CONTROL_CLASS,
-                'w-fit gap-1.5 px-3 font-normal',
+                'gap-x-1.5 px-2.5 font-normal md:max-w-max md:flex-[1_0_2.25rem] md:flex-wrap md:content-start md:justify-start md:overflow-hidden md:gap-y-0 md:*:h-full',
                 className,
-                !active && 'invisible -mt-2 h-0! min-h-0! border-0 py-0!',
+                !active && 'max-md:hidden md:invisible',
             )}
+            data-clear-filters
             disabled={!active}
             onClick={onReset}
+            title={t('clearFilters')}
             type="button"
             variant="ghost"
         >
-            <X className="size-3.5" /> {t('clearFilters')}
+            <X aria-hidden className="w-3.5" />
+            <span className="flex items-center">{t('clearFilters')}</span>
         </Button>
     );
 }

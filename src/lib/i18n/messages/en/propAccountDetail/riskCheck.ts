@@ -16,7 +16,6 @@ export const accountDetailRiskCheckMessages = {
     invalidRisk: 'Enter an amount above {zero}, up to {max}.',
     logViolation: 'Add violation',
     notRun: 'This could not be checked for this account.',
-    placement: 'Your rule {reason}.',
     recordedRisk: 'Your real risk was {risk}',
     recordedViolations: 'your violations',
     remaining: 'If you lose this trade, {amount} of your cushion is left.',

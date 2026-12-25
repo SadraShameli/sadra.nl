@@ -33,7 +33,7 @@ export default async function AuthLayout({
                         {SITE_NAME}
                     </Link>
                     <div className="-mr-3.25 flex items-center">
-                        <LanguagePicker className="md:px-2" />
+                        <LanguagePicker className="pr-0! pl-2 md:pl-2" />
                         <ColorModeToggle />
                     </div>
                 </header>

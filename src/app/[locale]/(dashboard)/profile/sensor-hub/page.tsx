@@ -71,7 +71,7 @@ async function OpenTabActionPlaceholder({
 }
 
 function PendingTabAction({ label }: { readonly label: string }) {
-    return <ActionPlaceholder label={label} />;
+    return <ActionPlaceholder isOfDefaultTab label={label} />;
 }
 
 async function SensorHubContent() {

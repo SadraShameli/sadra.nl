@@ -148,9 +148,6 @@ export function scoreAssessment(
     if (answers.finals.overExtended) {
         weaknesses.push(assessmentText('overExtended'));
     }
-    if (answers.mental.hesitation) {
-        weaknesses.push(assessmentText('hesitation'));
-    }
 
     const grade = gradeFromScore(score);
     const { recommendation, sizeMultiplier } = recommendationFromGrade(grade);
@@ -353,23 +350,24 @@ function scoreDol(
     const weaknesses: string[] = [];
     let earned = 0;
 
-    if (answers.type === 'None') {
-        weaknesses.push(assessmentText('dolMissing'));
-    } else {
+    const hasTarget = answers.type !== 'None';
+    if (hasTarget) {
         earned += max * 0.4;
         strengths.push(assessmentText('dolClear', { liquidity: answers.type }));
+    } else {
+        weaknesses.push(assessmentText('dolMissing'));
     }
 
     if (answers.singular) {
         earned += max * 0.4;
-    } else {
+    } else if (hasTarget) {
         weaknesses.push(assessmentText('dolNotSingular'));
     }
 
     const room = targetRoom(answers.distanceR);
-    switch (room) {
+    if (room === 'enough') earned += max * 0.2;
+    switch (hasTarget ? room : 'none') {
         case 'enough': {
-            earned += max * 0.2;
             strengths.push(
                 assessmentText('dolRoom', { distance: answers.distanceR }),
             );
@@ -401,11 +399,13 @@ function scoreDol(
             earned,
             label: 'Draw on liquidity',
             max,
-            note: assessmentText('dolNote', {
-                clarity: answers.singular ? 'single' : 'several',
-                room,
-                target: answers.type === 'None' ? 'missing' : 'chosen',
-            }),
+            note: hasTarget
+                ? assessmentText('dolNote', {
+                      clarity: answers.singular ? 'single' : 'several',
+                      room,
+                      target: 'chosen',
+                  })
+                : assessmentText('dolNoneNote'),
         },
         strengths,
         weaknesses,
@@ -426,12 +426,7 @@ function scoreEntry(
     const improvements: string[] = [];
     let earned = 0;
 
-    if (answers.onFvg) {
-        earned += max * 0.4;
-        strengths.push(assessmentText('fvgEntry'));
-    } else {
-        weaknesses.push(assessmentText('fvgMissing'));
-    }
+    if (answers.onFvg) earned += max * 0.4;
 
     const count = answers.confluences.length;
     earned += max * 0.6 * Math.min(1, count / 3);

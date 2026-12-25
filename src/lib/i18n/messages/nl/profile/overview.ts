@@ -36,8 +36,8 @@ export const dutchProfileOverviewMessages: Translated<
             workouts: 'Rond een training af om die hier te zien.',
         },
         emptyAction: {
-            'plan-followed': 'Checklist invullen',
-            result: 'Checklist invullen',
+            'plan-followed': 'Checklist starten',
+            result: 'Checklist starten',
             workouts: 'Training starten',
         },
         emptyTitle: 'Niets in deze periode',
@@ -84,7 +84,7 @@ export const dutchProfileOverviewMessages: Translated<
     },
     prep: {
         finish: 'Voorbereiding afmaken',
-        progress: '{done} van de {total} gedaan',
+        progress: '{done} van {total} gedaan',
     },
     stats: {
         lastPayout: 'Laatste op {date} van {account}',
@@ -115,7 +115,7 @@ export const dutchProfileOverviewMessages: Translated<
         open: 'Open',
         plan: 'Plan',
         result: 'Resultaat',
-        start: 'Checklist invullen',
+        start: 'Checklist starten',
         title: 'Laatste trades',
         when: 'Wanneer',
     },

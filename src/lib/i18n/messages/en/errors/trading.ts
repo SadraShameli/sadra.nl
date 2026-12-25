@@ -1,6 +1,16 @@
 export const tradingErrorMessages = {
+    chooseAccountType: 'Choose an account type',
+    chooseDayType: 'Choose a kind of day',
+    chooseDirection: 'Choose a direction',
+    chooseDisplacement: 'Choose the last strong move',
+    choosePriceTarget: 'Choose a kind of price target',
+    chooseResult: 'Choose a result',
+    chooseSetupType: 'Choose a setup type',
     dateFormat: 'Enter a date like 24 Dec 2026',
+    lossAboveZero: 'A loss needs 0 or a negative number, such as -1',
+    negativeRisk: 'Enter the risk without a minus sign',
     planNameRequired: 'Give the plan a name',
     timeFormat: 'Enter a time like 09:30',
-    windowOrder: 'Start must be before end',
+    winBelowZero: 'A win needs 0 or a positive number, such as 2',
+    windowOrder: 'Choose a start before the end',
 } as const;

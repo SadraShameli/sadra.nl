@@ -26,6 +26,7 @@ import {
     DataTable,
     DataTableCardPriority,
     DataTableColumnKind,
+    DataTableSubject,
 } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -44,6 +45,7 @@ import {
     SelectValue,
 } from '~/components/ui/select';
 import { Textarea } from '~/components/ui/textarea';
+import { TypedNumberUnit } from '~/lib/i18n/typedNumber';
 import { useText } from '~/lib/i18n/useText';
 import {
     RuleViolationKind,
@@ -59,9 +61,12 @@ import {
     isListPending,
     type ListQuery,
     ListQueryStatus,
+    withoutEmptyColumns,
 } from './DetailParts';
 import { UNSET_SELECT_VALUE } from './formParsing';
+import { SaveFailureNotice } from './SaveFailureNotice';
 import { useRecordDialog } from './useRecordDialog';
+import { useSaveFailure } from './useSaveFailure';
 import {
     emptyViolationFormValues,
     NO_LINKED_DECISION,
@@ -125,6 +130,7 @@ export function ViolationForm({
         resolver: zodResolver(schema, undefined, { raw: true }),
     });
     const formId = useId();
+    const failure = useSaveFailure(onFailure);
     useFollowToday({
         isEnabled: editing === null && initial === undefined,
         read: () => form.getValues('occurredOn'),
@@ -138,6 +144,7 @@ export function ViolationForm({
     const save = async (values: ViolationFormValues) => {
         const parsed = schema.safeParse(values);
         if (!parsed.success) return;
+        failure.clear();
         const draft = parsed.data;
         try {
             if (editing === null) {
@@ -156,7 +163,7 @@ export function ViolationForm({
             }
             onDone();
         } catch (error) {
-            onFailure(error);
+            failure.report(error);
         } finally {
             await queryClient.invalidateQueries(api.propAccounts.pathFilter());
         }
@@ -265,6 +272,8 @@ export function ViolationForm({
                         <MoneyInput
                             aria-invalid={fieldState.invalid}
                             id={`${formId}-costCents`}
+                            isGrouped
+                            unit={TypedNumberUnit.Dollar}
                             {...field}
                         />
                         <FieldError errors={[fieldState.error]} />
@@ -342,6 +351,7 @@ export function ViolationForm({
                     </Field>
                 )}
             />
+            <SaveFailureNotice message={failure.message} />
         </FormDialog>
     );
 }
@@ -413,126 +423,138 @@ export function ViolationsSection({
             )}
             {hasListRows(query) && (
                 <DataTable
-                    columns={[
-                        {
-                            accessorFn: (row) => row.occurredOn,
-                            cell: ({ row: { original: row } }) => (
-                                <div className="tabular-nums">
-                                    {format.date(row.occurredOn)}
-                                </div>
-                            ),
-                            header: t('ledgerRecords.date'),
-                            id: ViolationsSectionColumn.Date,
-                            meta: {
-                                isRowHeader: true,
-                                kind: DataTableColumnKind.Date,
+                    columns={withoutEmptyColumns<ViolationRow>(
+                        [
+                            {
+                                accessorFn: (row) => row.occurredOn,
+                                cell: ({ row: { original: row } }) => (
+                                    <div className="tabular-nums">
+                                        {format.date(row.occurredOn)}
+                                    </div>
+                                ),
+                                header: t('ledgerRecords.date'),
+                                id: ViolationsSectionColumn.Date,
+                                meta: {
+                                    isRowHeader: true,
+                                    kind: DataTableColumnKind.Date,
+                                },
                             },
-                        },
-                        {
-                            accessorFn: (row) =>
-                                ruleViolationKindLabel(accountsText, row.kind),
-                            cell: ({ row: { original: row } }) => {
-                                const label = ruleViolationKindLabel(
-                                    accountsText,
-                                    row.kind,
-                                );
-                                return <>{label}</>;
-                            },
-                            header: t('ledgerRecords.kind'),
-                            id: ViolationsSectionColumn.Kind,
-                            meta: { cardPriority: DataTableCardPriority.Main },
-                        },
-                        {
-                            accessorFn: (row) => row.costCents,
-                            cell: ({ row: { original: row } }) => (
-                                <>
-                                    {row.costCents === null ? (
-                                        <MissingValue
-                                            reason={t(
-                                                'ledgerRecords.violations.costMissing',
-                                            )}
-                                        />
-                                    ) : (
-                                        usdCentsText(format, row.costCents)
-                                    )}
-                                </>
-                            ),
-                            header: t('ledgerRecords.violations.cost'),
-                            id: ViolationsSectionColumn.Cost,
-                            meta: {
-                                cardPriority: DataTableCardPriority.Main,
-                                kind: DataTableColumnKind.Number,
-                            },
-                        },
-                        {
-                            accessorFn: (row) =>
-                                linkedDecisionOf(row)?.decidedOn,
-                            cell: ({ row: { original: row } }) => {
-                                const linkedDecision = linkedDecisionOf(row);
-                                return linkedDecision === undefined ? (
-                                    <MissingValue />
-                                ) : (
-                                    format.date(linkedDecision.decidedOn)
-                                );
-                            },
-                            header: t(
-                                'ledgerRecords.violations.linkedDecision',
-                            ),
-                            id: ViolationsSectionColumn.LinkedDecision,
-                        },
-                        {
-                            accessorFn: (row) => row.note,
-                            cell: ({ row: { original: row } }) =>
-                                row.note ?? <MissingValue />,
-                            header: t('ledgerRecords.note'),
-                            id: ViolationsSectionColumn.Note,
-                            meta: { isLongText: true },
-                        },
-                        rowActionsColumn<ViolationRow>({
-                            actionsOf: (row) => [
-                                ...(canRecord
-                                    ? [
-                                          editRowAction(() => {
-                                              dialog.startEditing(row);
-                                          }),
-                                      ]
-                                    : []),
-                                deleteRowAction({
-                                    description: t(
-                                        'ledgerRecords.violations.deleteDescription',
-                                    ),
-                                    onDelete: () => {
-                                        remove.mutate({ id: row.id });
-                                    },
-                                    title: t(
-                                        'ledgerRecords.violations.deleteTitle',
-                                        {
-                                            date: format.date(row.occurredOn),
-                                            kind: ruleViolationKindLabel(
-                                                accountsText,
-                                                row.kind,
-                                            ),
-                                        },
-                                    ),
-                                }),
-                            ],
-                            isPendingOf: (row) =>
-                                remove.isPending &&
-                                remove.variables.id === row.id,
-                            labelOf: (row) =>
-                                t('ledgerRecords.violations.row', {
-                                    date: format.date(row.occurredOn),
-                                    kind: ruleViolationKindLabel(
+                            {
+                                accessorFn: (row) =>
+                                    ruleViolationKindLabel(
                                         accountsText,
                                         row.kind,
                                     ),
-                                }),
-                        }),
-                    ]}
+                                cell: ({ row: { original: row } }) => {
+                                    const label = ruleViolationKindLabel(
+                                        accountsText,
+                                        row.kind,
+                                    );
+                                    return <>{label}</>;
+                                },
+                                header: t('ledgerRecords.kind'),
+                                id: ViolationsSectionColumn.Kind,
+                                meta: {
+                                    cardPriority: DataTableCardPriority.Main,
+                                },
+                            },
+                            {
+                                accessorFn: (row) => row.costCents,
+                                cell: ({ row: { original: row } }) => (
+                                    <>
+                                        {row.costCents === null ? (
+                                            <MissingValue
+                                                reason={t(
+                                                    'ledgerRecords.violations.costMissing',
+                                                )}
+                                            />
+                                        ) : (
+                                            usdCentsText(format, row.costCents)
+                                        )}
+                                    </>
+                                ),
+                                header: t('ledgerRecords.violations.cost'),
+                                id: ViolationsSectionColumn.Cost,
+                                meta: {
+                                    cardPriority: DataTableCardPriority.Main,
+                                    kind: DataTableColumnKind.Number,
+                                },
+                            },
+                            {
+                                accessorFn: (row) =>
+                                    linkedDecisionOf(row)?.decidedOn,
+                                cell: ({ row: { original: row } }) => {
+                                    const linkedDecision =
+                                        linkedDecisionOf(row);
+                                    return linkedDecision === undefined ? (
+                                        <MissingValue />
+                                    ) : (
+                                        format.date(linkedDecision.decidedOn)
+                                    );
+                                },
+                                header: t(
+                                    'ledgerRecords.violations.linkedDecision',
+                                ),
+                                id: ViolationsSectionColumn.LinkedDecision,
+                            },
+                            {
+                                accessorFn: (row) => row.note,
+                                cell: ({ row: { original: row } }) =>
+                                    row.note ?? <MissingValue />,
+                                header: t('ledgerRecords.note'),
+                                id: ViolationsSectionColumn.Note,
+                                meta: { isLongText: true },
+                            },
+                            rowActionsColumn<ViolationRow>({
+                                actionsOf: (row) => [
+                                    ...(canRecord
+                                        ? [
+                                              editRowAction(() => {
+                                                  dialog.startEditing(row);
+                                              }),
+                                          ]
+                                        : []),
+                                    deleteRowAction({
+                                        description: t(
+                                            'ledgerRecords.violations.deleteDescription',
+                                        ),
+                                        onDelete: () => {
+                                            remove.mutate({ id: row.id });
+                                        },
+                                        title: t(
+                                            'ledgerRecords.violations.deleteTitle',
+                                            {
+                                                date: format.date(
+                                                    row.occurredOn,
+                                                ),
+                                                kind: ruleViolationKindLabel(
+                                                    accountsText,
+                                                    row.kind,
+                                                ),
+                                            },
+                                        ),
+                                    }),
+                                ],
+                                isPendingOf: (row) =>
+                                    remove.isPending &&
+                                    remove.variables.id === row.id,
+                                labelOf: (row) =>
+                                    t('ledgerRecords.violations.row', {
+                                        date: format.date(row.occurredOn),
+                                        kind: ruleViolationKindLabel(
+                                            accountsText,
+                                            row.kind,
+                                        ),
+                                    }),
+                            }),
+                        ],
+                        query,
+                    )}
                     data={[...(rows ?? [])]}
                     initialSorting={NEWEST_FIRST}
                     isLoading={isListPending(query)}
                     rowId={(row) => row.id}
+                    searchSubject={DataTableSubject.RuleBreaks}
                     skeletonRows={1}
                 />
             )}

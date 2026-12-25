@@ -20,7 +20,12 @@ vi.mock('~/lib/observability/logger', () => ({ logger: { warn: vi.fn() } }));
 
 const HOUR_MS = 60 * 60 * 1000;
 const TO = new Date('2026-09-25T00:00:00Z');
+const NEWEST = { created_at: TO, value: 77.123 };
 const FROM = new Date(TO.getTime() - 48 * HOUR_MS);
+
+function isNewestQuery(text: string): boolean {
+    return text.includes('cross join lateral');
+}
 
 function pointsOf(sensorId: number, count: number): FakeRow[] {
     return Array.from({ length: count }, (_, index) => ({
@@ -42,6 +47,9 @@ async function seriesOf(
         if (text.includes('row_number()')) {
             return sensorIds.flatMap((id) => pointsOf(id, counts[id] ?? 0));
         }
+        if (isNewestQuery(text)) {
+            return sensorIds.map((id) => ({ ...NEWEST, id }));
+        }
         return text.includes('"sadranl_sensor"')
             ? sensorIds.map((id) => ({
                   created_at: FROM,
@@ -61,7 +69,8 @@ async function seriesOf(
         location_id: 3,
     });
     const ranked = queries.find((query) => query.text.includes('row_number()'));
-    return { ranked, series: result.data ?? [] };
+    const newest = queries.find((query) => isNewestQuery(query.text));
+    return { newest, ranked, series: result.data ?? [] };
 }
 
 describe('reading.getReadingsInput shares its points between sensors', () => {
@@ -91,12 +100,24 @@ describe('reading.getReadingsInput shares its points between sensors', () => {
         expect(series[0]?.highest).toBe(Math.max(...values));
     });
 
+    it.each(['raw', 'hour', 'day', 'week', 'month'] as const)(
+        'shows the newest reading itself with %s points',
+        async (granularity) => {
+            const { newest, series } = await seriesOf({ 1: 10 }, granularity);
+            expect(series[0]?.latestReading).toEqual({
+                at: TO.getTime(),
+                value: 77.12,
+            });
+            expect(newest?.text).toContain('order by');
+            expect(newest?.text).not.toContain('"created_at" >=');
+        },
+    );
+
     it('says which sensor lost its oldest readings and keeps the newest', async () => {
         const { series } = await seriesOf({ 1: 5001, 2: 5000 }, 'raw');
         const [cut, complete] = series;
         expect(cut).toMatchObject({ is_truncated: true, lowest: 1 });
         expect(cut?.readings).toHaveLength(5000);
-        expect(cut?.latestReading.value).toBe(5000);
         expect(complete).toMatchObject({ is_truncated: false, lowest: 0 });
         expect(complete?.readings).toHaveLength(5000);
     });
@@ -113,6 +134,7 @@ async function labelOf(
             return [{ sensor_id: 1 }];
         }
         if (text.includes('row_number()')) return pointsOf(1, 1);
+        if (isNewestQuery(text)) return [{ ...NEWEST, id: 1 }];
         return text.includes('from "sadranl_sensor"')
             ? [{ created_at: FROM, id: 1, name: 'Humidity', unit: '%' }]
             : [];
@@ -133,17 +155,21 @@ function periodText(
     locale = Locale.English,
 ): string | undefined {
     return (
-        period && readingsPeriodText(textIn(locale, 'sensorHub.series'), period)
+        period &&
+        readingsPeriodText(textIn(locale, 'sensorHub.series'), period).replace(
+            '\u{A0}',
+            ' ',
+        )
     );
 }
 
 describe('the period named beside the high and the low', () => {
     it.each([
-        ['raw', '1 hour'],
-        ['hour', '24 hours'],
-        ['day', '30 days'],
-        ['week', '84 days'],
-        ['month', '12 months'],
+        ['raw', '1 h'],
+        ['hour', '24 h'],
+        ['day', '30 d'],
+        ['week', '12 wk'],
+        ['month', '12 mo'],
     ] as const)(
         'is the default window of %s points: %s',
         async (step, label) => {
@@ -152,10 +178,10 @@ describe('the period named beside the high and the low', () => {
     );
 
     it.each([
-        [1, '24 hours'],
-        [2, '2 days'],
-        [7, '7 days'],
-        [90, '90 days'],
+        [1, '24 h'],
+        [2, '2 d'],
+        [7, '7 d'],
+        [90, '90 d'],
     ])('is the chosen range of %i whole days: %s', async (days, label) => {
         const range = {
             date_from: new Date(TO.getTime() - days * DAY_MS),
@@ -165,9 +191,9 @@ describe('the period named beside the high and the low', () => {
     });
 
     it.each([
-        [365, '12 months'],
-        [1278, '3.5 years'],
-        [3652, '10 years'],
+        [365, '12 mo'],
+        [1278, '3.5 yr'],
+        [3652, '10 yr'],
     ])('reads long ranges of %i days as %s', async (days, label) => {
         const range = {
             date_from: new Date(TO.getTime() - days * DAY_MS),
@@ -178,14 +204,14 @@ describe('the period named beside the high and the low', () => {
 
     it('reads in Dutch with a Dutch decimal', () => {
         expect(periodText({ count: 3.5, unit: 'year' }, Locale.Dutch)).toBe(
-            '3,5 jaar',
+            '3,5 jr',
         );
     });
 
     it('covers only the points that are left when the oldest are cut off', async () => {
         const { series } = await seriesOf({ 1: 10_801, 2: 1 }, 'raw');
         expect(series[0]?.is_truncated).toBe(true);
-        expect(periodText(series[0]?.period)).toBe('46 hours');
-        expect(periodText(series[1]?.period)).toBe('2 days');
+        expect(periodText(series[0]?.period)).toBe('46 h');
+        expect(periodText(series[1]?.period)).toBe('2 d');
     });
 });

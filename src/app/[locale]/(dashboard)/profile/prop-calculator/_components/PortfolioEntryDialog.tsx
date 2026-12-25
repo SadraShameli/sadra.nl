@@ -25,9 +25,7 @@ import {
     serializePlanId,
     type TradingFirm,
 } from '~/lib/prop-calculator';
-import {
-    portfolioEntrySchema,
-} from '~/lib/schemas/url';
+import { portfolioEntrySchema } from '~/lib/schemas/url';
 
 import { CouponFields, type CouponPercentName } from './CouponFields';
 import { type PortfolioEntry } from './types';
@@ -81,7 +79,7 @@ export function PortfolioEntryDialog({
     submitLabel: string;
     title: string;
 }) {
-    const { t } = useText('propTools');
+    const { format, t } = useText('propTools');
     const instrumentOptions: readonly FormSelectOption<InstrumentSymbol | null>[] =
         [
             { label: t('portfolio.globalSizing'), value: null },
@@ -133,10 +131,10 @@ export function PortfolioEntryDialog({
     const planOptions = useMemo<readonly FormSelectOption<PlanId>[]>(
         () =>
             (firm?.plans ?? []).map((candidate) => ({
-                label: candidate.label,
+                label: format.planName(candidate.label),
                 value: candidate.id,
             })),
-        [firm],
+        [firm, format],
     );
     if (firm === undefined || plan === undefined) return null;
     const maxAccounts = firm.maxFundedAccounts(plan);
@@ -186,30 +184,32 @@ export function PortfolioEntryDialog({
                     }}
                     options={firmOptions}
                 />
-                <FormSelectField
-                    control={form.control}
-                    keyOf={serializePlanId}
-                    label={t('column.plan')}
-                    name="planId"
-                    onValueChange={(value) => {
-                        const next = firm.findPlan(value);
-                        if (next !== undefined) clampCount(next, firm);
-                    }}
-                    options={planOptions}
-                />
-            </FieldRow>
-            <FieldRow columns={2}>
                 <FormNumberField
                     control={form.control}
-                    description={t('portfolio.accountsMax', {
-                        firm: firm.displayName,
-                        max: String(maxAccounts),
-                    })}
+                    description={
+                        form.formState.errors.count === undefined
+                            ? t('portfolio.accountsMax', {
+                                  firm: firm.displayName,
+                                  max: String(maxAccounts),
+                              })
+                            : undefined
+                    }
                     isInteger
                     label={t('column.accounts')}
                     name="count"
                 />
             </FieldRow>
+            <FormSelectField
+                control={form.control}
+                keyOf={serializePlanId}
+                label={t('firmPlan.plan')}
+                name="planId"
+                onValueChange={(value) => {
+                    const next = firm.findPlan(value);
+                    if (next !== undefined) clampCount(next, firm);
+                }}
+                options={planOptions}
+            />
             <CouponFields
                 accountCount={Number.isFinite(count) ? count : 1}
                 discounts={coupon}

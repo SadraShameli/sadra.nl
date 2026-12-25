@@ -1,5 +1,5 @@
 import { Calculator } from 'lucide-react';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 
 import { type ToolsText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolsText';
 import {
@@ -9,15 +9,13 @@ import {
 import { hasFigure } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
 import { useIsPagePending } from '~/components/PendingPage';
 import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
+import { DataTableColumnsMenuPlace } from '~/components/ui/data-table-columns-menu';
 import { useText } from '~/lib/i18n/useText';
 
+import { CalculationNotes } from './CalculationNotes';
+import { expectedFigureReason } from './expectedFigureReason';
 import { type AttemptEconomicsCardModel } from './overviewModel';
-import {
-    InfoLines,
-    InfoStack,
-    OverviewEmptyPanel,
-    OverviewPanel,
-} from './OverviewPanel';
+import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
 import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
@@ -51,6 +49,8 @@ function attemptEconomicsColumns(
     t: OverviewText['t'],
     toolsT: ToolsText['t'],
 ): readonly FigureColumn<AttemptEconomicsRow>[] {
+    const noExpectedFigure = (row: AttemptEconomicsRow) =>
+        expectedFigureReason(toolsT, row);
     return [
         {
             header: t('columns.plan'),
@@ -70,7 +70,7 @@ function attemptEconomicsColumns(
             align: DataTableAlign.End,
             header: t('columns.passRate'),
             id: AttemptEconomicsCardColumn.PassRate,
-            missingReason: toolsT('missingReason.attemptCost'),
+            missingReason: toolsT('missingReason.attemptResult'),
             sortValueOf: (row) => row.sortValues.passRate,
             textOf: (row) => row.passRate,
         },
@@ -79,7 +79,7 @@ function attemptEconomicsColumns(
             className: MODELED_CLASS,
             header: t('columns.modeledPassRate'),
             id: AttemptEconomicsCardColumn.ModeledPassRate,
-            missingReason: toolsT('missingReason.engine'),
+            missingReason: noExpectedFigure,
             sortValueOf: (row) => row.sortValues.modeledPassRate,
             textOf: (row) => row.modeledPassRate,
         },
@@ -96,7 +96,7 @@ function attemptEconomicsColumns(
             className: MODELED_CLASS,
             header: t('attempts.modeledEv'),
             id: AttemptEconomicsCardColumn.ModeledEVPerAttempt,
-            missingReason: toolsT('missingReason.engine'),
+            missingReason: noExpectedFigure,
             sortValueOf: (row) => row.sortValues.modeledEvPerAttempt,
             textOf: (row) => row.modeledEvPerAttempt,
         },
@@ -112,7 +112,7 @@ function attemptEconomicsColumns(
             align: DataTableAlign.End,
             header: t('columns.attemptCost'),
             id: AttemptEconomicsCardColumn.AttemptCost,
-            missingReason: toolsT('missingReason.attemptCost'),
+            missingReason: toolsT('missingReason.attemptResult'),
             sortValueOf: (row) => row.sortValues.attemptCost,
             textOf: (row) => row.attemptCost,
         },
@@ -169,7 +169,7 @@ function attemptEconomicsColumns(
             className: MODELED_CLASS,
             header: t('attempts.modeledPayoutRate'),
             id: AttemptEconomicsCardColumn.ModeledPayoutRate,
-            missingReason: toolsT('missingReason.engine'),
+            missingReason: noExpectedFigure,
             sortValueOf: (row) => row.sortValues.modeledPayoutRate,
             textOf: (row) => row.modeledPayoutRate,
         },
@@ -178,7 +178,7 @@ function attemptEconomicsColumns(
             className: MODELED_CLASS,
             header: t('attempts.modeledPayoutsPerPaidFunded'),
             id: AttemptEconomicsCardColumn.ModeledPayoutsPerPaidFunded,
-            missingReason: toolsT('missingReason.engine'),
+            missingReason: noExpectedFigure,
             sortValueOf: (row) => row.sortValues.modeledPayoutsPerPaidFunded,
             textOf: (row) => row.modeledPayoutsPerPaidFunded,
         },
@@ -187,7 +187,7 @@ function attemptEconomicsColumns(
             className: MODELED_CLASS,
             header: t('attempts.modeledFundedValue'),
             id: AttemptEconomicsCardColumn.ModeledFundedValue,
-            missingReason: toolsT('missingReason.engine'),
+            missingReason: noExpectedFigure,
             sortValueOf: (row) => row.sortValues.modeledFundedValue,
             textOf: (row) => row.modeledFundedValue,
         },
@@ -214,6 +214,7 @@ export const AttemptEconomicsCard = memo(function AttemptEconomicsCard({
 }: {
     readonly model: AttemptEconomicsCardModel;
 }) {
+    const [columnsPlace, setColumnsPlace] = useState<HTMLElement | null>(null);
     const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
@@ -228,26 +229,9 @@ export const AttemptEconomicsCard = memo(function AttemptEconomicsCard({
     }
     return (
         <OverviewPanel
+            actions={<DataTableColumnsMenuPlace ref={setColumnsPlace} />}
             hasCalculatedFigures
-            info={
-                <InfoStack>
-                    <ul
-                        aria-label={t('attempts.formulasLabel')}
-                        className="flex flex-col gap-1"
-                    >
-                        {model.rows
-                            .filter((row) => hasFigure(row.formula))
-                            .map((row) => (
-                                <li key={row.key}>
-                                    {row.plan}: {row.formula}
-                                </li>
-                            ))}
-                    </ul>
-                    <p>{t('attempts.realizedEvNote')}</p>
-                    <p>{t('attempts.modeledEvNote')}</p>
-                    <InfoLines lines={model.disclosures} />
-                </InfoStack>
-            }
+            info={t('attempts.info')}
             section={OverviewSectionId.AttemptEconomics}
         >
             <OverviewTable
@@ -258,6 +242,7 @@ export const AttemptEconomicsCard = memo(function AttemptEconomicsCard({
                         isLoading: isPending,
                     },
                 )}
+                columnsMenuPlace={columnsPlace}
                 data={[...model.rows]}
                 hasColumnsMenu
                 initialColumnVisibility={HIDDEN_AT_FIRST}
@@ -268,6 +253,15 @@ export const AttemptEconomicsCard = memo(function AttemptEconomicsCard({
                 rowId={(row) => row.key}
             />
             <TooFewResultsNote note={model.rateNote} />
+            <CalculationNotes
+                lines={[
+                    ...model.disclosures,
+                    t('attempts.durationNote'),
+                    ...model.rows
+                        .filter(({ formula }) => hasFigure(formula))
+                        .map(({ formula, plan }) => `${plan}: ${formula}`),
+                ]}
+            />
         </OverviewPanel>
     );
 });

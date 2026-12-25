@@ -40,6 +40,7 @@ import {
 } from './bankrollStatItems';
 import { FoldedFields } from './FoldedFields';
 import { PurchaseOutlookNote } from './PurchaseOutlookNote';
+import { rulebookOwnerOf } from './rulebookSource';
 import { type BankrollFields } from './useBankrollFields';
 import { useBankrollVariant } from './useBankrollVariant';
 import { useToolsRequest } from './useToolsRequest';
@@ -60,7 +61,7 @@ export function TwoStrategiesCard({
     const engineText = useText('propEngine');
     const { format, t } = useText('propToolPages.bankroll.twoStrategies');
     const { t: cycleText } = useText('propToolPages.bankroll.cycle');
-    const { variant: variantA } = useBankrollVariant();
+    const { rulebookSource, variant: variantA } = useBankrollVariant();
     const { values } = fields;
     const {
         bankroll,
@@ -156,7 +157,9 @@ export function TwoStrategiesCard({
                 </BankrollField>
             </FieldRow>
             {riskB === null ? null : (
-                <WarningNote className="text-sm">{t('conflict')}</WarningNote>
+                <WarningNote className="text-sm">
+                    {t('conflict', { owner: rulebookOwnerOf(rulebookSource) })}
+                </WarningNote>
             )}
             {summaries === null || buyingPolicy === undefined ? (
                 <BankrollRunStatus

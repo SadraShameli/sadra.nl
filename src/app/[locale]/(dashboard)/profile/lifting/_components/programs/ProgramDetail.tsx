@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { PageCrumb } from '~/app/[locale]/(dashboard)/_components/PageCrumb';
+import { UnbrokenFacts } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/UnbrokenFacts';
 import { WeightField } from '~/app/[locale]/(dashboard)/profile/lifting/_components/WeightField';
 import { LoadNotice } from '~/components/LoadedContent';
 import { PageHeader } from '~/components/PageHeader';
@@ -24,6 +25,7 @@ import {
     exerciseNameOf,
     type ExerciseNames,
 } from '~/lib/lifting/exerciseNames';
+import { WeightUnit } from '~/lib/lifting/format';
 import {
     programDescription,
     programName,
@@ -69,7 +71,7 @@ export function ProgramDetail({
     readonly program: Program;
 }) {
     const isPagePending = useIsPagePending();
-    const { t } = useText('lifting');
+    const { format, t } = useText('lifting');
     const common = useText('common');
     const api = useTRPC();
     const { enrollment, mine } = useEnrollment(program.id);
@@ -93,15 +95,13 @@ export function ProgramDetail({
         [schedule],
     );
     const hasMaxes = liftSlugs.length > 0;
-    const schema = useMemo(
-        () =>
-            z.object({
-                oneRepMaxes: z.record(
-                    z.string(),
-                    weightTextSchema(HEAVIEST_KG, unitWeight),
-                ),
-            }),
+    const maxSchema = useMemo(
+        () => weightTextSchema(HEAVIEST_KG, unitWeight),
         [unitWeight],
+    );
+    const schema = useMemo(
+        () => z.object({ oneRepMaxes: z.record(z.string(), maxSchema) }),
+        [maxSchema],
     );
     const form = useForm<MaxesForm>({
         resolver: zodResolver(schema),
@@ -133,12 +133,13 @@ export function ProgramDetail({
     const maxesOf = (typed: MaxesForm['oneRepMaxes']): OneRepMaxMap =>
         Object.fromEntries(
             Object.entries(typed).flatMap(([slug, text]) => {
+                if (!maxSchema.safeParse(text).success) return [];
                 const kg = readWeight(
                     text,
                     unitWeight,
                     enrollment?.oneRepMaxes[slug],
                 );
-                return kg !== null && kg > 0 ? [[slug, kg]] : [];
+                return kg === null ? [] : [[slug, kg]];
             }),
         );
     const submit = form.handleSubmit(({ oneRepMaxes }) => {
@@ -169,7 +170,7 @@ export function ProgramDetail({
                         {program.isOfficial ? (
                             <CopyButton id={program.id} />
                         ) : (
-                            <OwnProgramButtons program={program} />
+                            <EditButton slug={program.slug} />
                         )}
                         {active === undefined ? (
                             <Button
@@ -196,6 +197,9 @@ export function ProgramDetail({
                                 {t('programs.markDayDone')}
                             </Button>
                         )}
+                        {!program.isOfficial && (
+                            <DeleteButton program={program} />
+                        )}
                     </div>
                 }
                 backLink={{
@@ -205,8 +209,8 @@ export function ProgramDetail({
                 className="mb-0"
                 lead={programDescription(t, program)}
                 meta={
-                    <p className="m-0 text-sm text-ink-muted tabular-nums">
-                        {programFacts(t, program)}
+                    <p className="m-0 text-sm text-balance text-ink-muted tabular-nums">
+                        <UnbrokenFacts facts={programFacts(t, program)} />
                     </p>
                 }
                 title={name}
@@ -240,7 +244,10 @@ export function ProgramDetail({
                 <ToolPanel
                     description={t('programs.maxes.hint')}
                     info={t('programs.maxes.rounding', {
-                        step: `${String(WEIGHT_STEP[unitWeight])} ${unitWeight}`,
+                        step: format.withUnit(
+                            format.number(WEIGHT_STEP[unitWeight]),
+                            unitWeight,
+                        ),
                     })}
                     title={t('programs.maxes.title', { unit: unitWeight })}
                 >
@@ -296,6 +303,48 @@ function CopyButton({ id }: { readonly id: string }) {
     );
 }
 
+function DeleteButton({
+    program: { id, name },
+}: {
+    readonly program: Program;
+}) {
+    const { t } = useText('lifting');
+    const common = useText('common');
+    const router = useRouter();
+    const { remove } = useProgramActions();
+    return (
+        <ConfirmDialog
+            confirmLabel={common.t('actions.delete')}
+            description={t('programs.deleteDescription')}
+            isPending={remove.isPending}
+            onConfirm={() =>
+                remove.mutate(
+                    { id },
+                    { onSuccess: () => router.push(routes.lifting.programs) },
+                )
+            }
+            title={t('programs.deleteTitle', { name })}
+        >
+            <Button type="button" variant="destructive">
+                <Trash2 />
+                {common.t('actions.delete')}
+            </Button>
+        </ConfirmDialog>
+    );
+}
+
+function EditButton({ slug }: { readonly slug: string }) {
+    const { t } = useText('common');
+    return (
+        <Button asChild variant="outline">
+            <Link href={routes.lifting.programEdit(slug)}>
+                <Pencil />
+                {t('actions.edit')}
+            </Link>
+        </Button>
+    );
+}
+
 function MaxesFields({
     control,
     exerciseNames,
@@ -315,50 +364,13 @@ function MaxesFields({
                     key={slug}
                     label={exerciseNameOf(exerciseNames, slug)}
                     name={`oneRepMaxes.${slug}`}
-                    placeholder={writeWeight(EXAMPLE_KG, unitWeight)}
+                    placeholder={String(
+                        Math.round(
+                            WeightUnit.toDisplay(EXAMPLE_KG, unitWeight),
+                        ),
+                    )}
                 />
             ))}
         </FieldRow>
-    );
-}
-
-function OwnProgramButtons({
-    program: { id, name, slug },
-}: {
-    readonly program: Program;
-}) {
-    const { t } = useText('lifting');
-    const common = useText('common');
-    const router = useRouter();
-    const { remove } = useProgramActions();
-    return (
-        <>
-            <ConfirmDialog
-                confirmLabel={common.t('actions.delete')}
-                description={t('programs.deleteDescription')}
-                isPending={remove.isPending}
-                onConfirm={() =>
-                    remove.mutate(
-                        { id },
-                        {
-                            onSuccess: () =>
-                                router.push(routes.lifting.programs),
-                        },
-                    )
-                }
-                title={t('programs.deleteTitle', { name })}
-            >
-                <Button type="button" variant="destructive">
-                    <Trash2 />
-                    {common.t('actions.delete')}
-                </Button>
-            </ConfirmDialog>
-            <Button asChild variant="outline">
-                <Link href={routes.lifting.programEdit(slug)}>
-                    <Pencil />
-                    {common.t('actions.edit')}
-                </Link>
-            </Button>
-        </>
     );
 }

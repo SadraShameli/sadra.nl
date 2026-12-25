@@ -1,12 +1,19 @@
 'use client';
 
-import { isBefore, parseISO, startOfDay } from 'date-fns';
-import { Circle, type LucideIcon, X } from 'lucide-react';
+import { addMonths, isBefore, parseISO, startOfDay } from 'date-fns';
+import {
+    ChevronLeft,
+    ChevronRight,
+    Circle,
+    type LucideIcon,
+    X,
+} from 'lucide-react';
 import { type ComponentProps, useCallback, useMemo, useState } from 'react';
 import { labelDayButton, type Modifiers } from 'react-day-picker';
 import { nl } from 'react-day-picker/locale/nl';
 
 import { ToolPanel } from '~/components/ToolPanel';
+import { Button } from '~/components/ui/button';
 import {
     Calendar,
     CalendarDayButton,
@@ -70,16 +77,48 @@ export function GoalCalendar({
         (...parameters) => markedDayLabel({ format, t }, ...parameters),
         [format, t],
     );
+    const shownMonth = month ?? today;
+    const formatters = {
+        formatWeekdayName: (day: Date) => format.weekday(day.getDay()),
+    };
+    const showMonth = (step: number) => {
+        if (shownMonth !== undefined) setMonth(addMonths(shownMonth, step));
+    };
     return (
-        <ToolPanel title={t('goals.targetCalendar')}>
+        <ToolPanel
+            actions={
+                <>
+                    <MonthArrow
+                        icon={ChevronLeft}
+                        label={t('goals.previousMonth')}
+                        onClick={() => showMonth(-1)}
+                    />
+                    <MonthArrow
+                        icon={ChevronRight}
+                        label={t('goals.nextMonth')}
+                        onClick={() => showMonth(1)}
+                    />
+                </>
+            }
+            description={t('goals.targetCalendar')}
+            title={
+                shownMonth === undefined ? (
+                    <SkeletonText className="w-28" />
+                ) : (
+                    format.monthTitle(shownMonth)
+                )
+            }
+        >
             {today === undefined ? (
                 <Calendar
                     className={CALENDAR_CLASS}
                     classNames={CALENDAR_CLASS_NAMES}
                     components={{
-                        CaptionLabel: PendingCaption,
                         DayButton: PendingCalendarDay,
+                        MonthCaption: NoCaption,
                     }}
+                    formatters={formatters}
+                    hideNavigation
                     mode="single"
                     month={PENDING_MONTH}
                     today={PENDING_TODAY}
@@ -89,11 +128,16 @@ export function GoalCalendar({
                 <Calendar
                     className={CALENDAR_CLASS}
                     classNames={CALENDAR_CLASS_NAMES}
-                    components={{ DayButton: GoalCalendarDayButton }}
+                    components={{
+                        DayButton: GoalCalendarDayButton,
+                        MonthCaption: NoCaption,
+                    }}
+                    formatters={formatters}
+                    hideNavigation
                     labels={{ labelDayButton: labelDay }}
                     mode="single"
                     modifiers={markers}
-                    month={month ?? today}
+                    month={shownMonth}
                     onMonthChange={setMonth}
                     selected={undefined}
                     weekStartsOn={weekStartsOn}
@@ -166,7 +210,7 @@ function GoalCalendarDayButton({
         <CalendarDayButton modifiers={modifiers} {...properties}>
             {children}
             {markers.length > 0 && (
-                <span className="flex items-center gap-1">
+                <span className="flex items-center gap-1 opacity-100!">
                     {markers.map(({ className, icon: Icon, marker }) => (
                         <Icon
                             aria-hidden
@@ -200,6 +244,33 @@ function markersOn(modifiers: Modifiers): typeof GOAL_CALENDAR_MARKERS {
     );
 }
 
+function MonthArrow({
+    icon: Icon,
+    label,
+    onClick,
+}: {
+    readonly icon: LucideIcon;
+    readonly label: string;
+    readonly onClick: () => void;
+}) {
+    return (
+        <Button
+            aria-label={label}
+            className="size-10 md:size-9"
+            onClick={onClick}
+            size="icon"
+            type="button"
+            variant="outline"
+        >
+            <Icon />
+        </Button>
+    );
+}
+
+function NoCaption() {
+    return <></>;
+}
+
 function PendingCalendarDay({
     'aria-label': _dateLabel,
     children: _date,
@@ -210,8 +281,4 @@ function PendingCalendarDay({
             <SkeletonText className="w-4" />
         </CalendarDayButton>
     );
-}
-
-function PendingCaption() {
-    return <SkeletonText className="w-28" />;
 }

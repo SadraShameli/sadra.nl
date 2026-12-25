@@ -21,7 +21,7 @@ export const dutchToolBlurbMessages: Translated<typeof toolBlurbMessages> = {
     'position-size': 'Hoeveel contracten passen bij je risico en je stop.',
     rules: 'De regels van elk plan op één plek.',
     simulator:
-        'Speelt een plan duizenden keren na met jouw cijfers: slagingskans, kosten en payouts.',
+        'Speelt een plan duizenden keren na met jouw cijfers: kans om de eval te halen, kosten en payouts.',
     sizing: 'Welk risico per trade het beste voor je werkt.',
     'strategy-lab':
         'Meerdere accounts gekopieerd, in groepen of los van elkaar handelen.',
@@ -55,7 +55,7 @@ export const dutchHubMessages: Translated<typeof hubMessages> = {
 
 export const dutchMetadataMessages: Translated<typeof metadataMessages> = {
     hubDescription:
-        'Slagingskans, dagen, kosten en payouts voor {count} futures prop firms: {names}.',
+        'Kans om de eval te halen, dagen, kosten en payouts voor {count} futures prop firms: {names}.',
     hubTitle: 'Prop-calculator',
     toolDescription: '{blurb} Voor {count} futures prop firms.',
 };

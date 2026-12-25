@@ -264,6 +264,7 @@ function fundedValueItems(
                   {
                       id: 'dollar-range',
                       label: t('fundedValue.dollarRange', {
+                          accounts: sampleSize,
                           count: rangeCount,
                       }),
                       pendingValue: sampleRange(
@@ -310,6 +311,7 @@ function fundedValueItems(
                   {
                       id: 'payout-range',
                       label: t('fundedValue.payoutRange', {
+                          accounts: sampleSize,
                           count: rangeCount,
                       }),
                       pendingValue: sampleRange(

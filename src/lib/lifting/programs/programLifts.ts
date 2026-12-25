@@ -1,4 +1,4 @@
-import { type Translator } from '~/lib/i18n/Translator';
+import { type TextContext, type Translator } from '~/lib/i18n/Translator';
 import { type ProgramBlock, type ProgramDay } from '~/lib/lifting/types';
 
 import { programDayName } from './BuiltInProgramText';
@@ -23,9 +23,23 @@ type Text = Translator<'lifting'>;
 
 const REPS_RANGE = /^(?<from>\d+)\s*-\s*(?<to>\d+)$/u;
 
-export function blockSummary(t: Text, block: ProgramBlock): string {
+export function blockSummary(
+    { format, t }: TextContext<'lifting'>,
+    block: ProgramBlock,
+): string {
     return plannedLiftsOf(t, block)
-        .flatMap(({ sets }) => sets.map(({ text }) => text))
+        .flatMap(({ sets }) =>
+            sets.flatMap(({ effort, text }) =>
+                effort === undefined
+                    ? [text]
+                    : [
+                          text,
+                          t('programs.effort', {
+                              effort: format.number(effort, 1),
+                          }),
+                      ],
+            ),
+        )
         .join(', ');
 }
 

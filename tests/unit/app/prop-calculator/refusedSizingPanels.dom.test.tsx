@@ -185,7 +185,7 @@ const FAILED_BASE: ProviderHarness['base'] = {
     result: null,
 };
 const BASE_FAILURE_TEXT =
-    'The simulation could not run for these inputs, so there is no result to show. Change an input to run it again.';
+    'The simulation cannot run with these inputs, so there is no result. Change an input to try again.';
 
 function currentProvider(): ProviderHarness {
     if (harness.current === null) throw new Error('no provider state');
@@ -774,9 +774,10 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                         formatCurrency(amount),
                     );
                 }
-                expect(statStripValue(container, 'Passed')?.textContent).toBe(
-                    '60',
-                );
+                expect(
+                    statStripValue(container, 'Passed, on average')
+                        ?.textContent,
+                ).toBe('60');
                 expect(container.textContent).toContain(
                     'A funded account pays $1,000 on average, with one payout per account. An attempt costs $165.',
                 );
@@ -790,9 +791,10 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 const runs = vi.mocked(simulatePortfolioTimeline).mock.calls
                     .length;
                 await fillWhatIf(container, '60');
-                expect(statStripValue(container, 'Passed')?.textContent).toBe(
-                    '60',
-                );
+                expect(
+                    statStripValue(container, 'Passed, on average')
+                        ?.textContent,
+                ).toBe('60');
                 expect(
                     vi.mocked(simulatePortfolioTimeline).mock.calls,
                 ).toHaveLength(runs);

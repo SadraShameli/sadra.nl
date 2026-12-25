@@ -13,6 +13,5 @@ export const liftingRoutinesMessages = {
     namePlaceholder: 'Upper body A',
     neverDone: 'Not done yet',
     saved: 'Routine saved.',
-    start: 'Start workout',
     unreadable: 'The exercises of this routine could not be read.',
 } as const;

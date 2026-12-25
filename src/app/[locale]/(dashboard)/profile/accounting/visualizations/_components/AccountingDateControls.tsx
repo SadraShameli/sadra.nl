@@ -23,6 +23,7 @@ import {
     accountingGroupingOptions,
     accountingPeriodRanges,
     type AccountingPeriodText,
+    accountingRangeWithin,
     defaultAccountingGrouping,
 } from '~/lib/accounting/visualization';
 import { type TextContext } from '~/lib/i18n/Translator';
@@ -117,12 +118,15 @@ export function AccountingDateControls({
                       range: calendarYearRange(selection.year),
                       value: FULL_YEAR,
                   },
-                  ...periodsInYear(periodText, selection.year),
+                  ...periodsInYear(periodText, selection.year).filter(
+                      (period) => hasOverlap(period.range, bounds),
+                  ),
               ]
             : [];
     const isEditingCustom =
         selection.kind === RangeSelection.Custom &&
         completeCustomRange(bounds, selection.draft) === null;
+    const shownDates = accountingRangeWithin(range, bounds);
     const hasPendingRangeChange =
         state.requestedRange !== undefined &&
         !isSameRange(range, state.requestedRange);
@@ -242,7 +246,7 @@ export function AccountingDateControls({
                 value={activeGrouping}
             />
             {selection.kind === RangeSelection.Custom ? (
-                <div className="col-span-2 min-w-0 *:w-full md:basis-full md:*:w-auto">
+                <div className="col-span-2 min-w-0 *:w-full md:basis-full md:*:w-fit">
                     <FilterIsoDateRange
                         label={customDateLabel(text, selection.draft)}
                         max={bounds.to}
@@ -251,6 +255,18 @@ export function AccountingDateControls({
                         placeholder={t('chooseCustom')}
                         value={selection.draft}
                     />
+                    <p
+                        aria-live="polite"
+                        className="m-0 mt-2 text-sm text-ink-muted empty:hidden"
+                    >
+                        {isEditingCustom &&
+                            t('shownDates', {
+                                dates: text.format.dateRange(
+                                    shownDates.from,
+                                    shownDates.to,
+                                ),
+                            })}
+                    </p>
                 </div>
             ) : (
                 <p
@@ -264,7 +280,7 @@ export function AccountingDateControls({
                     {isPending ? (
                         <SkeletonText className="w-44" />
                     ) : (
-                        text.format.dateRange(range.from, range.to)
+                        text.format.dateRange(shownDates.from, shownDates.to)
                     )}
                 </p>
             )}
@@ -322,6 +338,13 @@ function DateControlSelect({
             />
         </div>
     );
+}
+
+function hasOverlap(
+    left: AccountingDateRange,
+    right: AccountingDateRange,
+): boolean {
+    return left.from <= right.to && right.from <= left.to;
 }
 
 function isSameRange(

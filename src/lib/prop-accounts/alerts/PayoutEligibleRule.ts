@@ -37,6 +37,7 @@ import {
 import { AlertKind } from './AlertKind';
 import { AccountAlertRule } from './AlertRule';
 import { AlertSeverity } from './AlertSeverity';
+import { TradingSessionCalendar } from './TradingSessionCalendar';
 
 export class PayoutEligibleRule extends AccountAlertRule {
     readonly kind = AlertKind.PayoutEligible;
@@ -49,6 +50,7 @@ export class PayoutEligibleRule extends AccountAlertRule {
         const state = monitored.accountState;
         if (
             state?.kind !== AccountStateKind.Reconstructed ||
+            isBalanceTooOld(monitored, context) ||
             hasUnreadablePersonalRules(monitored.account)
         ) {
             return null;
@@ -106,6 +108,21 @@ export class PayoutEligibleRule extends AccountAlertRule {
             disclosures,
         );
     }
+}
+
+function isBalanceTooOld(
+    { account, latestSnapshot }: MonitoredAccount,
+    { rulebook, today }: AlertContext,
+): boolean {
+    return (
+        latestSnapshot !== null &&
+        TradingSessionCalendar.isStale(
+            account.stage,
+            latestSnapshot.asOf,
+            today,
+            rulebook.review.fundedStaleDays,
+        )
+    );
 }
 
 function payoutRuleContextOf(

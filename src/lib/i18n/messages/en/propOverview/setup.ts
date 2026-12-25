@@ -14,7 +14,7 @@ export const propOverviewSetupMessages = {
         expectedValueMissing: 'Not calculated for these plans yet.',
         expectedValuePending: 'Being calculated.',
         firmsMissing: 'The rules of these firms are not checked yet.',
-        firmsVerified: 'Checked: {firms}',
+        firmsVerified: '{firms}',
         firmVerifiedOn: '{firm} on {date}',
         stagesMissing: 'Enter the balance of these accounts.',
     },
@@ -27,7 +27,7 @@ export const propOverviewSetupMessages = {
         done: 'Done',
         failed: 'Failed',
         missing: 'Missing',
-        'not-applicable': 'Add an account first',
+        'not-applicable': 'Add an account first.',
         'not-checked': 'Being calculated',
     },
     step: {

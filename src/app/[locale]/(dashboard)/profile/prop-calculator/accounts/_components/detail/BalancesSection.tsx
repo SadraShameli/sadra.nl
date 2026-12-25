@@ -21,6 +21,7 @@ import {
     DataTableCardPriority,
     type DataTableColumn,
     DataTableColumnKind,
+    DataTableSubject,
 } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 import { usdCentsText } from '~/lib/prop-accounts';
@@ -243,6 +244,7 @@ function BalancesTable({
             initialSorting={NEWEST_FIRST}
             isLoading={isPending}
             rowId={(row) => row.id}
+            searchSubject={DataTableSubject.Balances}
         />
     );
 }

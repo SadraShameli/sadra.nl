@@ -7,7 +7,7 @@ import {
     OutcomeBarChart,
     OutcomeMeasure,
 } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/analytics/OutcomeBarChart';
-import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
+import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { useIsPagePending } from '~/components/PendingPage';
 import { ChartEmpty } from '~/components/ui/chart/chart-empty';
 import { useText } from '~/lib/i18n/useText';
@@ -30,7 +30,7 @@ export function DayOfWeekChart({
         [assessments, format],
     );
 
-    if (isPending) return <ChartSkeleton size={ChartSize.Compact} />;
+    if (isPending) return <ChartSkeleton />;
 
     return bars.some(({ count }) => count > 0) ? (
         <OutcomeBarChart
@@ -38,13 +38,11 @@ export function DayOfWeekChart({
             className="app-trade-checklist__day-of-week-chart"
             measure={OutcomeMeasure.WinRate}
             nameLabel={t('calendar.weekday')}
-            size={ChartSize.Compact}
         />
     ) : (
         <ChartEmpty
             description={t('calendar.dayOfWeekEmptyDescription')}
             icon={ChartColumn}
-            size={ChartSize.Compact}
             title={t('analytics.noOutcomesYet')}
         />
     );

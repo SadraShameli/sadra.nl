@@ -131,7 +131,7 @@ function Calendar({
                 ),
                 root: cn('w-fit', defaultClassNames.root),
                 today: cn(
-                    'bg-accent text-accent-foreground rounded-full data-[selected=true]:bg-transparent',
+                    'bg-accent text-accent-foreground rounded-md data-[selected=true]:bg-transparent',
                     defaultClassNames.today,
                 ),
                 week: cn('flex w-full mt-1 md:mt-2', defaultClassNames.week),

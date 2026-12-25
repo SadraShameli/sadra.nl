@@ -66,8 +66,9 @@ describe('the tool panel heading', () => {
             container.querySelector(':scope h2')?.parentElement?.parentElement;
         expect(line?.querySelector('button')?.textContent).toBe('Edit');
         expect(line?.classList.contains('items-center')).toBe(true);
-        expect(line?.nextElementSibling?.textContent).toBe(
-            'What the results use.',
-        );
+        const description = line?.querySelector(':scope > p');
+        expect(description?.textContent).toBe('What the results use.');
+        expect(description?.classList.contains('order-1')).toBe(true);
+        expect(description?.classList.contains('basis-full')).toBe(true);
     });
 });

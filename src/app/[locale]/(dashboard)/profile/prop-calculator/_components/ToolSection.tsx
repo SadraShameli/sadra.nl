@@ -11,7 +11,7 @@ import {
 import { HEADER_SCROLL_MARGIN } from '~/app/[locale]/(app)/_components/headerHeight';
 import { ToolPanel } from '~/components/ToolPanel';
 import { ToolSectionHeading } from '~/components/ToolSectionHeading';
-import InfoPopover from '~/components/ui/info-popover';
+import InfoPopover, { INFO_ROOM_CLASS } from '~/components/ui/info-popover';
 import { type ToolSectionId } from '~/lib/site/toolSectionIds';
 import { cn } from '~/lib/utilities';
 
@@ -52,7 +52,10 @@ export function ToolSection({
     const headingId = `${id}-heading`;
     const heading = (
         <ToolSectionHeading
-            className={srOnlyHeading ? 'sr-only' : undefined}
+            className={cn(
+                srOnlyHeading && 'sr-only',
+                !isPanel && info !== undefined && ['inline', INFO_ROOM_CLASS],
+            )}
             id={headingId}
         >
             {title}
@@ -88,9 +91,11 @@ export function ToolSection({
                     {info === undefined ? (
                         heading
                     ) : (
-                        <div className="flex items-center gap-2">
+                        <div>
                             {heading}
-                            <InfoPopover title={title}>{info}</InfoPopover>
+                            <InfoPopover isAfterText title={title}>
+                                {info}
+                            </InfoPopover>
                         </div>
                     )}
                     {children}

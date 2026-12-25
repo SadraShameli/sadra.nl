@@ -84,6 +84,7 @@ interface StaleCopyGroupMember {
     readonly asOf: string;
     readonly label: string;
     readonly memberId: string;
+    readonly stage: SizingStage;
 }
 
 interface UnreadableCopyGroupMember {
@@ -128,7 +129,9 @@ export function copyGroupRuleTermsOf(
     sizing: DocumentedSizing,
 ): readonly string[] {
     const { format, t } = text;
-    const { dailyProfitCap, maxTrades, profitCeiling, stopRule } = sizing;
+    const { dailyProfitCap, maxTrades, profitCeiling, rungs, stopRule } =
+        sizing;
+    const isLadderShort = rungs.length < maxTrades;
     return [
         ...(dailyProfitCap === null
             ? []
@@ -144,7 +147,12 @@ export function copyGroupRuleTermsOf(
                   }),
               ]),
         t('terms.maxTrades', { count: maxTrades, trades: String(maxTrades) }),
-        stopRuleTermOf(text, stopRule),
+        ...(isLadderShort && stopRule.kind === DayStopRuleKind.None
+            ? []
+            : [stopRuleTermOf(text, stopRule)]),
+        ...(isLadderShort
+            ? [t('sizing.shortLadder', { count: rungs.length })]
+            : []),
     ];
 }
 
@@ -273,6 +281,7 @@ export function copyGroupSizingSectionsOf(
                     asOf,
                     label: member.label,
                     memberId: member.id,
+                    stage: sizingStageOf(account),
                 });
             }
             members.push({

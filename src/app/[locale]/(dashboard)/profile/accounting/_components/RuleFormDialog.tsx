@@ -119,13 +119,13 @@ const ruleFormSchema = z
         ledger: z
             .custom<LedgerReference | null>()
             .refine((ledger) => ledger !== null, {
-                error: errorText('validation.pickOne'),
+                error: errorText('accounting.choose.ledger'),
             }),
         match: formRequiredTextSchema(256),
         matchType: z.enum(MATCH_TYPES),
         maxAmount: amountTextSchema,
         minAmount: amountTextSchema,
-        taxCode: z.string().min(1, errorText('validation.pickOne')),
+        taxCode: z.string().min(1, errorText('accounting.choose.vatCode')),
     })
     .check((context) => {
         const { match, matchType, maxAmount, minAmount } = context.value;

@@ -1,7 +1,8 @@
 import { type ReactNode } from 'react';
 
 import { FieldLabel } from '~/components/ui/field';
-import InfoPopover from '~/components/ui/info-popover';
+import InfoPopover, { INFO_ROOM_CLASS } from '~/components/ui/info-popover';
+import { cn } from '~/lib/utilities';
 
 export function LabelWithInfo({
     htmlFor,
@@ -15,12 +16,18 @@ export function LabelWithInfo({
     readonly label: string;
 }) {
     return (
-        <div className="flex items-center gap-1.5">
-            <FieldLabel htmlFor={htmlFor} isOptional={isOptional}>
+        <div className="text-sm/snug">
+            <FieldLabel
+                className={cn('inline', info !== undefined && INFO_ROOM_CLASS)}
+                htmlFor={htmlFor}
+                isOptional={isOptional}
+            >
                 {label}
             </FieldLabel>
             {info === undefined ? null : (
-                <InfoPopover title={label}>{info}</InfoPopover>
+                <InfoPopover isAfterText title={label}>
+                    {info}
+                </InfoPopover>
             )}
         </div>
     );

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { type AccountDetailText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountDetailText';
 import {
     type AccountEventChange,
+    AccountEventKind,
     AccountStage,
     accountStageLabel,
     type AccountsText,
@@ -38,7 +39,6 @@ enum ChangedField {
 
 const CHANGED_FIELD_KEYS = {
     [ChangedField.AccountSize]: 'accountSize',
-    [ChangedField.ArchivedAt]: 'archived',
     [ChangedField.CopyGroup]: 'copyGroup',
     [ChangedField.DashboardConvention]: 'dashboard',
     [ChangedField.ExternalAlias]: 'firmNumber',
@@ -62,7 +62,15 @@ const CHANGED_FIELD_KEYS = {
     [ChangedField.Status]: 'status',
     [ChangedField.Tags]: 'tags',
     [ChangedField.Tracking]: 'tracking',
-} as const satisfies Record<ChangedField, string>;
+} as const satisfies Record<
+    Exclude<ChangedField, ChangedField.ArchivedAt>,
+    string
+>;
+
+interface AccountEventEntry {
+    readonly detail: { readonly changes: readonly AccountEventChange[] };
+    readonly kind: AccountEventKind;
+}
 
 const SNAPSHOT_FIELD_PREFIX = 'snapshot.';
 
@@ -72,19 +80,24 @@ const stageSchema = z.enum(AccountStage);
 export function eventChangeTexts(
     text: AccountDetailText,
     accountsText: AccountsText,
-    changes: readonly AccountEventChange[],
+    { detail, kind }: AccountEventEntry,
 ): readonly string[] {
     return [
         ...new Set(
-            changes.map((change) =>
-                eventChangeText(text, accountsText, change),
-            ),
+            detail.changes
+                .filter(
+                    ({ field }) =>
+                        changedFieldSchema.safeParse(field).data !==
+                            ChangedField.Status ||
+                        kind === AccountEventKind.Edited,
+                )
+                .map((change) => eventChangeText(text, accountsText, change)),
         ),
     ];
 }
 
 function eventChangeText(
-    { t }: AccountDetailText,
+    { format, t }: AccountDetailText,
     accountsText: AccountsText,
     { field, from, to }: AccountEventChange,
 ): string {
@@ -93,6 +106,13 @@ function eventChangeText(
     }
     const known = changedFieldSchema.safeParse(field);
     if (!known.success) return t('ledgerRecords.events.changed.other');
+    if (known.data === ChangedField.ArchivedAt) {
+        return typeof to === 'string'
+            ? t('ledgerRecords.events.changedToArchived', {
+                  date: format.date(new Date(to)),
+              })
+            : t('ledgerRecords.events.changedToRestored');
+    }
     if (known.data === ChangedField.Stage) {
         const stageFrom = stageSchema.safeParse(from);
         const stageTo = stageSchema.safeParse(to);

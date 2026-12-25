@@ -37,7 +37,7 @@ export function FilterDateRange({
             align={align}
             aria-label={label}
             calendarStart={calendarStart}
-            className={cn(FILTER_CONTROL_CLASS, 'w-auto')}
+            className={cn(FILTER_CONTROL_CLASS, 'w-auto max-w-full')}
             maxDate={maxDate}
             minDate={minDate}
             onChange={onChange}

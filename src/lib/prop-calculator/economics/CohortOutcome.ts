@@ -23,6 +23,8 @@ import {
 
 export const LOSS_RISK_DRAWS = 10_000;
 export const MAX_COHORT_SAMPLES = 20_000_000;
+const MIN_COHORT_DRAWS = 500;
+const MAX_COHORT_ATTEMPTS = MAX_COHORT_SAMPLES / MIN_COHORT_DRAWS;
 
 export interface CohortOutcome {
     attempts: number;
@@ -49,17 +51,21 @@ export function cohortOutcome(
         attempts < 1 ||
         !isCount(draws) ||
         draws < 1 ||
-        draws * attempts > MAX_COHORT_SAMPLES ||
+        attempts > MAX_COHORT_ATTEMPTS ||
         (feeValues !== undefined &&
             (feeValues.length !== netValues.length ||
                 feeValues.some((value) => !Number.isFinite(value))))
     ) {
         return missingQuantity(EconomicsReason.InvalidInput);
     }
+    const usedDraws = Math.min(
+        draws,
+        Math.floor(MAX_COHORT_SAMPLES / attempts),
+    );
     const rng = mulberry32(seed);
     const batchNets: number[] = [];
     let losses = 0;
-    for (let draw = 0; draw < draws; draw++) {
+    for (let draw = 0; draw < usedDraws; draw++) {
         let batchNet = 0;
         for (let attempt = 0; attempt < attempts; attempt++) {
             batchNet += netValues[Math.floor(rng() * netValues.length)] ?? 0;
@@ -67,18 +73,18 @@ export function cohortOutcome(
         if (Math.round(batchNet * CENTS_PER_DOLLAR) < 0) losses += 1;
         batchNets.push(batchNet);
     }
-    const lossProbability = fraction(losses / draws);
+    const lossProbability = fraction(losses / usedDraws);
     const meanFee = feeValues === undefined ? null : mean(feeValues);
     return quantityOf({
         attempts,
-        draws,
+        draws: usedDraws,
         expectedFees: meanFee === null ? null : dollars(attempts * meanFee),
         expectedPayouts:
             meanFee === null
                 ? null
                 : dollars(attempts * (mean(netValues) + meanFee)),
         lossProbability: {
-            standardError: binomialStandardError(lossProbability, draws),
+            standardError: binomialStandardError(lossProbability, usedDraws),
             value: lossProbability,
         },
         meanNet: dollars(mean(batchNets)),

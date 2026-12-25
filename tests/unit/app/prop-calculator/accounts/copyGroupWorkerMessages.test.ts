@@ -343,7 +343,7 @@ describe('copyGroupWorkerMessages (PT-42b)', () => {
             }
             expect(rejection.memberId).toBe('too-small');
             expect(englishOf(rejection.message)).toMatch(
-                /below one ES contract/,
+                /less than one ES contract/,
             );
             expect(englishOf(rejection.message)).not.toMatch(
                 /^Invalid SimInputs/,
@@ -432,7 +432,7 @@ describe('copyGroupWorkerMessages (PT-42b)', () => {
             );
             expect(outcome.kind).toBe(CopyGroupWorkerOutcomeKind.Failed);
             if (outcome.kind !== CopyGroupWorkerOutcomeKind.Failed) return;
-            expect(englishOf(outcome.reason)).toMatch(/winrate/i);
+            expect(englishOf(outcome.reason)).toMatch(/win rate/i);
         });
 
         it('fails loud when members disagree on the funded horizon', () => {

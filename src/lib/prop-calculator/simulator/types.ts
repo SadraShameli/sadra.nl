@@ -149,10 +149,13 @@ export interface FinishTrialArguments {
     closedForInactivity: boolean;
     cumulativeDays: number;
     daysToPass: null | number;
+    drawdownCurve: null | number[];
     equityCurve: null | number[];
     evalCost: number;
     evalDays: number;
-    evalTradesAtPass: number;
+    evalLossesAtPass: number;
+    evalNetRAtPass: number;
+    evalWinsAtPass: number;
     failedAttemptDays: number[];
     finalBalance: number;
     firstPayoutDay: null | number;
@@ -532,10 +535,12 @@ export interface SimOutputs {
     initialThreshold: number;
     liveTransferContinuation: LiveTransferContinuationKind;
     liveTransferProbability: number;
+    lossesPerSuccessfulAttempt: number;
     maxDrawdownP50: number;
     maxDrawdownP95: number;
     maxLosingStreakP50: number;
     maxLosingStreakP95: number;
+    netRPerSuccessfulAttempt: number;
     netValues: number[];
     payoutsPerFundedAccount: number;
     profitFactor: number;
@@ -543,10 +548,13 @@ export interface SimOutputs {
     risk5LossesPercent: number;
     risk10LossesPercent: number;
     roiOnCost: Roi;
+    sampleDrawdownCurves: number[][];
     sampleEquityCurves: number[][];
     slotDayValues: number[];
     timeoutProbability: number;
+    tradesPerCycle: number;
     tradesPerSuccessfulAttempt: number;
+    winsPerSuccessfulAttempt: number;
 }
 
 export type SimStart = EvalSimStart | FundedSimStart;
@@ -585,9 +593,12 @@ export interface TrialResult {
     closedForInactivity: boolean;
     daysElapsed: number;
     daysToPass: null | number;
+    drawdownCurve: null | number[];
     equityCurve: null | number[];
     evalDays: number;
-    evalTradesAtPass: number;
+    evalLossesAtPass: number;
+    evalNetRAtPass: number;
+    evalWinsAtPass: number;
     failedAttemptDays: number[];
     finalBalance: number;
     firstPayoutDay: null | number;

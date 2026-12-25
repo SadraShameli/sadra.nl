@@ -4,7 +4,10 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchRulesMessages: Translated<typeof rulesMessages> = {
     accountSize: 'Accountgrootte',
     checkedOn: 'Laatst gecontroleerd op {date}. De site van de firm:',
+    compared: 'Plannen om te vergelijken',
+    comparedCount: '{count, number} van {total, number} plannen',
     contracts: 'Contracten',
+    dailyLimit: 'daglimiet',
     firm: 'Firm',
     group: {
         eval: 'Eval',
@@ -12,10 +15,15 @@ export const dutchRulesMessages: Translated<typeof rulesMessages> = {
         funded: 'Funded',
         payouts: 'Payouts',
     },
+    noDailyLimit: 'geen daglimiet',
     noSuchRule: 'Dit plan heeft deze regel niet.',
     openItems:
         '{count, plural, one {{count, number} punt is niet zeker} other {{count, number} punten zijn niet zeker}}',
     plan: 'Plan',
+    rebuyAtSamePrice: 'Nieuw account, zelfde prijs',
+    rebuyForOneMonth: 'Nieuw account, de prijs van één maand',
+    resetAtSamePrice: 'Reset, zelfde prijs als kopen',
+    resetForOneMonth: 'Reset, de prijs van één maand',
     row: {
         'activation-fee': 'Activatie',
         conclusion: 'Einde van het account',
@@ -25,6 +33,7 @@ export const dutchRulesMessages: Translated<typeof rulesMessages> = {
         'eval-daily-loss-limit': 'Limiet voor dagverlies',
         'eval-drawdown': 'Drawdown',
         'eval-fee': 'Het plan kopen',
+        'eval-time': 'Tijd voor de eval',
         'first-payout-gate': 'Winst voor de eerste payout',
         'funded-breach': 'Als je het account verliest',
         'funded-consistency': 'Consistentieregel',
@@ -46,8 +55,8 @@ export const dutchRulesMessages: Translated<typeof rulesMessages> = {
     },
     rule: 'Regel',
     sameContracts: 'Geen typefout: de firm geeft voor beide hetzelfde aantal.',
+    sameForAll: 'alle {count, number} plannen',
     title: 'Regels per plan',
-    vestNoDailyLimit: 'geen daglimiet',
     vestPlan: '{drawdown} drawdown, {target} winstdoel',
     vestSplit: '{share} winstverdeling',
 };

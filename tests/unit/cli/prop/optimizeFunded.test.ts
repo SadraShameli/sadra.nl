@@ -1029,7 +1029,7 @@ describe('optimize funded shows the horizon credit and a credit-free monthly net
         const result = await capturedRun([...SMALL_RUN, '--flat', '200']);
         expect(result.exitCode).toBeUndefined();
         expect(result.stdout).toMatch(
-            /Net per cycle\s+Still open at the end\s+Net per month\s+Paid out per month\s+Lost when funded\s+Stay funded/,
+            /Net per cycle\s+Still open at the end\s+Net per month\s+Net without open payouts\s+Lost when funded\s+Chance to stay funded/,
         );
     });
 

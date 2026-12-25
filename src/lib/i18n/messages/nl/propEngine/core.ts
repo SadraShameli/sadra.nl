@@ -50,7 +50,7 @@ export const dutchPropEngineCoreMessages: Translated<
         'sale-unconfirmed': 'Niet bekend of het te koop is',
     },
     roiBasis: {
-        'annualised-on-cost': 'Rendement per jaar op kosten',
+        'annualised-on-cost': 'Rendement per jaar op evalkosten',
         'total-on-cost': 'Rendement op kosten',
     },
 };

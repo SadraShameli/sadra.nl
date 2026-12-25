@@ -17,7 +17,6 @@ import {
     DataTableAlign,
     type DataTableColumn,
     DataTableKind,
-    DataTableNarrowLayout,
 } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
@@ -243,7 +242,6 @@ function PayoutSizeTable({
                 columns={payoutSizeColumns(t, toolsT, columnLabel, hasMedian)}
                 data={[...rows]}
                 kind={DataTableKind.Sequence}
-                narrowLayout={DataTableNarrowLayout.Scroll}
                 rowId={(row) => row.key}
                 skeletonRows={Math.max(1, rows.length)}
                 tableClassName="md:table-fixed"

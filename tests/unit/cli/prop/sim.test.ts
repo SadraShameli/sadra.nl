@@ -846,7 +846,7 @@ describe('sim attempt economics lines (PT-54, F-V8, F-V9, F-V22)', () => {
 
     it('prints the payouts per funded account distribution with a 10+ tail', () => {
         expect(economicsValue(rows, 'P(k payouts | funded)')).toBe(
-            '0: 50% | 1: 25% | 2: 25% | 3: under 32% | 4: under 32% | 5: under 32% | 6: under 32% | 7: under 32% | 8: under 32% | 9: under 32% | 10+: under 32%',
+            '0: 50% | 1: 25% | 2: 25% | 3: <32% | 4: <32% | 5: <32% | 6: <32% | 7: <32% | 8: <32% | 9: <32% | 10+: <32%',
         );
     });
 
@@ -999,7 +999,7 @@ describe('sim attempt economics lines (PT-54, F-V8, F-V9, F-V22)', () => {
 
     it('prints the filled EV formula from the library numbers', () => {
         expect(economicsValue(rows, FORMULA_LABEL)).toBe(
-            `25% chance to pass × $1,000 of payouts − $100 of cost = $150 (SE $10)`,
+            `25% chance to pass the eval × $1,000 of payouts − $100 of cost = $150 (SE $10)`,
         );
     });
 
@@ -1045,7 +1045,7 @@ describe('sim attempt economics lines (PT-54, F-V8, F-V9, F-V22)', () => {
 
         it('adds the live transfer term to the filled formula', () => {
             expect(economicsValue(liveRows, FORMULA_LABEL)).toBe(
-                `25% chance to pass × $1,000 of payouts + $25 from live − $100 of cost = $175 (SE $10)`,
+                `25% chance to pass the eval × $1,000 of payouts + $25 from live − $100 of cost = $175 (SE $10)`,
             );
         });
 
@@ -1145,7 +1145,7 @@ describe('sim bankroll lines (PT-54, F-V13)', () => {
             bankrollInputs(5000, null),
         );
         expect(economicsValue(rows, 'P(no payout from 50 attempts)')).toBe(
-            '0.001% (ignores payout size)',
+            '<1% (ignores payout size)',
         );
     });
 
@@ -1181,7 +1181,7 @@ describe('sim bankroll lines (PT-54, F-V13)', () => {
             'no positive edge',
         );
         expect(economicsValue(rows, 'P(batch net < 0) over 50 attempts')).toBe(
-            'over 99.97%',
+            '>99%',
         );
     });
 

@@ -15,12 +15,10 @@ import {
     LadderRunPhase,
     type LadderSearchState,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderSearchTypes';
-import { formatWholeOrCentsCurrency } from '~/lib/format';
 import {
     ApexVariant,
     DayStopRuleKind,
     FirmId,
-    INSTRUMENTS,
     InstrumentSymbol,
     type LadderScore,
     type Plan,
@@ -227,7 +225,7 @@ describe('LadderLabPanel restored from the result slot', () => {
         expect(fieldValue('Trades in the ladder')).toBe('3');
         expect(fieldValue('Simulations per ladder')).toBe('1,234');
         expect(selectedText(labelledSelect(container, 'Instrument'))).toBe(
-            `${InstrumentSymbol.ES} (${formatWholeOrCentsCurrency(INSTRUMENTS[InstrumentSymbol.ES].pointValue)} per point)`,
+            InstrumentSymbol.ES,
         );
         const rungSelect = labelledSelect(
             container,

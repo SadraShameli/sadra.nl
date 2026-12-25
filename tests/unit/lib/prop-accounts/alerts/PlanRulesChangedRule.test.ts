@@ -20,13 +20,13 @@ import {
 const rule = new PlanRulesChangedRule();
 
 describe('PlanRulesChangedRule', () => {
-    it('warns naming the account when its plan rules changed since purchase', () => {
+    it('warns about the account when its plan rules changed since purchase', () => {
         const account = accountFor(ANY_EVAL_PLAN, { planRulesChanged: true });
         const alerts = alertsOf(rule, { accounts: [account] });
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.kind).toBe(AlertKind.PlanRulesChanged);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
-        expect(alerts[0]?.message).toContain(account.label);
+        expect(alerts[0]?.subject).toMatchObject({ label: account.label });
     });
 
     it('is silent when the plan rules did not change', () => {

@@ -5,7 +5,10 @@ import { GripVertical } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { EditDialogContent } from '~/components/EditDialogContent';
+import {
+    EditDialogCancel,
+    EditDialogContent,
+} from '~/components/EditDialogContent';
 import { Button } from '~/components/ui/button';
 import {
     DialogDescription,
@@ -22,6 +25,7 @@ import {
 import { useTRPC } from '~/trpc/react';
 
 import { type RuleView } from './RuleFormDialog';
+import { RuleSearchText, useRuleSearchText } from './RuleSearchText';
 import { toastError } from './toastError';
 
 export function RuleOrderDialog({
@@ -37,6 +41,7 @@ export function RuleOrderDialog({
     const actions = useTranslations('common.actions');
     const api = useTRPC();
     const queryClient = useQueryClient();
+    const searchTextOf = useRuleSearchText();
     const [ordered, setOrdered] = useState(rules);
     const reorder = useMutation(
         api.accounting.rules.reorder.mutationOptions({
@@ -61,19 +66,21 @@ export function RuleOrderDialog({
                 <DialogDescription>{t('description')}</DialogDescription>
             </DialogHeader>
             <Sortable
-                getItemLabel={({ match }) => match}
+                getItemLabel={searchTextOf}
                 getItemValue={({ id }) => id}
                 onValueChange={setOrdered}
                 value={ordered}
             >
                 <SortableContent asChild>
                     <ol className="m-0 flex list-none flex-col gap-2 p-0">
-                        {ordered.map(({ display, id, match }, index) => (
-                            <SortableItem asChild key={id} value={id}>
+                        {ordered.map((rule, index) => (
+                            <SortableItem asChild key={rule.id} value={rule.id}>
                                 <li className="flex items-center gap-2 rounded-md border border-line bg-card py-1 pr-3 pl-1 text-sm">
                                     <SortableItemHandle asChild>
                                         <Button
-                                            aria-label={t('drag', { match })}
+                                            aria-label={t('drag', {
+                                                match: searchTextOf(rule),
+                                            })}
                                             className="shrink-0 text-ink-muted"
                                             size="icon-sm"
                                             variant="ghost"
@@ -84,11 +91,11 @@ export function RuleOrderDialog({
                                     <span className="w-6 shrink-0 text-right text-ink-muted tabular-nums">
                                         {index + 1}
                                     </span>
-                                    <span className="min-w-0 flex-1 truncate font-medium text-ink">
-                                        {match}
-                                    </span>
-                                    <span className="min-w-0 flex-1 truncate text-right text-ink-muted">
-                                        {display}
+                                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                        <RuleSearchText rule={rule} />
+                                        <span className="wrap-anywhere text-ink-muted">
+                                            {rule.display}
+                                        </span>
                                     </span>
                                 </li>
                             </SortableItem>
@@ -97,14 +104,7 @@ export function RuleOrderDialog({
                 </SortableContent>
             </Sortable>
             <DialogFooter>
-                <Button
-                    disabled={reorder.isPending}
-                    onClick={onClose}
-                    type="button"
-                    variant="outline"
-                >
-                    {actions('cancel')}
-                </Button>
+                <EditDialogCancel />
                 <Button
                     disabled={reorder.isPending || !isDirty}
                     onClick={() =>

@@ -27,7 +27,6 @@ import {
     type SizingAdvisor,
 } from '~/lib/prop-calculator/advisor';
 
-import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { findPanel, panelOf } from './advicePanels';
 
 const USER_ID = 'user-a';
@@ -373,10 +372,7 @@ describe('the advice panel passes the entered instrument and stop to the advisor
         );
         const text = container.textContent;
         expect(text).toContain(
-            ': too small for one contract at this stop, which risks',
-        );
-        expect(text).toContain(
-            'Trades 1, 2, 3 and 4: too small for one contract at this stop, which risks $400.',
+            'No whole NQ contract fits. One contract risks $400.',
         );
     });
 
@@ -393,16 +389,16 @@ describe('the advice panel passes the entered instrument and stop to the advisor
         );
     });
 
-    it('carries the advisor flag into the risk check', () => {
+    it('says once that no contract fits, also with a risk to check', () => {
         render();
 
         setField('#daily-card-stop', '20');
         setField('#risk-check-risk', '250');
         settle();
 
-        expect(container.textContent).toContain(
-            `Your rule ${ENGINE_TEXT.t('advisor.engine.belowOneContract')}.`,
-        );
+        const text = container.textContent;
+        expect(text.split('One contract risks $400')).toHaveLength(2);
+        expect(text).not.toContain('too small for one contract');
     });
 
     it('rebuilds the advisor only after the stop settles, once for the final stop', () => {

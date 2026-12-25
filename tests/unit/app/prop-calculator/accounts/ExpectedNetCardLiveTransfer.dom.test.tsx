@@ -8,7 +8,7 @@ import {
     ExpectedNetStatus,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 
-import { infoContent, withInfoTexts } from '../infoPopover';
+import { calculationNotesText } from './calculationNotes';
 import { warningNotes } from './warningNotes';
 
 const FIGURE = {
@@ -90,19 +90,9 @@ describe('ExpectedNetCard live-transfer hazard lines (PT-73d)', () => {
             );
         });
 
-        const notes = [
-            ...infoContent(container, 'Expected net').querySelectorAll('li'),
-        ].map((item) => item.textContent);
-        expect(notes).toContainEqual(
-            expect.stringContaining(
-                'Plan A: Documented policy. Chance to go live',
-            ),
-        );
-        expect(notes).toContainEqual(
-            expect.stringContaining(
-                'Plan A: Payout-size optimum. Chance to go live',
-            ),
-        );
+        const notes = calculationNotesText(container);
+        expect(notes).toContain('Documented policy. Chance to go live');
+        expect(notes).toContain('Payout-size optimum. Chance to go live');
     });
 
     it('prints no live-transfer line for a plan whose figures priced no hazard', () => {
@@ -110,7 +100,7 @@ describe('ExpectedNetCard live-transfer hazard lines (PT-73d)', () => {
             root.render(<ExpectedNetCard model={modelOf([])} />);
         });
 
-        expect(withInfoTexts(container)).not.toContain('Live transfer');
+        expect(calculationNotesText(container)).not.toContain('go live after');
     });
 });
 

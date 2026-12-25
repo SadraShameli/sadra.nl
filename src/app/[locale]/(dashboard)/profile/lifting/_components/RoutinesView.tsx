@@ -1,7 +1,6 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ClipboardList, Play } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -14,21 +13,21 @@ import {
     RowActionsMenu,
 } from '~/components/RowActionsMenu';
 import { SampledText } from '~/components/SampledText';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { Button } from '~/components/ui/button';
 import { Card, CardContent } from '~/components/ui/card';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { useDisplayDateTime } from '~/components/useDisplayDateTime';
-import { Link, useRouter } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import {
     exerciseNameOf,
     type ExerciseNames,
 } from '~/lib/lifting/exerciseNames';
-import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { PENDING_ROUTINES } from './pendingRecords';
 import { type EditedRoutine, RoutineDialog } from './RoutineDialog';
+import { StartWorkoutButton } from './StartWorkoutButton';
 
 type Routine = RouterOutputs['lifting']['routine']['list'][number];
 
@@ -52,16 +51,9 @@ export function RoutinesView({
             <LoadNotice noun={t('nouns.routines')} query={routines} />
             {rows.length === 0 ? (
                 <EmptyStatePanel
-                    action={
-                        <Button asChild>
-                            <Link href={routes.lifting.log}>
-                                <Play />
-                                {t('shared.startWorkout')}
-                            </Link>
-                        </Button>
-                    }
+                    action={<StartWorkoutButton />}
                     description={t('routines.emptyDescription')}
-                    icon={ClipboardList}
+                    icon={THING_ICON[Thing.Routine]}
                     title={t('routines.emptyTitle')}
                 />
             ) : (
@@ -104,7 +96,6 @@ function RoutineRow({
     const isPagePending = useIsPagePending();
     const formatDateTime = useDisplayDateTime();
     const api = useTRPC();
-    const router = useRouter();
     const queryClient = useQueryClient();
     const remove = useMutation(
         api.lifting.routine.delete.mutationOptions({
@@ -115,12 +106,6 @@ function RoutineRow({
                     api.lifting.routine.list.pathFilter(),
                 );
             },
-        }),
-    );
-    const start = useMutation(
-        api.lifting.workout.start.mutationOptions({
-            onError: (error) => toast.error(error.message),
-            onSuccess: () => router.push(routes.lifting.log),
         }),
     );
     const edit = () => {
@@ -148,7 +133,7 @@ function RoutineRow({
                         name
                     ) : (
                         <Button
-                            className="h-auto justify-start p-0 text-left text-base font-medium whitespace-normal text-ink after:absolute after:inset-0"
+                            className="h-auto justify-start p-0 text-left text-base font-medium text-balance whitespace-normal text-ink after:absolute after:inset-0"
                             onClick={edit}
                             type="button"
                             variant="link"
@@ -172,18 +157,14 @@ function RoutineRow({
                     )}
                 </p>
             </div>
-            <Button
+            <StartWorkoutButton
                 className="relative z-1 w-fit max-md:row-start-2 md:-mt-1"
-                disabled={start.isPending || blocks === null}
-                onClick={() => start.mutate({ routineId: id })}
+                disabled={blocks === null}
+                routineId={id}
                 size="sm"
-                type="button"
                 variant="outline"
-            >
-                <Play />
-                {t(start.isPending ? 'shared.starting' : 'routines.start')}
-            </Button>
-            <div className="relative z-1 -mt-1 max-md:col-start-2 max-md:row-start-1">
+            />
+            <div className="relative z-1 -mt-1 -mr-2 max-md:col-start-2 max-md:row-start-1">
                 <RowActionsMenu
                     actions={[
                         ...(blocks === null ? [] : [editRowAction(edit)]),

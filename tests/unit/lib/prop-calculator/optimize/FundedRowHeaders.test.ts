@@ -108,9 +108,9 @@ describe('FUNDED_ROW_HEADERS is the one header list of the funded sweep table (F
             'Net per cycle',
             'Still open at the end',
             'Net per month',
-            'Paid out per month',
+            'Net without open payouts',
             'Lost when funded',
-            'Stay funded',
+            'Chance to stay funded',
         ]);
         const plan = findFirm(FirmId.Mffu)?.plans[0];
         if (plan === undefined) throw new Error('expected an MFFU plan');

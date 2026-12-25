@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode } from 'react';
+import { type ReactNode, type Ref, useLayoutEffect, useRef } from 'react';
 import {
     Tooltip,
     type TooltipContentProps,
@@ -9,6 +9,7 @@ import {
 } from 'recharts';
 
 import { useChart } from '~/components/ui/chart';
+import { useLocaleFormat } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
 import { SeriesShape, SeriesSwatch } from './series-look';
@@ -26,11 +27,13 @@ interface ChartTooltipProperties<Row> {
 }
 
 const NARROW_CHART_PX = 440;
+const BELOW_TOP_BAR = 19;
+const GAP_PX = 8;
+const TOP_BAR_SELECTOR = '.app-dashboard__topbar';
 const ABOVE_THE_PLOT = {
     className: '-mt-2 -translate-y-full',
     position: { y: 0 },
 } as const;
-const RANGE_SEPARATOR = ' – ';
 
 export function ChartTooltip<Row>(properties: ChartTooltipProperties<Row>) {
     const above = useTooltipAbove();
@@ -46,7 +49,7 @@ export function ChartTooltip<Row>(properties: ChartTooltipProperties<Row>) {
             )}
             isAnimationActive={false}
             position={above?.position}
-            wrapperStyle={{ zIndex: 20 }}
+            wrapperStyle={{ zIndex: BELOW_TOP_BAR }}
         />
     );
 }
@@ -55,18 +58,21 @@ export function ChartTooltipBox({
     children,
     className,
     label,
+    ref,
 }: {
     readonly children: ReactNode;
     readonly className?: string;
     readonly label: ReactNode;
+    readonly ref?: Ref<HTMLDivElement>;
 }) {
     return (
         <div
             className={cn(
-                'grid min-w-24 gap-2 rounded-md border border-line-hover bg-surface-raised px-3 py-2.5 text-xs whitespace-nowrap text-ink-muted shadow-float',
+                'relative grid min-w-24 gap-2 rounded-md border border-line-hover bg-surface-raised px-3 py-2.5 text-xs whitespace-nowrap text-ink-muted shadow-float',
                 className,
             )}
             data-slot="chart-tooltip"
+            ref={ref}
         >
             <div className="font-medium text-ink">{label}</div>
             <dl className="m-0 grid gap-1.5">{children}</dl>
@@ -101,6 +107,16 @@ export function useTooltipAbove(): typeof ABOVE_THE_PLOT | undefined {
         : undefined;
 }
 
+function keepBelowTopBar(box: HTMLElement | null): void {
+    if (box === null) return;
+    box.style.top = '';
+    const barBottom =
+        document.querySelector(TOP_BAR_SELECTOR)?.getBoundingClientRect()
+            .bottom ?? 0;
+    const hidden = barBottom + GAP_PX - box.getBoundingClientRect().top;
+    if (hidden > 0) box.style.top = `${String(hidden)}px`;
+}
+
 function SeriesTooltip<Row>({
     className,
     entries,
@@ -112,11 +128,14 @@ function SeriesTooltip<Row>({
     readonly entries: readonly TooltipPayloadEntry[];
 }) {
     const { config, patternPrefix } = useChart();
+    const box = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => keepBelowTopBar(box.current));
+    const format = useLocaleFormat();
     const [first] = entries;
     if (first === undefined) return null;
     const row = first.payload as Row;
     return (
-        <ChartTooltipBox className={className} label={labelOf(row)}>
+        <ChartTooltipBox className={className} label={labelOf(row)} ref={box}>
             {Object.entries(config).map(([key, { label, look, shape }]) => {
                 const value = valueOf(
                     entries.find(({ dataKey }) => dataKey === key)?.value,
@@ -134,7 +153,7 @@ function SeriesTooltip<Row>({
                         }
                         value={value
                             .map((part) => valueText(part, key))
-                            .join(RANGE_SEPARATOR)}
+                            .reduce(format.range)}
                     />
                 );
             })}

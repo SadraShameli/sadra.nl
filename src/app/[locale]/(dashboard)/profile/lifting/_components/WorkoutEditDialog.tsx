@@ -12,6 +12,7 @@ import { FormDialog } from '~/components/FormDialog';
 import { FormControlField, FormTextField } from '~/components/FormFields';
 import { Dialog } from '~/components/ui/dialog';
 import { Textarea } from '~/components/ui/textarea';
+import { WeightUnit } from '~/lib/lifting/format';
 import { type UnitWeight } from '~/lib/lifting/types';
 import {
     readWeight,
@@ -107,7 +108,11 @@ export function WorkoutEditDialog({
                     control={form.control}
                     label={t('history.edit.bodyweight', { unit: unitWeight })}
                     name="bodyweightKg"
-                    placeholder={writeWeight(EXAMPLE_KG, unitWeight)}
+                    placeholder={String(
+                        Math.round(
+                            WeightUnit.toDisplay(EXAMPLE_KG, unitWeight),
+                        ),
+                    )}
                 />
                 <FormControlField
                     control={form.control}

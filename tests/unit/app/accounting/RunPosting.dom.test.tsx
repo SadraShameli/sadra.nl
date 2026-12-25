@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Booking } from '~/lib/accounting/core/types';
 
-import { PostingQuestion } from '~/app/[locale]/(dashboard)/profile/accounting/_components/RunPosting';
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
 import { LedgerId } from '~/lib/accounting/core/ids';
@@ -76,10 +75,7 @@ function question(): Element {
     return dialog;
 }
 
-function render(
-    onCompleted = vi.fn(),
-    question?: PostingQuestion,
-): HTMLDivElement {
+function render(onCompleted = vi.fn()): HTMLDivElement {
     const container = document.createElement('div');
     document.body.append(container);
     const root = createRoot(container);
@@ -89,7 +85,6 @@ function render(
             <PostingHarness
                 bookings={[booking('card-1'), booking('card-2')]}
                 onCompleted={onCompleted}
-                question={question}
             />,
         );
     });
@@ -173,6 +168,7 @@ describe('posting an import', () => {
         stream.run = { outcomes: {} };
         const container = render();
         act(() => buttonIn(container, 'Post to eBoekhouden').click());
+        act(() => buttonIn(question(), 'Post to eBoekhouden').click());
         expect(stream.start).toHaveBeenCalledOnce();
         const [request] = stream.start.mock.calls[0] as [
             { body: string; method: string; url: string },
@@ -187,7 +183,7 @@ describe('posting an import', () => {
 
     it('asks before a new import is posted, and sends nothing when that is cancelled', () => {
         stream.run = { outcomes: {} };
-        const container = render(vi.fn(), PostingQuestion.Post);
+        const container = render();
         act(() => buttonIn(container, 'Post to eBoekhouden').click());
         expect(question().textContent).toContain(
             'Post 2 bookings to eBoekhouden?',

@@ -3,6 +3,7 @@ import {
     type CopySplitToolsRequest,
     ToolsRequestKind,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
+import { sentenceOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { type SizingObjective } from '~/lib/prop-calculator/advisor';
@@ -70,7 +71,9 @@ export function copySplitHeader(
     result: CopySplitResult,
 ): CopySplitHeader {
     return {
-        basisLines: copySplitBasisLines(engineText, result.basis),
+        basisLines: copySplitBasisLines(engineText, result.basis).map((line) =>
+            sentenceOf(line),
+        ),
         noiseNote:
             result.indistinguishableSplits.length === 0
                 ? null

@@ -24,12 +24,12 @@ import {
     type StaleSubject,
 } from '~/components/StaleDataNotice';
 
-const MESSAGE = 'Something went wrong on our side. Try again.';
+const MESSAGE = 'Something went wrong here. Try again.';
 
 const harness = vi.hoisted(() => {
     const failed = {
         data: undefined,
-        error: new Error('Something went wrong on our side. Try again.'),
+        error: new Error('Something went wrong here. Try again.'),
         isError: true,
         isFetching: false,
         isLoading: false,
@@ -147,7 +147,7 @@ describe('a prop page whose first load failed', () => {
     it.each([
         ['overview', <OverviewView key="page" userId="user-a" />],
         ['firms', <FirmsView key="page" />],
-        ['rounds', <RoundsView key="page" />],
+        ['rounds', <RoundsView key="page" title="Rounds" />],
         ['next slot', <NextSlotView key="page" userId="user-a" />],
         ['edge', <EdgeView key="page" />],
         [
@@ -189,7 +189,7 @@ describe('the ledger whose first load failed', () => {
         expect(titles).toEqual([
             'The ledger could not be loaded',
             'The deposits and withdrawals could not be loaded',
-            'The firm statements could not be loaded',
+            'The totals of the firms could not be loaded',
         ]);
         expect(retryButtons()).toHaveLength(3);
     });

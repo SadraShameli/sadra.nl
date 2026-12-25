@@ -14,6 +14,7 @@ import {
     accountStageOn,
     isAccountDate,
     latestEventOn,
+    PayoutStatus,
     type SnapshotEntryAccount,
     SnapshotField,
     type SnapshotFieldRule,
@@ -36,6 +37,19 @@ export interface BalanceFormContext {
 export type BalanceRow =
     RouterOutputs['propAccounts']['snapshot']['listForAccount'][number];
 
+export interface NewBalanceContext extends BalanceFormContext {
+    readonly payouts: readonly {
+        readonly requestedOn: string;
+        readonly status: PayoutStatus;
+    }[];
+    readonly previous: BalanceRow | null;
+}
+
+export interface NewBalanceValues {
+    readonly carriedFrom: null | string;
+    readonly values: SnapshotFormValues;
+}
+
 interface BalanceFormAccount extends SnapshotEntryAccount {
     readonly fundedOn: null | string;
     readonly purchasedOn: string;
@@ -46,6 +60,33 @@ const COUNT_FIELDS: ReadonlySet<SnapshotField> = new Set([
     SnapshotField.PayoutsTaken,
     SnapshotField.QualifyingDaysSinceLastPayout,
     SnapshotField.TradingDays,
+]);
+
+const LASTING_FIELDS = [
+    SnapshotField.HighestEodBalance,
+    SnapshotField.HighestIntradayBalance,
+    SnapshotField.TradingDays,
+] as const;
+
+const PAYOUT_FIELDS = [
+    SnapshotField.BalanceAtLastPayout,
+    SnapshotField.CumulativePayout,
+    SnapshotField.CycleBestDayProfit,
+    SnapshotField.FloorAtLastPayout,
+    SnapshotField.LastPayoutOn,
+    SnapshotField.PayoutsTaken,
+    SnapshotField.QualifyingDaysSinceLastPayout,
+] as const;
+
+const COUNTED_PAYOUTS: ReadonlySet<PayoutStatus> = new Set([
+    PayoutStatus.Paid,
+    PayoutStatus.Requested,
+]);
+
+const RESTARTING_EVENTS: ReadonlySet<AccountEventKind> = new Set([
+    AccountEventKind.EvalPassed,
+    AccountEventKind.FundedReset,
+    AccountEventKind.MovedLive,
 ]);
 
 const NO_WARNINGS: SnapshotDraftWarnings = {
@@ -106,6 +147,31 @@ export function checkBalanceForm(
               plan,
               stage: balanceStageOf(account, events, plan, asOf),
           });
+}
+
+export function newBalanceValuesOf(
+    { events, payouts, previous }: NewBalanceContext,
+    today: string,
+): NewBalanceValues {
+    const values = emptySnapshotFormValues(today);
+    if (previous === null) return { carriedFrom: null, values };
+    const { asOf } = previous;
+    const isRestarted = events.some(
+        ({ kind, occurredOn }) =>
+            RESTARTING_EVENTS.has(kind) && occurredOn >= asOf,
+    );
+    if (isRestarted) return { carriedFrom: null, values };
+    const hasPayoutSince = payouts.some(
+        ({ requestedOn, status }) =>
+            requestedOn > asOf && COUNTED_PAYOUTS.has(status),
+    );
+    const known = balanceFormValuesOf(previous);
+    const carried = [
+        ...LASTING_FIELDS,
+        ...(hasPayoutSince ? [] : PAYOUT_FIELDS),
+    ].filter((field) => known[field] !== '');
+    for (const field of carried) values[field] = known[field];
+    return { carriedFrom: carried.length === 0 ? null : asOf, values };
 }
 
 function balanceStageOf(

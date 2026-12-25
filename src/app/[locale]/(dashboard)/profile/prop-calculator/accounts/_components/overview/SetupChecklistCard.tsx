@@ -1,14 +1,21 @@
-import { CircleAlert, CircleCheck, CircleDashed, CircleX } from 'lucide-react';
+import {
+    CircleAlert,
+    CircleCheck,
+    CircleDashed,
+    CircleX,
+    Plus,
+} from 'lucide-react';
 import { memo } from 'react';
 
 import { StepList, StepRow } from '~/components/dashboard';
-import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
+import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { Progress } from '~/components/ui/progress';
 import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
+import { routes } from '~/lib/site/routes';
 
 import { type SetupChecklistCardModel, SetupRowStatus } from './overviewModel';
 import { OverviewPanel } from './OverviewPanel';
@@ -44,18 +51,16 @@ export function SetupChecklistCompact({
 }) {
     const { t } = useText('propOverview');
     return (
-        <section
-            aria-labelledby="setup-checklist-compact"
-            className="flex flex-col gap-3"
-        >
-            <div className="flex items-baseline justify-between gap-3">
-                <PanelSubheading id="setup-checklist-compact">
-                    {t('setup.finish')}
-                </PanelSubheading>
-                <SetupCount model={model} />
-            </div>
-            <SetupBar model={model} />
-            <SetupStepList steps={model.steps} />
+        <section aria-labelledby="setup-checklist-compact">
+            <ToolPanel
+                actions={<SetupCount model={model} />}
+                contentClassName="gap-3"
+                title={t('setup.finish')}
+                titleId="setup-checklist-compact"
+            >
+                <SetupBar model={model} />
+                <SetupStepList steps={model.steps} />
+            </ToolPanel>
         </section>
     );
 }
@@ -67,7 +72,7 @@ function DoneSteps({ steps }: { readonly steps: readonly SetupStepModel[] }) {
         <StepRow
             detail={steps
                 .map(({ detail, label }) =>
-                    detail === null ? `${label}.` : `${label}. ${detail}.`,
+                    detail === null ? `${label}.` : `${label}: ${detail}.`,
                 )
                 .join(' ')}
             icon={<StepIcon status={SetupRowStatus.Done} />}
@@ -98,7 +103,7 @@ function SetupCount({ model }: { readonly model: SetupChecklistCardModel }) {
 function SetupProgress({ model }: { readonly model: SetupChecklistCardModel }) {
     const isPending = useIsPagePending();
     const { t } = useText('propOverview');
-    if (isPending || model.isCounting) {
+    if (isPending) {
         return (
             <div aria-busy="true" className="flex flex-col gap-2">
                 <span className="sr-only" role="status">
@@ -114,6 +119,31 @@ function SetupProgress({ model }: { readonly model: SetupChecklistCardModel }) {
             <SetupCount model={model} />
             <SetupBar model={model} />
         </div>
+    );
+}
+
+function SetupStepAction({
+    isFirstBlocked,
+    step,
+}: {
+    readonly isFirstBlocked: boolean;
+    readonly step: SetupStepModel;
+}) {
+    const { t } = useText('propOverview');
+    if (isFirstBlocked) {
+        return (
+            <Button asChild size="sm" variant="outline">
+                <Link href={routes.propCalculator.accounts.new}>
+                    <Plus aria-hidden />
+                    {t('page.addAccount')}
+                </Link>
+            </Button>
+        );
+    }
+    return (
+        <Button asChild size="sm" variant="outline">
+            <Link href={step.href}>{step.actionLabel}</Link>
+        </Button>
     );
 }
 
@@ -150,16 +180,24 @@ function SetupStepDetail({ step }: { readonly step: SetupStepModel }) {
     );
 }
 
-function SetupStepItem({ step }: { readonly step: SetupStepModel }) {
+function SetupStepItem({
+    isFirstBlocked,
+    step,
+}: {
+    readonly isFirstBlocked: boolean;
+    readonly step: SetupStepModel;
+}) {
     const isPending = useIsPagePending();
-    const isOpen = !isPending && OPEN_STATUSES.has(step.status);
+    const hasAction =
+        !isPending && (isFirstBlocked || OPEN_STATUSES.has(step.status));
     return (
         <StepRow
             action={
-                isOpen ? (
-                    <Button asChild size="sm" variant="outline">
-                        <Link href={step.href}>{step.actionLabel}</Link>
-                    </Button>
+                hasAction ? (
+                    <SetupStepAction
+                        isFirstBlocked={isFirstBlocked}
+                        step={step}
+                    />
                 ) : undefined
             }
             detail={<SetupStepDetail step={step} />}
@@ -170,9 +208,12 @@ function SetupStepItem({ step }: { readonly step: SetupStepModel }) {
             }
             title={
                 <>
-                    {!isPending && (
-                        <span className="sr-only">{step.statusLabel}: </span>
-                    )}
+                    {!isPending &&
+                        step.status !== SetupRowStatus.NotApplicable && (
+                            <span className="sr-only">
+                                {step.statusLabel}:{' '}
+                            </span>
+                        )}
                     {step.label}
                 </>
             }
@@ -188,12 +229,19 @@ function SetupStepList({
     const isPending = useIsPagePending();
     const isDone = (step: SetupStepModel) =>
         !isPending && step.status === SetupRowStatus.Done;
+    const firstBlocked = steps.find(
+        (step) => step.status === SetupRowStatus.NotApplicable,
+    );
     return (
         <StepList>
             {steps
                 .filter((step) => !isDone(step))
                 .map((step) => (
-                    <SetupStepItem key={step.key} step={step} />
+                    <SetupStepItem
+                        isFirstBlocked={step === firstBlocked}
+                        key={step.key}
+                        step={step}
+                    />
                 ))}
             <DoneSteps steps={steps.filter((step) => isDone(step))} />
         </StepList>

@@ -583,7 +583,7 @@ describe('CopyGroupsView', () => {
         const main = groupSection('Main copy');
         expect(main.textContent).toContain('funded-a');
         expect(main.textContent).toContain('funded-b');
-        expect(main.textContent).toContain('2 funded accounts at');
+        expect(main.textContent).toContain('2 funded accounts');
         expect(main.textContent).toContain(FIRM.displayName);
         expect(groupSection('Spare').textContent).toContain('weekend only');
         expect(groupSection('Spare').textContent).toContain(
@@ -717,7 +717,6 @@ describe('CopyGroupsView', () => {
 
     it('shows a loading placeholder, then a readable error when a list fails', () => {
         render();
-        expect(container.textContent).toContain('Accounts not in a group');
         expect(
             container.querySelector('[data-slot="skeleton"]'),
         ).not.toBeNull();
@@ -771,7 +770,7 @@ describe('CopyGroupsView', () => {
         typeInto(nameField(), 'x'.repeat(MAX_ACCOUNT_LABEL_LENGTH + 1));
         await submitWindow('Add copy group');
         expect(errorOf(nameField())).toBe(
-            `Keep the group name to ${MAX_ACCOUNT_LABEL_LENGTH} characters or fewer.`,
+            `Use at most ${MAX_ACCOUNT_LABEL_LENGTH} characters for the name of the group.`,
         );
         expect(callsTo('copyGroup.create')).toEqual([]);
 
@@ -813,12 +812,12 @@ describe('CopyGroupsView', () => {
         expect(nameField().value).toBe('Spare');
 
         typeInto(nameField(), ' '.repeat(3));
-        await submitWindow('Save name');
+        await submitWindow('Save');
         expect(errorOf(nameField())).toBe('Enter a group name.');
         expect(callsTo('copyGroup.update')).toEqual([]);
 
         typeInto(nameField(), 'Weekend copy');
-        await submitWindow('Save name');
+        await submitWindow('Save');
         await settle();
         expect(callsTo('copyGroup.update')).toEqual([
             { id: SPARE.id, name: 'Weekend copy', notes: 'weekend only' },
@@ -831,7 +830,7 @@ describe('CopyGroupsView', () => {
         answerWith([SPARE], []);
         render();
         click(button('Edit Spare'));
-        expect(button('Save name').disabled).toBe(false);
+        expect(button('Save').disabled).toBe(false);
         expect(button('Delete Spare').disabled).toBe(false);
         harness.queries.set('copyGroup.list', {
             ...answer([SPARE]),
@@ -839,7 +838,7 @@ describe('CopyGroupsView', () => {
             isError: true,
         });
         render();
-        expect(button('Save name').disabled).toBe(true);
+        expect(button('Save').disabled).toBe(true);
         expect(button('Delete Spare').disabled).toBe(true);
     });
 
@@ -905,7 +904,7 @@ describe('CopyGroupsView', () => {
         const trigger = button('Delete Main copy');
         click(trigger);
         const dialog = document.querySelector('[role="alertdialog"]');
-        expect(dialog?.textContent).toContain('Delete the copy group');
+        expect(dialog?.textContent).toContain('Delete “');
         expect(dialog?.textContent).toContain(
             'Its 1 account stays. Only the group is deleted.',
         );
@@ -919,7 +918,7 @@ describe('CopyGroupsView', () => {
         click(button('Delete Main copy'));
         click(
             button(
-                'Delete group',
+                'Delete',
                 document.querySelector('[role="alertdialog"]') ?? document,
             ),
         );
@@ -940,7 +939,7 @@ describe('CopyGroupsView', () => {
         click(button('Delete Main copy'));
         click(
             button(
-                'Delete group',
+                'Delete',
                 document.querySelector('[role="alertdialog"]') ?? document,
             ),
         );
@@ -964,7 +963,7 @@ describe('CopyGroupsView', () => {
         click(button('Delete Main copy'));
         click(
             button(
-                'Delete group',
+                'Delete',
                 document.querySelector('[role="alertdialog"]') ?? document,
             ),
         );
@@ -978,7 +977,7 @@ describe('CopyGroupsView', () => {
         const dialog = document.querySelector('[role="alertdialog"]');
         expect(dialog).not.toBeNull();
         expect(button('Cancel', dialog ?? document).disabled).toBe(true);
-        expect(button('Delete group', dialog ?? document).disabled).toBe(true);
+        expect(button('Delete', dialog ?? document).disabled).toBe(true);
         expect(callsTo('copyGroup.remove')).toEqual([{ id: MAIN.id }]);
 
         releaseHeld();
@@ -994,7 +993,7 @@ describe('CopyGroupsView', () => {
         click(button('Delete Main copy'));
         click(
             button(
-                'Delete group',
+                'Delete',
                 document.querySelector('[role="alertdialog"]') ?? document,
             ),
         );
@@ -1024,7 +1023,7 @@ describe('CopyGroupsView', () => {
         click(button('Delete Main copy'));
         click(
             button(
-                'Delete group',
+                'Delete',
                 document.querySelector('[role="alertdialog"]') ?? document,
             ),
         );
@@ -1264,7 +1263,7 @@ describe('CopyGroupsView', () => {
             expect(groupRisk).toBeLessThan(DOCUMENTED_FUNDED_RISK);
 
             render();
-            const text = groupSection('Main copy').textContent;
+            const text = withInfoTexts(groupSection('Main copy'));
             expect(text).toContain(formatCurrency(groupRisk, 2));
             expect(text).toContain(TIGHT_ID);
             expect(text).toContain('Most you can lose in a day');
@@ -1507,8 +1506,9 @@ describe('CopyGroupsView', () => {
             harness.queries.set('snapshot.latestForAll', answer(snapshots));
             render();
             const group = groupSection('Main copy');
-            expect(group.textContent).toContain('Not simulated:');
-            expect(group.textContent).toContain('no rung left to trade today');
+            expect(group.textContent).toContain(
+                'one of its accounts may not trade any more today',
+            );
             const buttons = [...group.querySelectorAll('button')];
             expect(
                 buttons.some((candidate) =>
@@ -1522,10 +1522,11 @@ describe('CopyGroupsView', () => {
             answerWith([MAIN], accounts);
             harness.queries.delete('snapshot.latestForAll');
             render();
-            const text = groupSection('Main copy').textContent;
-            expect(text).toContain('still loading');
-            expect(text).not.toContain('Risk per trade for each account');
-            expect(text).not.toContain('$');
+            const group = groupSection('Main copy');
+            expect(
+                group.querySelectorAll('[data-slot="skeleton"]').length,
+            ).toBeGreaterThan(0);
+            expect(group.textContent).not.toContain('$');
         });
 
         it('shows a readable error when a sizing query fails, without dropping the group', () => {
@@ -1553,7 +1554,9 @@ describe('CopyGroupsView', () => {
             render();
             const status =
                 groupSection('Main copy').querySelector('[role="status"]');
-            expect(status?.textContent).toContain('still loading');
+            expect(status?.getAttribute('aria-label')).toBe(
+                'The size of the group is still loading.',
+            );
 
             harness.queries.set('rulebook.get', {
                 data: undefined,
@@ -1626,12 +1629,7 @@ describe('CopyGroupsView', () => {
                 'Your own limits cannot be read, so there is no advice.',
             );
             expect(group.textContent).toContain(TIGHT_ID);
-            expect(group.textContent).not.toContain(
-                'Risk per trade for each account',
-            );
-            expect(group.textContent).not.toContain(
-                'Most you can lose in a day',
-            );
+            expect(group.textContent).not.toContain('$');
             expect(group.querySelector('table')).toBeNull();
         });
 
@@ -1675,23 +1673,20 @@ describe('CopyGroupsView', () => {
                 const group = groupSection('Main copy');
                 const text = group.textContent;
                 expect(text).toContain(
-                    `balance of ${TIGHT_ID} is from ${formatDisplayDate(STALE_DAY)}, which`,
+                    `Balance from ${formatDisplayDate(STALE_DAY)}, too old`,
                 );
-                expect(text).toContain('Enter today’s balance');
+                expect(text).toContain('Enter balances');
                 expect(group.querySelector('table')).toBeNull();
-                expect(text).not.toContain('Risk per trade for each account');
-                expect(text).not.toContain(
-                    'The most the group can lose on one day, all accounts together.',
-                );
                 expect(text).not.toContain('$');
             });
 
             it('does not name a member whose balance is fresh', () => {
                 answerWithStaleMember();
                 render();
-                expect(groupSection('Main copy').textContent).not.toContain(
-                    `the group.The balance of ${LOOSE_ID},`,
-                );
+                const row = [
+                    ...groupSection('Main copy').querySelectorAll('li'),
+                ].find((item) => item.textContent.includes(LOOSE_ID));
+                expect(row?.textContent).not.toContain('too old');
             });
             it('withholds the amounts of a group that turns stale when the date rolls over, with no reload', () => {
                 const accounts = [loose(), tight()];
@@ -1721,12 +1716,9 @@ describe('CopyGroupsView', () => {
 
                 const text = groupSection('Main copy').textContent;
                 expect(text).toContain(
-                    `The balance of ${TIGHT_ID} is from ${formatDisplayDate(TODAY)},`,
+                    `Balance from ${formatDisplayDate(TODAY)}, too old`,
                 );
-                expect(text).not.toContain('Risk per trade for each account');
-                expect(text).not.toContain(
-                    'The most the group can lose on one day, all accounts together.',
-                );
+                expect(text).not.toContain('$');
                 expect(
                     groupSection('Main copy').querySelector('table'),
                 ).toBeNull();
@@ -1792,14 +1784,7 @@ describe('CopyGroupsView', () => {
                     const group = groupSection('Main copy');
                     const text = group.textContent;
                     expect(text).toContain(
-                        `The balance of eval-old is from ${formatDisplayDate(TWO_SESSIONS_OLD)}`,
-                    );
-                    expect(text).not.toContain('eval-fresh is from');
-                    expect(text).not.toContain(
-                        'Risk per trade for each account',
-                    );
-                    expect(text).not.toContain(
-                        'The most the group can lose on one day, all accounts together.',
+                        `Balance from ${formatDisplayDate(TWO_SESSIONS_OLD)}, too old`,
                     );
                     expect(text).not.toContain('$');
                     expect(group.querySelector('table')).toBeNull();

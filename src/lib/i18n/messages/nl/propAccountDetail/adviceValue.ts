@@ -24,10 +24,11 @@ export const dutchAccountDetailAdviceValueMessages: Translated<
     },
     liveTransferUnknownPlan:
         'Het is niet bekend of de kans om live te gaan hier meetelt.',
+    margin: 'Het getal achter ± is de foutmarge van de simulatie.',
     requestNowTransfer:
         'Nu aanvragen telt ook de kans mee dat deze payout je live zet.',
     runBasis:
-        '{trials} simulaties (nummer {seed}) van {horizon} funded dagen en tot {evalDays} evaldagen; {lag, select, measured {{days} dagen tot een nieuw account} other {een nieuw account op dezelfde dag}}; commissie {commission} per trade.',
+        '{trials} simulaties van {horizon} funded dagen en tot {evalDays} evaldagen; {lag, select, measured {{days} dagen tot een nieuw account} other {een nieuw account op dezelfde dag}}; commissie {commission} per trade.',
     sentLiveContinuing: 'Doorhandelen: {share}',
     sentLiveRequestNow: 'Nu aanvragen: {share}',
     valueBasis:

@@ -78,6 +78,8 @@ import {
 } from './eventOptions';
 import { nullIfBlank, parsedOrIssues, UNSET_SELECT_VALUE } from './formParsing';
 import { liveExclusivityPreviewOf } from './liveExclusivityPreview';
+import { SaveFailureNotice } from './SaveFailureNotice';
+import { useSaveFailure } from './useSaveFailure';
 
 type AccountFirmColumns = Pick<
     RouterOutputs['propAccounts']['account']['get'],
@@ -181,11 +183,7 @@ export function EventsSection({
                         <EventEntry
                             date={format.date(row.occurredOn)}
                             details={[
-                                ...eventChangeTexts(
-                                    text,
-                                    accountsText,
-                                    row.detail.changes,
-                                ),
+                                ...eventChangeTexts(text, accountsText, row),
                                 ...(row.detail.note === null
                                     ? []
                                     : [row.detail.note]),
@@ -308,6 +306,7 @@ function EventForm({
         resolver: zodResolver(schema, undefined, { raw: true }),
     });
     const formId = useId();
+    const failure = useSaveFailure(onFailure);
     useFollowToday({
         isEnabled: true,
         read: () => form.getValues('occurredOn'),
@@ -365,6 +364,7 @@ function EventForm({
         ) {
             return;
         }
+        failure.clear();
         try {
             await record.mutateAsync(
                 suspendedIds.length > 0
@@ -385,7 +385,7 @@ function EventForm({
             onRecorded(parsed.data.kind, parsed.data.occurredOn);
             onDone();
         } catch (error) {
-            onFailure(error);
+            failure.report(error);
         } finally {
             await queryClient.invalidateQueries(api.propAccounts.pathFilter());
         }
@@ -629,6 +629,7 @@ function EventForm({
                     }}
                 />
             )}
+            <SaveFailureNotice message={failure.message} />
         </FormDialog>
     );
 }

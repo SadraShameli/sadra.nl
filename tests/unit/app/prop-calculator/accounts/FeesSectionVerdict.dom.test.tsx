@@ -94,6 +94,12 @@ function feeRow(
     };
 }
 
+function headingsOf(container: ParentNode): readonly string[] {
+    return [...container.querySelectorAll(':scope thead th')].map(
+        ({ textContent }) => textContent,
+    );
+}
+
 describe('the fee row shows its price verdict (PT-91, F-V32)', () => {
     let container: HTMLDivElement;
     let root: Root;
@@ -160,7 +166,7 @@ describe('the fee row shows its price verdict (PT-91, F-V32)', () => {
             feeRow('f1', FeeKind.EvalPurchase, 42_000, '2026-09-02'),
             feeRow('f2', FeeKind.Refund, 10_000, '2026-09-01'),
         ]);
-        expect(columnTexts(container, 'Amount')).toEqual(['$420', '-$100']);
+        expect(columnTexts(container, 'Amount')).toEqual(['-$420', '$100']);
         expect(differenceCell(1)).toContain('No list price');
     });
 
@@ -172,31 +178,33 @@ describe('the fee row shows its price verdict (PT-91, F-V32)', () => {
         ]);
         clickColumnHeader(container, 'Amount');
         expect(columnTexts(container, 'Amount')).toEqual([
-            '$200',
-            '$500',
-            '$1,000',
+            '-$1,000',
+            '-$500',
+            '-$200',
         ]);
         clickColumnHeader(container, 'Difference');
         expect(columnTexts(container, 'Amount')).toEqual([
-            '$200',
-            '$1,000',
-            '$500',
+            '-$200',
+            '-$1,000',
+            '-$500',
         ]);
         clickColumnHeader(container, 'Difference');
         expect(columnTexts(container, 'Amount')).toEqual([
-            '$1,000',
-            '$200',
-            '$500',
+            '-$1,000',
+            '-$200',
+            '-$500',
         ]);
     });
 
-    it('prints No list price for a kind the plan does not price and for an account without a plan', () => {
+    it('leaves out the columns that say nothing on any row', () => {
         render(PLAN, [feeRow('f1', FeeKind.Other, 500, '2026-09-01')]);
-        expect(differenceCell(0)).toContain('No list price');
+        expect(headingsOf(container)).not.toContain('Difference');
+        expect(headingsOf(container)).not.toContain('List price');
         render(null, [
             feeRow('f2', FeeKind.EvalPurchase, LIST_CENTS, '2026-09-01'),
         ]);
-        expect(differenceCell(0)).toContain('No list price');
+        expect(headingsOf(container)).not.toContain('Difference');
+        expect(headingsOf(container)).not.toContain('Note');
     });
 });
 

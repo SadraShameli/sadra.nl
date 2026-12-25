@@ -230,8 +230,8 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
             expect(before.payoutAdvice?.netAfterSplit).toEqual(
                 after.payoutAdvice?.netAfterSplit,
             );
-            expect(before.payoutAdvice?.ruleCappedWithdrawable).toEqual(
-                after.payoutAdvice?.ruleCappedWithdrawable,
+            expect(before.payoutAdvice?.highestPayout).toEqual(
+                after.payoutAdvice?.highestPayout,
             );
             expect(accountActionFor(before)).toEqual(accountActionFor(after));
         },

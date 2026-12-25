@@ -25,17 +25,17 @@ export function PayoutFigures({
     readonly view: PayoutAdviceViewModel;
 }) {
     const { format, t } = useText('propAccountDetail');
+    const hasHigherPayout =
+        view.highestPayout !== null &&
+        view.highestPayout !== view.requestAmount;
     const items: readonly DetailListItem[] = [
-        ...(view.ruleCappedWithdrawable === null
+        ...(view.requestAmount === null
             ? []
             : [
                   {
-                      id: 'withdrawable',
-                      label: t('advicePanel.payout.withdrawable'),
-                      value: format.currency(
-                          view.ruleCappedWithdrawable,
-                          CENTS,
-                      ),
+                      id: 'requested',
+                      label: t('advicePanel.payout.requested'),
+                      value: format.currency(view.requestAmount, CENTS),
                   },
               ]),
         ...(view.netAfterSplit === null
@@ -47,6 +47,15 @@ export function PayoutFigures({
                       value: format.currency(view.netAfterSplit, CENTS),
                   },
               ]),
+        ...(hasHigherPayout
+            ? [
+                  {
+                      id: 'withdrawable',
+                      label: t('advicePanel.payout.withdrawable'),
+                      value: format.currency(view.highestPayout, CENTS),
+                  },
+              ]
+            : []),
     ];
     return (
         <div className="flex flex-col gap-3 text-sm empty:hidden">
@@ -54,7 +63,7 @@ export function PayoutFigures({
             {view.noticeText !== null && (
                 <WarningNote>{view.noticeText}</WarningNote>
             )}
-            {view.isHeldByCushion && (
+            {hasHigherPayout && view.isHeldByCushion && (
                 <p className="text-muted-foreground">
                     {t('advicePanel.payout.heldByCushion')}
                 </p>

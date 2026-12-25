@@ -15,20 +15,21 @@ export const dutchPropToolsLabMessages: Translated<
         addSubmit: 'Scenario toevoegen',
         column: {
             accounts: 'Accounts',
-            allPass: 'Alle slagen',
+            allPass: 'Alle halen de eval',
             allSurvive: 'Alle blijven funded',
-            atLeastHalfPass: 'Minstens de helft slaagt',
+            anyLost: 'Minstens één verloren',
+            atLeastHalfPass: 'Minstens de helft haalt de eval',
             atLeastHalfSurvive: 'Minstens de helft blijft funded',
-            atLeastOnePass: 'Minstens één slaagt',
+            atLeastOnePass: 'Minstens één haalt de eval',
             atLeastOneSurvive: 'Minstens één blijft funded',
             dayStop: 'Stoppen voor de dag',
             expectedMonthly: 'Verwacht per maand',
             expectedMonthlyNoTransfer: 'Verwacht per maand, nooit live',
-            expectedPass: 'Accounts die slagen',
+            expectedPass: 'Accounts die de eval halen',
             groups: 'Groepen',
             maxLossStreak: 'Meeste verliezen op rij',
-            mcEvalPass: 'Kans om te slagen',
-            mcSurvive: 'Kans om funded te blijven',
+            mcEvalPass: 'Kans eval halen',
+            mcSurvive: 'Kans funded blijven',
             mode: 'Hoe accounts handelen',
             risk: 'Risico per trade',
             rr: 'Opbrengst/risico',
@@ -83,7 +84,7 @@ export const dutchPropToolsLabMessages: Translated<
         noStop: 'Dit scenario heeft geen stopafstand.',
         notSimulated: 'Niet berekend. De melding boven de tabel zegt waarom.',
         oneOutcome:
-            'Deze accounts slagen of verliezen samen, dus dit is gelijk aan de kans van één account.',
+            'Deze accounts halen of verliezen de eval samen, dus dit is gelijk aan de kans van één account.',
         remove: 'Verwijderen',
         removeDescription: 'Het scenario en de resultaten worden verwijderd.',
         removeTitle: '“{label}” verwijderen?',
@@ -98,9 +99,9 @@ export const dutchPropToolsLabMessages: Translated<
         verdict:
             '<strong>{label}</strong> {kind, select, loses {verliest het minst} other {levert het meeste op}}{scope, select, funded { van de scenario’s waarin meestal de helft van je accounts funded blijft} other {}}: {amount} per maand.',
         verdictPass:
-            'In {percent} van de simulaties is minstens de helft van je accounts geslaagd en nog funded.',
+            'In {percent} van de simulaties haalt minstens de helft van je accounts de eval en blijft funded.',
         verdictWarning:
-            'In {percent} van de simulaties is minder dan de helft van je accounts geslaagd en nog funded.',
+            'In {percent} van de simulaties haalt minder dan de helft van je accounts de eval en blijft funded.',
     },
     ladderLab: {
         aliasing:
@@ -163,15 +164,17 @@ export const dutchPropToolsLabMessages: Translated<
             'Laat alleen zien hoeveel hele contracten elk risico bij je stop betaalt, naar beneden afgerond. Het verandert het resultaat niet.',
         limitApplied:
             'Elk risico blijft binnen de contractlimiet voor {symbol} met een stop van {stop} punten.',
+        limitNeedsStop:
+            'De contractlimiet wordt niet gebruikt: de stop ontbreekt. Stel er een in onder “Invoer aanpassen”.',
         limitNotApplied:
-            'De contractlimiet wordt niet gebruikt. Stel daarvoor een instrument en een stop in onder “Invoer aanpassen”.',
+            'De contractlimiet wordt niet gebruikt: daarvoor zijn een instrument en een stop nodig onder “Invoer aanpassen”. De keuze hierboven toont alleen contracten.',
         noInstrument: 'Niet ingesteld',
         noLadders: 'Geen ladders gevonden voor je zoekopdracht.',
         points: '{points} punten',
         progress: 'Voortgang',
         ranked: 'Beste ladders',
         rankedNote:
-            'De beste op snelheid, kosten en kans om te slagen. Ladders met hetzelfde resultaat delen een rij.',
+            'De beste op snelheid, kosten en kans om de eval te halen. Ladders met hetzelfde resultaat delen een rij.',
         run: 'Ladders berekenen',
         rungOutcome: '{label}: {outcome}',
         sameResult:
@@ -184,8 +187,8 @@ export const dutchPropToolsLabMessages: Translated<
             '± is de marge van de simulatie. Het echte cijfer ligt waarschijnlijk binnen deze marge. Twee ladders die dichter bij elkaar liggen, zijn even goed.',
         title: 'Ladders vergelijken',
         unscorableAll:
-            'Alle {scored} ladders halen de eval in minder dan {floor} van de simulaties. Controleer je winstpercentage, opbrengst/risico, stop en risico’s.',
+            '{scored, plural, one {De enige ladder haalt} other {Alle # ladders halen}} de eval in minder dan {floor} van de simulaties. Controleer je winstpercentage, opbrengst/risico, stop en risico’s.',
         unscorableSome:
-            '{unscorable} van {scored} ladders halen de eval in minder dan {floor} van de simulaties en zijn weggelaten.',
+            '{unscorable, plural, one {# van {scored} ladders haalt de eval in minder dan {floor} van de simulaties en is weggelaten.} other {# van {scored} ladders halen de eval in minder dan {floor} van de simulaties en zijn weggelaten.}}',
     },
 };

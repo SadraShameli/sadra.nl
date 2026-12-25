@@ -2,6 +2,7 @@ import { History } from 'lucide-react';
 import { memo } from 'react';
 
 import { FigureText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
+import { MissingValue } from '~/components/MissingValue';
 import { useIsPagePending } from '~/components/PendingPage';
 import { DataTableAlign } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
@@ -69,6 +70,7 @@ export const TimelineCard = memo(function TimelineCard({
                         ),
                         header: t('columns.account'),
                         id: TimelineCardColumn.Account,
+                        meta: { isLongText: false },
                     },
                     {
                         accessorFn: (row) => row.description,
@@ -77,12 +79,16 @@ export const TimelineCard = memo(function TimelineCard({
                         ),
                         header: t('timeline.entry'),
                         id: TimelineCardColumn.Entry,
+                        meta: { isLongText: false },
                     },
                     {
                         accessorFn: (row) => row.amountCents,
-                        cell: ({ row }) => (
-                            <FigureText text={row.original.amount ?? ''} />
-                        ),
+                        cell: ({ row }) =>
+                            row.original.amount === null ? (
+                                <MissingValue />
+                            ) : (
+                                <FigureText text={row.original.amount} />
+                            ),
                         header: t('timeline.cash'),
                         id: TimelineCardColumn.Cash,
                         meta: { align: DataTableAlign.End },

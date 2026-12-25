@@ -45,12 +45,20 @@ export function defaultSectionTitlesIn(
         Object.values(Locale).flatMap((candidate) => {
             const candidateFormat = new ResumeFormat(candidate);
             return Object.values(CvDefaultSection).map(
-                (id) => [candidateFormat.defaultSectionTitle(id), id] as const,
+                (id) =>
+                    [
+                        comparable(candidateFormat.defaultSectionTitle(id)),
+                        id,
+                    ] as const,
             );
         }),
     );
     return sections.map(({ title }) => {
-        const id = defaultByTitle.get(title);
+        const id = defaultByTitle.get(comparable(title));
         return id === undefined ? title : format.defaultSectionTitle(id);
     });
+}
+
+function comparable(title: string): string {
+    return title.toLowerCase();
 }

@@ -1,6 +1,11 @@
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPagesText';
 import { CopySplitFundedSource } from '~/lib/prop-calculator/advisor/policy';
 
+export enum RulebookOwner {
+    Standard = 'standard',
+    User = 'user',
+}
+
 export enum RulebookSource {
     DefaultFailed = 'default-failed',
     DefaultLoading = 'default-loading',
@@ -39,6 +44,13 @@ export function copySplitFundedSourceOf(
         : CopySplitFundedSource.DefaultRulebook;
 }
 
+export function isRulebookLoading(source: RulebookSource): boolean {
+    return (
+        source === RulebookSource.DefaultLoading ||
+        source === RulebookSource.DefaultSessionPending
+    );
+}
+
 export function payoutBasisText(
     text: ToolPagesText,
     { cushion, isEntered, payout, source }: PayoutBasis,
@@ -55,6 +67,22 @@ export function payoutBasisText(
         owner: marked(owner),
         payout: marked(payoutText),
     });
+}
+
+export function rulebookOwnerOf(source: RulebookSource): RulebookOwner {
+    switch (source) {
+        case RulebookSource.DefaultFailed:
+        case RulebookSource.DefaultSessionFailed:
+        case RulebookSource.DefaultSignedOut: {
+            return RulebookOwner.Standard;
+        }
+        case RulebookSource.DefaultLoading:
+        case RulebookSource.DefaultSessionPending:
+        case RulebookSource.User:
+        case RulebookSource.UserOutdated: {
+            return RulebookOwner.User;
+        }
+    }
 }
 
 export function rulebookOwnerText(

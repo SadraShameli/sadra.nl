@@ -45,7 +45,7 @@ export const propEngineCoreMessages = {
         'sale-unconfirmed': 'Not known whether it is sold',
     },
     roiBasis: {
-        'annualised-on-cost': 'Return per year on fees',
+        'annualised-on-cost': 'Return per year on eval cost',
         'total-on-cost': 'Return on cost',
     },
 } as const;

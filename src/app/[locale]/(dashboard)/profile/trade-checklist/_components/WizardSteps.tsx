@@ -37,7 +37,7 @@ import {
 import { MENTAL_FLAG_KEYS } from '~/lib/trading/AssessmentText';
 import { confluenceGroups } from '~/lib/trading/defaults';
 import { liquidityHint, liquidityLabel } from '~/lib/trading/labels';
-import { windowTimes } from '~/lib/trading/planWindows';
+import { windowAt, windowTimes } from '~/lib/trading/planWindows';
 import {
     ACCOUNT_TYPE_VALUES,
     BIAS_DIRECTION_VALUES,
@@ -69,6 +69,9 @@ const STOP_KEYS = [
     'bb',
     'swing',
 ] as const satisfies readonly (keyof WizardValues['sl'])[];
+
+const TARGET_EXAMPLE_R = 2.5;
+const SLIPPAGE_EXAMPLE_R = 0.1;
 
 const CHANGED = { shouldDirty: true, shouldValidate: true } as const;
 
@@ -203,6 +206,12 @@ function ContextStep({ config }: StepProperties) {
     const accountError = useStepError('context.accountType');
     const now = useNow();
 
+    const chosenWindow = config.windows.find(({ id }) => id === windowId);
+    const isWindowClosed =
+        now !== null &&
+        chosenWindow !== undefined &&
+        windowAt([chosenWindow], now)?.isOpen !== true;
+
     const localHours = (window: TradingPlanConfig['windows'][number]) => {
         if (now === null) return null;
         const { end, start } = windowTimes(window, dateKey(now));
@@ -250,6 +259,13 @@ function ContextStep({ config }: StepProperties) {
                         answer="outsideWindow"
                         config={config}
                         title={t('wizard.outsideWindow')}
+                    />
+                )}
+                {isWindowClosed && (
+                    <StatusRow
+                        detail={t('wizard.windowClosedDetail')}
+                        title={t('wizard.windowClosed')}
+                        tone={StatusTone.Neutral}
                     />
                 )}
             </div>
@@ -312,14 +328,16 @@ function DolStep({ config }: StepProperties) {
                 }))}
                 value={type}
             />
-            <div className="max-w-60">
-                <FormNumberField
-                    control={control}
-                    label={t('wizard.dolDistance')}
-                    name="dol.distanceR"
-                    placeholder="2"
-                />
-            </div>
+            {type !== 'None' && (
+                <div className="max-w-60">
+                    <FormNumberField
+                        control={control}
+                        label={t('wizard.dolDistance')}
+                        name="dol.distanceR"
+                        placeholder="2"
+                    />
+                </div>
+            )}
             <div className="grid gap-2">
                 <SwitchCard
                     checked={isSingular}
@@ -499,14 +517,14 @@ function RrStep({ config }: StepProperties) {
                     control={control}
                     label={t('wizard.targetR')}
                     name="rr.targetR"
-                    placeholder="2.5"
+                    placeholder={format.number(TARGET_EXAMPLE_R)}
                 />
                 <FormNumberField
                     control={control}
                     isOptional
                     label={t('wizard.expectedSlippage')}
                     name="rr.slippageR"
-                    placeholder="0.1"
+                    placeholder={format.number(SLIPPAGE_EXAMPLE_R)}
                 />
             </FieldRow>
             {isKnown ? (
@@ -518,7 +536,7 @@ function RrStep({ config }: StepProperties) {
                             : 'wizard.planMinimumBelow',
                     )}
                     tone={isMet ? StatusTone.Pass : StatusTone.Warn}
-                    value={format.r(expected)}
+                    value={`${format.number(expected)}R`}
                 />
             ) : (
                 <StatusRow
@@ -641,6 +659,7 @@ function StateStep() {
             />
             <div className="grid items-start gap-6 md:grid-cols-2">
                 <ChoiceCards
+                    className="md:*:min-h-19"
                     error={dayError}
                     legend={t('wizard.dayType')}
                     onValueChange={(day) =>
@@ -654,6 +673,7 @@ function StateStep() {
                     value={dayType}
                 />
                 <ChoiceCards
+                    className="md:*:min-h-19"
                     error={setupError}
                     legend={t('shared.setupType')}
                     onValueChange={(setup) =>

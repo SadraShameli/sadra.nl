@@ -3,8 +3,8 @@ export const siteMessages = {
         email: 'Email',
         emailPlaceholder: 'you@example.com',
         heading: {
-            before: 'Get in',
-            emphasis: 'touch',
+            before: '',
+            emphasis: 'Contact',
         },
         lead: 'For a project, a question or just a hello.',
         leaveEmpty: 'Leave this empty',
@@ -112,7 +112,7 @@ export const siteMessages = {
                 role: 'Automated trading platform',
             },
         },
-        readingsBody: 'See the readings of this moment.',
+        readingsBody: 'Measured by my devices across the Netherlands.',
         sensorHubBody: 'Devices I built to measure climate and noise.',
         songOnRepeat: 'The song on repeat, on Spotify',
         watch: {

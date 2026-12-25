@@ -7,6 +7,7 @@ import {
     DrawdownKind,
     findFirm,
     minimumPayoutRequest,
+    ONE_CENT,
     PayoutGate,
     type PayoutInputsRead,
     payoutInputsRead,
@@ -29,6 +30,7 @@ import {
     firmMinimumNotice,
     fundedCycleSeedFromTracker,
     fundedLiveTriggerFieldsOf,
+    highestPayoutNow,
     ImplausibleSnapshotError,
     LIVE_TRIGGER_NOT_CHECKED,
     liveTriggerCountText,
@@ -52,9 +54,9 @@ import {
     type RetainedCushionBasis,
     retainedCushionForStage,
     type RulebookParameters,
-    ruleCappedWithdrawable,
     runNextPayoutProjection,
     SizingStage,
+    SnapshotInputField,
     type SnapshotPlausibilityIssue,
     toSimInputs,
     verifiedCumulativeTriggerOf,
@@ -62,6 +64,7 @@ import {
 import {
     payoutStakeComparison,
     type PayoutStakeComparisonOutcome,
+    withPayoutRequest,
 } from '~/lib/prop-calculator/advisor/value';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
@@ -71,6 +74,22 @@ const TERMINAL_GATES: ReadonlySet<PayoutGate> = new Set([
     PayoutGate.AccountConcluded,
     PayoutGate.LadderExhausted,
     PayoutGate.LifetimeDollarCapReached,
+]);
+
+const PEAK_FIELDS: ReadonlySet<SnapshotInputField> = new Set([
+    SnapshotInputField.HighestEodBalance,
+    SnapshotInputField.HighestIntradayBalance,
+]);
+
+const LOWERED_GATES: ReadonlySet<PayoutGate> = new Set([
+    PayoutGate.BelowFullRequest,
+    PayoutGate.LadderStepUnaffordable,
+]);
+
+const AMOUNT_GATES: ReadonlySet<PayoutGate> = new Set([
+    PayoutGate.BelowFullRequest,
+    PayoutGate.BelowMinRequest,
+    PayoutGate.LadderStepUnaffordable,
 ]);
 
 export enum PayoutPlannerMissingInput {
@@ -141,19 +160,21 @@ export interface PayoutPlannerOutlook {
 export interface PayoutPlannerOutlookRequest {
     readonly account: ReconstructedFundedOrEvalAccount;
     readonly isEligible: boolean;
+    readonly requestSize: number;
     readonly spec: DocumentedPolicySpec;
 }
 
 export interface PayoutPlannerReadyResult {
     readonly account: ReconstructedFundedOrEvalAccount;
     readonly firmMinimumNotice: FirmMinimumAboveRequestNotice | null;
+    readonly highestPossible: Dollars;
+    readonly isLowered: boolean;
     readonly kind: PayoutPlannerResultKind.Ready;
     readonly liveTriggerNote: null | string;
     readonly netAfterSplit: Dollars;
     readonly path: readonly PayoutPathStep[];
     readonly readiness: EligiblePayoutReadiness;
     readonly retainedCushion: PayoutPlannerRetainedCushion;
-    readonly ruleCappedWithdrawable: Dollars;
     readonly simStayCeiling: null | SimStayCeiling;
 }
 
@@ -178,6 +199,42 @@ export interface SimStayCeiling {
     readonly cumulativePayoutLimit: Dollars;
     readonly fetchedOn: string;
     readonly sourceUrl: string;
+}
+
+export function isTerminalPayoutGate(gate: PayoutGate): boolean {
+    return TERMINAL_GATES.has(gate);
+}
+
+export function joinedPayoutPath(
+    path: readonly PayoutPathStep[],
+): readonly PayoutPathStep[] {
+    const isOpen = (gate: PayoutGate) =>
+        path.some((step) => step.gate === gate && !step.satisfied);
+    const leading = [
+        PayoutGate.NothingWithdrawable,
+        PayoutGate.BelowMinRequest,
+    ].find(isOpen);
+    if (leading === undefined) return path;
+    const isJoined = (step: PayoutPathStep) =>
+        !step.satisfied &&
+        step.gate !== leading &&
+        AMOUNT_GATES.has(step.gate) &&
+        (leading === PayoutGate.NothingWithdrawable ||
+            step.gate === PayoutGate.BelowFullRequest);
+    const joined = path.filter(isJoined);
+    return path
+        .filter((step) => !isJoined(step))
+        .map((step) =>
+            step.gate === leading
+                ? {
+                      ...step,
+                      remaining: Math.max(
+                          step.remaining ?? 0,
+                          ...joined.map(({ remaining }) => remaining ?? 0),
+                      ),
+                  }
+                : step,
+        );
 }
 
 export function payoutBlockReasonText(
@@ -242,9 +299,9 @@ export function payoutPathStepText(
             });
         }
         case PayoutPathStepUnit.Dollars: {
-            if (step.remaining === 0) return gate;
+            if (step.remaining < 1) return gate;
             return t('payoutGate.step.dollars', {
-                amount: format.wholeOrCentsCurrency(step.remaining),
+                amount: format.currency(Math.ceil(step.remaining)),
                 gate,
             });
         }
@@ -258,6 +315,7 @@ export function payoutWaitText(
     { format, t }: ToolPagesText,
     wait: null | PayoutWait,
     reason: PayoutBlockReason,
+    path: readonly PayoutPathStep[] = [],
 ): string {
     const resolved = wait ?? unmeasuredWaitFor(reason);
     if (resolved === null) return t('payoutGate.wait.never');
@@ -272,9 +330,19 @@ export function payoutWaitText(
             return t('payoutGate.wait.noClosedForm');
         }
         case PayoutWaitBasis.Profit: {
-            return t('payoutGate.wait.profit', {
-                amount: format.wholeOrCentsCurrency(resolved.profitStillNeeded),
-            });
+            const missing = Math.max(
+                resolved.profitStillNeeded,
+                ...path.flatMap(({ remaining, satisfied, unit }) =>
+                    satisfied || unit !== PayoutPathStepUnit.Dollars
+                        ? []
+                        : [remaining ?? 0],
+                ),
+            );
+            return missing < 1
+                ? t('payoutGate.wait.someProfit')
+                : t('payoutGate.wait.profit', {
+                      amount: format.currency(Math.ceil(missing)),
+                  });
         }
         case PayoutWaitBasis.QualifyingDays: {
             return t('payoutGate.wait.qualifyingDays', {
@@ -288,13 +356,16 @@ export function payoutWaitText(
 export function planPayoutOutlook(
     request: PayoutPlannerOutlookRequest,
 ): PayoutPlannerOutlook {
-    const { account, isEligible, spec } = request;
+    const { account, isEligible, requestSize, spec } = request;
     if (account.fundedTracker === null) {
         throw new Error(
             'planPayoutOutlook: expected a funded account with a payout tracker',
         );
     }
-    const base = toSimInputs(account.plan, spec);
+    const base = toSimInputs(
+        account.plan,
+        withPayoutRequest(spec, requestSize),
+    );
     const projection = runNextPayoutProjection(account.plan, {
         base,
         policy: spec.enginePolicy,
@@ -316,7 +387,9 @@ export function planPayoutOutlook(
         }),
         projection,
         stakeComparison: isEligible
-            ? payoutStakeComparison(account, spec)
+            ? payoutStakeComparison(account, spec, {
+                  requestNowDollars: requestSize,
+              })
             : null,
     };
 }
@@ -332,7 +405,7 @@ export function planPayoutReadiness(
     } catch (error) {
         if (error instanceof ImplausibleSnapshotError) {
             return {
-                issues: error.issues,
+                issues: issuesOf(input, error.issues),
                 kind: PayoutPlannerResultKind.Implausible,
             };
         }
@@ -390,12 +463,14 @@ export function planPayoutReadiness(
         minimumPayoutRequest(input.plan),
     );
 
-    const path = payoutPath(
-        state,
-        input.plan,
-        fundedTracker,
-        retainedCushion.amount,
-        input.requestSize,
+    const path = joinedPayoutPath(
+        payoutPath(
+            state,
+            input.plan,
+            fundedTracker,
+            retainedCushion.amount,
+            input.requestSize,
+        ),
     );
 
     switch (readiness.kind) {
@@ -417,25 +492,29 @@ export function planPayoutReadiness(
                     text,
                     readiness.wait,
                     readiness.reason,
+                    path,
                 ),
             };
         }
         case PayoutReadinessKind.Eligible: {
+            const isLowered =
+                input.requestSize - readiness.requestedAmount > ONE_CENT / 2;
             return {
                 account,
                 firmMinimumNotice: notice,
-                kind: PayoutPlannerResultKind.Ready,
-                liveTriggerNote,
-                netAfterSplit: dollars(readiness.traderReceives),
-                path,
-                readiness,
-                retainedCushion,
-                ruleCappedWithdrawable: ruleCappedWithdrawable(
+                highestPossible: highestPayoutNow(
                     input.plan,
                     fundedTracker,
                     state,
                     retainedCushion.amount,
                 ),
+                isLowered,
+                kind: PayoutPlannerResultKind.Ready,
+                liveTriggerNote,
+                netAfterSplit: dollars(readiness.traderReceives),
+                path: isLowered ? withLoweredRequest(path) : path,
+                readiness,
+                retainedCushion,
                 simStayCeiling: simStayCeilingOf(input.plan),
             };
         }
@@ -502,13 +581,22 @@ function blockingGateOf(
         : undefined;
 }
 
+function issuesOf(
+    input: PayoutPlannerAccountInput,
+    issues: readonly SnapshotPlausibilityIssue[],
+): readonly SnapshotPlausibilityIssue[] {
+    if (input.peak !== null || input.stored !== null) return issues;
+    const others = issues.filter(({ field }) => !PEAK_FIELDS.has(field));
+    return others.length === 0 ? issues : others;
+}
+
 function missingInputsOf(
     input: PayoutPlannerAccountInput,
     readiness: PayoutReadiness,
     cycleProfit: number,
 ): readonly PayoutPlannerMissingInput[] {
     const gate = blockingGateOf(readiness);
-    if (gate === undefined || (gate !== null && TERMINAL_GATES.has(gate))) {
+    if (gate === undefined || (gate !== null && isTerminalPayoutGate(gate))) {
         return [];
     }
     const read = payoutInputsRead(input.plan, input.payoutsTaken);
@@ -632,7 +720,7 @@ function storedFieldsOf(
 function unmeasuredWaitFor(reason: PayoutBlockReason): null | PayoutWait {
     switch (reason.kind) {
         case PayoutBlockReasonKind.Gate: {
-            return TERMINAL_GATES.has(reason.gate)
+            return isTerminalPayoutGate(reason.gate)
                 ? null
                 : { basis: PayoutWaitBasis.NoClosedForm };
         }
@@ -643,4 +731,14 @@ function unmeasuredWaitFor(reason: PayoutBlockReason): null | PayoutWait {
             return null;
         }
     }
+}
+
+function withLoweredRequest(
+    path: readonly PayoutPathStep[],
+): readonly PayoutPathStep[] {
+    return path.map((step) =>
+        LOWERED_GATES.has(step.gate)
+            ? { ...step, remaining: null, satisfied: false }
+            : step,
+    );
 }

@@ -29,7 +29,7 @@ export function AccountEditPage({ id }: { readonly id: string }) {
             <PageHeader
                 backLink={{
                     href: accountRoute,
-                    label: t('pages.edit.back'),
+                    label: label ?? <SkeletonText className="w-32" />,
                 }}
                 lead={t('pages.edit.lead')}
                 title={

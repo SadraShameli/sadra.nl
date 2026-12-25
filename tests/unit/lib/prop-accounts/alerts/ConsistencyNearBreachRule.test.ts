@@ -319,9 +319,7 @@ describe('ConsistencyBrokenRule and ConsistencyNearBreachRule', () => {
                 accounts: [account],
                 accountStates: [reconstructedEntry(account.id, plan, funded)],
             });
-            expect(alerts[0]?.message).toContain(
-                'more profit before the next payout',
-            );
+            expect(alerts[0]?.message).toContain('more before the next payout');
         });
     });
 });

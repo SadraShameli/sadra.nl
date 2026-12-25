@@ -24,10 +24,7 @@ import {
     type UncertainValue,
 } from '~/lib/prop-calculator/stats';
 
-import {
-    PercentSizingScope,
-    requirePositionSizing,
-} from './dayPolicyValidation';
+import { requirePositionSizing } from './dayPolicyValidation';
 import { SIM_DEFAULTS } from './SimDefaults';
 import {
     type LiveDayRunOptions,
@@ -366,7 +363,7 @@ export function simulateLiveAccount(inputs: LiveSimInputs): LiveOutputs {
         payoutRequestSizeInput,
     );
     const winrate = fraction(winrateInput);
-    const positionSizing = requirePositionSizing(PercentSizingScope.Live, {
+    const positionSizing = requirePositionSizing({
         instrument,
         stopPoints,
     });

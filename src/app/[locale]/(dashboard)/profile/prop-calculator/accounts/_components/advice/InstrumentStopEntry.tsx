@@ -49,7 +49,7 @@ export function InstrumentStopEntry({
     return (
         <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-end gap-3">
-                <Field className="w-auto">
+                <Field className="w-24 shrink-0">
                     <FieldLabel htmlFor={instrumentId}>
                         {t('advicePanel.instrument')}
                     </FieldLabel>
@@ -75,7 +75,10 @@ export function InstrumentStopEntry({
                         </SelectContent>
                     </Select>
                 </Field>
-                <Field className="w-auto" data-invalid={isStopInvalid}>
+                <Field
+                    className="min-w-32 flex-1 md:w-56 md:flex-none"
+                    data-invalid={isStopInvalid}
+                >
                     <FieldLabel htmlFor={stopId}>
                         {toolsText.t('fieldLabel.stopPoints')}
                     </FieldLabel>
@@ -84,7 +87,6 @@ export function InstrumentStopEntry({
                             isStopInvalid ? stopErrorId : undefined
                         }
                         aria-invalid={isStopInvalid || undefined}
-                        className="w-32"
                         id={stopId}
                         inputMode="decimal"
                         onChange={onStopInputChange}

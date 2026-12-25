@@ -24,6 +24,12 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '~/components/ui/popover';
+import {
+    Sheet,
+    SheetContent,
+    SheetSide,
+    SheetTitle,
+} from '~/components/ui/sheet';
 import { useDoesMediaMatch } from '~/components/useDoesMediaMatch';
 import { useIsClient } from '~/components/useIsClient';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
@@ -137,9 +143,22 @@ export function DateRangePicker({
 }: DateRangePickerProperties) {
     const { format, t } = useText('common');
     const isClient = useIsClient();
+    const isWide = useDoesMediaMatch(WIDE_SCREEN);
     const [isOpen, setIsOpen] = React.useState(false);
+    const pickCalendar = (
+        <RangeCalendar
+            {...calendar}
+            isWide={isWide}
+            onChange={onChange}
+            onQuickChoice={(range) => {
+                onChange(range);
+                setIsOpen(false);
+            }}
+            value={value}
+        />
+    );
     return (
-        <Popover onOpenChange={setIsOpen} open={isOpen}>
+        <Popover onOpenChange={setIsOpen} open={isOpen && isWide}>
             <PopoverTrigger asChild>
                 <Button
                     aria-label={ariaLabel}
@@ -163,16 +182,20 @@ export function DateRangePicker({
                 </Button>
             </PopoverTrigger>
             <PopoverContent align={align} className={CALENDAR_POPOVER_CLASS}>
-                <RangeCalendar
-                    {...calendar}
-                    onChange={onChange}
-                    onQuickChoice={(range) => {
-                        onChange(range);
-                        setIsOpen(false);
-                    }}
-                    value={value}
-                />
+                {pickCalendar}
             </PopoverContent>
+            <Sheet onOpenChange={setIsOpen} open={isOpen && !isWide}>
+                <SheetContent
+                    aria-describedby={undefined}
+                    className="max-h-[calc(100dvh-4rem)] gap-0 overflow-y-auto rounded-t-xl"
+                    side={SheetSide.Bottom}
+                >
+                    <SheetTitle className="px-4 pt-4 text-base">
+                        {ariaLabel ?? t('datePicker.pickRange')}
+                    </SheetTitle>
+                    {pickCalendar}
+                </SheetContent>
+            </Sheet>
         </Popover>
     );
 }
@@ -219,6 +242,7 @@ function quickRange(
 
 function RangeCalendar({
     calendarStart,
+    isWide,
     maxDate,
     minDate,
     onChange,
@@ -236,15 +260,15 @@ function RangeCalendar({
     | 'value'
     | 'weekStartsOn'
 > & {
+    readonly isWide: boolean;
     readonly onQuickChoice: (range: DateRange) => void;
 }) {
     const { t } = useText('common');
-    const isWide = useDoesMediaMatch(WIDE_SCREEN);
     const [today] = React.useState(() => startOfDay(new Date()));
     const isPast = span === DateSpan.Past;
     const lastDay = isPast ? earliestOf([today, maxDate ?? today]) : maxDate;
     return (
-        <div className="flex w-82 flex-col md:w-auto md:flex-row">
+        <div className="flex flex-col md:flex-row">
             {isPast && (
                 <div
                     aria-label={t('datePicker.quickChoices')}

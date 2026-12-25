@@ -77,11 +77,11 @@ describe('SnapshotFields in Dutch', () => {
         expect(textContent).toContain('(optioneel)');
         expect(textContent).not.toContain('Zoals je firm het toont.');
         expect(textContent).toContain(
-            'Gebruik een komma voor centen en maximaal 2 decimalen',
+            'Vul een bedrag met hoogstens 2 decimalen in',
         );
         expect(textContent).toContain('mag niet leeg zijn');
         expect(textContent).toContain(
-            'er is al een snapshot opgeslagen voor dit account op deze datum',
+            'Dit account heeft al een saldo op deze datum',
         );
         expect(textContent).not.toContain('error-text:');
     });

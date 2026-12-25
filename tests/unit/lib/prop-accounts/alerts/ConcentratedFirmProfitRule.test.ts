@@ -222,7 +222,7 @@ describe('ConcentratedFirmProfitRule', () => {
             rulebook: rulebookWith(2, null),
         });
         expect(alert?.message).toContain('1 funded account has an old balance');
-        expect(alert?.message).toContain('and 1 account could not be');
+        expect(alert?.message).toContain('and 1 account has no balance yet');
     });
 
     it('still warns, and says the rulebook cushion is used, when saved limits cannot be read', () => {
@@ -328,7 +328,7 @@ describe('ConcentratedFirmProfitRule', () => {
             rulebook: rulebookWith(2, null),
         });
         expect(alerts[0]?.message).toContain(
-            ', 100% of your total, from 2 funded accounts in profit.',
+            ', 100% of what all your funded accounts can pay out, from 2 funded accounts in profit.',
         );
         expect(alerts[0]?.message).not.toContain('(');
     });

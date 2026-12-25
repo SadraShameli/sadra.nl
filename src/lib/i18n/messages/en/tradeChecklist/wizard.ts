@@ -161,4 +161,6 @@ export const tradeChecklistWizardMessages = {
         oneHour: '1 hour',
         weekly: 'Week',
     },
+    windowClosed: 'This window is not open now',
+    windowClosedDetail: 'The checklist counts it as inside your trading hours.',
 } as const;

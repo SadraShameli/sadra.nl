@@ -17,6 +17,7 @@ import {
     positionSizePhases,
     type PositionSizeResult,
     positionSizeStatusText,
+    positionSizeUnits,
     siblingInstrumentSeverityText,
     siblingInstrumentText,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/positionSize/positionSizeModel';
@@ -41,6 +42,7 @@ import { type ToolsText } from '~/app/[locale]/(dashboard)/profile/prop-calculat
 import { useToolRulebook } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolRulebook';
 import { ValueOrMissing } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ValueOrMissing';
 import { InputsBesideResults } from '~/components/InputsBesideResults';
+import { MissingValue } from '~/components/MissingValue';
 import { SampledText } from '~/components/SampledText';
 import { StatStrip, StatStripSize } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -159,6 +161,40 @@ function NumberField<T extends number>({
     );
 }
 
+function PositionSizeBar({
+    result,
+}: {
+    readonly result: null | PositionSizeResult;
+}) {
+    const { format, t } = useText('propToolPages.positionSize.summary');
+    const missing = <MissingValue />;
+    return (
+        <StatStrip
+            className="sticky bottom-0 z-10 -mx-4 rounded-none border-x-0 border-b-0 bg-ground pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
+            items={[
+                {
+                    id: 'bar-contracts',
+                    label: t('contracts'),
+                    value:
+                        result === null
+                            ? missing
+                            : `${format.count(result.contracts)} ${result.positionSizing.instrument.symbol}`,
+                },
+                {
+                    id: 'bar-leftover',
+                    label: t('leftover'),
+                    value:
+                        typeof result?.leftover === 'number'
+                            ? format.wholeOrCentsCurrency(result.leftover)
+                            : missing,
+                },
+            ]}
+            label={t('title')}
+            size={StatStripSize.Compact}
+        />
+    );
+}
+
 function PositionSizeInputs({
     onChange,
     onValidityChange,
@@ -187,7 +223,8 @@ function PositionSizeInputs({
             value: String(tierProfit),
         })),
     ];
-    const isUnitAlone = state.phase === TradingPhase.Eval || tiers.length > 0;
+    const units = positionSizeUnits(state.phase);
+    const isRoomAlone = units.length === 1 && tiers.length === 0;
     return (
         <div className="flex flex-col gap-4">
             <FieldRow>
@@ -310,7 +347,7 @@ function PositionSizeInputs({
                     plan={state.plan}
                 />
             )}
-            <FieldRow>
+            <FieldRow className={isRoomAlone ? 'md:grid-cols-1' : undefined}>
                 {tiers.length === 0 ? null : (
                     <Field>
                         <FieldLabel htmlFor="position-size-tier">
@@ -381,39 +418,41 @@ function PositionSizeInputs({
                         value={state.retryFee}
                     />
                 ) : null}
-                <Field className={isUnitAlone ? 'md:col-span-2' : undefined}>
-                    <FieldLabel htmlFor="position-size-unit">
-                        {t('unit')}
-                    </FieldLabel>
-                    <Select
-                        onValueChange={(value) => {
-                            const unit = parsePositionSizeUnit(value);
-                            if (unit !== null) onChange({ unit });
-                        }}
-                        value={state.unit}
-                    >
-                        <SelectTrigger id="position-size-unit">
-                            <SelectValue>
-                                {riskDisplayUnitLabel(
-                                    toolsText,
-                                    engineText,
-                                    state.unit,
-                                )}
-                            </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                            {Object.values(RiskDisplayUnit).map((unit) => (
-                                <SelectItem key={unit} value={unit}>
+                {units.length === 1 ? null : (
+                    <Field className="md:col-span-2">
+                        <FieldLabel htmlFor="position-size-unit">
+                            {t('unit')}
+                        </FieldLabel>
+                        <Select
+                            onValueChange={(value) => {
+                                const unit = parsePositionSizeUnit(value);
+                                if (unit !== null) onChange({ unit });
+                            }}
+                            value={state.unit}
+                        >
+                            <SelectTrigger id="position-size-unit">
+                                <SelectValue>
                                     {riskDisplayUnitLabel(
                                         toolsText,
                                         engineText,
-                                        unit,
+                                        state.unit,
                                     )}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </Field>
+                                </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                                {units.map((unit) => (
+                                    <SelectItem key={unit} value={unit}>
+                                        {riskDisplayUnitLabel(
+                                            toolsText,
+                                            engineText,
+                                            unit,
+                                        )}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </Field>
+                )}
             </FieldRow>
         </div>
     );
@@ -437,14 +476,14 @@ function PositionSizeSummary({
     const stop = result.exactRiskStop;
     const isInDollars = state.unit === RiskDisplayUnit.AccountDollars;
     return (
-        <div className="flex flex-col gap-4">
+        <>
             <StatStrip
                 items={[
                     {
                         ...sampledCaption(
                             t('contractsCaption', {
                                 contractRisk: result.oneContractRiskText,
-                                stop: formatPoints(format, state.stopPoints),
+                                stop: format.exact(state.stopPoints),
                             }),
                         ),
                         id: 'contracts',
@@ -455,21 +494,24 @@ function PositionSizeSummary({
                 size={StatStripSize.Large}
             />
             <StatStrip
+                className="max-md:-mt-5 max-md:border-t-0"
                 items={[
                     {
                         caption:
                             result.placedRisk === null
                                 ? t('limitBinds')
-                                : t(
-                                      result.leftover === 0
-                                          ? 'nothingLeft'
-                                          : 'leftoverCaption',
-                                      {
-                                          amount: format.wholeOrCentsCurrency(
-                                              result.placedRisk,
-                                          ),
-                                      },
-                                  ),
+                                : result.contracts === 0
+                                  ? t('noWholeContract')
+                                  : t(
+                                        result.leftover === 0
+                                            ? 'nothingLeft'
+                                            : 'leftoverCaption',
+                                        {
+                                            amount: format.wholeOrCentsCurrency(
+                                                result.placedRisk,
+                                            ),
+                                        },
+                                    ),
                         id: 'leftover',
                         label: t('leftover'),
                         value: (
@@ -575,11 +617,11 @@ function PositionSizeSummary({
                     })}
                 </p>
             )}
-            {result.riskDisplay.isFallback ? (
-                <p className="text-sm text-muted-foreground">
-                    {t('evNeedsAccount')}
+            {result.roomWarning === null ? null : (
+                <p className="text-sm">
+                    <WarningNote>{result.roomWarning}</WarningNote>
                 </p>
-            ) : null}
+            )}
             {result.refusal === null ? null : (
                 <p className="text-sm">
                     <WarningNote>{writeError(result.refusal)}</WarningNote>
@@ -604,7 +646,7 @@ function PositionSizeSummary({
                     {note}
                 </p>
             ))}
-        </div>
+        </>
     );
 }
 
@@ -615,7 +657,9 @@ function PositionSizeTool({ search }: { readonly search: string }) {
     const { t } = toolText;
     const [initialParameters] = useState(() => new URLSearchParams(search));
     const { userRulebook } = useToolRulebook();
-    const savedUnit = userRulebook?.display.riskUnit ?? null;
+    const savedUnit = parsePositionSizeUnit(
+        userRulebook?.display.riskUnit ?? '',
+    );
     const [isUnitChosen, setIsUnitChosen] = useState(
         () =>
             parsePositionSizeUnit(
@@ -625,13 +669,16 @@ function PositionSizeTool({ search }: { readonly search: string }) {
     const [inputs, setInputs] = useState(() =>
         decodePositionSize(initialParameters),
     );
-    const state = useMemo(
-        () => ({
+    const state = useMemo(() => {
+        const unit =
+            isUnitChosen || savedUnit === null ? inputs.unit : savedUnit;
+        return {
             ...inputs,
-            unit: isUnitChosen || savedUnit === null ? inputs.unit : savedUnit,
-        }),
-        [inputs, isUnitChosen, savedUnit],
-    );
+            unit: positionSizeUnits(inputs.phase).includes(unit)
+                ? unit
+                : RiskDisplayUnit.AccountDollars,
+        };
+    }, [inputs, isUnitChosen, savedUnit]);
     const [invalidFields, setInvalidFields] = useState<
         ReadonlySet<PositionSizeUrlParameter>
     >(() => new Set());
@@ -686,18 +733,23 @@ function PositionSizeTool({ search }: { readonly search: string }) {
             <InputsBesideResults
                 className="app-prop-calculator__position-size lg:grid-cols-2"
                 inputs={
-                    <section aria-labelledby={INPUTS_HEADING_ID}>
-                        <ToolPanel
-                            title={t('positionSize.input.title')}
-                            titleId={INPUTS_HEADING_ID}
-                        >
-                            <PositionSizeInputs
-                                onChange={change}
-                                onValidityChange={changeValidity}
-                                state={state}
-                            />
-                        </ToolPanel>
-                    </section>
+                    <>
+                        <section aria-labelledby={INPUTS_HEADING_ID}>
+                            <ToolPanel
+                                title={t('positionSize.input.title')}
+                                titleId={INPUTS_HEADING_ID}
+                            >
+                                <PositionSizeInputs
+                                    onChange={change}
+                                    onValidityChange={changeValidity}
+                                    state={state}
+                                />
+                            </ToolPanel>
+                        </section>
+                        <PositionSizeBar
+                            result={isInputValid ? result : null}
+                        />
+                    </>
                 }
                 results={
                     <section aria-labelledby={RESULT_HEADING_ID}>

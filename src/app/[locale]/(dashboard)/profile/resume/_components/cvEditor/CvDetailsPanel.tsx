@@ -40,6 +40,9 @@ export function CvDetailsPanel({
                             form={form}
                             label={t('editor.details.headline')}
                             name="document.headline"
+                            placeholder={t(
+                                'editor.details.headlinePlaceholder',
+                            )}
                         />
                         {!isLanguageFixed && (
                             <FormSelectField

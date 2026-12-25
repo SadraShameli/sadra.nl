@@ -45,6 +45,7 @@ import {
     type FromStateDetailRequests,
     fromStateDetailRequestsOf,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/fromStateDetail';
+import { isPayoutAfterBalance } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/isPayoutAfterBalance';
 import { previousAccountOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/accountFromStateModel';
 import {
     type EngineSlot,
@@ -102,7 +103,6 @@ import {
 import {
     DEFAULT_RULEBOOK,
     type MeasuredRebuyLag,
-    payoutAfterSnapshotReason,
     type ReconstructedAccount,
     ReconstructedLiveKind,
     type RulebookParameters,
@@ -447,12 +447,6 @@ function inputOf(
             };
         }
     }
-}
-
-function isPayoutAfterBalance({
-    pendingPayouts,
-}: ReconstructedAccount): boolean {
-    return payoutAfterSnapshotReason(pendingPayouts ?? 0) !== null;
 }
 
 function ledgerOnlyPrepared(

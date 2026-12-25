@@ -155,7 +155,8 @@ describe('pinScenario', () => {
             trials: 100,
         });
         expect(pinScenario(state, result)).toEqual({
-            planName: `${state.firm.displayName} ${state.plan.label}`,
+            firm: state.firm,
+            plan: state.plan,
             result,
         });
     });

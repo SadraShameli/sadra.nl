@@ -4,10 +4,10 @@ import { useQuery } from '@tanstack/react-query';
 import {
     Archive,
     ArchiveRestore,
+    BookOpen,
     ExternalLink,
     Pencil,
-    Plus,
-    Wallet,
+    Upload,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -25,6 +25,7 @@ import {
 } from '~/components/RowActionsMenu';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import {
@@ -210,7 +211,7 @@ export function AccountsTableWithValues({
             <EmptyStatePanel
                 action={<FirstSteps />}
                 description={t('accounts.empty.description')}
-                icon={Wallet}
+                icon={THING_ICON[Thing.Account]}
                 title={t('accounts.empty.title')}
             />
         );
@@ -340,10 +341,7 @@ export function AccountsTableWithValues({
                     ]}
                     data={[...visible]}
                     emptyState={
-                        <EmptyState
-                            description={t('accounts.noMatch.description')}
-                            title={t('accounts.noMatch.title')}
-                        />
+                        <EmptyState title={t('accounts.noMatchTitle')} />
                     }
                     filterPlaceholder={t('accounts.filter.search')}
                     hasExternalFilters={hasActiveAccountFilters(filters)}
@@ -386,7 +384,7 @@ function accountColumns(
                 [
                     account.label,
                     accountFirmLabel(accountsText, account, externalFirms),
-                    accountPlanLabel(account),
+                    accountPlanLabel(accountsText, account),
                     accountStageLabel(accountsText, account.stage),
                     accountStatusLabel(text, account.status),
                     ...account.tags,
@@ -409,7 +407,7 @@ function accountColumns(
                 activeValuesOf(valueColumns, account)?.action.text,
             cell: valueCell(
                 valueColumns,
-                (account) => inactiveReason(text, account),
+                () => <MissingValue reason={t('values.endedNotValued')} />,
                 <ComputingFigure />,
                 (columns, account) => (
                     <NextActionFigure
@@ -669,7 +667,7 @@ function AccountNameCell({
     const details = [
         accountStageLabel(accountsText, account.stage),
         accountFirmLabel(accountsText, account, externalFirms),
-        accountPlanLabel(account),
+        accountPlanLabel(accountsText, account),
         ...(row.isLedgerOnly ? [t('accounts.ledgerOnly')] : []),
     ];
     return (
@@ -792,34 +790,21 @@ function encodeOption(value: string): string {
 function FirstSteps() {
     const { t } = useText('propAccountDetail');
     return (
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="flex w-full flex-col gap-2 md:w-max md:flex-row">
             <Button asChild>
-                <Link href={routes.propCalculator.accounts.new}>
-                    <Plus />
-                    {t('accounts.empty.add')}
-                </Link>
-            </Button>
-            <Button asChild variant="outline">
                 <Link href={routes.propCalculator.accounts.import}>
+                    <Upload />
                     {t('accounts.empty.import')}
                 </Link>
             </Button>
             <Button asChild variant="outline">
                 <Link href={routes.propCalculator.accounts.rulebook}>
+                    <BookOpen />
                     {t('accounts.empty.rulebook')}
                 </Link>
             </Button>
         </div>
     );
-}
-
-function inactiveReason(
-    text: AccountDetailText,
-    account: AccountListRow['account'],
-): string {
-    return account.archivedAt === null
-        ? accountStatusLabel(text, account.status)
-        : text.t('accounts.archived');
 }
 
 function PendingLines({

@@ -103,8 +103,8 @@ const RESERVED_TEXT: Readonly<Record<string, readonly string[]>> = {
     'payout planner': ['Your own payout amount gives the highest net.'],
     simulator: [
         'With last payout',
-        'Average payout with 5 accounts, usually',
-        'Number of payouts with 5 accounts, usually',
+        'Paid out per account with 5 accounts, usually',
+        'Payouts per account with 5 accounts, usually',
     ],
     sizing: ['The star marks the risk that earns the most per month.'],
     'strategy lab': ['earns the most: $1,235 per month.'],

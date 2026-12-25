@@ -12,8 +12,9 @@ export const bankrollMessages = {
     batch: {
         compoundDistribution: 'The chance of a loss comes from the simulation.',
         empty: 'Enter a number of attempts to see the result.',
-        fundedValueRatio:
-            'What a funded account pays for each $1 an attempt costs',
+        fundedValueRatio: 'Payouts once funded, for each $1 of cost',
+        fundedValueRatioInfo:
+            'What a funded account pays for each $1 an attempt costs.',
         info: 'What a fixed number of attempts earns, and the chance that they lose money together.',
         lossProbability: 'Chance of a loss',
         meanNet: 'Expected net',
@@ -21,6 +22,7 @@ export const bankrollMessages = {
     },
     curve: {
         attempts: 'Attempts',
+        belowAttempt: 'Too low for one attempt ({cost}).',
         budget: 'Budget',
         empty: 'Enter budgets to see what each one brings.',
         expectedNet: 'Expected net',
@@ -92,7 +94,7 @@ export const bankrollMessages = {
             label: 'Accepted loss risk (%)',
         },
         'monthly-budget': {
-            info: 'The most you spend on new attempts in one month.',
+            info: 'The most you spend on new attempts in one month of 21 trading days. A new month starts on the last day of a month in the table, so that month can show more.',
             label: 'Monthly budget ($)',
         },
         'payout-lag': {
@@ -126,7 +128,7 @@ export const bankrollMessages = {
         changes: 'Amounts and points show the difference with how it is now.',
         deltaEvPerAttempt: 'Per attempt',
         deltaMonthlyNet: 'Net per month',
-        deltaPass: 'Chance to pass',
+        deltaPass: 'Chance to pass the eval',
         deltaPays: 'Chance of a payout',
         empty: 'Enter your bankroll above and at least one list of values to try.',
         info: 'Change one thing at a time and see what it does to your results.',
@@ -138,13 +140,14 @@ export const bankrollMessages = {
         },
         label: {
             conflictsWithEvalSizing:
-                'Another risk or number of trades does not follow your rules for evals.',
+                'Rows with another risk or number of trades do not follow {owner, select, user {your rules} other {the standard rules}} for evals.',
             requestUnchanged:
-                'The payout amount in your rulebook stays the same.',
+                'Rows with another payout amount do not change {owner, select, user {your rulebook} other {the standard rules}}.',
         },
         lever: 'What changes',
         lossRisk: 'Chance of a loss',
         named: '{name}: {value}',
+        sameAsNow: 'Same as now',
         title: 'What makes the most difference?',
     },
     projection: {
@@ -153,7 +156,7 @@ export const bankrollMessages = {
         bankrollP90: 'Good case',
         cardsBought: 'Attempts bought',
         empty: 'Enter your bankroll and how far to look ahead.',
-        finalNetNegative: 'Chance of a loss at the end',
+        finalNetNegative: 'Chance of a loss after {days} trading days',
         info: 'What happens to your bankroll when you use payouts to buy new attempts.',
         month: 'Month',
         monthDay: '{month} (day {day})',
@@ -163,6 +166,7 @@ export const bankrollMessages = {
         payoutsP50: 'Payouts',
         showTable: 'Table per month',
         spendP50: 'Spend',
+        tableNote: 'The middle for each month. Tap a month for the rest.',
         title: 'Your bankroll month by month',
     },
     rulebook: {
@@ -190,16 +194,17 @@ export const bankrollMessages = {
         empty: 'Enter your bankroll and risk B.',
         evPerAttempt: 'Expected per attempt',
         info: 'Two risks can earn the same per attempt, while one of them loses your bankroll much more often.',
-        lossRisk: 'Chance of a loss',
+        lossRisk: 'Chance of a loss with all attempts',
         noPayout: 'Chance of no payout',
-        title: 'Same result, different risk',
+        title: 'Per attempt: risk A and risk B',
     },
     setup: {
         attemptCost: 'Attempt cost',
         attemptPays: 'Chance that an attempt pays out',
         attemptsAffordable: 'Attempts you can buy',
         bankrollHint: 'What you can spend on attempts.',
-        batchNetNegative: 'Chance of a loss',
+        batchNetNegative:
+            'Chance of a loss after {attempts, select, 1 {1 attempt} other {{attempts} attempts}}',
         budgetShort:
             'You need at least {budget} ({attemptsText} {attempts, plural, one {attempt} other {attempts}}) for the chance of a loss you accept',
         budgetWithAttempts:
@@ -208,7 +213,8 @@ export const bankrollMessages = {
         horizonHint: '252 is one year.',
         ignoresPayoutSize: 'Does not look at the size of payouts.',
         info: 'How likely you lose money with this bankroll, and how much you need to be safer.',
-        lossThresholdHint: 'Empty uses your rulebook.',
+        lossThresholdHint:
+            'Empty uses {owner, select, user {your rulebook} other {the standard rules}}.',
         maxAttempts:
             'Your inputs allow {attempts, select, 1 {1 attempt} other {{attempts} attempts}}, but these figures count one attempt at a time.',
         minimumBudget: 'Bankroll you need',
@@ -227,7 +233,8 @@ export const bankrollMessages = {
     },
     setupRealized: {
         attemptPays: 'Attempts that paid out',
-        batchNetNegative: 'Chance of a loss',
+        batchNetNegative:
+            'Chance of a loss after {attempts, select, 1 {1 attempt} other {{attempts} attempts}}',
         emptyLead: 'Your own figures appear once an attempt has ended.',
         emptyTitle: 'No ended attempts yet',
         failure: 'Your own figures could not be loaded.',
@@ -240,21 +247,22 @@ export const bankrollMessages = {
             'Your ended attempts lost money on average, so no bankroll makes this safe.',
         sampleNote: '{note}.',
         sampleSize: '{count, select, 1 {1 attempt} other {{count} attempts}}',
-        source: 'Based on {count} ended attempts; copied accounts count once.',
-        tooFew: 'You have {count, plural, one {# ended attempt} other {# ended attempts}}. From {minimum} on, your own chance and bankroll are shown here.',
+        source: 'Based on {count} attempts that ended or had time for a payout; copied accounts count once.',
+        tooFew: 'You have {count, plural, one {# attempt} other {# attempts}} that ended or had time for a payout. From {minimum} on, your own chance and bankroll are shown here.',
     },
     strategy: {
         heading: 'Risk {label}',
         headingWithRisk: 'Risk {label}: {risk} per trade',
     },
     tab: {
-        attempts: 'Attempts and budgets',
-        compare: 'Two risks',
+        attempts: 'Attempts',
+        compare: '2 risks',
         'look-ahead': 'Look ahead',
-        'what-if': 'Change one thing',
+        'what-if': 'What if',
     },
     twoStrategies: {
-        conflict: 'Another risk than now does not follow your rules for evals.',
+        conflict:
+            'Another risk than now does not follow {owner, select, user {your rules} other {the standard rules}} for evals.',
         empty: 'Enter your bankroll, how far to look ahead, and risk B.',
         info: 'Compares your current risk (A) with another risk (B). Everything else stays the same.',
         riskA: 'Risk A is {risk}, from your inputs.',

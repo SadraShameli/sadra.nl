@@ -6,6 +6,7 @@ import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 
 import { Button } from '~/components/ui/button';
 import { useReturnFocus } from '~/components/ui/use-return-focus';
+import { WINDOW_BUTTONS_CLASS } from '~/components/ui/window-buttons';
 import { cn } from '~/lib/utilities';
 
 function AlertDialog({
@@ -97,7 +98,8 @@ function AlertDialogFooter({
     return (
         <div
             className={cn(
-                'flex flex-wrap items-center justify-end gap-2 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2',
+                WINDOW_BUTTONS_CLASS,
+                'group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2',
                 className,
             )}
             data-slot="alert-dialog-footer"

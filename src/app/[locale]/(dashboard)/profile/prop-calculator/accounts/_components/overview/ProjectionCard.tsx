@@ -8,19 +8,21 @@ import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
 import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
+import { DataTableColumnsMenuPlace } from '~/components/ui/data-table-columns-menu';
 import { SkeletonText } from '~/components/ui/skeleton';
-import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { useText } from '~/lib/i18n/useText';
 
+import { CalculationNotes } from './CalculationNotes';
 import { ModelFailureNote, ModelStatusPanel } from './ModelStatusPanel';
 import {
     ExpectedNetStatus,
     type ProjectionCardModel,
     type ProjectionRow,
 } from './overviewModel';
-import { InfoLines, InfoStack, OverviewPanel } from './OverviewPanel';
+import { OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
 import { OverviewTable } from './OverviewTable';
+import { PlanSelect } from './PlanSelect';
 
 enum ProjectionCardColumn {
     Accounts = 'accounts',
@@ -48,6 +50,7 @@ export const ProjectionCard = memo(function ProjectionCard({
 }: {
     readonly model: ProjectionCardModel;
 }) {
+    const [columnsPlace, setColumnsPlace] = useState<HTMLElement | null>(null);
     const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
@@ -68,22 +71,9 @@ export const ProjectionCard = memo(function ProjectionCard({
     }
     return (
         <OverviewPanel
+            actions={<DataTableColumnsMenuPlace ref={setColumnsPlace} />}
             hasCalculatedFigures
-            info={
-                <InfoStack>
-                    {model.rows.map((row) => (
-                        <p key={row.key}>
-                            {row.plan}: {row.labels.startBasis};{' '}
-                            {row.labels.trials}; {row.labels.horizon};{' '}
-                            {row.labels.retainedCushion};{' '}
-                            {row.labels.payoutPolicy};{' '}
-                            {row.labels.lifetimeCapBasis};{' '}
-                            {row.labels.tradesPerDay}. {row.labels.creditBasis}
-                        </p>
-                    ))}
-                    <InfoLines lines={model.disclosures} />
-                </InfoStack>
-            }
+            info={t('projection.info')}
             section={OverviewSectionId.FreshStartProjection}
         >
             <ModelFailureNote
@@ -178,6 +168,7 @@ export const ProjectionCard = memo(function ProjectionCard({
                     model.rows,
                     { isLoading: model.rows.length === 0 },
                 )}
+                columnsMenuPlace={columnsPlace}
                 data={[...model.rows]}
                 hasColumnsMenu
                 initialColumnVisibility={HIDDEN_AT_FIRST}
@@ -187,6 +178,22 @@ export const ProjectionCard = memo(function ProjectionCard({
                 isLoading={model.rows.length === 0}
                 kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
+            />
+            <CalculationNotes
+                lines={model.disclosures}
+                plans={model.rows.map(({ labels, plan }) => ({
+                    facts: [
+                        labels.startBasis,
+                        labels.trials,
+                        labels.horizon,
+                        labels.retainedCushion,
+                        labels.payoutPolicy,
+                        labels.lifetimeCapBasis,
+                        labels.tradesPerDay,
+                        labels.creditBasis,
+                    ],
+                    plan,
+                }))}
             />
             <ProjectionChart rows={model.rows} />
             {model.refused.map((refusal) => (
@@ -213,26 +220,11 @@ function ProjectionChart({
         <div className="flex min-w-0 flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <PanelSubheading>{t('projection.chartTitle')}</PanelSubheading>
-                {row === undefined ? (
-                    <ToolbarSelect
-                        disabled
-                        label={t('columns.plan')}
-                        onValueChange={setChosen}
-                        options={[]}
-                        value=""
-                    />
-                ) : (
-                    <ToolbarSelect
-                        className="max-w-full"
-                        label={t('columns.plan')}
-                        onValueChange={setChosen}
-                        options={rows.map(({ key, plan }) => ({
-                            label: plan,
-                            value: key,
-                        }))}
-                        value={row.key}
-                    />
-                )}
+                <PlanSelect
+                    onValueChange={setChosen}
+                    plans={rows}
+                    value={row?.key}
+                />
             </div>
             {row?.result == null ? (
                 <ChartSkeleton />

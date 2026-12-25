@@ -70,6 +70,7 @@ export function ComponentSelect({
     const categories = weightCategories({ t });
     return (
         <ToolbarSelect
+            className="max-w-full"
             label={t('analytics.component')}
             onValueChange={(key) => {
                 const next = categories.find(

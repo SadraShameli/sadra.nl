@@ -25,7 +25,8 @@ it('streams a failed query to the browser without its bound parameters', async (
     const body = await asSseResponse(failingRun).text();
 
     expect(body).toContain('event: error');
-    expect(body).toContain('Failed query');
+    expect(body).toContain('accounting.unexpected');
+    expect(body).not.toContain('Failed query');
     expect(body).not.toContain(SEALED_SECRET);
 });
 

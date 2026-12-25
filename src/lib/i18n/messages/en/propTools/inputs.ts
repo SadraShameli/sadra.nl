@@ -29,14 +29,15 @@ export const propToolsInputsMessages = {
         earlyWithdrawal: 'One-time early withdrawal',
         earlyWithdrawalInfo:
             'Take out up to {share} of the profit (at least {minimum}) once, before you have built the required buffer. It counts as your first payout and leaves little cushion.',
-        fundedHorizonInfo: 'How many trading days after passing are simulated.',
+        fundedHorizonInfo:
+            'How many trading days after passing the eval are simulated.',
         fundedResetNote: '{terms} The reset discount applies.',
-        idleDay: 'Chance of a day without a trade',
+        idleDay: 'Chance of a day without a trade (%)',
         idleDayInfo:
             'Only matters for plans that close an account when you do not trade.',
         instrumentInfo:
             'With an instrument and a stop, your risk stays within the contract limit of the firm.',
-        liveTransferHazard: 'Chance to go live after a payout',
+        liveTransferHazard: 'Chance to go live after a payout (%)',
         liveTransferHazardInfo:
             'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
         maxAttempts: 'Attempts at most',
@@ -57,6 +58,7 @@ export const propToolsInputsMessages = {
         riskPresets: 'Common risks',
         riskUnit: 'Risk in',
         seed: 'Random number for the simulation',
+        stopMissing: 'Enter a stop to use this instrument.',
         taken: 'Used',
         title: 'How you trade',
         tradesPerDay: 'Trades per day',
@@ -67,7 +69,7 @@ export const propToolsInputsMessages = {
         done: 'Done',
         edit: 'Change inputs',
         editDescription:
-            'Every tool uses these inputs. Changes apply right away.',
+            'All tools except the payout planner use these inputs. Changes apply right away.',
         field: {
             firm: 'Firm',
             'funded-horizon': 'Funded days',
@@ -80,21 +82,21 @@ export const propToolsInputsMessages = {
             'trades-per-day': 'Trades per day',
             winrate: 'Win rate',
         },
+        invalid:
+            'A marked field does not count yet: the results keep its last valid value.',
         riskDollars: '{amount} per trade',
         riskPercent: '{percent} of the account ({amount}) per trade',
         title: 'Inputs',
     },
     objective: {
+        aims: 'The star aims for “{effective}”.',
         automatic:
             'Chosen automatically: your bankroll of {available} is below your {threshold}.',
         bankrollFailed:
             'Your bankroll could not be loaded, so this goal was not chosen for you.',
-        engineOptimum:
-            'The star marks the best risk in this simulation. It does not look at your own rules.',
-        evalLadder:
-            'Your rules: in the eval you follow the ladder of {owner}; {funded}.',
+        evalLadder: 'In the eval you follow the ladder of {owner}; {funded}.',
         evalMaxRisk:
-            'Your rules: in the eval you risk the most allowed by {owner} and stop for the day at a profit of {multiple}× that risk; {funded}.',
+            'In the eval you risk the most allowed by {owner} and stop for the day at a profit of {multiple}× that risk; {funded}.',
         fundedRisk: 'funded you risk {amount} per trade',
         hint: {
             compare: {
@@ -117,7 +119,7 @@ export const propToolsInputsMessages = {
             'Your rulebook could not be loaded, so this goal was not chosen for you.',
         select: 'Goal',
         stillAims:
-            '“{objective}” only sorts the plans to buy; the best risk here aims for “{effective}”.',
+            'This goal only sorts plans; the star aims for “{effective}”.',
         threshold: 'limit for this goal',
         thresholdAmount: 'limit of {amount}',
     },

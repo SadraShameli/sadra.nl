@@ -17,12 +17,12 @@ export const dutchLabelMessages: Translated<typeof labelMessages> = {
     currencyPicker: {
         any: 'Elke valuta',
         empty: 'Geen valuta gevonden.',
-        placeholder: 'Kies valuta…',
+        placeholder: 'Kies een valuta',
         search: 'Zoeken',
     },
     dialogs: {
         create: { pending: 'Toevoegen…', submit: 'Toevoegen' },
-        edit: { pending: 'Opslaan…', submit: 'Wijzigingen opslaan' },
+        edit: { pending: 'Opslaan…', submit: 'Opslaan' },
     },
     directions: { IN: 'In', OUT: 'Uit' },
     leads: {
@@ -59,7 +59,9 @@ export const dutchLabelMessages: Translated<typeof labelMessages> = {
     loads: {
         bankAccounts: 'de bankrekeningen',
         connections: 'je koppelingen',
+        entries: 'de mutaties',
         filters: 'de filters voor inkomsten en uitgaven',
+        imports: 'de imports',
         latestBooking: 'de datum van je laatste boeking',
         ledgerMovements: 'de grootboekmutaties',
         ledgers: 'de grootboekrekeningen',
@@ -68,6 +70,7 @@ export const dutchLabelMessages: Translated<typeof labelMessages> = {
         rulePreview: 'het voorbeeld van de regel',
         rules: 'de boekingsregels',
         run: 'deze import',
+        transactions: 'de transacties',
         vatCodes: 'de btw-codes',
     },
     mutationKinds: {

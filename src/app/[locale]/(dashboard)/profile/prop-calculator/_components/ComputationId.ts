@@ -38,14 +38,14 @@ export interface ComputationResultMap {
     [ComputationId.Advice]: AdvisorWorkerResult;
     [ComputationId.BaseSimulation]: SimOutputs;
     [ComputationId.CashFlow]: null | PortfolioTimelineResult;
-    [ComputationId.FirmComparison]: FirmComparisonRow[];
+    [ComputationId.FirmComparison]: Omit<FirmComparisonRow, 'isBest'>[];
     [ComputationId.FundedOptimizer]: FundedSweepResult;
     [ComputationId.Live]: LiveOutputs | null;
     [ComputationId.OptimalRisk]: OptimalRiskRow[];
     [ComputationId.Overview]: OverviewWorkerResult;
     [ComputationId.PayoutOutlook]: PayoutOutlookResult;
     [ComputationId.PayoutSweep]: PayoutSweepResult;
-    [ComputationId.PlanComparison]: PlanComparisonRow[];
+    [ComputationId.PlanComparison]: Omit<PlanComparisonRow, 'isBest'>[];
     [ComputationId.Planner]: SimmedEntry[];
     [ComputationId.RuleStress]: ScenarioRow[];
     [ComputationId.Sensitivity]: Cell[];

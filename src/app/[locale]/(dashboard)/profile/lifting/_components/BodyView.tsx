@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import { labelColumn } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/labelColumn';
+import { DATE_AFTER_NUMBER_CLASS } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/tableSpacing';
 import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
@@ -42,7 +43,6 @@ import {
 } from '~/lib/lifting/types';
 import { useTRPC } from '~/trpc/react';
 
-import { AddMeasurement } from './AddMeasurement';
 import {
     measurementKindName,
     measurementLabel,
@@ -79,7 +79,6 @@ export function BodyView() {
             <LoadNotice noun={t('body.noun')} query={measurements} />
             {isUnavailable ? null : measurements.data?.length === 0 ? (
                 <EmptyStatePanel
-                    action={<AddMeasurement />}
                     description={t('body.emptyDescription')}
                     icon={Ruler}
                     title={t('body.emptyTitle')}
@@ -277,6 +276,7 @@ function MeasurementsTable({
             isLoading={isLoading}
             rowId={({ id }) => id}
             skeletonRows={EXPECTED_MEASUREMENTS}
+            tableClassName={DATE_AFTER_NUMBER_CLASS}
         />
     );
 }

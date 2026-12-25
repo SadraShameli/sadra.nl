@@ -29,6 +29,7 @@ interface TimeLineChartProperties extends Pick<
         readonly label: string;
         readonly times: readonly number[];
     };
+    readonly minStep?: number;
     readonly points: readonly TimePoint[];
     readonly tickTextOf: (scale: ValueScale) => (value: number) => string;
     readonly timeText?: (at: Date) => string;
@@ -51,6 +52,7 @@ export default function TimeLineChart({
     label,
     limitLabel,
     marks,
+    minStep,
     points,
     tickTextOf,
     timeText,
@@ -72,9 +74,9 @@ export default function TimeLineChart({
                 points.flatMap(({ limit, value }) =>
                     limit == null ? [value] : [value, limit],
                 ),
-                { hasZero },
+                { hasZero, minStep },
             ),
-        [hasZero, points],
+        [hasZero, minStep, points],
     );
     if (axis === null) return null;
     const [start, end] = axis.domain;

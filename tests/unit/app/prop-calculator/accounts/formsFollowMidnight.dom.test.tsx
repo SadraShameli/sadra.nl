@@ -30,7 +30,9 @@ const MONEY_ONLY_CONTEXT = {
         stage: AccountStage.Funded,
     },
     events: [],
+    payouts: [],
     plan: null,
+    previous: null,
 } as const;
 const FIRST_DAY = '2026-09-26';
 const NEXT_DAY = '2026-09-27';
@@ -160,7 +162,8 @@ const CASES: readonly FormCase[] = [
         date: (container) => inputLabelled(container, 'Paid on'),
         dateKey: 'paidOn',
         dialog: { title: 'Add fee', trigger: 'Add fee' },
-        fill: (container) => {
+        fill: async (container) => {
+            await pickOption(inputLabelled(container, 'Kind'), 'Eval bought');
             typeInto(inputLabelled(container, 'Amount'), '99');
         },
         name: 'the fee form',
@@ -204,7 +207,7 @@ const CASES: readonly FormCase[] = [
         dateKey: 'occurredOn',
         dialog: { title: 'Add violation', trigger: 'Add violation' },
         fill: async (form) => {
-            await pickOption(inputLabelled(form, 'Type'), 'Position too large');
+            await pickOption(inputLabelled(form, 'Kind'), 'Position too large');
         },
         name: 'the violation form',
         render: (root) => {

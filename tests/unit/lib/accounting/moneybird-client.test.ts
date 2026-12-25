@@ -38,9 +38,9 @@ describe('listMoneybirdAdministrations', () => {
     });
 
     it('raises a MoneybirdApiError on a non-2xx response', async () => {
-        stubFetch({ error: 'invalid token' }, 401);
+        stubFetch({ error: 'refused the key' }, 401);
         await expect(listMoneybirdAdministrations('bad-tok')).rejects.toThrow(
-            'invalid token',
+            'refused the key',
         );
     });
 });

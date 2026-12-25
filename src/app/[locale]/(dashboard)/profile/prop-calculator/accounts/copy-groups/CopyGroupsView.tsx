@@ -1,14 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-    Layers,
-    Pencil,
-    Plus,
-    Trash2,
-    UserMinus,
-    UserPlus,
-} from 'lucide-react';
+import { Pencil, Plus, Trash2, UserMinus, UserPlus } from 'lucide-react';
 import {
     Fragment,
     type ReactNode,
@@ -42,29 +35,42 @@ import {
     RowActionsMenu,
 } from '~/components/RowActionsMenu';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
-import { StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { ConfirmDialog } from '~/components/ui/confirm-dialog';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { SkeletonText } from '~/components/ui/skeleton';
+import { WarningNote } from '~/components/WarningNote';
 import { Link } from '~/lib/i18n/navigation';
+import { sentenceOf } from '~/lib/i18n/sentenceOf';
 import { useText } from '~/lib/i18n/useText';
 import { type AccountsText } from '~/lib/prop-accounts/core';
 import { routes } from '~/lib/site/routes';
+import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
 
 import { AssignAccountDialog } from './AssignAccountDialog';
 import { type CopyGroupsText } from './copyGroupSimulationModel';
-import { copyGroupSizingSectionsOf } from './copyGroupSizingModel';
+import {
+    type CopyGroupSizingSection,
+    copyGroupSizingSectionsOf,
+} from './copyGroupSizingModel';
 import { GroupNameDialog } from './GroupNameDialog';
 import {
+    GroupNote,
     GroupSizingSection,
     type GroupSizingView,
     GroupSizingViewKind,
+    PendingGroupSizing,
 } from './GroupSizingSection';
+
+interface MemberNote {
+    readonly phoneText?: string;
+    readonly text: string;
+}
 
 export function CopyGroupsView({
     title,
@@ -122,8 +128,11 @@ export function CopyGroupsView({
             },
         }),
     );
+    const isEmpty = overview?.groups.length === 0;
+    const hasNoAccounts = accounts?.length === 0;
     const addButton = (
         <Button
+            className={cn(isEmpty && 'in-[header]:invisible')}
             disabled={isOutdated || overview === null}
             onClick={() => {
                 setIsAdding(true);
@@ -238,16 +247,16 @@ export function CopyGroupsView({
                 {overview === null && !isOutdated && (
                     <>
                         <PendingGroupSection />
-                        <PendingUnassignedSection />
+                        <PendingGroupSection />
                     </>
                 )}
                 {overview !== null && (
                     <>
-                        {overview.groups.length === 0 ? (
+                        {isEmpty ? (
                             <EmptyStatePanel
                                 action={
-                                    accounts?.length === 0 ? (
-                                        <Button asChild variant="outline">
+                                    hasNoAccounts ? (
+                                        <Button asChild>
                                             <Link
                                                 href={
                                                     routes.propCalculator
@@ -258,14 +267,16 @@ export function CopyGroupsView({
                                                 {t('addAccount')}
                                             </Link>
                                         </Button>
-                                    ) : undefined
+                                    ) : (
+                                        addButton
+                                    )
                                 }
                                 description={t(
-                                    accounts?.length === 0
+                                    hasNoAccounts
                                         ? 'emptyWithoutAccounts'
                                         : 'emptyDescription',
                                 )}
-                                icon={Layers}
+                                icon={THING_ICON[Thing.CopyGroup]}
                                 title={t('emptyTitle')}
                             />
                         ) : (
@@ -287,6 +298,9 @@ export function CopyGroupsView({
                                 groups={overview.groups}
                                 isOutdated={isOutdated}
                                 members={overview.unassigned}
+                                onCreate={(name) =>
+                                    create.mutateAsync({ name })
+                                }
                             />
                         )}
                     </>
@@ -359,13 +373,23 @@ function DeleteGroupDialog({
                 disabled={remove.isPending || isOutdated}
                 size="icon-sm"
                 type="button"
-                variant="ghost"
+                variant="destructive-ghost"
             >
                 <Trash2 />
             </Button>
         </ConfirmDialog>
     );
 }
+
+const CARD_HEAD_CLASS =
+    'max-md:[&>[data-slot=card-header]>div:first-child]:max-w-[calc(100%-8.5rem)]';
+
+const ADD_ACCOUNT_CLASS = 'md:w-auto md:rounded-md md:px-3';
+
+const MEMBER_CLASS =
+    'relative flex min-h-16 items-center gap-2 py-1.5 md:min-h-12';
+
+const NO_MEMBER_NOTES: ReadonlyMap<string, MemberNote> = new Map();
 
 function doesFit(row: CopyGroupRow, candidate: CopyGroupMember): boolean {
     return stageConflictsOf(row, candidate.stage).length === 0;
@@ -415,6 +439,10 @@ function GroupSection({
             },
         );
     };
+    const notes =
+        sizing.kind === GroupSizingViewKind.Ready
+            ? memberNotesOf(text, accountsText, sizing.section)
+            : NO_MEMBER_NOTES;
     const memberList = (members: readonly CopyGroupMember[]) => (
         <MemberList>
             {members.map((member) => (
@@ -431,6 +459,7 @@ function GroupSection({
                     isStageShown={row.isMixedStage}
                     key={member.id}
                     member={member}
+                    note={notes.get(member.id)}
                 />
             ))}
         </MemberList>
@@ -446,16 +475,19 @@ function GroupSection({
                                 aria-label={t('members.addTo', {
                                     group: group.name,
                                 })}
+                                className={ADD_ACCOUNT_CLASS}
                                 disabled={assign.isPending || isOutdated}
                                 onClick={() => {
                                     setIsAdding(true);
                                 }}
-                                size="sm"
+                                size="icon-sm"
                                 type="button"
                                 variant="outline"
                             >
                                 <Plus />
-                                {t('addAccount')}
+                                <span className="max-md:sr-only">
+                                    {t('addAccount')}
+                                </span>
                             </Button>
                         )}
                         <Button
@@ -478,6 +510,7 @@ function GroupSection({
                         />
                     </>
                 }
+                className={CARD_HEAD_CLASS}
                 contentClassName="gap-4"
                 description={groupSummary(text, row)}
                 title={group.name}
@@ -521,11 +554,6 @@ function GroupSection({
                     submitLabel={t('addAccount')}
                     title={t('members.addTo', { group: group.name })}
                 />
-                {group.notes !== null && group.notes !== '' && (
-                    <p className="m-0 text-sm whitespace-pre-line text-ink-muted">
-                        {group.notes}
-                    </p>
-                )}
                 {row.isMixedStage && (
                     <StatusRow
                         detail={mixedStageAdvice(text, accountsText, row)}
@@ -534,6 +562,7 @@ function GroupSection({
                     />
                 )}
                 {row.members.length > 0 && memberList(row.members)}
+                {row.members.length === 0 && <GroupNote note={group.notes} />}
                 {row.members.length > 0 && (
                     <GroupSizingSection row={row} sizing={sizing} />
                 )}
@@ -550,21 +579,10 @@ function GroupSection({
     );
 }
 
-function groupSummary(
-    { format, t }: CopyGroupsText,
-    row: CopyGroupRow,
-): string {
-    const firms = format.conjunctionList(row.firmNames);
-    if (row.stage === null) {
-        return row.firmNames.length === 0
-            ? row.stageSummary
-            : t('mixedSummary', { firms, stages: row.stageSummary });
-    }
-    return t('summary', {
-        count: row.members.length,
-        firms,
-        stage: row.stage,
-    });
+function groupSummary({ t }: CopyGroupsText, row: CopyGroupRow): string {
+    return row.stage === null
+        ? row.stageSummary
+        : t('summary', { count: row.members.length, stage: row.stage });
 }
 
 function MemberItem({
@@ -572,33 +590,52 @@ function MemberItem({
     isPending,
     isStageShown,
     member,
+    note,
 }: {
-    readonly action: null | RowAction;
+    readonly action: RowAction;
     readonly isPending: boolean;
     readonly isStageShown: boolean;
     readonly member: CopyGroupMember;
+    readonly note?: MemberNote;
 }) {
     const { t } = useText('propAccountPages.copyGroups');
     return (
-        <li className="flex min-h-12 items-center justify-between gap-2 py-1.5">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        <li className={cn(MEMBER_CLASS, 'justify-between')}>
+            <div className="flex min-w-0 flex-col gap-x-2 text-sm md:flex-row md:items-center">
                 <Link
-                    className="font-medium underline-offset-4 hover:underline"
+                    className="truncate font-medium underline-offset-4 before:absolute before:inset-y-1 before:left-0 before:w-3/4 hover:underline md:before:hidden"
                     href={routes.propCalculator.accounts.detail(member.id)}
+                    title={member.label}
                 >
                     {member.label}
                 </Link>
-                {isStageShown && <Badge>{member.stageLabel}</Badge>}
-                <span className="text-ink-muted">{member.firmName}</span>
-                {member.isArchived && <Badge>{t('archived')}</Badge>}
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 md:flex-nowrap">
+                    {isStageShown && <Badge>{member.stageLabel}</Badge>}
+                    {member.isArchived && <Badge>{t('archived')}</Badge>}
+                    <span className="shrink-0 text-ink-muted">
+                        {member.firmName}
+                    </span>
+                    {note?.phoneText !== undefined && (
+                        <WarningNote className="md:hidden">
+                            {note.phoneText}
+                        </WarningNote>
+                    )}
+                    {note !== undefined && (
+                        <WarningNote
+                            className={cn(
+                                note.phoneText !== undefined && 'max-md:hidden',
+                            )}
+                        >
+                            {note.text}
+                        </WarningNote>
+                    )}
+                </span>
             </div>
-            {action !== null && (
-                <RowActionsMenu
-                    actions={[action]}
-                    isPending={isPending}
-                    label={member.label}
-                />
-            )}
+            <RowActionsMenu
+                actions={[action]}
+                isPending={isPending}
+                label={member.label}
+            />
         </li>
     );
 }
@@ -609,6 +646,42 @@ function MemberList({ children }: { readonly children: ReactNode }) {
             {children}
         </ul>
     );
+}
+
+function memberNotesOf(
+    { format, t }: CopyGroupsText,
+    accountsText: AccountsText,
+    section: CopyGroupSizingSection,
+): ReadonlyMap<string, MemberNote> {
+    return new Map<string, MemberNote>([
+        ...section.unsizedMembers.map(
+            ({ memberId, reason }) =>
+                [memberId, { text: sentenceOf(reason) }] as const,
+        ),
+        ...section.staleMembers.map(
+            ({ asOf, memberId }) =>
+                [
+                    memberId,
+                    {
+                        phoneText: t('sizing.staleShort'),
+                        text: t('sizing.staleBalance', {
+                            date: format.date(asOf),
+                        }),
+                    },
+                ] as const,
+        ),
+        ...section.unreadableMembers.map(
+            ({ memberId }) =>
+                [
+                    memberId,
+                    {
+                        text: accountsText.t(
+                            'storedAccount.unreadablePersonalRules',
+                        ),
+                    },
+                ] as const,
+        ),
+    ]);
 }
 
 function mixedStageAdvice(
@@ -639,9 +712,17 @@ function PendingGroupSection() {
         <ToolPanel
             actions={
                 <>
-                    <Button disabled size="sm" type="button" variant="outline">
+                    <Button
+                        className={ADD_ACCOUNT_CLASS}
+                        disabled
+                        size="icon-sm"
+                        type="button"
+                        variant="outline"
+                    >
                         <Plus />
-                        {t('addAccount')}
+                        <span className="max-md:sr-only">
+                            {t('addAccount')}
+                        </span>
                     </Button>
                     <Button
                         aria-hidden
@@ -657,34 +738,19 @@ function PendingGroupSection() {
                         disabled
                         size="icon-sm"
                         type="button"
-                        variant="ghost"
+                        variant="destructive-ghost"
                     >
                         <Trash2 />
                     </Button>
                 </>
             }
+            className={CARD_HEAD_CLASS}
             contentClassName="gap-4"
             description={<SkeletonText className="w-40" />}
             title={<SkeletonText className="w-40" />}
         >
             <PendingMembers rows={2} />
-            <StatStrip
-                isLoading
-                items={[
-                    {
-                        caption: '',
-                        id: 'size',
-                        label: t('sizing.groupSize'),
-                        value: null,
-                    },
-                    {
-                        caption: '',
-                        id: 'exposure',
-                        label: t('sizing.maxDailyLoss'),
-                        value: null,
-                    },
-                ]}
-            />
+            <PendingGroupSizing />
         </ToolPanel>
     );
 }
@@ -693,24 +759,14 @@ function PendingMembers({ rows }: { readonly rows: number }) {
     return (
         <MemberList>
             {Array.from({ length: rows }, (_, index) => (
-                <li
-                    className="flex min-h-12 items-center gap-2 py-1.5 text-sm"
-                    key={index}
-                >
-                    <SkeletonText className="w-32" />
-                    <SkeletonText className="w-20" />
+                <li className={cn(MEMBER_CLASS, 'text-sm')} key={index}>
+                    <div className="flex flex-col gap-x-2 md:flex-row">
+                        <SkeletonText className="w-32" />
+                        <SkeletonText className="w-20" />
+                    </div>
                 </li>
             ))}
         </MemberList>
-    );
-}
-
-function PendingUnassignedSection() {
-    const { t } = useText('propAccountPages.copyGroups');
-    return (
-        <ToolPanel title={t('unassignedTitle')}>
-            <PendingMembers rows={2} />
-        </ToolPanel>
     );
 }
 
@@ -718,10 +774,12 @@ function UnassignedSection({
     groups,
     isOutdated,
     members,
+    onCreate,
 }: {
     readonly groups: readonly CopyGroupRow[];
     readonly isOutdated: boolean;
     readonly members: readonly CopyGroupMember[];
+    readonly onCreate: (name: string) => Promise<{ readonly id: string }>;
 }) {
     const { t } = useText('propAccountPages.copyGroups');
     const headingId = useId();
@@ -738,26 +796,48 @@ function UnassignedSection({
                         return (
                             <Fragment key={member.id}>
                                 <MemberItem
-                                    action={
-                                        fitting.length === 0
-                                            ? null
-                                            : {
-                                                  icon: UserPlus,
-                                                  kind: RowActionKind.Select,
-                                                  label: t(
-                                                      'members.addToGroup',
-                                                  ),
-                                                  onSelect: () => {
-                                                      setOpenedId(member.id);
-                                                  },
-                                              }
-                                    }
+                                    action={{
+                                        icon: UserPlus,
+                                        kind: RowActionKind.Select,
+                                        label: t(
+                                            fitting.length === 0
+                                                ? 'members.addToNewGroup'
+                                                : 'members.addToGroup',
+                                        ),
+                                        onSelect: () => {
+                                            setOpenedId(member.id);
+                                        },
+                                    }}
                                     isPending={assign.isPending || isOutdated}
                                     isStageShown
                                     member={member}
                                 />
+                                <GroupNameDialog
+                                    isOpen={
+                                        fitting.length === 0 &&
+                                        openedId === member.id
+                                    }
+                                    isOutdated={isOutdated}
+                                    onOpenChange={(isOpen) => {
+                                        setOpenedId(isOpen ? member.id : null);
+                                    }}
+                                    onSave={async (name) => {
+                                        const group = await onCreate(name);
+                                        await assign.mutateAsync({
+                                            accountId: member.id,
+                                            copyGroupId: group.id,
+                                        });
+                                    }}
+                                    submitLabel={t('create.submit')}
+                                    title={t('members.addAccountToNewGroup', {
+                                        account: member.label,
+                                    })}
+                                />
                                 <AssignAccountDialog
-                                    isOpen={openedId === member.id}
+                                    isOpen={
+                                        fitting.length > 0 &&
+                                        openedId === member.id
+                                    }
                                     isOutdated={isOutdated}
                                     label={t('members.group')}
                                     onAssign={(copyGroupId) =>

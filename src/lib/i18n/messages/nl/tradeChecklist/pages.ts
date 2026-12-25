@@ -13,7 +13,7 @@ export const dutchTradeChecklistPagesMessages: Translated<
     checklist: {
         lead: 'Loop je plan langs voordat je instapt.',
         metaDescription:
-            'Toets je setup aan je tradingplan en krijg een cijfer van A+ tot F.',
+            'Toets je setup aan je tradingplan en krijg een beoordeling van A+ tot F.',
     },
     journal: {
         lead: 'Elke trade die je hebt beoordeeld, de nieuwste eerst.',

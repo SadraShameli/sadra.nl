@@ -302,7 +302,7 @@ describe('propAccounts.review', () => {
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.ImplausibleSnapshot),
         );
-        expect(shape.message).toContain('highest end-of-day balance');
+        expect(shape.message).toContain('cannot be lower than your balance');
         expect(propWrites(queries)).toHaveLength(0);
     });
 

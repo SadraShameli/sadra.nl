@@ -129,6 +129,12 @@
     text-wrap: balance;
 }
 
+@media (width < 768px) {
+    .object-card__eyebrow ~ .object-card__title {
+        padding-right: 0;
+    }
+}
+
 .object-card__lead {
     color: var(--ink-muted);
     font-size: 15px;
@@ -206,7 +212,7 @@
 }
 
 .dark .object-card [data-slot='button'][data-variant='default']:not(:hover) {
-    background: white;
+    background: var(--camel-strong);
 }
 
 .object-card :is([data-slot='input'], [data-slot='textarea']) {
@@ -333,6 +339,10 @@
     .object-card__title {
         font-size: 32px;
         padding-right: 180px;
+    }
+
+    .object-card[data-size='slim'] .object-card__lead {
+        max-width: 48ch;
     }
 
     .object-card[data-size='compact'] .object-card__title {

@@ -1,6 +1,6 @@
 export const englishResumeMessages = {
     coverLetter: {
-        title: 'Cover Letter',
+        title: 'Cover letter',
     },
     cv: {
         clients: 'Selected clients:',
@@ -19,7 +19,7 @@ export const englishResumeMessages = {
             experience: 'Experience',
             languages: 'Languages',
             projects: 'Projects',
-            skills: 'Technical Skills',
+            skills: 'Technical skills',
         },
         skills: 'Skills:',
     },

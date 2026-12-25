@@ -43,8 +43,7 @@ export const dutchEdgePageMessages: Translated<typeof edgePageMessages> = {
         assumed: 'Je regelboek',
         noObserved: 'Geen enkele trade in deze periode heeft een resultaat.',
         observed: 'Je journal',
-        standardError:
-            'Marge ± {error}{hasInterval, select, true { ({lower} tot {upper})} other {}}',
+        standardError: '{hasInterval, select, true {Waarschijnlijk {lower} tot {upper}} other {Marge ± {error}}}',
     },
     readOnly:
         'Alleen om te vergelijken. Dit verandert nooit je regelboek of je advies.',

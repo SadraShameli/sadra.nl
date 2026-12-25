@@ -24,7 +24,7 @@ export const dutchAccountDetailFromStateMessages: Translated<
         daysLeft: 'Getelde dagen',
         fresh: 'Een nieuw account',
         freshAfterCost: 'Een nieuw account, na de kosten',
-        keeping: 'Dit account houden',
+        keeping: 'Dit account',
         notComparable: {
             hazard: 'Niet te vergelijken: een nieuw account telt de kans om live te gaan niet mee',
             hazardAndTrigger:
@@ -38,7 +38,7 @@ export const dutchAccountDetailFromStateMessages: Translated<
             'no-remaining-horizon': 'Er zijn geen dagen meer om te tellen.',
             'not-capacity-bound':
                 'Een nieuw account kan beter zijn, maar je kunt ze ook allebei hebben.',
-            'switch-behind': 'Een nieuw account verdient minder dan dit.',
+            'switch-behind': 'Een nieuw account levert minder op.',
             unknown: 'Het is niet bekend welke beter is.',
             'within-noise': 'Ze zijn ongeveer even goed.',
         },

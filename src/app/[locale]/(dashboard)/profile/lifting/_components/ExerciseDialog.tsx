@@ -36,19 +36,23 @@ type Exercise = RouterOutputs['lifting']['exercise']['list'][number];
 const INSTRUCTIONS_LIMIT = 4000;
 const NAME_LIMIT = 128;
 
-const pickOne = { error: errorText('validation.pickOne') };
-
 const exerciseFormSchema = z.object({
-    equipment: z.enum(EQUIPMENT_VALUES, pickOne),
-    force: z.enum(FORCE_VALUES, pickOne),
+    equipment: z.enum(EQUIPMENT_VALUES, {
+        error: errorText('lifting.chooseEquipment'),
+    }),
+    force: z.enum(FORCE_VALUES, { error: errorText('lifting.chooseForce') }),
     instructions: z
         .string()
         .trim()
         .max(INSTRUCTIONS_LIMIT, { error: tooLongText(INSTRUCTIONS_LIMIT) })
         .transform((text) => (text === '' ? null : text)),
-    mechanic: z.enum(MECHANIC_VALUES, pickOne),
+    mechanic: z.enum(MECHANIC_VALUES, {
+        error: errorText('lifting.chooseKind'),
+    }),
     name: formNameSchema(NAME_LIMIT),
-    primaryMuscle: z.enum(MUSCLE_VALUES, pickOne),
+    primaryMuscle: z.enum(MUSCLE_VALUES, {
+        error: errorText('lifting.chooseMuscle'),
+    }),
 });
 
 type ChoiceName = 'equipment' | 'force' | 'mechanic' | 'primaryMuscle';

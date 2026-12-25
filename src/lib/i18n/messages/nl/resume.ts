@@ -12,11 +12,11 @@ export const dutchResumeMessages: Translated<typeof resumeMessages> = {
         new: 'Brief toevoegen',
         newTitle: 'Motivatiebrief toevoegen',
         noun: 'motivatiebrieven',
-        save: 'Brief opslaan',
+        save: 'Opslaan',
         saved: 'Motivatiebrief opgeslagen.',
         title: 'Motivatiebrieven',
         titleField: 'Titel',
-        titlePlaceholder: 'Algemeen, of Acme: Backend developer',
+        titlePlaceholder: 'Brief aan Acme',
     },
     cvs: {
         edit: 'Bewerken',
@@ -45,13 +45,13 @@ export const dutchResumeMessages: Translated<typeof resumeMessages> = {
             },
         },
         deleteEvery: 'Verwijderen in alle talen',
-        deleteEveryTitle: '{title} in alle talen verwijderen?',
+        deleteEveryTitle: '“{title}” in alle talen verwijderen?',
         deleteLanguage: 'Versie in het {language} verwijderen',
         deleteLanguageDescription:
             'Alleen de versie in het {language} wordt verwijderd; de andere talen blijven staan.',
         deleteLanguageTitle:
-            'De versie in het {language} van {title} verwijderen?',
-        deleteTitle: '{title} verwijderen?',
+            'De versie in het {language} van “{title}” verwijderen?',
+        deleteTitle: '“{title}” verwijderen?',
         downloadPdf: 'Pdf downloaden',
         duplicate: 'Dupliceren',
         language: 'Taal',
@@ -64,9 +64,10 @@ export const dutchResumeMessages: Translated<typeof resumeMessages> = {
     editor: {
         details: {
             headline: 'Functietitel',
+            headlinePlaceholder: 'Backend developer',
             summary: 'Samenvatting',
             title: 'Titel',
-            titlePlaceholder: 'Backend developer',
+            titlePlaceholder: 'Cv voor Acme',
         },
         detailsTitle: 'Gegevens',
         entries: {
@@ -134,7 +135,7 @@ export const dutchResumeMessages: Translated<typeof resumeMessages> = {
             skillGroup: 'Vaardighedengroep',
             skills: 'Vaardigheden',
         },
-        version: 'Versie in het {language}',
+        version: 'Dit is de versie in het {language}.',
         viewSavedPdf: 'Pdf bekijken',
     },
     page: {

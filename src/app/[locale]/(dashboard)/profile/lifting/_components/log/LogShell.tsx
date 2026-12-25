@@ -1,13 +1,15 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Dumbbell, Flag, Play } from 'lucide-react';
+import { Flag } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import { PENDING_WORKOUT } from '~/app/[locale]/(dashboard)/profile/lifting/_components/pendingRecords';
+import { StartWorkoutButton } from '~/app/[locale]/(dashboard)/profile/lifting/_components/StartWorkoutButton';
 import { LoadNotice } from '~/components/LoadedContent';
 import { PendingPage, useIsPagePending } from '~/components/PendingPage';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { Button } from '~/components/ui/button';
 import { ConfirmDialog, ConfirmTone } from '~/components/ui/confirm-dialog';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
@@ -43,19 +45,14 @@ export function LogShell({
     const activeWorkout = useQuery(
         api.lifting.workout.getActive.queryOptions(),
     );
-    const settled = {
-        onError: (error: { readonly message: string }) =>
-            toast.error(error.message),
-        onSuccess: () =>
-            queryClient.invalidateQueries(
-                api.lifting.workout.getActive.pathFilter(),
-            ),
-    };
-    const startWorkout = useMutation(
-        api.lifting.workout.start.mutationOptions(settled),
-    );
     const addExercise = useMutation(
-        api.lifting.workout.addExercise.mutationOptions(settled),
+        api.lifting.workout.addExercise.mutationOptions({
+            onError: (error) => toast.error(error.message),
+            onSuccess: () =>
+                queryClient.invalidateQueries(
+                    api.lifting.workout.getActive.pathFilter(),
+                ),
+        }),
     );
     const [rest, setRest] = useState<null | Rest>(null);
     const closeRest = useCallback(() => setRest(null), []);
@@ -79,22 +76,9 @@ export function LogShell({
     if (!workout) {
         return (
             <EmptyStatePanel
-                action={
-                    <Button
-                        disabled={startWorkout.isPending}
-                        onClick={() => startWorkout.mutate({})}
-                        type="button"
-                    >
-                        <Play />
-                        {t(
-                            startWorkout.isPending
-                                ? 'shared.starting'
-                                : 'shared.startWorkout',
-                        )}
-                    </Button>
-                }
+                action={<StartWorkoutButton />}
                 description={t('log.emptyDescription')}
-                icon={Dumbbell}
+                icon={THING_ICON[Thing.Workout]}
                 title={t('log.emptyTitle')}
             />
         );
@@ -119,7 +103,7 @@ export function LogShell({
                 <EmptyStatePanel
                     action={exercisePicker}
                     description={t('log.exercisesEmptyDescription')}
-                    icon={Dumbbell}
+                    icon={THING_ICON[Thing.Exercise]}
                     title={t('log.exercisesEmptyTitle')}
                 />
             ) : (
@@ -186,7 +170,34 @@ function FinishButton({
             },
         }),
     );
+    const discard = useMutation(
+        api.lifting.workout.delete.mutationOptions({
+            onError: (error) => toast.error(error.message),
+            onSuccess: async () => {
+                toast.success(t('shared.workoutDeleted'));
+                await queryClient.invalidateQueries(api.lifting.pathFilter());
+            },
+        }),
+    );
+    const name = workoutName({ t }, workout);
     const sets = workout.exercises.flatMap((exercise) => exercise.sets);
+    if (sets.length === 0) {
+        return (
+            <ConfirmDialog
+                cancelLabel={t('log.keepWorkout')}
+                confirmLabel={t('shared.delete')}
+                description={t('log.discardDescription')}
+                isPending={discard.isPending}
+                onConfirm={() => discard.mutate({ id: workout.id })}
+                title={t('log.discardTitle', { name })}
+            >
+                <Button disabled={discard.isPending} type="button">
+                    <Flag />
+                    {t('log.finish')}
+                </Button>
+            </ConfirmDialog>
+        );
+    }
     const openSets = sets.filter(({ completedAt }) => completedAt === null);
     const lastSetAt = isForgotten ? lastCompletedAt(sets) : undefined;
     const end = () => finish.mutate({ endedAt: lastSetAt, id: workout.id });
@@ -220,9 +231,7 @@ function FinishButton({
                 onConfirm={end}
                 onOpenChange={setIsAsking}
                 open={isAsking}
-                title={t('log.finishTitle', {
-                    name: workoutName({ t }, workout),
-                })}
+                title={t('log.finishTitle', { name })}
                 tone={ConfirmTone.Default}
             />
         </>

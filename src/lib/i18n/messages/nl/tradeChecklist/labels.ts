@@ -5,7 +5,7 @@ export const dutchTradeChecklistLabelsMessages: Translated<
     typeof tradeChecklistLabelsMessages
 > = {
     accountTypes: { eval: 'Eval', funded: 'Funded' },
-    assessment: 'Beoordeling {grade} van {date}',
+    assessment: 'Trade {grade} van {date}',
     confluenceGroups: {
         entry: 'Redenen bij de instap',
         liquidity: 'Extra koersdoelen',
@@ -53,17 +53,17 @@ export const dutchTradeChecklistLabelsMessages: Translated<
     },
     setupTypes: { continuation: 'Voortzetting', reversal: 'Omkering' },
     terms: {
-        BB: 'Breaker block',
-        IFVG: 'Inverse fair value gap',
-        NDOG: 'New day opening gap',
-        NWOG: 'New week opening gap',
-        OB: 'Order block',
-        ORG: 'Opening range gap',
-        OTE: 'Optimal trade entry',
-        POC: 'Point of control',
-        'REH/REL': 'Relative equal highs or lows',
-        VAH: 'Value area high',
-        VAL: 'Value area low',
+        BB: 'Doorbroken zone van grote orders',
+        IFVG: 'Doorbroken prijsgat',
+        NDOG: 'Prijsgat bij de opening van een nieuwe dag',
+        NWOG: 'Prijsgat bij de opening van een nieuwe week',
+        OB: 'Zone van grote orders',
+        ORG: 'Prijsgat bij de opening van de beurs',
+        OTE: 'Beste zone om in te stappen',
+        POC: 'Prijs met het meeste volume',
+        'REH/REL': 'Bijna gelijke toppen of bodems',
+        VAH: 'Bovenkant van de zone met het meeste volume',
+        VAL: 'Onderkant van de zone met het meeste volume',
     },
     weightHints: {
         bias: 'De week-, dag- en lagere grafieken wijzen dezelfde kant op.',

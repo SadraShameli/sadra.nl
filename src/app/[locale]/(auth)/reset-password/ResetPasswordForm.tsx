@@ -15,6 +15,7 @@ import { FormPasswordField } from '~/components/FormFields';
 import { ObjectCardNotice } from '~/components/ObjectCardNotice';
 import { CutKey } from '~/components/objects';
 import { useOnLeave } from '~/components/useOnLeave';
+import { useTypedFieldChecks } from '~/components/useTypedFieldChecks';
 import { authClient } from '~/lib/auth/client';
 import { PASSWORD_LENGTH } from '~/lib/auth/passwordLength';
 import { useAuthErrorText } from '~/lib/auth/useAuthErrorText';
@@ -42,7 +43,6 @@ export function ResetPasswordForm({
     const attempt = useAuthAttempt();
     const form = useForm<ResetPasswordInput>({
         defaultValues: { confirm: '', password: '', token: '' },
-        mode: 'onTouched',
         resetOptions: { keepDirtyValues: true },
         resolver: zodResolver(resetPasswordInputSchema),
         values:
@@ -55,6 +55,7 @@ export function ResetPasswordForm({
     useConfirmRecheck(password, () => {
         if (form.getFieldState('confirm').invalid) void form.trigger('confirm');
     });
+    const typedFieldChecks = useTypedFieldChecks(form);
     useOnLeave(() => {
         form.reset();
         attempt.reset();
@@ -93,6 +94,7 @@ export function ResetPasswordForm({
                 method="post"
                 noValidate
                 onSubmit={form.handleSubmit(reset, () => attempt.refuse(null))}
+                {...typedFieldChecks}
             >
                 <FormPasswordField
                     autoComplete="new-password"

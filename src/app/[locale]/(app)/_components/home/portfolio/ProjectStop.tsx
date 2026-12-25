@@ -65,7 +65,7 @@ export function ProjectStop({
                             <h3 className="m-0 type-display-page text-ink">
                                 <StopWords words={titleWords} />
                             </h3>
-                            <p className="m-0 text-base text-camel">
+                            <p className="drive__line m-0 text-base text-camel">
                                 <StopWords
                                     firstIndex={titleWords.length}
                                     isEmphasis
@@ -73,7 +73,7 @@ export function ProjectStop({
                                 />
                             </p>
                         </div>
-                        <p className="m-0 max-w-80 type-body text-ink-soft wide-stage:max-w-72">
+                        <p className="drive__line m-0 max-w-80 type-body text-ink-soft wide-stage:max-w-72">
                             {navigation(lineKey)}
                         </p>
                         {section === undefined ? null : (

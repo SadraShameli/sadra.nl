@@ -59,6 +59,7 @@ async function PropAccountsImportContent() {
             trpc.propAccounts.account.list.queryOptions(ACCOUNT_LIST_INPUT),
         ),
         prefetch(trpc.propAccounts.externalFirm.list.queryOptions()),
+        prefetch(trpc.propAccounts.round.list.queryOptions()),
     ]);
     return (
         <HydrateClient>

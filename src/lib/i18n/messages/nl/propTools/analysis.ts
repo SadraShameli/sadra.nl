@@ -6,19 +6,17 @@ export const dutchPropToolsAnalysisMessages: Translated<
 > = {
     comparison: {
         allRules: 'Alle regels van {firm}',
-        best: 'Beste per maand',
+        best: 'Beste voor je doel',
         firmEmpty: 'Geen passende firms',
-        firmLead:
-            'Bij elke firm het plan het dichtst bij {size}, gesorteerd op “{objective}”.',
+        firmLead: 'Bij elke firm het plan het dichtst bij {size}.',
         firmLeadShown:
-            'Bij elke firm het plan het dichtst bij {size}, de eerste {shown} van {total} op “{objective}”.',
+            'Bij elke firm het plan het dichtst bij {size}, de eerste {shown} van {total}.',
         firmSearch: 'Firms zoeken',
         firmTitle: 'Firms',
         firstPayout: 'Eerste payout: {conditions}',
         planEmpty: 'Geen passende plannen',
-        planLead: 'Elk plan van {firm}, gesorteerd op “{objective}”.',
-        planLeadShown:
-            'Plannen van {firm}, de eerste {shown} van {total} op “{objective}”.',
+        planLead: 'Elk plan van {firm}.',
+        planLeadShown: 'Plannen van {firm}, de eerste {shown} van {total}.',
         planSearch: 'Plannen zoeken',
         planTitle: 'Plannen',
     },
@@ -49,17 +47,13 @@ export const dutchPropToolsAnalysisMessages: Translated<
             prolonged: 'Lang',
         },
         underwaterCaption: 'Gemiddeld deel van alle dagen',
-        vShape: 'Snelle herstellen',
-        vShapeBench: {
-            mixed: 'Gemengd',
-            'mostly fast': 'Vooral snel',
-            'mostly slow': 'Vooral traag',
-        },
-        vShapeCaption: 'Hersteld in minder dan 40% van de tijd',
+        vShape: 'Sneller omhoog dan omlaag',
+        vShapeCaption: 'De weg terug kostte minder dan 40% van de dagen',
     },
     keyFigures: {
         breakEven: 'Break-even ligt bij {percent}',
         certaintyCaption: 'Op basis van de trades in één eval',
+        certaintyCaptionNoEval: 'Op basis van de trades van één account',
         lead: 'Het korte antwoord. De details staan in de delen hieronder.',
         perTradeCaption: 'Gemiddeld, winst en verlies samen',
         streak: 'Verliezen op rij die je overleeft',
@@ -68,15 +62,14 @@ export const dutchPropToolsAnalysisMessages: Translated<
         title: 'Belangrijkste cijfers',
     },
     optimalRisk: {
-        bankrollInfo:
-            'De bankrollkolommen gebruiken {bankroll}: hoeveel pogingen je ermee koopt en de kans dat ze zonder payout of met verlies eindigen.',
-        batchLoss: 'Kans op verlies',
+        batchLoss: 'Kans op verlies met {bankroll} voor pogingen',
         emptyDescription: 'Pas je invoer aan om risico’s te vergelijken.',
         engineOptimum: '★ Beste voor “{objective}”: {percent}',
+        noPayout: 'Kans op geen payout met {bankroll} voor pogingen',
         refused:
             'Niet berekend: {levels}. Dat risico is te klein voor één contract bij je stop.',
         risk: 'Risico',
-        streak: 'Verliezen op rij (slechtste 5%)',
+        streak: 'Verliezen op rij, slechtste 5%',
         title: 'Beste risico per trade',
     },
     resilience: {
@@ -87,7 +80,6 @@ export const dutchPropToolsAnalysisMessages: Translated<
         damageLimit:
             'De schade stopt bij {amount}: dan is het account verloren.',
         inARow: '{count} op rij',
-        justUnder: 'net onder {amount}',
         lossTolerance: 'Verliestolerantie',
         lossToleranceCaption:
             'Verliezen op rij voordat het account verloren is',
@@ -95,7 +87,7 @@ export const dutchPropToolsAnalysisMessages: Translated<
         occurs: 'Kans in een eval',
         safeMargin: 'Veilige marge',
         safeRisk:
-            'Riskeer hoogstens <strong>{risk}</strong> ({percent} van het account) om {losses} verliezen op rij te overleven.',
+            'Riskeer {isBelow, select, yes {minder dan} other {hoogstens}} {risk} ({percent} van het account) om {losses} verliezen op rij te overleven.',
         streak: 'Verliezen',
         survives: 'Overleeft',
         worstStreak: 'Slechtste verliesreeks',
@@ -130,20 +122,21 @@ export const dutchPropToolsAnalysisMessages: Translated<
         shown: 'Getoond in de tabel',
         title: {
             'ev-per-attempt': 'Verwacht per poging',
-            'eval-pass': 'Kans om de eval te halen',
-            'funded-survive': 'Kans om funded te blijven',
+            'eval-pass': 'Kans eval halen',
+            'funded-survive': 'Kans funded blijven',
             net: 'Netto per maand',
         },
         tooltip:
-            'Winstpercentage {winrate} · opbrengst/risico {ratio}:1\neval gehaald {pass}\nblijft funded {survive}\nnetto per maand {net}\nverwacht per poging {ev}',
+            'Winstpercentage {winrate} · opbrengst/risico {ratio}:1{hasEval, select, yes {\neval gehaald {pass}} other {}}\nblijft funded {survive}\nnetto per maand {net}\nverwacht per poging {ev}',
     },
     strategyAnalysis: {
         annualizedRoi: 'Rendement per jaar',
         annualizedRoiCaption:
-            '{month} per maand · {week} per week · {trade} per trade, voor kosten',
+            '{month} per maand · {week} per week, voor kosten',
         annualizedRoiValue: '{percent} per jaar',
         averageRisk: 'Gemiddeld risico',
-        averageRiskBasis: 'Van de evaldrawdown van {amount}',
+        averageRiskBasis:
+            'Van de {hasEval, select, yes {evaldrawdown} other {drawdown}} van {amount}',
         avgTradeSize: 'Gemiddelde winst en verlies',
         avgTradeSizeCaption: 'Opbrengst/risico {ratio}:1',
         balanceRange: 'Laagste en hoogste saldo',
@@ -166,8 +159,9 @@ export const dutchPropToolsAnalysisMessages: Translated<
         },
         breakEvenWr: 'Winstpercentage voor break-even',
         calmar: 'Calmar',
-        drawdownAvg: 'Gemiddeld {percent}',
-        drawdownBasis: 'Van de evaldrawdown van {amount}',
+        drawdownAvg: '{percent} (midden)',
+        drawdownBasis:
+            'Van de {hasEval, select, yes {evaldrawdown} other {drawdown}} van {amount}',
         drawdownPercent: 'Drawdown %',
         drawdownWorst: '{percent} in de slechtste 5%',
         edgeConfidence: 'Hoe zeker het voordeel is',
@@ -183,12 +177,11 @@ export const dutchPropToolsAnalysisMessages: Translated<
         kellyIndex: 'Kelly-index',
         kellyIndexBasis: 'Je gemiddelde risico gedeeld door volledige Kelly',
         kellyIndexValue: '{ratio}× volledige Kelly',
-        kellyNote:
-            'In de eval riskeer je het meeste dat het plan toestaat; een funded account riskeert een vast bedrag. {disclosure}.',
+        kellyNote: '{disclosure}.',
         minTrades: 'Trades nodig voor zekerheid',
-        netRToPass: 'Netto R nodig om te slagen',
+        netRToPass: 'Netto R nodig om de eval te halen',
         noEdge: 'Geen voordeel',
-        noPassingTrials: 'Geen simulatie slaagde',
+        noPassingTrials: 'Geen simulatie haalde de eval',
         omega: 'Omega-ratio',
         perTradeDollars: 'Per trade ($)',
         perTradeR: 'Per trade (R)',
@@ -198,12 +191,12 @@ export const dutchPropToolsAnalysisMessages: Translated<
         riskAdjusted: 'Rendement ten opzichte van risico',
         sharpe: 'Sharpe (per jaar)',
         sortino: 'Sortino (per jaar)',
-        sumR: 'Totale R als je slaagt',
-        sumRCaption: '{win}R winst · {loss}R verlies',
-        tradesPerEval: 'Trades per eval (mediaan)',
-        tradesPerPass: 'Trades om te slagen',
-        tradesPerPassCaption:
-            '{wins} gewonnen · {losses} verloren · winstpercentage {percent}',
+        sumR: 'Totale R als je de eval haalt',
+        sumRCaption: 'Een winst telt {win}R, een verlies {loss}R',
+        tradesPerAccount: 'Trades per account',
+        tradesPerEval: 'Trades per gehaalde eval',
+        tradesPerPass: 'Trades om de eval te halen',
+        tradesPerPassCaption: '{wins} gewonnen · {losses} verloren',
         tradesPerPassValue: '{count} trades',
         ulcer: 'Ulcer-index',
         zLevel: {
@@ -229,7 +222,6 @@ export const dutchPropToolsAnalysisMessages: Translated<
             slim: 'Klein',
             strong: 'Groot',
         },
-        gainProbability: 'Kans op winst',
         lose: '{percent} van het kapitaal',
         loss: 'Kans om dit te verliezen',
         lossBench: {
@@ -238,6 +230,8 @@ export const dutchPropToolsAnalysisMessages: Translated<
             moderate: 'Gemiddeld',
         },
         lossProbability: 'Kans op groot verlies of grote winst',
+        neverReached:
+            'Geen enkele simulatie {hasLoss, select, yes {verliest of wint} other {wint}} {percents} van het kapitaal.',
         noGainReason: 'Alleen berekend voor 10% en 25% van het kapitaal.',
         ratioBench: {
             'downside-heavy': 'Meer verlies dan winst',
@@ -258,7 +252,7 @@ export const dutchPropToolsAnalysisMessages: Translated<
     },
     takeProfit: {
         description:
-            'Het winstpercentage per rij is een schatting op basis van wat jij hebt ingevuld. De payouts volgen het regelboek, dus het netto kan verschillen van de andere tabellen.',
+            'Het winstpercentage per rij is een schatting op basis van het jouwe. Payouts volgen dezelfde regels als in de andere tools. Elke tabel draait eigen simulaties, dus dezelfde kans kan een paar punten verschillen; het getal na ± is de marge.',
         documented: 'Jouw instelling',
         title: 'Andere take profit proberen',
     },

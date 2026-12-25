@@ -13,6 +13,7 @@ import {
     type CopySplitToolsResult,
     ToolsRequestKind,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
+import { sentenceOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
 import { DayStopRuleKind, FirmId } from '~/lib/prop-calculator';
 import {
     LifetimePayoutCapBasis,
@@ -213,17 +214,23 @@ describe('copySplitHeader', () => {
     it('carries the basis lines of the run, including the funded risk and the correlation of the copies', () => {
         const header = copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT);
         expect(header.basisLines).toStrictEqual(
-            copySplitBasisLines(ENGINE_TEXT, RESULT.basis),
+            copySplitBasisLines(ENGINE_TEXT, RESULT.basis).map((line) =>
+                sentenceOf(line),
+            ),
         );
     });
 
     it('explains the noise marks only when a row is within noise', () => {
         expect(
             copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT).noiseNote,
-        ).toContain('Rows marked “about equal” are as good as the best row.');
+        ).toContain(
+            'For rows marked “can be chance”, the difference with the best row is too small to be sure of.',
+        );
         expect(
             copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT).noiseNote,
-        ).toContain('Rows marked “about equal” are as good as the best row.');
+        ).toContain(
+            'For rows marked “can be chance”, the difference with the best row is too small to be sure of.',
+        );
         expect(
             copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, {
                 ...RESULT,
@@ -252,8 +259,8 @@ describe('copySplitRowViews', () => {
     it('shows the whole group: total monthly net with its SE, total fees, net per fee dollar, cycle net beside', () => {
         const [two] = views;
         expect(two?.label).toBe('2 accounts at $1,000');
-        expect(two?.monthlyNet).toBe('$300 ± $15');
-        expect(two?.cycleNet).toBe('$150 ± $20');
+        expect(two?.monthlyNet).toBe('$300\u{A0}±\u{A0}$15');
+        expect(two?.cycleNet).toBe('$150\u{A0}±\u{A0}$20');
         expect(two?.totalFees).toBe('$100');
         expect(two?.netPerFeeDollar).toBe('1.5');
         expect(two?.passRate).toBe('40%');

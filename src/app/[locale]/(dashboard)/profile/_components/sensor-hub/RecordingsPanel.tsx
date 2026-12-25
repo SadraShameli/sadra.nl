@@ -56,6 +56,8 @@ import {
 } from '~/lib/schemas/sensor-hub';
 import {
     isAutomaticRecordingName,
+    recordingFileName,
+    recordingName,
     recordingTitle,
 } from '~/lib/sensors/recordingTitle';
 import { apiRoutes } from '~/lib/site/routes';
@@ -177,7 +179,7 @@ export function RecordingsPanel() {
                                         original.file_name,
                                     )
                                         ? device
-                                        : original.file_name}
+                                        : recordingName(original.file_name)}
                                 </PrimaryCell>
                                 {!isAutomaticRecordingName(
                                     original.file_name,
@@ -232,7 +234,7 @@ export function RecordingsPanel() {
             rowActionsColumn<RecordingRow>({
                 actionsOf: (recording) => [
                     downloadRowAction({
-                        fileName: recording.file_name,
+                        fileName: recordingFileName(recording.file_name),
                         href: apiRoutes.recording(recording.id),
                         icon: Download,
                         label: t('recordings.download'),
@@ -360,6 +362,7 @@ export function RecordingsPanel() {
                 {renaming && (
                     <RenameDialog
                         initial={renaming}
+                        listedName={deviceOf(renaming)}
                         onClose={() => setRenaming(null)}
                         onSubmit={(v) =>
                             rename.mutate(v, {
@@ -484,18 +487,25 @@ function NewRecordingDialog({
 
 function RenameDialog({
     initial,
+    listedName,
     onClose,
     onSubmit,
     pending,
 }: {
     initial: RecordingRow;
+    listedName: string;
     onClose: () => void;
     onSubmit: (v: RecordingRenameInput) => void;
     pending: boolean;
 }) {
     const t = useTranslations('sensorHub.recordings');
     const form = useForm<RecordingRenameInput>({
-        defaultValues: { file_name: initial.file_name, id: initial.id },
+        defaultValues: {
+            file_name: isAutomaticRecordingName(initial.file_name)
+                ? ''
+                : recordingName(initial.file_name),
+            id: initial.id,
+        },
         resolver: zodResolver(recordingRenameSchema),
     });
     return (
@@ -509,8 +519,9 @@ function RenameDialog({
         >
             <FormTextField
                 control={form.control}
-                label={t('fileName')}
+                label={t('name')}
                 name="file_name"
+                placeholder={listedName}
             />
         </FormDialog>
     );

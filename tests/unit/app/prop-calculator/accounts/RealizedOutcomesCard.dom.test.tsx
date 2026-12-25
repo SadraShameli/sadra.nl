@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type OutcomesCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import { RealizedOutcomesCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/RealizedOutcomesCard';
 
-import { infoText } from '../infoPopover';
+import { calculationNotesText } from './calculationNotes';
 
 type Row = OutcomesCardModel['rows'][number];
 
@@ -111,6 +111,6 @@ describe('RealizedOutcomesCard', () => {
                 />,
             );
         });
-        expect(infoText(container, 'Your own results')).toContain(rule);
+        expect(calculationNotesText(container)).toContain(rule);
     });
 });

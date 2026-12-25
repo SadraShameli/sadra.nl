@@ -35,6 +35,7 @@ import {
     useToolRulebook,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolRulebook';
 import { ValueOrMissing } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ValueOrMissing';
+import { withMargin } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/withMargin';
 import { packInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/simulationInputs';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -54,8 +55,10 @@ const STOP_RULE: NumberRule = {
 
 export function LiveView() {
     const { format, t } = useText('propToolPages.live');
+    const { t: fixFieldText } = useText('propToolPages.payoutPlanner');
     const { state } = useCalculatorInputs();
     const { rulebook, source, status } = useToolRulebook();
+    const [refusedStop, setRefusedStop] = useState<null | string>(null);
     const isRulebookLoading = status === ToolRulebookStatus.Loading;
 
     const modelInputs: LiveToolCalculatorInputs = {
@@ -93,7 +96,7 @@ export function LiveView() {
     return (
         <>
             <ToolPageHeading toolId={ToolId.Live} />
-            <div className="app-prop-calculator__live mb-10 flex flex-col gap-6">
+            <div className="app-prop-calculator__live flex flex-col gap-6">
                 <InputsSummary evalLadderScope={EvalLadderScope.NotUsedHere} />
                 <section aria-labelledby={RESULT_HEADING_ID}>
                     <ToolPanel
@@ -152,21 +155,38 @@ export function LiveView() {
                             />
                         ) : (
                             <>
-                                <LiveSizingFields />
-                                {model.status === LiveToolStatus.Modeled ? (
-                                    <LiveComputationResult
-                                        error={error}
-                                        pending={pending}
-                                        result={result}
-                                    />
-                                ) : model.refusal === LiveToolRefusal.Sizing ? (
+                                <LiveSizingFields
+                                    onRefusedStop={setRefusedStop}
+                                    refusedStop={refusedStop}
+                                />
+                                {refusedStop === null ? (
+                                    model.status === LiveToolStatus.Modeled ? (
+                                        <LiveComputationResult
+                                            error={error}
+                                            pending={pending}
+                                            result={result}
+                                        />
+                                    ) : model.refusal ===
+                                      LiveToolRefusal.Sizing ? (
+                                        <EmptyState
+                                            size={EmptyStateSize.Compact}
+                                            title={t(
+                                                `refusal.${sizingRefusalOf(state)}`,
+                                            )}
+                                        />
+                                    ) : (
+                                        <SimulationFailureNotice
+                                            message={t(
+                                                `refusal.${model.refusal}`,
+                                            )}
+                                        />
+                                    )
+                                ) : (
                                     <EmptyState
                                         size={EmptyStateSize.Compact}
-                                        title={t('refusal.sizing')}
-                                    />
-                                ) : (
-                                    <SimulationFailureNotice
-                                        message={t(`refusal.${model.refusal}`)}
+                                        title={fixFieldText('fixField', {
+                                            count: 1,
+                                        })}
                                     />
                                 )}
                             </>
@@ -198,13 +218,16 @@ function LiveResultSummary({ out }: { out: LiveOutputs | null }) {
     const show = (write: (ready: LiveOutputs) => ReactNode) =>
         out === null ? null : write(out);
     const amount = ({ standardError, value }: UncertainValue) =>
-        standardError === null
+        standardError === null || value === 0
             ? format.currency(value)
-            : `${format.currency(value)} ± ${format.currency(standardError)}`;
+            : withMargin(
+                  format.currency(value),
+                  format.currency(standardError),
+              );
     const days = ({ standardError, value }: UncertainValue) => {
         const text = format.days(value);
         return standardError !== null && value > 0
-            ? `${text} ± ${format.number(standardError, 1)}`
+            ? withMargin(text, format.number(standardError, 1))
             : text;
     };
     const share = (
@@ -272,17 +295,23 @@ function LiveResultSummary({ out }: { out: LiveOutputs | null }) {
                     ),
                 },
             ]}
+            mostColumns={3}
         />
     );
 }
 
-function LiveSizingFields() {
+function LiveSizingFields({
+    onRefusedStop,
+    refusedStop,
+}: {
+    readonly onRefusedStop: (text: null | string) => void;
+    readonly refusedStop: null | string;
+}) {
     const text = useText('propToolPages');
     const toolsText = useText('propTools');
     const { t } = useText('propToolPages.live');
     const { state } = useCalculatorInputs();
     const { setInstrument, setStopPoints } = useCalculatorActions();
-    const [refusedText, setRefusedText] = useState<null | string>(null);
     return (
         <FieldRow columns={4}>
             <Field>
@@ -298,7 +327,7 @@ function LiveSizingFields() {
             </Field>
             <CheckedField
                 error={
-                    refusedText === null
+                    refusedStop === null
                         ? null
                         : numberRuleText(text, STOP_RULE)
                 }
@@ -306,12 +335,20 @@ function LiveSizingFields() {
                 label={toolsText.t('fieldLabel.stopPoints')}
                 onTextChange={(next) => {
                     const { value } = checkNumber(next, STOP_RULE);
-                    setRefusedText(value === null ? next : null);
+                    onRefusedStop(value === null ? next : null);
                     if (value !== null) setStopPoints(value);
                 }}
                 placeholder={text.t('numberRule.example', { value: '25' })}
-                text={refusedText ?? state.stopPoints?.toString() ?? ''}
+                text={refusedStop ?? state.stopPoints?.toString() ?? ''}
             />
         </FieldRow>
     );
+}
+
+function sizingRefusalOf({
+    instrument,
+    stopPoints,
+}: Pick<LiveToolCalculatorInputs, 'instrument' | 'stopPoints'>) {
+    if (instrument !== null) return 'stop';
+    return stopPoints === null ? 'sizing' : 'instrument';
 }

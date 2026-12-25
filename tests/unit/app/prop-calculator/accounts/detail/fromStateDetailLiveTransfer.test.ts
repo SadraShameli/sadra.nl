@@ -266,7 +266,7 @@ describe('the retire comparison names the live-transfer hazard it priced (PT-73f
             'this is information, not advice',
         );
         expect(model.liveTransferNotes).toContain(
-            `Keep this account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
+            `This account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
         );
         expect(model.liveTransferNotes).toContain(
             `A new account. ${assumptionText(ENGINE_TEXT, hazardOf(0.52))}`,
@@ -283,7 +283,7 @@ describe('the retire comparison names the live-transfer hazard it priced (PT-73f
         });
 
         expect(model.liveTransferNotes).toContain(
-            `Keep this account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
+            `This account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
         );
         expect(model.liveTransferNotes).toContain(SLOT_RATE_TEXT);
         expect(model.liveTransferNotes.join(' ')).not.toContain(

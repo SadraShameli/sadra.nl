@@ -105,7 +105,6 @@ function check(overrides: Partial<RiskCheckView> = {}): RiskCheckView {
         excess: 0,
         isViolationOffered: false,
         payoutEligibleAboveRung: false,
-        placementText: null,
         stopText: null,
         verdict: NextTradeRiskVerdict.WithinPlan,
         verdictText: 'Within your rules.',
@@ -270,24 +269,6 @@ describe('ProposedRiskCheck and PayoutStake (PT-67)', () => {
             renderCheck();
 
             expect(container.querySelector('[role="status"]')).toBeNull();
-        });
-
-        it('says the documented rung cannot be placed when the advisor flags it, and nothing otherwise (PT-36j)', () => {
-            const flagged =
-                'Your rule cannot be placed: it is below one contract at the entered stop.';
-            renderCheck({
-                check: check({ placementText: flagged }),
-                inputs: { losses: '', risk: '200', wins: '' },
-            });
-
-            expect(container.textContent).toContain(flagged);
-
-            renderCheck({
-                check: check(),
-                inputs: { losses: '', risk: '200', wins: '' },
-            });
-
-            expect(container.textContent).not.toContain('cannot be placed');
         });
 
         it('shows the within-plan verdict and never offers the violation log', () => {

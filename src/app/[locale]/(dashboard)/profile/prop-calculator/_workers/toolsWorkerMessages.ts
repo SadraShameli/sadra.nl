@@ -290,6 +290,13 @@ export interface SpendPayoutCurveToolsRequest {
     readonly variant: BankrollPlanVariantInputs;
 }
 
+export interface SpendPayoutCurveToolsResult {
+    readonly attemptCost: number;
+    readonly kind: ToolsResponseKind.SpendPayoutCurve;
+    readonly rows: readonly SpendPayoutCurveRow[];
+    readonly runId: number;
+}
+
 export interface TakeProfitRowsToolsRequest {
     readonly anchorRrRatio: number;
     readonly kind: ToolsRequestKind.TakeProfitRows;
@@ -430,12 +437,6 @@ interface SpendPayoutCurveFigures {
     readonly lossProbabilityStandardError: null | number;
     readonly netP10: number;
     readonly netP90: number;
-}
-
-interface SpendPayoutCurveToolsResult {
-    readonly kind: ToolsResponseKind.SpendPayoutCurve;
-    readonly rows: readonly SpendPayoutCurveRow[];
-    readonly runId: number;
 }
 
 interface TakeProfitRowsToolsResult {
@@ -1024,6 +1025,7 @@ const toolsResultSchema = z.discriminatedUnion('kind', [
         runId: z.number().int(),
     }),
     z.object({
+        attemptCost: finiteNumberSchema.nonnegative(),
         kind: z.literal(ToolsResponseKind.SpendPayoutCurve),
         rows: z.array(spendPayoutCurveRowSchema),
         runId: z.number().int(),

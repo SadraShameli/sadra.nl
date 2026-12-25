@@ -16,7 +16,10 @@ import {
     FormSelectField,
     FormTextField,
 } from '~/components/FormFields';
-import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
+import {
+    useAskBeforeLosingChanges,
+    useBlockNavigationWhile,
+} from '~/components/NavigationBlocker';
 import { TabsStrip } from '~/components/TabsStrip';
 import { SwitchCard } from '~/components/ToggleCard';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -68,7 +71,7 @@ export function ProgramEditor({
     readonly draft: LoadedProgramDraft;
     readonly program?: { readonly id: string; readonly slug: string };
 }) {
-    const { t } = useText('lifting');
+    const { format, t } = useText('lifting');
     const common = useText('common');
     const router = useRouter();
     const [shownWeekId, setShownWeekId] = useState(values.weeks[0]?.id ?? '');
@@ -88,6 +91,7 @@ export function ProgramEditor({
         form.reset(form.getValues());
     });
     useBlockNavigationWhile(isDirty);
+    const askBeforeLosing = useAskBeforeLosingChanges();
     const { reset } = form;
     useEffect(() => () => reset(values), [reset, values]);
 
@@ -246,12 +250,23 @@ export function ProgramEditor({
             {shownWeek !== undefined && (
                 <DaysEditor
                     isShowingProblems={isSubmitted}
-                    keptTextOf={({ source }) => {
+                    notesOf={({ isKept, source }) => {
                         const block =
                             source === null ? undefined : sources[source];
-                        return block === undefined
-                            ? ''
-                            : blockSummary(t, block);
+                        if (block === undefined) return [];
+                        if (isKept)
+                            return [
+                                blockSummary({ format, t }, block),
+                                t('programs.editor.keptHint'),
+                            ];
+                        return block.kind === 'straight' &&
+                            block.rpe !== undefined
+                            ? [
+                                  t('programs.editor.effort', {
+                                      effort: format.number(block.rpe, 1),
+                                  }),
+                              ]
+                            : [];
                     }}
                     onChange={changeWeek}
                     week={shownWeek}
@@ -262,10 +277,12 @@ export function ProgramEditor({
                     <Button
                         disabled={save.isPending}
                         onClick={() =>
-                            router.push(
-                                program === undefined
-                                    ? routes.lifting.programs
-                                    : routes.lifting.program(program.slug),
+                            askBeforeLosing(() =>
+                                router.push(
+                                    program === undefined
+                                        ? routes.lifting.programs
+                                        : routes.lifting.program(program.slug),
+                                ),
                             )
                         }
                         type="button"
@@ -321,7 +338,7 @@ function DayEditor({
     dayNumber,
     isOnlyDay,
     isShowingProblems,
-    keptTextOf,
+    notesOf,
     onChange,
     onRemove,
 }: {
@@ -329,7 +346,7 @@ function DayEditor({
     readonly dayNumber: number;
     readonly isOnlyDay: boolean;
     readonly isShowingProblems: boolean;
-    readonly keptTextOf: (exercise: ExerciseDraft) => string;
+    readonly notesOf: (exercise: ExerciseDraft) => readonly string[];
     readonly onChange: (changes: Partial<DayDraft>) => void;
     readonly onRemove: () => void;
 }) {
@@ -348,7 +365,7 @@ function DayEditor({
                         onClick={onRemove}
                         size="icon-sm"
                         type="button"
-                        variant="ghost"
+                        variant="destructive-ghost"
                     >
                         <Trash2 />
                     </Button>
@@ -372,7 +389,7 @@ function DayEditor({
             <ExerciseListEditor
                 exercises={day.exercises}
                 isShowingProblems={isShowingProblems}
-                keptTextOf={keptTextOf}
+                notesOf={notesOf}
                 onChange={(exercises) => onChange({ exercises })}
             />
         </ToolPanel>
@@ -381,12 +398,12 @@ function DayEditor({
 
 function DaysEditor({
     isShowingProblems,
-    keptTextOf,
+    notesOf,
     onChange,
     week,
 }: {
     readonly isShowingProblems: boolean;
-    readonly keptTextOf: (exercise: ExerciseDraft) => string;
+    readonly notesOf: (exercise: ExerciseDraft) => readonly string[];
     readonly onChange: (week: WeekDraft) => void;
     readonly week: WeekDraft;
 }) {
@@ -408,8 +425,8 @@ function DaysEditor({
                         dayNumber={index + 1}
                         isOnlyDay={days.length === 1}
                         isShowingProblems={isShowingProblems}
-                        keptTextOf={keptTextOf}
                         key={day.id}
+                        notesOf={notesOf}
                         onChange={(changes) => changeDay(day.id, changes)}
                         onRemove={() =>
                             onChange({
@@ -531,7 +548,11 @@ function WeekPicker({
                     {t('programs.editor.addWeek')}
                 </Button>
                 {weeks.length > 1 && (
-                    <Button onClick={onRemove} type="button" variant="outline">
+                    <Button
+                        onClick={onRemove}
+                        type="button"
+                        variant="destructive"
+                    >
                         <Trash2 />
                         {t('programs.editor.removeWeek')}
                     </Button>

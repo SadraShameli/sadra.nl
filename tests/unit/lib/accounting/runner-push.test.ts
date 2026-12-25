@@ -114,14 +114,20 @@ vi.mock('~/lib/accounting/runs/repo', () => {
     };
 });
 
-vi.mock('~/lib/observability/logger', () => ({ captureError: vi.fn() }));
+const warn = vi.hoisted(() =>
+    vi.fn<(message: string, fields: object) => void>(),
+);
+vi.mock('~/lib/observability/logger', () => ({
+    captureError: vi.fn(),
+    logger: { warn },
+}));
 
 const { runPush } = await import('~/lib/accounting/runner');
 
 const DUPLICATE_IN_ENGLISH =
-    'Not sent to Moneybird: Possible duplicate: entry 77 on 2026-01-03 has the same amount and ledger.';
+    'Not posted to Moneybird in this attempt. Possible duplicate: entry 77 on 3 Jan 2026 has the same amount and ledger account.';
 const DUPLICATE_IN_DUTCH =
-    'Niet verstuurd naar Moneybird: Mogelijk dubbel: mutatie 77 op 2026-01-03 heeft hetzelfde bedrag en dezelfde grootboekrekening.';
+    'Deze keer niet geboekt in Moneybird. Mogelijk dubbel: mutatie 77 op 3 jan 2026 heeft hetzelfde bedrag en dezelfde grootboekrekening.';
 const inDutch = errorTextIn(Locale.Dutch);
 const inEnglish = errorTextIn(Locale.English);
 const USER = UserId('user-1');
@@ -279,10 +285,10 @@ describe('runPush', () => {
         const run = store.runs.get(RUN);
         expect(run?.status).toBe('failed');
         expect(run?.errorMessage).toBe(
-            'Could not connect to Moneybird: Rejected credentials',
+            'No connection with Moneybird, so this attempt posted no bookings. What was already posted stays posted. Something unexpected went wrong. Reload the page and try again.',
         );
         expect(inDutch(run?.summary?.errorText ?? '')).toBe(
-            'Kan geen verbinding maken met Moneybird: Rejected credentials',
+            'Geen verbinding met Moneybird, dus deze poging heeft niets geboekt. Wat al geboekt was, blijft geboekt. Er ging iets onverwachts mis. Herlaad de pagina en probeer het opnieuw.',
         );
     });
 
@@ -349,10 +355,10 @@ describe('runPush', () => {
         const outcome = store.runs.get(RUN)?.outcomes['txn-a'];
         expect(provider.posted).toEqual([]);
         expect(outcome?.error).toBe(
-            'Not sent to Moneybird: it could not be looked up first (lookup unavailable).',
+            'Not posted to Moneybird in this attempt. It could not be checked whether this booking is already there. Something unexpected went wrong. Reload the page and try again.',
         );
         expect(inDutch(outcome?.errorText ?? '')).toBe(
-            'Niet verstuurd naar Moneybird: de boeking kon niet eerst worden opgezocht (lookup unavailable).',
+            'Deze keer niet geboekt in Moneybird. Er kon niet worden gecontroleerd of deze boeking er al staat. Er ging iets onverwachts mis. Herlaad de pagina en probeer het opnieuw.',
         );
         expect(outcome).not.toHaveProperty('mayBePosted');
     });
@@ -395,7 +401,7 @@ describe('runPush', () => {
             .filter((event) => event.kind === 'failed')
             .find(({ txnId }) => txnId === 'txn-a');
         expect(inEnglish(failed?.error ?? '')).toContain(
-            'as ext-txn-a, but not recorded',
+            'as ext-txn-a, but that could not be saved here',
         );
     });
 
@@ -415,7 +421,7 @@ describe('runPush', () => {
             .filter((event) => event.kind === 'log')
             .map(({ message }) => inEnglish(message));
         expect(messages).toContainEqual(
-            expect.stringContaining('not sent yet'),
+            expect.stringContaining('not posted yet'),
         );
     });
 
@@ -432,7 +438,9 @@ describe('runPush', () => {
         const run = store.runs.get(RUN);
         expect(provider.posted).toHaveLength(2);
         expect(run?.outcomes['txn-a']).toMatchObject({
-            error: expect.stringContaining('Request timed out') as string,
+            error: expect.stringContaining(
+                'was not confirmed by Moneybird, so it may be there',
+            ) as string,
             mayBePosted: true,
             status: 'failed',
         });
@@ -451,6 +459,14 @@ describe('runPush', () => {
         const outcome = store.runs.get(RUN)?.outcomes['txn-a'];
         expect(provider.posted).toHaveLength(2);
         expect(outcome?.status).toBe('failed');
+        expect(outcome?.error).toBe(
+            'Not posted to Moneybird. Moneybird did not accept this. Check the ledger account, the date and the amount.',
+        );
         expect(outcome).not.toHaveProperty('mayBePosted');
+        const [message, fields] = warn.mock.calls.at(-1) ?? [];
+        expect(message).toBe('[accounting.post] failed');
+        expect(fields).toMatchObject({
+            err: { cause: { message: 'Invalid ledger (status=422)' } },
+        });
     });
 });

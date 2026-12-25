@@ -197,7 +197,7 @@ describe('trade checklist pages with one unreadable stored row', () => {
             await render(AnalyticsPage());
             expect(container.textContent).toContain('50%');
             expect(container.textContent).toContain(
-                'Some details of 1 assessment could not be read',
+                'Some details of 1 trade could not be read',
             );
         });
 
@@ -242,7 +242,7 @@ describe('trade checklist pages with one unreadable stored row', () => {
             total: 5,
         }));
         await render(ChecklistPage());
-        expect(container.textContent).toContain('5 assessments');
+        expect(container.textContent).toContain('5 trades');
         expect(container.textContent).not.toContain('Newest');
     });
 

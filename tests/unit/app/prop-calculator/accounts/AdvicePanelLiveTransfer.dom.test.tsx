@@ -483,8 +483,8 @@ const PAYOUT_ADVICE = (derived: unknown) => ({
             sources: [],
         },
         engineHorizonCredit: null,
+        highestPayout: null,
         netAfterSplit: 450,
-        ruleCappedWithdrawable: null,
     },
 });
 
@@ -663,7 +663,7 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
         const text = withInfoTexts(sectionOf('Other risks compared'));
         expect(text.split(HAZARD_LINE)).toHaveLength(2);
         expect(text).toContain(
-            '2,000 simulations (number 42) of 252 funded days and up to 150 eval days; a new account on the same day; commission $0 per trade.',
+            '2,000 simulations of 252 funded days and up to 150 eval days; a new account on the same day; commission $0 per trade.',
         );
     });
 

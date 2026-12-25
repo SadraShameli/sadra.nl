@@ -8,8 +8,8 @@ import type { TradingPlanRow } from '~/lib/trading/types';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 
 import {
-    cancelDialog,
     dialogField,
+    discardDialog,
     typeInto,
 } from '../../components/formDialog';
 import {
@@ -142,7 +142,7 @@ describe('TradingPlanTab row menu', () => {
         renderPlans([plan('plan-a', 'Funded', true)]);
         openNewPlan();
         typeInto(dialogField('Name'), 'Half typed');
-        cancelDialog();
+        discardDialog();
         openNewPlan();
         expect(dialogField('Name').value).toBe('');
     });
@@ -198,7 +198,7 @@ describe('TradingPlanTab row menu', () => {
         harness.query = 'plan=plan-b';
         renderPlans([...plans]);
         expect(container.textContent).toContain('Editor of Eval');
-        expect(container.textContent).toContain('All plans');
+        expect(container.textContent).toContain('Trading plans');
         expect(container.textContent).not.toContain('Add plan');
         expect(container.querySelector('h1')?.textContent).toBe('Eval');
         expect(container.querySelector('.app-profile__plan-row')).toBeNull();

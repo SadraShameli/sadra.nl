@@ -241,6 +241,8 @@ describe('SetupCard budget check (PT-81 steps 1 and 4)', () => {
         expect(availableBankrollButton()).toBeUndefined();
     });
 
+    const LOSS_LABEL = 'Chance of a loss after 5 attempts';
+
     function isSkeleton(label: string): boolean {
         return (
             statStripValue(container, label)?.querySelector(
@@ -252,7 +254,7 @@ describe('SetupCard budget check (PT-81 steps 1 and 4)', () => {
     it('shows only the batch figure as a skeleton while the batch prices, and the figures already known, never n/a', () => {
         harness.workerState = { phase: 'running' };
         render('bkb=500');
-        expect(isSkeleton('Chance of a loss')).toBe(true);
+        expect(isSkeleton(LOSS_LABEL)).toBe(true);
         expect(isSkeleton('Attempts you can buy')).toBe(false);
         expect(
             statStripValue(container, 'Attempts you can buy')?.textContent,
@@ -267,7 +269,7 @@ describe('SetupCard budget check (PT-81 steps 1 and 4)', () => {
 
     it('shows the budget figures as skeletons before the batch request is dispatched', () => {
         render('bkb=500');
-        expect(isSkeleton('Chance of a loss')).toBe(true);
+        expect(isSkeleton(LOSS_LABEL)).toBe(true);
         expect(container.textContent).not.toContain('n/a');
     });
 

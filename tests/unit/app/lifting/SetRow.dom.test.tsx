@@ -162,7 +162,7 @@ describe('SetRow', () => {
         await submit();
         expect(onSave).not.toHaveBeenCalled();
         expect(container.querySelector('[role="alert"]')?.textContent).toBe(
-            '1 to 10.',
+            'RPE: Enter a number from 1 to 10.',
         );
     });
 

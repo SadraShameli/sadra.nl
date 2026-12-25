@@ -7,6 +7,7 @@ import { type MouseEvent } from 'react';
 
 import { Button } from '~/components/ui/button';
 import {
+    DATA_TABLE_PAGE_SIZE,
     DATA_TABLE_PAGE_SIZES,
     DATA_TABLE_SMALLEST_PAGE_SIZE,
 } from '~/components/ui/data-table-page-size';
@@ -77,8 +78,9 @@ export function DataTableClientPagination<TData extends RowData>({
             label={label}
             onPageIndexChange={(next) => table.setPageIndex(next)}
             onPageSizeChange={
-                table.getCoreRowModel().rows.length >
-                DATA_TABLE_SMALLEST_PAGE_SIZE
+                total > Math.min(pageSize, DATA_TABLE_PAGE_SIZE) ||
+                (pageSize > DATA_TABLE_PAGE_SIZE &&
+                    total > DATA_TABLE_SMALLEST_PAGE_SIZE)
                     ? onPageSizeChange
                     : undefined
             }
@@ -304,6 +306,7 @@ function usePageRangeLabel(
 ): string {
     const { format, t } = useText('common.table');
     if (last < first) return t('noResults');
+    if (first === 1 && last === total) return t('wholeCount', { count: total });
     const range = { first: format.count(first), last: format.count(last) };
     return total === undefined
         ? t('range', range)

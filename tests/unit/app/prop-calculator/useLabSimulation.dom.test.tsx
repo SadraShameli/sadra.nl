@@ -346,7 +346,7 @@ describe('useLabSimulation runs every scenario in the tools worker (PT-73e)', ()
         expect(latest.current?.pending).toBe(false);
         expect(latest.current?.results.size).toBe(0);
         expect(englishOf(latest.current?.error)).toContain(
-            'unexpected response',
+            'The result of the calculation could not be read',
         );
         expect(latest.current?.error).not.toContain('Invalid');
     });
@@ -366,7 +366,7 @@ describe('useLabSimulation runs every scenario in the tools worker (PT-73e)', ()
 
         expect(latest.current?.pending).toBe(false);
         expect(englishOf(latest.current?.error)).toContain(
-            'unexpected response',
+            'The result of the calculation could not be read',
         );
     });
 
@@ -398,7 +398,7 @@ describe('useLabSimulation runs every scenario in the tools worker (PT-73e)', ()
             first?.emit('error', undefined);
         });
         expect(englishOf(latest.current?.error)).toBe(
-            'The tools worker failed.',
+            'The calculation stopped. Try again.',
         );
         expect(latest.current?.pending).toBe(false);
         expect(first?.terminated).toBe(true);

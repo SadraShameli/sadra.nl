@@ -159,19 +159,19 @@ describe('a refused ds, dp or pf link parameter reaches every tool page (PT-53g)
             'day stop rule',
             LinkParameter.DayStop,
             'not-json!',
-            'The day stop rule in this link or saved scenario was refused (the day stop rule parameter is not readable base64 JSON), so the day stop rule shown did not come from it.',
+            'The day stop rule in this link or saved scenario was refused (the day stop in the link cannot be read), so the day stop rule shown did not come from it.',
         ],
         [
             'eval ladder',
             LinkParameter.EvalDayPolicy,
             blob({ ladder: [] }),
-            'The eval ladder in this link or saved scenario was refused (the eval ladder is not one the calculator can use), so the eval ladder shown did not come from it.',
+            'The eval ladder in this link or saved scenario was refused (the eval ladder does not fit this plan), so the eval ladder shown did not come from it.',
         ],
         [
             'portfolio',
             LinkParameter.Portfolio,
             blob([{ ...validPortfolio[0], instrument: 'XYZ' }]),
-            'The portfolio in this link or saved scenario was refused (portfolio entry 1: instrument must be empty or one of ES, MNQ, NQ), so the portfolio shown did not come from it.',
+            'The portfolio in this link or saved scenario was refused (account group 1: the instrument must be empty or one of ES, MNQ, NQ), so the portfolio shown did not come from it.',
         ],
     ])(
         'names the refused %s in plain words inside the page',

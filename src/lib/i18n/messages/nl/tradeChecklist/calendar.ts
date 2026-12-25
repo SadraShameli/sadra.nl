@@ -5,7 +5,7 @@ export const dutchTradeChecklistCalendarMessages: Translated<
     typeof tradeChecklistCalendarMessages
 > = {
     best: 'Beste',
-    bestGrade: 'beste cijfer {grade}',
+    bestGrade: 'beste beoordeling {grade}',
     currentStreak: 'Huidige reeks',
     dayLabel: '{date}: {trades}',
     dayOfWeekEmptyDescription:
@@ -22,6 +22,7 @@ export const dutchTradeChecklistCalendarMessages: Translated<
     tallyBreakevens: '{count, number} break-even',
     tallyLosses: '{count, plural, one {# verlies} other {# verliezen}}',
     tallyNoTrades: '{count, number} niet genomen',
+    tallyNoTradesShort: '{count, number} geen trade',
     tallyOpen: '{count, number} open',
     tallyWins: '{count, plural, one {# winst} other {# winsten}}',
     today: 'Vandaag',

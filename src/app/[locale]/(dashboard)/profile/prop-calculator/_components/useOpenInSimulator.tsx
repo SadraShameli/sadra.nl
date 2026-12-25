@@ -30,7 +30,7 @@ import { type EncodeStateOptions } from './urlState';
 export type OpenInSimulator = (firm: TradingFirm, plan: Plan) => void;
 
 export function openInSimulatorColumn<Row extends { readonly plan: Plan }>(
-    { t }: ToolsText,
+    { format, t }: ToolsText,
     open: (row: Row) => void,
 ): DataTableColumn<Row> {
     return rowActionsColumn<Row>({
@@ -42,7 +42,7 @@ export function openInSimulatorColumn<Row extends { readonly plan: Plan }>(
                 onSelect: () => open(row),
             },
         ],
-        labelOf: (row) => row.plan.label,
+        labelOf: (row) => format.planName(row.plan.label),
     });
 }
 

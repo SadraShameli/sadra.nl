@@ -6,7 +6,7 @@ const VIEWPORT_HEIGHT_PX = 800;
 
 const FAR_DOWN = {
     footerTop: 4000,
-    hasActionUnderButton: false,
+    isOverKeptClear: false,
     isScrollingUp: true,
     scrollY: 1200,
     viewportHeight: VIEWPORT_HEIGHT_PX,
@@ -35,7 +35,7 @@ describe('the scroll to top button', () => {
 
     it('steps aside while a button or link sits under it', () => {
         expect(
-            isScrollToTopVisible({ ...FAR_DOWN, hasActionUnderButton: true }),
+            isScrollToTopVisible({ ...FAR_DOWN, isOverKeptClear: true }),
         ).toBe(false);
     });
 

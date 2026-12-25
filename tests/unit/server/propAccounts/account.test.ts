@@ -659,7 +659,7 @@ describe('propAccounts.account', () => {
         );
         const shape = errorShapeOf(error);
         expect(shape.data.code).toBe('BAD_REQUEST');
-        expect(shape.message).toMatch(/2026-09-10/);
+        expect(shape.message).toMatch(/10 Sep 2026/);
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.OutOfOrderEvent),
         );
@@ -729,7 +729,7 @@ describe('propAccounts.account', () => {
         );
         const shape = errorShapeOf(error);
         expect(shape.data.code).toBe('BAD_REQUEST');
-        expect(shape.message).toMatch(/2026-09-12.*2026-09-10/);
+        expect(shape.message).toMatch(/12 Sep 2026.*10 Sep 2026/);
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.OutOfOrderEvent),
         );
@@ -920,11 +920,9 @@ describe('propAccounts.account', () => {
         );
         expect(shape.data.code).toBe('PRECONDITION_FAILED');
         expect(shape.data.zodError).toBeNull();
-        expect(shape.message).toMatch(/stored account "Eval one"/);
+        expect(shape.message).toMatch(/saved data \(account “Eval one”\)/);
         expect(shape.message).not.toMatch(/\b(remove|delete)/i);
-        expect(shape.message).toContain(
-            'Ask the site owner to repair the stored data',
-        );
+        expect(shape.message).toContain('Send me a message to repair it');
         expect(shape.message).not.toMatch(/add it again|new account/i);
         expect(shape.data.propRejection).toEqual({
             lifecycleRejection: null,
@@ -1463,7 +1461,7 @@ describe('propAccounts.account live start range', () => {
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.ImplausibleSnapshot),
         );
-        expect(shape.message).toContain('"Live one"');
+        expect(shape.message).toContain('“Live one”');
         expect(shape.message).toContain('A live account after');
         expect(shape.message).not.toContain(String.fromCodePoint(0x20_14));
         expect(queries).toHaveLength(0);
@@ -1552,7 +1550,7 @@ describe('propAccounts.account live start range', () => {
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.ImplausibleSnapshot),
         );
-        expect(shape.message).toContain('"Funded one"');
+        expect(shape.message).toContain('“Funded one”');
         expect(propWrites(queries)).toHaveLength(0);
         const reads = queries.filter((query) => readTable(query) !== null);
         for (const query of reads) assertUserScopedWhere(query, USER_ID);
@@ -1575,7 +1573,7 @@ describe('propAccounts.account live start range', () => {
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.ImplausibleSnapshot),
         );
-        expect(shape.message).toContain('"Live one"');
+        expect(shape.message).toContain('“Live one”');
         expect(shape.message).toContain('A live account after');
         expect(propWrites(queries)).toHaveLength(0);
         const reads = queries.filter((query) => readTable(query) !== null);
@@ -1615,9 +1613,9 @@ describe('propAccounts.account live start range', () => {
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.ImplausibleSnapshot),
         );
-        expect(shape.message).toContain('Account "Live off"');
+        expect(shape.message).toContain('“Live off”');
         expect(shape.message).not.toContain('Row ');
-        expect(shape.message).not.toContain('"Live fine"');
+        expect(shape.message).not.toContain('“Live fine”');
         expect(queries).toHaveLength(0);
     });
 
@@ -1633,7 +1631,7 @@ describe('propAccounts.account live start range', () => {
         );
         const shape = errorShapeOf(error);
         expect(shape.data.code).toBe('BAD_REQUEST');
-        expect(shape.message).toContain('Account "Funded off"');
+        expect(shape.message).toContain('“Funded off”');
         expect(queries).toHaveLength(0);
     });
 });

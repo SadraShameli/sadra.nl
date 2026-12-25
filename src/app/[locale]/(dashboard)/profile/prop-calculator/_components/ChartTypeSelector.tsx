@@ -16,12 +16,19 @@ const CHART_TYPES: readonly ChartType[] = [
     ChartType.PayoutCount,
 ];
 
+export const EVAL_CHART_TYPES: ReadonlySet<ChartType> = new Set([
+    ChartType.DaysToPassHistogram,
+    ChartType.PassRate,
+]);
+
 interface ChartTypeSelectorProperties {
+    hasEval: boolean;
     onChange: (next: ChartType) => void;
     value: ChartType;
 }
 
 export default function ChartTypeSelector({
+    hasEval,
     onChange,
     value,
 }: ChartTypeSelectorProperties) {
@@ -30,7 +37,9 @@ export default function ChartTypeSelector({
         <ToolbarSelect
             label={t('label')}
             onValueChange={(v) => onChange(z.enum(ChartType).parse(v))}
-            options={CHART_TYPES.map((type) => ({
+            options={CHART_TYPES.filter(
+                (type) => hasEval || !EVAL_CHART_TYPES.has(type),
+            ).map((type) => ({
                 label: t(`selector.${type}`),
                 value: type,
             }))}

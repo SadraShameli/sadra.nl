@@ -13,7 +13,10 @@ import {
     useAreStoredValuesPending,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/StoredFormValues';
 import { DashboardPage, SaveBar } from '~/components/dashboard';
-import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
+import {
+    useAskBeforeLosingChanges,
+    useBlockNavigationWhile,
+} from '~/components/NavigationBlocker';
 import { PageTabs } from '~/components/PageTabs';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
@@ -30,6 +33,7 @@ import {
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import {
+    DEFAULT_FORM_VALUES,
     RULEBOOK_FIELD_NAMES,
     type RulebookFieldName,
     rulebookFormSchema,
@@ -227,9 +231,14 @@ function RulebookForm({
         resolver: zodResolver(rulebookFormSchema, undefined, { raw: true }),
         shouldFocusError: false,
     });
+    const isStandard =
+        !isReplacing &&
+        JSON.stringify(rulebookToFormValues(stored)) ===
+            JSON.stringify(DEFAULT_FORM_VALUES);
     const { control } = form;
     const { isDirty } = form.formState;
     useBlockNavigationWhile(isDirty);
+    const askBeforeLosing = useAskBeforeLosingChanges();
     const values = useWatch({ control });
     const current = rulebookFormSchema.safeParse(values);
     const parsed = current.success ? current.data : null;
@@ -325,7 +334,7 @@ function RulebookForm({
                         tradingPlan={tradingPlan}
                     />
                     <ResetRulebookDialog
-                        disabled={isSaving || isPending}
+                        disabled={isSaving || isPending || isStandard}
                         onConfirm={() => {
                             void rulebookReset.reset(() => {
                                 form.reset(
@@ -374,7 +383,9 @@ function RulebookForm({
                             <Button
                                 disabled={isSaving}
                                 onClick={() => {
-                                    form.reset();
+                                    askBeforeLosing(() => {
+                                        form.reset();
+                                    });
                                 }}
                                 type="button"
                                 variant="outline"
@@ -383,8 +394,8 @@ function RulebookForm({
                             </Button>
                         )
                     }
-                    note={
-                        isWrongShown ? (
+                    message={
+                        isWrongShown && (
                             <Button
                                 className="h-auto p-0 text-left whitespace-normal text-ink underline"
                                 onClick={openFirstWrongField}
@@ -395,10 +406,9 @@ function RulebookForm({
                                     count: wrongFields.length,
                                 })}
                             </Button>
-                        ) : (
-                            isDirty && t('actions.unsaved')
                         )
                     }
+                    note={isDirty && t('actions.unsaved')}
                     save={
                         <Button
                             disabled={

@@ -261,7 +261,7 @@ describe('propAccounts copy-group stage check (PD-30)', () => {
     it('says which stage the group already has and which stage is joining', async () => {
         const { shape } = await assignRejection(FUNDED_MEMBER);
         expect(shape.message).toBe(
-            'Copy group "Group one" would mix Eval and Funded accounts: it already has Funded members and the account joining is Eval. The members of a group must share one stage, inactive and archived members included.',
+            'All accounts of copy group “Group one” must be in the same stage, also closed and archived ones. This would mix Eval and Funded: the group is Funded, the new account is Eval.',
         );
     });
 
@@ -314,7 +314,7 @@ describe('propAccounts copy-group stage check (PD-30)', () => {
             mutationRejection(PropMutationRejection.MixedStageCopyGroup),
         );
         expect(shape.message).toBe(
-            'Copy group "Group one" would mix Eval and Funded accounts: the accounts joining are Eval and Funded. The members of a group must share one stage, inactive and archived members included.',
+            'All accounts of copy group “Group one” must be in the same stage, also closed and archived ones. This would mix Eval and Funded: the new accounts are Eval and Funded.',
         );
         expect(propWrites(queries)).toHaveLength(0);
     });
@@ -346,7 +346,7 @@ describe('propAccounts copy-group stage check (PD-30)', () => {
             mutationRejection(PropMutationRejection.MixedStageCopyGroup),
         );
         expect(shape.message).toBe(
-            `Copy group "Group one" would mix ${formatConjunctionList(['Eval', 'Funded', 'Live'])} accounts: the accounts joining are Eval, Funded and Live. The members of a group must share one stage, inactive and archived members included.`,
+            `All accounts of copy group “Group one” must be in the same stage, also closed and archived ones. This would mix ${formatConjunctionList(['Eval', 'Funded', 'Live'])}: the new accounts are Eval, Funded and Live.`,
         );
         expect(propWrites(queries)).toHaveLength(0);
     });

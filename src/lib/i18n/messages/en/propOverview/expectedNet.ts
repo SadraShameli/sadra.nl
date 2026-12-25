@@ -1,8 +1,6 @@
 export const propOverviewExpectedNetMessages = {
     activeSlots: 'Funded accounts',
-    assumptionsLabel: 'How this is calculated',
-    creditBasis:
-        'The large figure counts only payouts you receive. The other one also counts the payout that is still open at the end.',
+    creditBasis: 'Counts only payouts you receive',
     creditSensitive:
         '{plan}: counting only what you receive, another payout amount is best.',
     documented: 'Your rules',
@@ -13,8 +11,7 @@ export const propOverviewExpectedNetMessages = {
     emptyTitle: 'No accounts with a plan yet',
     fractionalBasis:
         'Without an instrument and a stop, risks are not rounded to whole contracts.',
-    freshStarts:
-        'Both figures start with a new account. “Your rules” uses your rulebook, the other one the best payout amount.',
+    info: 'What you can expect to keep per month with new accounts, after all costs. Above $0 you earn, below it you pay.',
     noPlans: 'None of your plans can be calculated.',
     optimum: 'Best payout amount',
     optimumInclusive: 'Best payout amount, with the last open payout',

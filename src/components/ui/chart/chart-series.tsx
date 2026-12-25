@@ -5,12 +5,8 @@ import {
     type ActiveDotProps,
     Area,
     Bar,
-    DefaultZIndexes,
     type DotItemDotProps,
     Line,
-    usePlotArea,
-    useYAxisScale,
-    ZIndexLayer,
 } from 'recharts';
 
 import { useChart } from '~/components/ui/chart';
@@ -29,11 +25,9 @@ const MAX_DOTTED_POINTS = 60;
 const DOT_RADIUS = 3;
 const ACTIVE_DOT_RADIUS = 4;
 const MAX_BAR_PX = 48;
-const HALO_WIDTH = 5;
+const HALO_WIDTH = 3.5;
 const BAR_RADIUS: [number, number, number, number] = [3, 3, 0, 0];
 const HORIZONTAL_BAR_RADIUS: [number, number, number, number] = [0, 3, 3, 0];
-const END_LABEL_GAP = 8;
-const END_LABEL_HEIGHT = 15;
 
 type LineType = 'linear' | 'stepAfter';
 
@@ -122,53 +116,6 @@ export function ChartBar({
     );
 }
 
-export function ChartEndLabels({
-    axisId = 0,
-    keys,
-    rows,
-}: {
-    readonly axisId?: number | string;
-    readonly keys: readonly string[];
-    readonly rows: readonly object[];
-}) {
-    const { config } = useChart();
-    const plot = usePlotArea();
-    const scale = useYAxisScale(axisId);
-    if (plot === undefined || scale === undefined) return null;
-    const placed = keys
-        .flatMap((key) => {
-            const y = scale(lastValueOf(rows, key));
-            return y === undefined ? [] : { key, y: y - END_LABEL_GAP };
-        })
-        .toSorted((left, right) => left.y - right.y);
-    const ys = apart(
-        placed.map(({ y }) => y),
-        plot.y + END_LABEL_GAP,
-        plot.y + plot.height - END_LABEL_GAP,
-    );
-    return (
-        <ZIndexLayer zIndex={DefaultZIndexes.label}>
-            {placed.map(({ key }, index) => (
-                <text
-                    data-slot="chart-end-label"
-                    dy="0.35em"
-                    fill="var(--ink)"
-                    fontSize={12}
-                    key={key}
-                    paintOrder="stroke"
-                    stroke="var(--surface)"
-                    strokeWidth={4}
-                    textAnchor="end"
-                    x={plot.x + plot.width - END_LABEL_GAP}
-                    y={ys[index]}
-                >
-                    {config[key]?.label}
-                </text>
-            ))}
-        </ZIndexLayer>
-    );
-}
-
 export function ChartLine({
     axisId = 0,
     dataKey,
@@ -228,27 +175,6 @@ function activeDotOf(look: SeriesLook) {
     );
 }
 
-function apart(ys: readonly number[], top: number, bottom: number): number[] {
-    const placed: number[] = [];
-    for (const y of ys) {
-        const above = placed.at(-1);
-        placed.push(
-            Math.max(
-                top,
-                y,
-                above === undefined ? top : above + END_LABEL_HEIGHT,
-            ),
-        );
-    }
-    let limit = bottom;
-    for (let index = placed.length - 1; index >= 0; index--) {
-        const y = Math.min(placed[index] ?? limit, limit);
-        placed[index] = y;
-        limit = y - END_LABEL_HEIGHT;
-    }
-    return placed;
-}
-
 function dotOf(look: SeriesLook) {
     return ({ cx, cy, index, value }: DotItemDotProps) =>
         value === null || value === undefined ? (
@@ -256,16 +182,6 @@ function dotOf(look: SeriesLook) {
         ) : (
             <SeriesDot cx={cx} cy={cy} key={index} look={look} r={DOT_RADIUS} />
         );
-}
-
-function lastValueOf(rows: readonly object[], key: string): unknown {
-    for (const row of rows.toReversed()) {
-        const value: unknown = Object.entries(row).find(
-            ([name]) => name === key,
-        )?.[1];
-        if (value !== null && value !== undefined) return value;
-    }
-    return undefined;
 }
 
 function useLook(dataKey: string): SeriesLook {

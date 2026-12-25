@@ -58,7 +58,7 @@ describe('filledEvFormulaText (F-V9, PT-94b)', () => {
                 2000,
             ),
         ).toBe(
-            '40% chance to pass × $900 of payouts − $140 of cost = $220 (SE $10)',
+            '40% chance to pass the eval × $900 of payouts − $140 of cost = $220 (SE $10)',
         );
     });
 
@@ -66,7 +66,7 @@ describe('filledEvFormulaText (F-V9, PT-94b)', () => {
         expect(
             filledEvFormulaText(ENGINE_TEXT, economicsOf(60), '$250', 2000),
         ).toBe(
-            '40% chance to pass × $900 of payouts + $30 from live − $140 of cost = $250',
+            '40% chance to pass the eval × $900 of payouts + $30 from live − $140 of cost = $250',
         );
     });
 });
@@ -99,10 +99,18 @@ describe('one EV formula builder for the CLI and the web (F-V9, PT-94b)', () => 
         expect(occurrences(textOf(MESSAGES), /formulaWithLiveTransfer:/)).toBe(
             1,
         );
-        expect(occurrences(textOf(MESSAGES), /chance to pass ×/)).toBe(2);
-        expect(occurrences(textOf(HELPER), /chance to pass ×/)).toBe(0);
-        expect(occurrences(textOf(SIM_COMMAND), /chance to pass ×/)).toBe(0);
-        expect(occurrences(textOf(WEB_MODEL), /chance to pass ×/)).toBe(0);
+        expect(occurrences(textOf(MESSAGES), /chance to pass the eval ×/)).toBe(
+            2,
+        );
+        expect(occurrences(textOf(HELPER), /chance to pass the eval ×/)).toBe(
+            0,
+        );
+        expect(
+            occurrences(textOf(SIM_COMMAND), /chance to pass the eval ×/),
+        ).toBe(0);
+        expect(
+            occurrences(textOf(WEB_MODEL), /chance to pass the eval ×/),
+        ).toBe(0);
         expect(
             occurrences(textOf(HELPER), /function filledEvFormulaText/),
         ).toBe(1);

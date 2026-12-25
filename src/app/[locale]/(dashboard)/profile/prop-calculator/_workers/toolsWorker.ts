@@ -76,6 +76,7 @@ import {
     type SameEvToolsRequest,
     type SpendPayoutCurveRow,
     type SpendPayoutCurveToolsRequest,
+    type SpendPayoutCurveToolsResult,
     type TakeProfitRowsToolsRequest,
     type TakeProfitRowSummary,
     ToolsRequestKind,
@@ -379,16 +380,19 @@ function computeSameEvOutcome(
 
 function computeSpendPayoutCurve(
     request: SpendPayoutCurveToolsRequest,
-): null | readonly SpendPayoutCurveRow[] {
+): null | Pick<SpendPayoutCurveToolsResult, 'attemptCost' | 'rows'> {
     const resolved = resolveVariant(request.variant);
     if (resolved === null) return null;
     const { simInputs } = resolved;
     const out = simulate(simInputs);
     const budgets = request.budgets.map((budget) => dollars(budget));
     const points = spendPayoutCurveOfRun(out, budgets, simInputs.seed);
-    return points.map((point, index) =>
-        toSpendPayoutCurveRow(budgets[index] ?? dollars(0), point),
-    );
+    return {
+        attemptCost: out.costPerAttempt,
+        rows: points.map((point, index) =>
+            toSpendPayoutCurveRow(budgets[index] ?? dollars(0), point),
+        ),
+    };
 }
 
 function computeTakeProfitRows(
@@ -547,11 +551,11 @@ function finishSameEv(request: SameEvToolsRequest): ToolsWorkerResult {
 function finishSpendPayoutCurve(
     request: SpendPayoutCurveToolsRequest,
 ): ToolsWorkerResult {
-    const rows = computeSpendPayoutCurve(request);
-    if (rows === null) return fail(request.runId, PLAN_NOT_FOUND_REASON);
+    const curve = computeSpendPayoutCurve(request);
+    if (curve === null) return fail(request.runId, PLAN_NOT_FOUND_REASON);
     return parseToolsResult({
+        ...curve,
         kind: ToolsResponseKind.SpendPayoutCurve,
-        rows,
         runId: request.runId,
     });
 }

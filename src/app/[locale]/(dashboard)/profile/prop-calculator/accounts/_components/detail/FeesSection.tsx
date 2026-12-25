@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Receipt } from 'lucide-react';
 import { useId } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useFormState } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
@@ -26,6 +26,7 @@ import {
     DataTable,
     DataTableCardPriority,
     DataTableColumnKind,
+    DataTableSubject,
 } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -40,16 +41,18 @@ import {
 } from '~/components/ui/select';
 import { Textarea } from '~/components/ui/textarea';
 import { errorText } from '~/lib/i18n/ErrorText';
+import { TypedNumberUnit } from '~/lib/i18n/typedNumber';
 import { useText } from '~/lib/i18n/useText';
 import {
     EntryTextKind,
     feeCheckRowOf,
     FeeKind,
     feePrefillCents,
-    feePrefillDefaultKind,
     type FeePrefillPlan,
     parseMoneyText,
     signedFeeCents,
+    type UsdCents,
+    usdCents,
     usdCentsText,
     usdCentsToDollars,
     usdCentsToText,
@@ -64,9 +67,12 @@ import {
     isListPending,
     type ListQuery,
     ListQueryStatus,
+    withoutEmptyColumns,
 } from './DetailParts';
-import { nullIfBlank, parsedOrIssues } from './formParsing';
+import { nullIfBlank, parsedOrIssues, UNSET_SELECT_VALUE } from './formParsing';
+import { SaveFailureNotice } from './SaveFailureNotice';
 import { useRecordDialog } from './useRecordDialog';
+import { useSaveFailure } from './useSaveFailure';
 
 enum FeesSectionColumn {
     Amount = 'amount',
@@ -83,7 +89,7 @@ type FeeRow = RouterOutputs['propAccounts']['fee']['list'][number];
 
 const feeFormShape = z.object({
     amountCents: z.string(),
-    kind: z.enum(FeeKind),
+    kind: z.union([z.enum(FeeKind), z.literal(UNSET_SELECT_VALUE)]),
     note: z.string(),
     paidOn: z.string(),
 });
@@ -152,137 +158,152 @@ export function FeesSection({
             )}
             {hasListRows(query) && (
                 <DataTable
-                    columns={[
-                        {
-                            accessorFn: (row) => row.paidOn,
-                            cell: ({ row: { original: row } }) => (
-                                <div className="tabular-nums">
-                                    {format.date(row.paidOn)}
-                                </div>
-                            ),
-                            header: t('ledgerRecords.paidOn'),
-                            id: FeesSectionColumn.PaidOn,
-                            meta: {
-                                isRowHeader: true,
-                                kind: DataTableColumnKind.Date,
-                            },
-                        },
-                        {
-                            accessorFn: (row) =>
-                                feeKindLabel(accountsText, row.kind),
-                            cell: ({ row: { original: row } }) => (
-                                <>{feeKindLabel(accountsText, row.kind)}</>
-                            ),
-                            header: t('ledgerRecords.kind'),
-                            id: FeesSectionColumn.Kind,
-                            meta: { cardPriority: DataTableCardPriority.Main },
-                        },
-                        {
-                            accessorFn: signedFeeCents,
-                            cell: ({ row: { original: row } }) => (
-                                <>{usdCentsText(format, signedFeeCents(row))}</>
-                            ),
-                            header: t('ledgerRecords.fees.amount'),
-                            id: FeesSectionColumn.Amount,
-                            meta: {
-                                cardPriority: DataTableCardPriority.Main,
-                                kind: DataTableColumnKind.Number,
-                            },
-                        },
-                        {
-                            accessorFn: (row) =>
-                                feeCheckRowOf(plan, row).listCents,
-                            cell: ({ row: { original: row } }) => {
-                                const priceCheck = feeCheckRowOf(plan, row);
-                                return (
-                                    <div className="text-muted-foreground">
-                                        {priceCheck.listCents === null ? (
-                                            <MissingValue
-                                                reason={t(
-                                                    'ledgerRecords.fees.listPriceUnknown',
-                                                )}
-                                            />
-                                        ) : (
-                                            usdCentsText(
-                                                format,
-                                                priceCheck.listCents,
-                                            )
-                                        )}
+                    columns={withoutEmptyColumns<FeeRow>(
+                        [
+                            {
+                                accessorFn: (row) => row.paidOn,
+                                cell: ({ row: { original: row } }) => (
+                                    <div className="tabular-nums">
+                                        {format.date(row.paidOn)}
                                     </div>
-                                );
+                                ),
+                                header: t('ledgerRecords.paidOn'),
+                                id: FeesSectionColumn.PaidOn,
+                                meta: {
+                                    isRowHeader: true,
+                                    kind: DataTableColumnKind.Date,
+                                },
                             },
-                            header: t('ledgerRecords.fees.listPrice'),
-                            id: FeesSectionColumn.ListPrice,
-                            meta: { kind: DataTableColumnKind.Number },
-                        },
-                        {
-                            accessorFn: (row) =>
-                                feeCheckRowOf(plan, row).differenceCents,
-                            cell: ({ row: { original: row } }) => {
-                                const priceCheck = feeCheckRowOf(plan, row);
-                                return priceCheck.differenceCents === null ||
-                                    priceCheck.differenceCents === 0 ? (
-                                    <MissingValue
-                                        reason={t(
-                                            `ledgerRecords.fees.check.${priceCheck.check}`,
+                            {
+                                accessorFn: (row) =>
+                                    feeKindLabel(accountsText, row.kind),
+                                cell: ({ row: { original: row } }) => (
+                                    <>{feeKindLabel(accountsText, row.kind)}</>
+                                ),
+                                header: t('ledgerRecords.kind'),
+                                id: FeesSectionColumn.Kind,
+                                meta: {
+                                    cardPriority: DataTableCardPriority.Main,
+                                },
+                            },
+                            {
+                                accessorFn: bookedFeeCents,
+                                cell: ({ row: { original: row } }) => (
+                                    <>
+                                        {usdCentsText(
+                                            format,
+                                            bookedFeeCents(row),
                                         )}
-                                    />
-                                ) : (
-                                    format.signedCurrency(
-                                        usdCentsToDollars(
-                                            priceCheck.differenceCents,
-                                        ),
-                                    )
-                                );
+                                    </>
+                                ),
+                                header: t('ledgerRecords.fees.amount'),
+                                id: FeesSectionColumn.Amount,
+                                meta: {
+                                    cardPriority: DataTableCardPriority.Main,
+                                    kind: DataTableColumnKind.Number,
+                                },
                             },
-                            header: t('ledgerRecords.fees.difference'),
-                            id: FeesSectionColumn.Difference,
-                            meta: { kind: DataTableColumnKind.Number },
-                        },
-                        {
-                            accessorFn: (row) => row.note,
-                            cell: ({ row: { original: row } }) =>
-                                row.note ?? <MissingValue />,
-                            header: t('ledgerRecords.note'),
-                            id: FeesSectionColumn.Note,
-                            meta: { isLongText: true },
-                        },
-                        rowActionsColumn<FeeRow>({
-                            actionsOf: (row) => [
-                                ...(canRecord
-                                    ? [
-                                          editRowAction(() => {
-                                              dialog.startEditing(row);
-                                          }),
-                                      ]
-                                    : []),
-                                deleteRowAction({
-                                    description: t(
-                                        'ledgerRecords.fees.deleteDescription',
-                                    ),
-                                    onDelete: () => {
-                                        remove.mutate({ id: row.id });
-                                    },
-                                    title: t(
-                                        'ledgerRecords.fees.deleteTitle',
-                                        feeNameOf(row),
-                                    ),
-                                }),
-                            ],
-                            isPendingOf: (row) =>
-                                remove.isPending &&
-                                remove.variables.id === row.id,
-                            labelOf: (row) =>
-                                t('ledgerRecords.fees.row', {
-                                    date: format.date(row.paidOn),
-                                    kind: feeKindLabel(accountsText, row.kind),
-                                }),
-                        }),
-                    ]}
+                            {
+                                accessorFn: (row) =>
+                                    feeCheckRowOf(plan, row).listCents,
+                                cell: ({ row: { original: row } }) => {
+                                    const priceCheck = feeCheckRowOf(plan, row);
+                                    return (
+                                        <div className="text-muted-foreground">
+                                            {priceCheck.listCents === null ? (
+                                                <MissingValue
+                                                    reason={t(
+                                                        'ledgerRecords.fees.listPriceUnknown',
+                                                    )}
+                                                />
+                                            ) : (
+                                                usdCentsText(
+                                                    format,
+                                                    priceCheck.listCents,
+                                                )
+                                            )}
+                                        </div>
+                                    );
+                                },
+                                header: t('ledgerRecords.fees.listPrice'),
+                                id: FeesSectionColumn.ListPrice,
+                                meta: { kind: DataTableColumnKind.Number },
+                            },
+                            {
+                                accessorFn: (row) =>
+                                    priceDifferenceOf(plan, row),
+                                cell: ({ row: { original: row } }) => {
+                                    const priceCheck = feeCheckRowOf(plan, row);
+                                    return priceCheck.differenceCents ===
+                                        null ||
+                                        priceCheck.differenceCents === 0 ? (
+                                        <MissingValue
+                                            reason={t(
+                                                `ledgerRecords.fees.check.${priceCheck.check}`,
+                                            )}
+                                        />
+                                    ) : (
+                                        format.signedCurrency(
+                                            usdCentsToDollars(
+                                                priceCheck.differenceCents,
+                                            ),
+                                        )
+                                    );
+                                },
+                                header: t('ledgerRecords.fees.difference'),
+                                id: FeesSectionColumn.Difference,
+                                meta: { kind: DataTableColumnKind.Number },
+                            },
+                            {
+                                accessorFn: (row) => row.note,
+                                cell: ({ row: { original: row } }) =>
+                                    row.note ?? <MissingValue />,
+                                header: t('ledgerRecords.note'),
+                                id: FeesSectionColumn.Note,
+                                meta: { isLongText: true },
+                            },
+                            rowActionsColumn<FeeRow>({
+                                actionsOf: (row) => [
+                                    ...(canRecord
+                                        ? [
+                                              editRowAction(() => {
+                                                  dialog.startEditing(row);
+                                              }),
+                                          ]
+                                        : []),
+                                    deleteRowAction({
+                                        description: t(
+                                            'ledgerRecords.fees.deleteDescription',
+                                        ),
+                                        onDelete: () => {
+                                            remove.mutate({ id: row.id });
+                                        },
+                                        title: t(
+                                            'ledgerRecords.fees.deleteTitle',
+                                            feeNameOf(row),
+                                        ),
+                                    }),
+                                ],
+                                isPendingOf: (row) =>
+                                    remove.isPending &&
+                                    remove.variables.id === row.id,
+                                labelOf: (row) =>
+                                    t('ledgerRecords.fees.row', {
+                                        date: format.date(row.paidOn),
+                                        kind: feeKindLabel(
+                                            accountsText,
+                                            row.kind,
+                                        ),
+                                    }),
+                            }),
+                        ],
+                        query,
+                    )}
                     data={[...(rows ?? [])]}
                     initialSorting={NEWEST_FIRST}
                     isLoading={isListPending(query)}
                     rowId={(row) => row.id}
+                    searchSubject={DataTableSubject.Fees}
                     skeletonRows={2}
                 />
             )}
@@ -301,15 +322,14 @@ export function FeesSection({
     );
 }
 
-function emptyFeeValues(
-    plan: FeePrefillPlan | null,
-    today: string,
-): FeeFormValues {
-    const kind =
-        plan === null ? FeeKind.EvalPurchase : feePrefillDefaultKind(plan);
+function bookedFeeCents(row: FeeRow): UsdCents {
+    return usdCents(0 - signedFeeCents(row));
+}
+
+function emptyFeeValues(today: string): FeeFormValues {
     return {
-        amountCents: prefillText(plan, kind),
-        kind,
+        amountCents: '',
+        kind: UNSET_SELECT_VALUE,
         note: '',
         paidOn: today,
     };
@@ -339,7 +359,7 @@ function FeeForm({
     const form = useForm<FeeFormValues>({
         defaultValues:
             editing === null
-                ? emptyFeeValues(plan, today)
+                ? emptyFeeValues(today)
                 : {
                       amountCents: usdCentsToText(editing.amountCents),
                       kind: editing.kind,
@@ -349,6 +369,7 @@ function FeeForm({
         resolver: zodResolver(schema, undefined, { raw: true }),
     });
     const formId = useId();
+    const failure = useSaveFailure(onFailure);
     useFollowToday({
         isEnabled: editing === null,
         read: () => form.getValues('paidOn'),
@@ -358,18 +379,24 @@ function FeeForm({
         },
     });
 
+    const { isSubmitted: shouldValidate } = useFormState({
+        control: form.control,
+    });
     const changeKind = (next: FeeKind) => {
         const current = form.getValues('amountCents');
         const previous = prefillText(plan, form.getValues('kind'));
-        form.setValue('kind', next, { shouldDirty: true });
+        form.setValue('kind', next, { shouldDirty: true, shouldValidate });
         if (current === previous || current.trim() === '') {
-            form.setValue('amountCents', prefillText(plan, next));
+            form.setValue('amountCents', prefillText(plan, next), {
+                shouldValidate,
+            });
         }
     };
 
     const save = async (values: FeeFormValues) => {
         const parsed = schema.safeParse(values);
         if (!parsed.success) return;
+        failure.clear();
         const draft = parsed.data;
         try {
             if (editing === null) {
@@ -387,7 +414,7 @@ function FeeForm({
             }
             onDone();
         } catch (error) {
-            onFailure(error);
+            failure.report(error);
         } finally {
             await queryClient.invalidateQueries(api.propAccounts.pathFilter());
         }
@@ -432,8 +459,17 @@ function FeeForm({
                                 id={`${formId}-kind`}
                                 ref={field.ref}
                             >
-                                <SelectValue>
-                                    {feeKindLabel(accountsText, field.value)}
+                                <SelectValue
+                                    placeholder={t(
+                                        'ledgerRecords.fees.chooseKind',
+                                    )}
+                                >
+                                    {field.value === UNSET_SELECT_VALUE
+                                        ? undefined
+                                        : feeKindLabel(
+                                              accountsText,
+                                              field.value,
+                                          )}
                                 </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
@@ -465,6 +501,8 @@ function FeeForm({
                         <MoneyInput
                             aria-invalid={fieldState.invalid}
                             id={`${formId}-amountCents`}
+                            isGrouped
+                            unit={TypedNumberUnit.Dollar}
                             {...field}
                         />
                         <FieldError errors={[fieldState.error]} />
@@ -506,6 +544,7 @@ function FeeForm({
                     </Field>
                 )}
             />
+            <SaveFailureNotice message={failure.message} />
         </FormDialog>
     );
 }
@@ -513,6 +552,13 @@ function FeeForm({
 function feeFormSchema(accountId: string) {
     return feeFormShape.transform((values, context) => {
         const amount = parseMoneyText(values.amountCents);
+        if (values.kind === UNSET_SELECT_VALUE) {
+            context.addIssue({
+                code: 'custom',
+                message: errorText('propAccounts.form.feeKind'),
+                path: ['kind'],
+            });
+        }
         if (amount.kind !== EntryTextKind.Valid) {
             context.addIssue({
                 code: 'custom',
@@ -522,6 +568,11 @@ function feeFormSchema(accountId: string) {
                         : errorText('propAccounts.form.feeAmount'),
                 path: ['amountCents'],
             });
+        }
+        if (
+            amount.kind !== EntryTextKind.Valid ||
+            values.kind === UNSET_SELECT_VALUE
+        ) {
             return z.NEVER;
         }
         const parsed = feeCreateSchema.safeParse({
@@ -535,7 +586,21 @@ function feeFormSchema(accountId: string) {
     });
 }
 
-function prefillText(plan: FeePrefillPlan | null, kind: FeeKind): string {
-    const cents = plan === null ? null : feePrefillCents(plan, kind);
+function prefillText(
+    plan: FeePrefillPlan | null,
+    kind: FeeFormValues['kind'],
+): string {
+    const cents =
+        plan === null || kind === UNSET_SELECT_VALUE
+            ? null
+            : feePrefillCents(plan, kind);
     return cents === null ? '' : usdCentsToText(cents);
+}
+
+function priceDifferenceOf(
+    plan: FeePrefillPlan | null,
+    row: FeeRow,
+): null | number {
+    const { differenceCents } = feeCheckRowOf(plan, row);
+    return differenceCents === 0 ? null : differenceCents;
 }

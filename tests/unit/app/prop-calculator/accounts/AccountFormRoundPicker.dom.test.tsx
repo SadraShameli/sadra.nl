@@ -31,6 +31,7 @@ import {
     type TradingFirm,
 } from '~/lib/prop-calculator';
 
+import { chooseStage } from '../../../../stubs/planChoice';
 import { typeInto } from '../../../components/formDialog';
 
 interface FakeQuery {
@@ -179,7 +180,7 @@ function element(scope: ParentNode, selector: string): HTMLElement {
 
 function fieldScope(scope: ParentNode): HTMLElement {
     const label = [...scope.querySelectorAll('label')].find(
-        (candidate) => candidate.textContent.trim() === 'Round',
+        (candidate) => candidate.textContent.trim() === 'Round (optional)',
     );
     if (label === undefined) throw new Error('no field labelled Round');
     const item = label.closest<HTMLElement>('[data-slot="field"]');
@@ -291,6 +292,7 @@ describe('the account form round picker (PT-58a3)', () => {
         document.body.append(container);
         root = createRoot(container);
         renderCreator();
+        chooseStage(container, AccountStage.Eval);
         typeInto(input(container, 'input[name="label"]'), 'Alpha One');
     });
 

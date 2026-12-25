@@ -26,6 +26,7 @@
         --ink-nav: #666666;
         --ink-muted: #666666;
         --camel: #000000;
+        --camel-strong: #000000;
         --on-camel: #ffffff;
         --accent-text: #666666;
         --danger: #c10007;
@@ -92,6 +93,7 @@
             --ink-nav: #cecece;
             --ink-muted: #cecece;
             --camel: #e5e5e5;
+            --camel-strong: #ffffff;
             --on-camel: #171717;
             --accent-text: #cecece;
             --danger: #ff6467;

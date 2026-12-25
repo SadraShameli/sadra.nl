@@ -2,7 +2,6 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { subDays } from 'date-fns';
-import { ChartColumn, Play } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { ChartSkeleton } from '~/components/ChartSkeleton';
@@ -14,13 +13,12 @@ import {
 } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
 import { StatStrip } from '~/components/StatStrip';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { ToolPanel } from '~/components/ToolPanel';
-import { Button } from '~/components/ui/button';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { Progress } from '~/components/ui/progress';
 import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
 import { useIsClient } from '~/components/useIsClient';
-import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { WeightUnit } from '~/lib/lifting/format';
 import {
@@ -34,7 +32,6 @@ import {
     type UnitWeight,
     type WeekStart,
 } from '~/lib/lifting/types';
-import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import {
@@ -50,6 +47,7 @@ import {
     heatmapWeeks,
     PendingDayHeatmap,
 } from './shared/DayHeatmap';
+import { StartWorkoutButton } from './StartWorkoutButton';
 import { WeeklyVolumeChart } from './WeeklyVolumeChart';
 
 const DAYS_PER_WEEK = 7;
@@ -76,16 +74,9 @@ export function AnalyticsDashboard({ now }: { readonly now: Date }) {
     if (training.data?.sessions.length === 0) {
         return (
             <EmptyStatePanel
-                action={
-                    <Button asChild>
-                        <Link href={routes.lifting.log}>
-                            <Play />
-                            {t('shared.startWorkout')}
-                        </Link>
-                    </Button>
-                }
+                action={<StartWorkoutButton />}
                 description={t('analytics.emptyDescription')}
-                icon={ChartColumn}
+                icon={THING_ICON[Thing.Workout]}
                 title={t('analytics.emptyTitle')}
             />
         );

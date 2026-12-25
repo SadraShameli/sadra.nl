@@ -35,14 +35,7 @@ self.addEventListener(
                     request.planSerial,
                 ) ?? null;
             if (basePlan === null) {
-                fail(
-                    runId,
-                    errorText('propTools.worker.planNotFound', {
-                        firm: request.firmId,
-                        serial: request.planSerial,
-                        worker: 'advisorWorker',
-                    }),
-                );
+                fail(runId, errorText('propTools.worker.planNotFound'));
                 return;
             }
             const plan = withPlanOptIns(basePlan, request.optIns);

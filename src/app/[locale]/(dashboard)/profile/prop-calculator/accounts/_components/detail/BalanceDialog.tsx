@@ -1,7 +1,6 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -10,13 +9,15 @@ import {
     useTodayIsoDate,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate';
 import {
-    emptySnapshotFormValues,
     type SnapshotFormResult,
     SnapshotFormResultKind,
     type SnapshotFormValues,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/snapshotFieldRules';
 import { SnapshotFields } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/SnapshotFields';
-import { EditDialogContent } from '~/components/EditDialogContent';
+import {
+    EditDialogCancel,
+    EditDialogContent,
+} from '~/components/EditDialogContent';
 import { focusFirstField } from '~/components/focusFirstField';
 import { Button } from '~/components/ui/button';
 import {
@@ -30,19 +31,23 @@ import { AccountTracking, SnapshotField } from '~/lib/prop-accounts';
 import { useTRPC } from '~/trpc/react';
 
 import {
-    type BalanceFormContext,
     balanceFormValuesOf,
     type BalanceRow,
     balanceRulesOf,
     balanceWarningsOf,
     checkBalanceForm,
+    type NewBalanceContext,
+    type NewBalanceValues,
+    newBalanceValuesOf,
 } from './balanceForm';
+import { SaveFailureNotice } from './SaveFailureNotice';
+import { useSaveFailure } from './useSaveFailure';
 
 const INVALID_FIELD = '[aria-invalid="true"]';
 
 interface BalanceDialogProperties {
     readonly accountId: string;
-    readonly context: BalanceFormContext;
+    readonly context: NewBalanceContext;
     readonly editing: BalanceRow | null;
     readonly onClose: () => void;
     readonly onFailure: (error: unknown) => void;
@@ -72,7 +77,6 @@ function BalanceForm({
     onFailure,
 }: BalanceDialogProperties) {
     const { format, t } = useText('propAccountDetail');
-    const tCommon = useTranslations('common.actions');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const create = useMutation(
@@ -82,11 +86,12 @@ function BalanceForm({
         api.propAccounts.snapshot.update.mutationOptions(),
     );
     const today = useTodayIsoDate();
-    const [initial, setInitial] = useState<SnapshotFormValues>(() =>
+    const [{ carriedFrom, values: started }] = useState<NewBalanceValues>(() =>
         editing === null
-            ? emptySnapshotFormValues(today)
-            : balanceFormValuesOf(editing),
+            ? newBalanceValuesOf(context, today)
+            : { carriedFrom: null, values: balanceFormValuesOf(editing) },
     );
+    const [initial, setInitial] = useState(started);
     const [values, setValues] = useState(initial);
     useFollowToday({
         isEnabled: editing === null,
@@ -102,6 +107,7 @@ function BalanceForm({
         },
     });
     const [checked, setChecked] = useState<null | SnapshotFormResult>(null);
+    const failure = useSaveFailure(onFailure);
     const form = useRef<HTMLFormElement>(null);
     const invalid =
         checked?.kind === SnapshotFormResultKind.Invalid ? checked : null;
@@ -120,6 +126,7 @@ function BalanceForm({
             return;
         }
         const { source, ...snapshot } = result.snapshot;
+        failure.clear();
         try {
             await (editing === null
                 ? create.mutateAsync({ ...snapshot, accountId, source })
@@ -134,7 +141,7 @@ function BalanceForm({
             );
             onClose();
         } catch (error) {
-            onFailure(error);
+            failure.report(error);
         } finally {
             await queryClient.invalidateQueries(api.propAccounts.pathFilter());
         }
@@ -180,7 +187,17 @@ function BalanceForm({
                         )}
                     </DialogTitle>
                 </DialogHeader>
-                <div data-slot="form-dialog-fields">
+                <div
+                    className="flex flex-col gap-4"
+                    data-slot="form-dialog-fields"
+                >
+                    {carriedFrom !== null && (
+                        <p className="text-sm text-muted-foreground">
+                            {t('state.snapshotForm.carriedOver', {
+                                date: format.date(carriedFrom),
+                            })}
+                        </p>
+                    )}
                     {context.plan === null ? (
                         <SnapshotFields
                             {...fields}
@@ -195,16 +212,10 @@ function BalanceForm({
                             )}
                         />
                     )}
+                    <SaveFailureNotice message={failure.message} />
                 </div>
                 <DialogFooter>
-                    <Button
-                        disabled={isSaving}
-                        onClick={onClose}
-                        type="button"
-                        variant="outline"
-                    >
-                        {tCommon('cancel')}
-                    </Button>
+                    <EditDialogCancel />
                     <Button disabled={isSaving} type="submit">
                         {t(
                             editing === null

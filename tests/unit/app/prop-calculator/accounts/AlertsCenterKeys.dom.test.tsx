@@ -25,6 +25,25 @@ vi.mock('next/navigation', () => ({
     useSearchParams: () => new URLSearchParams(),
 }));
 
+function openButtonsFor(
+    container: HTMLElement,
+    root: Root,
+    accountIds: readonly string[],
+): readonly HTMLAnchorElement[] {
+    act(() => {
+        root.render(
+            <AlertsCenter
+                alerts={accountIds.map((id) =>
+                    overviewAlertOf(readyPayoutAlert(id)),
+                )}
+            />,
+        );
+    });
+    return [...container.querySelectorAll('a')].filter(
+        ({ textContent }) => textContent === 'Open account',
+    );
+}
+
 function overviewAlertOf(alert: AccountAlert): OverviewAlert {
     const subject = alertSubjectView(ACCOUNTS_TEXT, alert);
     return {
@@ -47,11 +66,27 @@ function portfolioAlert(
     return {
         disclosures: [],
         kind: AlertKind.LargeDayLoss,
-        message: accountsMessage('alerts.planRulesChanged', {
-            account: message,
+        message: accountsMessage('alerts.unresolvablePlan', {
+            problem: message,
         }),
         severity: AlertSeverity.Warning,
         subject: { accountIds, kind: AlertSubjectKind.Portfolio },
+    };
+}
+
+function readyPayoutAlert(accountId: string): AccountAlert {
+    return {
+        disclosures: [],
+        kind: AlertKind.PayoutEligible,
+        message: accountsMessage('alerts.payoutEligible.plain', {
+            amount: '$1,000',
+        }),
+        severity: AlertSeverity.Info,
+        subject: {
+            accountId,
+            kind: AlertSubjectKind.Account,
+            label: accountId,
+        },
     };
 }
 
@@ -97,5 +132,12 @@ describe('AlertsCenter keys (PT-69b)', () => {
             String(call[0]).includes('same key'),
         );
         expect(duplicateKeyWarnings).toHaveLength(0);
+    });
+
+    it('leaves the button out when the accounts of an alert each have their own page', () => {
+        expect(openButtonsFor(container, root, ['alpha'])).toHaveLength(1);
+        expect(
+            openButtonsFor(container, root, ['alpha', 'bravo']),
+        ).toHaveLength(0);
     });
 });

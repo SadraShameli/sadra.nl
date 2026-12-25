@@ -163,14 +163,12 @@ describe('scoreAssessment grading', () => {
 describe('the line under a score', () => {
     it('says whether you are inside your hours and have trades left', () => {
         const context = makeAnswers().context;
-        expect(noteOf('context')).toBe(
-            'Inside your trading hours, trades left',
-        );
+        expect(noteOf('context')).toBe('Trading window chosen, trades left');
         expect(
             noteOf('context', {
                 context: { ...context, windowQuotaUsed: true },
             }),
-        ).toBe('Inside your trading hours, no trades left');
+        ).toBe('Trading window chosen, no trades left');
         expect(
             noteOf('context', { context: { ...context, windowId: null } }),
         ).toBe('Outside your trading hours, trades left');
@@ -195,9 +193,7 @@ describe('the line under a score', () => {
     });
 
     it('describes the target that was chosen', () => {
-        expect(noteOf('dol')).toBe(
-            'No target chosen, one clear level, enough room',
-        );
+        expect(noteOf('dol')).toBe('No target chosen');
         expect(
             noteOf('dol', {
                 dol: {
@@ -235,6 +231,39 @@ describe('the line under a score', () => {
     });
 });
 
+describe('the reasons of a grade', () => {
+    it('claim no price gap, which the checklist never asks', () => {
+        const { strengths, weaknesses } = scoreAssessment(
+            DEFAULT_PLAN,
+            makeAnswers(),
+        );
+        expect(
+            inEnglish([...strengths, ...weaknesses]).join(' '),
+        ).not.toContain('price gap');
+    });
+
+    it('name a missing target once and no room up to it', () => {
+        const { strengths, weaknesses } = scoreAssessment(
+            DEFAULT_PLAN,
+            makeAnswers({ dol: { ...cleanDol, singular: false } }),
+        );
+        expect(inEnglish(strengths).join(' ')).not.toContain('enough room');
+        expect(
+            inEnglish(weaknesses).filter((reason) => reason.includes('target')),
+        ).toEqual(['No price target chosen.']);
+    });
+
+    it('say hesitation once', () => {
+        const { weaknesses } = scoreAssessment(
+            DEFAULT_PLAN,
+            makeAnswers({ mental: { ...cleanMental, hesitation: true } }),
+        );
+        expect(
+            inEnglish(weaknesses).filter((reason) => /hesitat/iu.test(reason)),
+        ).toEqual(['State of mind: hesitation.']);
+    });
+});
+
 describe('scoreAssessment risk / reward minimum', () => {
     it('gives a 3R setup no exceptional credit under a 4R minimum and names the shortfall', () => {
         const plan = {
@@ -254,7 +283,7 @@ describe('scoreAssessment risk / reward minimum', () => {
             ),
         ).toBe(false);
         expect(inEnglish(result.weaknesses)).toContain(
-            'Expected 3.0R is below the minimum of your plan, 4R.',
+            'Expected 3R is below the minimum of your plan, 4R.',
         );
     });
 

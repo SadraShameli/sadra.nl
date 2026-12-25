@@ -202,7 +202,7 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
         ]);
 
         expect(container.textContent).toContain(
-            'You followed 1 of 2 decisions, within $50 of the advice.',
+            '1 of 2 decisions followed, within $50 of the advice.',
         );
     });
 
@@ -280,7 +280,7 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
             'Real risk for the decision of 26 Sep 2026',
         );
         const submit = [...dialog.querySelectorAll('button')].find(
-            (button) => button.textContent === 'Save risk',
+            (button) => button.type === 'submit',
         );
         if (submit === undefined) throw new Error('no Record actual button');
         const input = dialog.querySelector('input');
@@ -296,7 +296,7 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
             });
         });
 
-        expect(dialog.textContent).toContain('Enter a valid risk amount');
+        expect(dialog.textContent).toContain('Enter an amount of 0 or more');
         expect(recordActual).not.toHaveBeenCalled();
     });
 

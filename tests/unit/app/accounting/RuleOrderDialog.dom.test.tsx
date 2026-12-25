@@ -95,9 +95,9 @@ describe('the order of the booking rules', () => {
                 </Dialog>,
             );
         });
-        expect(dialogButton('Save order').disabled).toBe(true);
+        expect(dialogButton('Save').disabled).toBe(true);
         act(() => harness.move?.([rules[2], rules[0], rules[1]]));
-        act(() => dialogButton('Save order').click());
+        act(() => dialogButton('Save').click());
         expect(harness.reorder).toHaveBeenCalledExactlyOnceWith({
             credentialId: 'books',
             orderedIds: ['coolblue', 'amazon', 'bol'],

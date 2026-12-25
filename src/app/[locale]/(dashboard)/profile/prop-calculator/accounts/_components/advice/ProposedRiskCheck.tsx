@@ -9,7 +9,6 @@ import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { TypedNumberInput } from '~/components/TypedNumberInput';
 import { Button } from '~/components/ui/button';
 import { Field, FieldError, FieldLabel, FieldRow } from '~/components/ui/field';
-import { WarningNote } from '~/components/WarningNote';
 import { errorMessage } from '~/lib/errorMessage';
 import { useText } from '~/lib/i18n/useText';
 import { RuleViolationKind } from '~/lib/prop-accounts';
@@ -213,11 +212,6 @@ function VerdictBlock({
                 title={view.verdictText}
                 tone={VERDICT_TONE[view.verdict]}
             />
-            {view.placementText !== null && (
-                <WarningNote className="text-sm">
-                    {view.placementText}
-                </WarningNote>
-            )}
             {violation !== null && view.isViolationOffered && (
                 <ViolationControl violation={violation} />
             )}

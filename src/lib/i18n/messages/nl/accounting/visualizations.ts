@@ -13,13 +13,13 @@ export const dutchVisualizationMessages: Translated<
         byTypeDescription: 'Aantal mutaties per soort.',
         byTypeTitle: 'Soorten mutaties',
         invoicesDescription: 'Op factuurdatum.',
-        ledger: 'Grootboekrekening {ledgerId}',
         missingInvoiceAmounts:
             '{count, plural, one {# factuur heeft} other {# facturen hebben}} geen bedrag in euro’s en {count, plural, one {telt} other {tellen}} niet mee in de totalen.',
         mutations: 'Mutaties',
         purchaseInvoices: 'Inkoopfacturen',
         salesInvoices: 'Verkoopfacturen',
         unassigned: 'Geen grootboekrekening',
+        unknownLedger: 'Onbekende grootboekrekening',
     },
     chart: {
         bars: 'Staven',
@@ -29,8 +29,6 @@ export const dutchVisualizationMessages: Translated<
         lines: 'Lijnen',
         period: 'Periode',
         rankingEmpty: 'Geen activiteit in deze periode.',
-        returnUnavailable:
-            'Het rendement is niet beschikbaar voor deze periodes.',
         searchPeriods: 'Periodes zoeken',
         seriesOf: 'Reeksen van {title}',
         showAll: 'Alle {count} tonen',
@@ -73,6 +71,7 @@ export const dutchVisualizationMessages: Translated<
             year: 'Jaar',
         },
         range: 'Periode',
+        shownDates: 'De cijfers hieronder zijn van {dates}.',
         yearPart: 'Deel van het jaar',
     },
     ledgers: {
@@ -87,22 +86,22 @@ export const dutchVisualizationMessages: Translated<
         chooseIncomeFirst: 'Kies inkomstenrekeningen om dit te zien',
         chooseSpendingFirst: 'Kies uitgavenrekeningen om dit te zien',
         cumulativeDescription:
-            'Inkomsten, uitgaven en rendement, opgeteld vanaf het begin van deze periode.',
-        cumulativeTitle: 'Inkomsten, uitgaven en rendement tot nu toe',
+            'Opgeteld vanaf het begin van deze periode. Het rendement staat bij Gegevens bekijken.',
+        cumulativeTitle: 'Inkomsten en uitgaven tot nu toe',
         income: 'Inkomsten',
         incomeByLedger: 'Inkomsten per grootboekrekening',
         incomeByLedgerDescription: 'Wat elke inkomstenrekening opbracht.',
         incomeDescription: 'Alle inkomstenrekeningen samen.',
         incomeLedgers: 'Inkomstenrekeningen',
         incomeReturnDescription:
-            'Inkomsten en uitgaven per periode. Het rendement staat op de buitenste schaal.',
-        incomeReturnTitle: 'Inkomsten, uitgaven en rendement',
+            'Geboekte bedragen per periode. Het rendement staat bij Gegevens bekijken.',
+        incomeReturnTitle: 'Inkomsten en uitgaven',
         ledger: 'Grootboekrekening {code}',
         ledgerCount: '{count, plural, one {# rekening} other {# rekeningen}}',
         liquidDescription:
             'Wat er bij al je rekeningen samen is bijgekomen of afgegaan.',
         liquidMovement: 'Verandering op de bank',
-        netResult: 'Nettoresultaat',
+        netResult: 'Resultaat',
         netResultInfo:
             'Alle geboekte inkomsten min alle kosten. Dit is iets anders dan het geld dat binnenkwam en uitging.',
         noneChosen: 'Geen gekozen',

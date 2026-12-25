@@ -23,7 +23,6 @@ import { ToolPageHeading } from '~/app/[locale]/(dashboard)/profile/prop-calcula
 import { useToolRulebook } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolRulebook';
 import { WorkerTaskPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/workerTaskState';
 import {
-    type FundedSweepProgress,
     type FundedSweepRequest,
     type FundedSweepResult,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/fundedSweepWorkerMessages';
@@ -38,6 +37,7 @@ import {
     DataTableCardPriority,
     DataTableColumnKind,
 } from '~/components/ui/data-table.features';
+import { sentenceOf } from '~/lib/i18n/sentenceOf';
 import { type FullTextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -97,6 +97,10 @@ export function FundedOptimizerView() {
         sweep.result?.kind === FundedCandidateBuildKind.Built
             ? sweep.result
             : null;
+    const isPending =
+        sweep.reason === null &&
+        (sweep.result === null || sweep.phase === WorkerTaskPhase.Running);
+    const canCompare = isPending || builtResult !== null;
     const trialsNote = fundedOptimizerTrialsNote(toolText, state.trials);
     const notes =
         builtResult === null
@@ -130,52 +134,46 @@ export function FundedOptimizerView() {
                             state,
                             request,
                         )}
-                        info={
-                            <>
-                                {notes.length > 0 && (
-                                    <ul className="flex flex-col gap-1">
-                                        {notes.map((note, index) => (
-                                            <li
-                                                className="first-letter:uppercase"
-                                                key={String(index)}
-                                            >
-                                                {note}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                                <p className="whitespace-pre-line">
-                                    {fundedSortDescription(
-                                        engineText,
-                                        sort,
-                                        sortDescriptionInputs,
-                                    )}
-                                </p>
-                                <p className="whitespace-pre-line">
-                                    {t('fundedOptimizer.survivorsNote', {
-                                        trials: format.count(
-                                            request.base.trials,
-                                        ),
-                                    })}
-                                </p>
-                            </>
-                        }
-                        isComputing={
-                            sweep.reason === null &&
-                            (sweep.result === null ||
-                                sweep.phase === WorkerTaskPhase.Running)
-                        }
+                        info={t('fundedOptimizer.survivorsNote', {
+                            trials: format.count(request.base.trials),
+                        })}
+                        isComputing={isPending}
                         title={t('fundedOptimizer.heading')}
                         titleId={RESULT_HEADING_ID}
                     >
                         <FundedOptimizerResult
-                            progress={sweep.progress}
                             reason={sweep.reason}
                             request={request}
                             result={sweep.result}
                             sort={sort}
                             state={sweep.phase}
                         />
+                        {canCompare && (
+                            <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-pretty text-ink-muted">
+                                <li>
+                                    {fundedSortDescription(
+                                        engineText,
+                                        sort,
+                                        sortDescriptionInputs,
+                                    )}
+                                </li>
+                                {notes.map((note) => (
+                                    <li key={note}>{sentenceOf(note)}</li>
+                                ))}
+                                {isPending && sweep.progress !== null && (
+                                    <li role="status">
+                                        {t('fundedOptimizer.progress', {
+                                            completed: format.count(
+                                                sweep.progress.completed,
+                                            ),
+                                            total: format.count(
+                                                sweep.progress.total,
+                                            ),
+                                        })}
+                                    </li>
+                                )}
+                            </ul>
+                        )}
                         {builtResult !== null &&
                             isEveryCandidateLosing(builtResult.rows, sort) && (
                                 <StatusRow
@@ -218,7 +216,7 @@ function fundedColumn(
         cell: ({ row: { original } }) => {
             const standardError = original.standardErrors[column] ?? null;
             return (
-                <span>
+                <span className="whitespace-nowrap">
                     {original.cells[column]}
                     {standardError !== null && (
                         <span className="text-ink-muted">
@@ -247,14 +245,12 @@ function fundedColumnId(column: FundedColumn): string {
 }
 
 function FundedOptimizerResult({
-    progress,
     reason,
     request,
     result,
     sort,
     state,
 }: {
-    progress: FundedSweepProgress | null;
     reason: null | string;
     request: FundedSweepRequest;
     result: FundedSweepResult | null;
@@ -263,7 +259,6 @@ function FundedOptimizerResult({
 }) {
     const engineText = useText('propEngine');
     const text = useText('propToolPages.fundedOptimizer');
-    const { format } = text;
     if (reason !== null) return <SimulationFailureNotice message={reason} />;
     const isPending = result === null || state === WorkerTaskPhase.Running;
     if (!isPending && result.kind === FundedCandidateBuildKind.Refused) {
@@ -285,29 +280,19 @@ function FundedOptimizerResult({
               );
     const headers = fundedRowHeaders(engineText);
     return (
-        <>
-            <DataTable
-                columns={COLUMN_ORDER.map((column) =>
-                    fundedColumn(column, headers[column]),
-                )}
-                data={rows}
-                initialSorting={[
-                    { desc: true, id: fundedColumnId(SORT_COLUMN[sort]) },
-                ]}
-                isLoading={isPending}
-                key={sort}
-                kind={DataTableKind.Comparison}
-                rowId={(row) => row.id}
-                skeletonRows={DEFAULT_FUNDED_FLAT_CANDIDATES.length}
-            />
-            {isPending && progress !== null && (
-                <p className="text-xs text-muted-foreground" role="status">
-                    {text.t('progress', {
-                        completed: format.count(progress.completed),
-                        total: format.count(progress.total),
-                    })}
-                </p>
+        <DataTable
+            columns={COLUMN_ORDER.map((column) =>
+                fundedColumn(column, headers[column]),
             )}
-        </>
+            data={rows}
+            initialSorting={[
+                { desc: true, id: fundedColumnId(SORT_COLUMN[sort]) },
+            ]}
+            isLoading={isPending}
+            key={sort}
+            kind={DataTableKind.Comparison}
+            rowId={(row) => row.id}
+            skeletonRows={DEFAULT_FUNDED_FLAT_CANDIDATES.length}
+        />
     );
 }

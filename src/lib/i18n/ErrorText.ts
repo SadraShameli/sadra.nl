@@ -8,11 +8,15 @@ import { z } from 'zod';
 
 import { KeyedTextCodec, writeKeyedText } from './KeyedText';
 import { type Locale } from './Locale';
-import { localeFormat } from './LocaleFormat';
+import { type LocaleFormat, localeFormat } from './LocaleFormat';
 import { type Messages } from './messages';
 import { type MessageKey, type Translator } from './Translator';
 
 const ERROR_TEXT_PREFIX = 'error-text:';
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
+
+const PLAN_VALUE = 'plan';
 
 const ERROR_TEXT_FORMATS = {
     number: {
@@ -91,7 +95,9 @@ export function errorTextTranslator(
         const values = Object.fromEntries(
             Object.entries(match.values).map(([name, value]) => [
                 name,
-                typeof value === 'object' ? listText(value) : value,
+                typeof value === 'object'
+                    ? listText(value)
+                    : shownValue(localeFormat(locale), name, value),
             ]),
         );
         try {
@@ -108,6 +114,10 @@ export function errorTextTranslator(
         }
     }
     return translate;
+}
+
+export function isErrorText(text: string): boolean {
+    return errorTextCodec.find(text) !== null;
 }
 
 function isMissingMessage(error: unknown): boolean {
@@ -129,6 +139,16 @@ function lazyTranslator(locale: Locale, messages: AbstractIntlMessages) {
         });
     let created: null | ReturnType<typeof create> = null;
     return () => (created ??= create());
+}
+
+function shownValue(
+    format: LocaleFormat,
+    name: string,
+    value: number | string,
+): number | string {
+    if (typeof value === 'number') return value;
+    if (name === PLAN_VALUE) return format.planName(value);
+    return ISO_DATE.test(value) ? format.date(value) : value;
 }
 
 function translateKey<Key extends MessageKey<'errors'>>(

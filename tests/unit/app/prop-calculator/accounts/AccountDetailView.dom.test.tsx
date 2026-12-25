@@ -519,6 +519,12 @@ function payout(overrides: Record<string, unknown> = {}) {
     };
 }
 
+function readAmount(dialog: ParentNode): string {
+    return (
+        inputLabelled(dialog, 'Amount') as HTMLInputElement
+    ).value.replaceAll(',', '');
+}
+
 function rebuyLagOfLink(anchor: HTMLAnchorElement | undefined): number {
     const query = anchor?.getAttribute('href')?.split('?', 2)[1];
     if (query === undefined) throw new Error('no simulator link');
@@ -826,19 +832,33 @@ describe('AccountDetailView', () => {
         }
         expect(evalPrice).not.toBe(activation);
         expect(amount).toBeInstanceOf(HTMLInputElement);
-        expect((amount as HTMLInputElement).value).toBe(
-            usdCentsToText(evalPrice),
-        );
+        expect((amount as HTMLInputElement).value).toBe('');
 
-        await pickOption(inputLabelled(fees, 'Type'), 'Activation');
-        expect((inputLabelled(fees, 'Amount') as HTMLInputElement).value).toBe(
-            usdCentsToText(activation),
-        );
+        await pickOption(inputLabelled(fees, 'Kind'), 'Eval bought');
+        expect(readAmount(fees)).toBe(usdCentsToText(evalPrice));
 
-        await pickOption(inputLabelled(fees, 'Type'), 'Other');
-        expect((inputLabelled(fees, 'Amount') as HTMLInputElement).value).toBe(
-            '',
+        await pickOption(inputLabelled(fees, 'Kind'), 'Activation');
+        expect(readAmount(fees)).toBe(usdCentsToText(activation));
+
+        await pickOption(inputLabelled(fees, 'Kind'), 'Other');
+        expect(readAmount(fees)).toBe('');
+    });
+
+    it('takes the message away once a kind is chosen after a refused save', async () => {
+        answerEverything();
+        render();
+        const fees = openRecordDialog(
+            sectionTitled('Fees'),
+            'Add fee',
+            'Add fee',
         );
+        await submit(fees, 'Add fee');
+        expect(fees.textContent).toContain('Choose what you paid for.');
+        await pickOption(inputLabelled(fees, 'Kind'), 'Eval bought');
+        await vi.waitFor(() => {
+            expect(fees.textContent).not.toContain('Choose what you paid for.');
+            expect(fees.textContent).not.toContain('Enter the amount you paid');
+        });
     });
 
     it('keeps an amount the user typed when the fee kind changes', async () => {
@@ -850,10 +870,8 @@ describe('AccountDetailView', () => {
             'Add fee',
         );
         typeInto(inputLabelled(fees, 'Amount'), '123.45');
-        await pickOption(inputLabelled(fees, 'Type'), 'Activation');
-        expect((inputLabelled(fees, 'Amount') as HTMLInputElement).value).toBe(
-            '123.45',
-        );
+        await pickOption(inputLabelled(fees, 'Kind'), 'Activation');
+        expect(readAmount(fees)).toBe('123.45');
     });
 
     it('shows the list price and the difference on each fee row', () => {
@@ -1124,7 +1142,7 @@ describe('AccountDetailView', () => {
         );
         typeInto(inputLabelled(dialog, 'Date'), '2026-09-15');
         await pickOption(
-            inputLabelled(dialog, 'Type'),
+            inputLabelled(dialog, 'Kind'),
             'Kept trading after the stop for the day',
         );
         await submit(dialog, 'Add violation');
@@ -1364,7 +1382,7 @@ describe('AccountDetailView', () => {
         );
     });
 
-    it('offers to simulate the plan once the state reconstructs, and says what is known of the live start (PT-37)', () => {
+    it('offers to simulate the plan once the state reconstructs, without a live card when nothing is known of the live start (PT-37)', () => {
         answerEverything({
             'snapshot.listForAccount': answer([
                 snapshot('s2', '2026-09-20', 5_100_000, {
@@ -1380,7 +1398,7 @@ describe('AccountDetailView', () => {
         expect(headings).toEqual(
             expect.arrayContaining(['Start this plan from day one']),
         );
-        expect(headings).toContain('When you go live');
+        expect(headings).not.toContain('When you go live');
         const link = [...state.querySelectorAll('a')].find(
             (anchor) => anchor.textContent === 'Open in simulator',
         );
@@ -1632,7 +1650,9 @@ describe('AccountDetailView', () => {
             'snapshot.listForAccount': answer([fridaySnapshot]),
         });
         render();
-        expect(container.textContent).not.toContain('is too old');
+        expect(container.textContent).not.toContain(
+            'Your last balance is from',
+        );
 
         vi.setSystemTime(new Date('2026-09-29T12:00:00Z'));
         act(() => {
@@ -1640,7 +1660,7 @@ describe('AccountDetailView', () => {
         });
 
         expect(container.textContent).toContain(
-            'Your last balance (25 Sep 2026) is too old.',
+            'Your last balance is from 25 Sep 2026. For an eval you need the balance of the last trading day.',
         );
     });
 
@@ -1728,7 +1748,7 @@ describe('AccountDetailView', () => {
         expect(chain.textContent).toContain('Replaces');
     });
 
-    it('opens the fee form of a subscription plan on its monthly fee', () => {
+    it('fills in the monthly fee of a subscription plan once that kind is chosen', async () => {
         const echo = account(ECHO_ID, 'Echo', {
             firmId: FirmId.AlphaFutures,
             planSerial: serializePlanId(alphaStandard50k().id),
@@ -1746,10 +1766,9 @@ describe('AccountDetailView', () => {
             'Add fee',
             'Add fee',
         );
-        expect(inputLabelled(fees, 'Type').textContent).toBe('Subscription');
-        expect((inputLabelled(fees, 'Amount') as HTMLInputElement).value).toBe(
-            usdCentsToText(usdCents(14_900)),
-        );
+        expect(readAmount(fees)).toBe('');
+        await pickOption(inputLabelled(fees, 'Kind'), 'Subscription');
+        expect(readAmount(fees)).toBe(usdCentsToText(usdCents(14_900)));
         expect(withInfoTexts(fees)).toContain(
             'Filled in with the list price. Change it to what you really paid.',
         );
@@ -1763,14 +1782,10 @@ describe('AccountDetailView', () => {
             'Add fee',
             'Add fee',
         );
-        await pickOption(inputLabelled(fees, 'Type'), 'Subscription');
-        expect((inputLabelled(fees, 'Amount') as HTMLInputElement).value).toBe(
-            '',
-        );
-        await pickOption(inputLabelled(fees, 'Type'), 'Reset');
-        expect((inputLabelled(fees, 'Amount') as HTMLInputElement).value).toBe(
-            '',
-        );
+        await pickOption(inputLabelled(fees, 'Kind'), 'Subscription');
+        expect(readAmount(fees)).toBe('');
+        await pickOption(inputLabelled(fees, 'Kind'), 'Reset');
+        expect(readAmount(fees)).toBe('');
         await submit(fees, 'Add fee');
         expect(harness.mutateAsyncOf('fee.create')).not.toHaveBeenCalled();
         expect(fees.textContent).toContain('Enter the amount you paid');
@@ -1784,6 +1799,7 @@ describe('AccountDetailView', () => {
             'Add fee',
             'Add fee',
         );
+        await pickOption(inputLabelled(fees, 'Kind'), 'Eval bought');
         typeInto(inputLabelled(fees, 'Amount'), '1,234.56');
         typeInto(inputLabelled(fees, 'Note'), 'coupon SAVE80');
         await submit(fees, 'Add fee');
@@ -1807,9 +1823,9 @@ describe('AccountDetailView', () => {
         });
         await flush();
         const dialog = dialogTitled('Edit fee');
-        expect(document.activeElement).toBe(inputLabelled(dialog, 'Type'));
+        expect(document.activeElement).toBe(inputLabelled(dialog, 'Kind'));
         typeInto(inputLabelled(dialog, 'Amount'), '470.40');
-        await submit(dialog, 'Save fee');
+        await submit(dialog, 'Save');
         expect(harness.mutateAsyncOf('fee.update')).toHaveBeenCalledWith({
             amountCents: 47_040,
             id: FEE_ID,
@@ -1853,7 +1869,7 @@ describe('AccountDetailView', () => {
             inputLabelled(dialog, 'Requested on'),
         );
         typeInto(inputLabelled(dialog, 'Net received'), '450');
-        await submit(dialog, 'Save payout');
+        await submit(dialog, 'Save');
         expect(harness.mutateAsyncOf('payout.update')).toHaveBeenCalledWith({
             approvedOn: null,
             grossCents: 50_000,
@@ -1890,7 +1906,7 @@ describe('AccountDetailView', () => {
         if (balance === null) throw new Error('no balance field');
         expect(balance.value).toBe('51,000');
         typeInto(balance, '50,900');
-        await submit(dialog, 'Save balance');
+        await submit(dialog, 'Save');
         expect(harness.mutateAsyncOf('snapshot.update')).toHaveBeenCalledWith(
             expect.objectContaining({
                 asOf: '2026-09-20',

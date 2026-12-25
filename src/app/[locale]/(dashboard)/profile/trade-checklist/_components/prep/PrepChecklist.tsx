@@ -15,7 +15,6 @@ import { reportActionFailure } from '~/components/reportActionFailure';
 import { Button } from '~/components/ui/button';
 import { Checkbox } from '~/components/ui/checkbox';
 import { ConfirmDialog } from '~/components/ui/confirm-dialog';
-import InfoPopover from '~/components/ui/info-popover';
 import { Label } from '~/components/ui/label';
 import { Progress } from '~/components/ui/progress';
 import { SkeletonText } from '~/components/ui/skeleton';
@@ -155,7 +154,9 @@ export function PrepChecklist({
 
             <div className="flex items-center justify-end gap-2">
                 <p className="m-0 mr-auto text-sm text-ink-muted" role="status">
-                    {isDirty && t('prep.unsaved')}
+                    <span className="max-md:sr-only">
+                        {isDirty && t('prep.unsaved')}
+                    </span>
                 </p>
                 {isSaved && (
                     <ConfirmDialog
@@ -204,7 +205,7 @@ function PrepItem({
             data-state={isDone ? 'done' : 'open'}
         >
             <Label
-                className="grid min-h-12 flex-1 cursor-pointer grid-cols-[1rem_minmax(0,1fr)] items-center gap-x-3 py-2.5 leading-normal font-normal md:items-start *:[[role=checkbox]]:md:mt-0.5"
+                className="grid min-h-12 flex-1 cursor-pointer grid-cols-[1rem_minmax(0,1fr)] items-start gap-x-3 py-2.5 leading-normal font-normal *:[[role=checkbox]]:mt-0.5"
                 htmlFor={`prep-${item}`}
             >
                 {control}
@@ -216,17 +217,11 @@ function PrepItem({
                     >
                         {label}
                     </span>
-                    <span
-                        className="text-ink-muted max-md:hidden"
-                        id={`prep-${item}-hint`}
-                    >
+                    <span className="text-ink-muted" id={`prep-${item}-hint`}>
                         {hint}
                     </span>
                 </span>
             </Label>
-            <span className="md:hidden">
-                <InfoPopover title={label}>{hint}</InfoPopover>
-            </span>
         </li>
     );
 }

@@ -1,12 +1,15 @@
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
     EXAMPLE_ACCOUNT_CSV,
     EXAMPLE_SNAPSHOT_CSV,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/import/exampleCsv';
+import { ImportKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/import/importKind';
 import { ImportView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/import/ImportView';
+import { RoundStatus } from '~/lib/prop-accounts';
 import {
     csvIssues,
     previewAccountCsv,
@@ -128,6 +131,7 @@ describe('ImportView error notices', () => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         harness.queries.clear();
         harness.queries.set('propAccounts.externalFirm.list', answer([]));
+        harness.queries.set('propAccounts.round.list', answer([]));
         harness.queries.set('propAccounts.snapshot.latestForAll', answer([]));
         container = document.createElement('div');
         document.body.append(container);
@@ -239,11 +243,72 @@ describe('ImportView error notices', () => {
                 (cell) => cell.textContent,
             ),
         ).toEqual(['Line', 'Check', 'Name', 'Firm', 'Plan', 'Stage']);
-        expect(table?.textContent).toContain('Line 2purchasedOn: must be');
+        expect(table?.textContent).toContain(
+            'Line 2Bought on: Enter a date like',
+        );
         expect(container.textContent).toContain(
             '1 line read; 1 line needs your attention.',
         );
         expect(container.textContent).not.toContain('Choose another file');
+    });
+
+    it('reads text that was pasted before the page was ready', () => {
+        harness.queries.set('propAccounts.account.list', answer([]));
+        const page = document.createElement('div');
+        document.body.append(page);
+        page.innerHTML = renderToString(<ImportView />);
+        const area = page.querySelector('textarea');
+        if (area === null) throw new Error('no text field');
+        area.value = EXAMPLE_ACCOUNT_CSV;
+        const pageRoot: { current: null | Root } = { current: null };
+        act(() => {
+            pageRoot.current = hydrateRoot(page, <ImportView />);
+        });
+        expect(page.querySelector('table')?.textContent).toContain(
+            'Line 2Ready',
+        );
+        act(() => {
+            pageRoot.current?.unmount();
+        });
+    });
+
+    it('keeps early text when the field is replaced while the page starts', async () => {
+        harness.queries.set('propAccounts.account.list', answer([]));
+        container.innerHTML = `<textarea data-early-text="${ImportKind.Accounts}"></textarea>`;
+        const area = container.querySelector('textarea');
+        if (area === null) throw new Error('no text field');
+        area.value = EXAMPLE_ACCOUNT_CSV;
+        vi.resetModules();
+        const { takeEarlyText } =
+            await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/import/earlyText');
+        container.replaceChildren();
+        expect(takeEarlyText(ImportKind.Accounts)).toBe(EXAMPLE_ACCOUNT_CSV);
+        expect(takeEarlyText(ImportKind.Accounts)).toBe('');
+    });
+
+    it('shows the stage and the plan as the site writes them', () => {
+        harness.queries.set('propAccounts.account.list', answer([]));
+        render();
+        pasteCsv(EXAMPLE_ACCOUNT_CSV);
+        const table = container.querySelector('table');
+        expect(table?.textContent).toContain('Eval');
+        expect(table?.textContent).not.toContain('eval');
+    });
+
+    it('finds an open round by its name and not a closed one', () => {
+        harness.queries.set('propAccounts.account.list', answer([]));
+        harness.queries.set(
+            'propAccounts.round.list',
+            answer([
+                { id: 'round-1', label: 'Spring', status: RoundStatus.Closed },
+            ]),
+        );
+        render();
+        const [header = '', line = ''] = EXAMPLE_ACCOUNT_CSV.split('\n', 2);
+        pasteCsv(`${header},round\n${line},Spring`);
+        expect(container.textContent).toContain(
+            'Round: You have no open round called “Spring”.',
+        );
     });
 
     it('names the columns that can be used when a header is unknown', () => {

@@ -114,6 +114,7 @@ describe('the advice view model in Dutch', () => {
                         },
                     },
                     engineHorizonCredit: null,
+                    highestPayout: dollars(1500),
                     netAfterSplit: null,
                     ruleCappedWithdrawable: dollars(2500),
                 },
@@ -123,7 +124,7 @@ describe('the advice view model in Dutch', () => {
         expect(plain(wait?.documentedText)).toBe(
             'Je hebt nog $ 1.234,50 winst nodig.',
         );
-        expect(wait?.ruleCappedWithdrawable).toBe(2500);
+        expect(wait?.highestPayout).toBe(1500);
     });
 
     it('decodes an engine error before it is shown', () => {

@@ -6,7 +6,6 @@ export const dutchProfileShellMessages: Translated<
 > = {
     account: 'Account',
     accountMenu: 'Accountmenu van {name}',
-    loadingName: 'De naam wordt geladen',
     menu: 'Menu',
     menuDescription: 'Alle pagina’s van je profiel en de tools ernaast.',
     needsLogin: 'Inloggen nodig',

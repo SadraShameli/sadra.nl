@@ -2,7 +2,7 @@ export const liveMessages = {
     basis: 'From {trials} simulations of one year ({days} trading days). ± is the margin of the simulation.',
     bustProbability: 'Chance to lose the account',
     chooseInstrument: 'Choose an instrument',
-    daysToBust: 'Days until the account is lost',
+    daysToBust: 'If it is lost, after',
     daysToFirstWithdrawal: 'Days until the first withdrawal',
     expectedAnnualWithdrawals: 'Withdrawals per year, average',
     inactivityClosure: 'Closed because you did not trade',
@@ -33,9 +33,11 @@ export const liveMessages = {
     refusal: {
         cushion:
             'The live drawdown of this plan never locks, so a live account cannot be calculated.',
+        instrument: 'Choose an instrument.',
         'payout-request':
             'Enter a payout amount above $0 in your inputs, or leave it empty.',
         sizing: 'Choose an instrument and a stop first.',
+        stop: 'Enter a stop.',
     },
     title: 'What to expect',
     withdrawalsByHorizon: 'Withdrawals in this year, middle',

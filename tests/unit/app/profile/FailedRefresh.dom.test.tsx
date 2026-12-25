@@ -180,7 +180,7 @@ const LISTS: readonly {
         List: RecordingsPanel,
         nouns: ['recordings'],
         related: ['locations', 'devices'],
-        rows: ['attic.wav'],
+        rows: ['attic'],
     },
     {
         List: SensorsPanel,

@@ -32,11 +32,7 @@ export function runFundedSweepTask(
         if (plan === null) {
             post({
                 kind: WorkerTaskEventKind.Failed,
-                reason: errorText('propTools.worker.planNotFound', {
-                    firm: request.firmId,
-                    serial: request.planSerial,
-                    worker: 'fundedSweepWorker',
-                }),
+                reason: errorText('propTools.worker.planNotFound'),
                 runId,
             });
             return;

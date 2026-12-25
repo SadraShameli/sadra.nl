@@ -57,6 +57,6 @@ export const dutchPropEngineAdvisorSizingMessages: Translated<
         'hard-rule-2-default': 'de standaardbuffer',
         'live-one-drawdown': 'de drawdown van het live account',
         'personal-override': 'je eigen keuze',
-        'rulebook-size': 'uit je regelboek',
+        'rulebook-size': 'uit de regels',
     },
 };

@@ -38,10 +38,10 @@ export const propEnginePortfolioMessages = {
     },
     waitingLimit: {
         activation:
-            'After you pass, you have {sessions} trading days to activate the account.',
+            'After you pass the eval, you have {sessions} trading days to activate the account.',
         'at-least':
-            'After you pass, you can wait at least {days} days ({sessions} trading days) with the activation.',
-        idle: 'After you pass, you lose the account when it is not used for {sessions} trading days.',
+            'After you pass the eval, you can wait at least {days} days ({sessions} trading days) with the activation.',
+        idle: 'After you pass the eval, you lose the account when it is not used for {sessions} trading days.',
         kept: 'You can keep an eval that you passed as long as you want.',
         none: 'The firm does not say how long you can wait with the activation.',
     },

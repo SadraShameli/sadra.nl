@@ -418,7 +418,6 @@ async function suspensionsOf({
         throw exclusivityRejection(
             errorText('propAccounts.event.notSuspended', {
                 account: outside.account.label,
-                id: outside.account.id,
             }),
         );
     }
@@ -427,11 +426,10 @@ async function suspensionsOf({
         .entries()
         .find(([accountId]) => !confirmedIds.has(accountId));
     if (leftOut !== undefined) {
-        const [leftOutId, leftOutLabel] = leftOut;
+        const [, leftOutLabel] = leftOut;
         throw exclusivityRejection(
             errorText('propAccounts.event.suspensionLeftOut', {
                 account: leftOutLabel,
-                id: leftOutId,
             }),
         );
     }

@@ -70,7 +70,7 @@ function ToolPageLink({
         <SidebarMenuSubItem ref={row}>
             <SidebarMenuSubButton
                 asChild
-                className={cn('h-7.5', NAVIGATION_TEXT_CLASS, className)}
+                className={cn('h-7', NAVIGATION_TEXT_CLASS, className)}
                 isActive={isActive}
             >
                 <BlockableLink

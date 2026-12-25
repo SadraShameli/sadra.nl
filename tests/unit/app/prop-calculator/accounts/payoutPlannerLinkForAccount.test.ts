@@ -33,12 +33,12 @@ import {
     DashboardBalanceConvention,
     DEFAULT_RULEBOOK,
     fundedPayoutRuleContextOf,
+    highestPayoutNow,
     liveTriggerLimitsFor,
     payoutReadiness,
     PayoutReadinessKind,
     type ReconstructedFundedOrEvalAccount,
     retainedCushionForStage,
-    ruleCappedWithdrawable,
     SizingStage,
 } from '~/lib/prop-calculator/advisor';
 
@@ -112,7 +112,7 @@ function accountFigureOf(
         tracker,
         withdrawable:
             readiness.kind === PayoutReadinessKind.Eligible
-                ? ruleCappedWithdrawable(plan, tracker, state, cushion)
+                ? highestPayoutNow(plan, tracker, state, cushion)
                 : null,
     };
 }
@@ -280,7 +280,7 @@ describe('the planner opened from an account shows the figure of the account', (
                                 withdrawable:
                                     planned.kind ===
                                     PayoutPlannerResultKind.Ready
-                                        ? planned.ruleCappedWithdrawable
+                                        ? planned.highestPossible
                                         : null,
                             }).toEqual(expected);
                         }
@@ -336,10 +336,10 @@ describe('the planner opened from an account shows the figure of the account', (
         );
 
         expect(planned).toMatchObject({
+            highestPossible: accountWithdrawable(plan, snapshot, 4000),
             kind: PayoutPlannerResultKind.Ready,
             readiness: { requestedAmount: 750 },
             retainedCushion: { amount: 4000 },
-            ruleCappedWithdrawable: accountWithdrawable(plan, snapshot, 4000),
         });
         expect(stored?.policy).toMatchObject({
             personalCaps: { maxTradesPerDay: 2 },

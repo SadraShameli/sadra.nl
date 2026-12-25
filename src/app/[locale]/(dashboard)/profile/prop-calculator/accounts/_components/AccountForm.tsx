@@ -48,7 +48,7 @@ import { SkeletonText } from '~/components/ui/skeleton';
 import { Textarea } from '~/components/ui/textarea';
 import { errorMessage } from '~/lib/errorMessage';
 import { errorText } from '~/lib/i18n/ErrorText';
-import { Link, useRouter } from '~/lib/i18n/navigation';
+import { useRouter } from '~/lib/i18n/navigation';
 import { TypedNumberUnit } from '~/lib/i18n/typedNumber';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -60,6 +60,7 @@ import {
     type ExternalFirmName,
     type FirmKey,
     FirmKeyKind,
+    isEndedStatus,
     liveStartEntryIssues,
     type ModeledAccountRow,
     parseMoneyText,
@@ -74,7 +75,6 @@ import {
     type UsdCents,
     usdCentsText,
 } from '~/lib/prop-accounts';
-import { type AccountsText } from '~/lib/prop-accounts/core';
 import { accountsMessage, accountsPartText } from '~/lib/prop-accounts/core';
 import {
     FirmId,
@@ -100,10 +100,11 @@ import {
     readOnlyAccountNotice,
 } from './accountListFilters';
 import {
+    type AccountPlanDraft,
     AccountPlanIntent,
-    type AccountPlanSelection,
     type AccountStageOption,
     accountStageOptions,
+    completePlanSelection,
     EMPTY_PERSONAL_RULES_TEXT,
     initialPlanSelection,
     isLiveStartBalanceShown,
@@ -115,7 +116,7 @@ import {
     personalRulesToText,
     usdCentsToText,
 } from './accountPlanOptions';
-import { AccountPlanPicker } from './AccountPlanPicker';
+import { AccountPlanPart, AccountPlanPicker } from './AccountPlanPicker';
 import { AccountTab, accountTabRoute } from './detail/accountTabs';
 import { nullIfBlank, parsedOrIssues } from './detail/formParsing';
 import {
@@ -206,11 +207,11 @@ const personalRulesTextSchema = z.object({
 
 const accountFormSchema = z
     .object({
-        accountSize: z.number(),
+        accountSize: z.number().nullable(),
         copyGroupId: z.string(),
         dashboardConvention: z.enum(DashboardBalanceConvention),
         externalAlias: z.string(),
-        firmId: z.enum(FirmId),
+        firmId: z.enum(FirmId).nullable(),
         firstFundedTradeOn: z.string(),
         fundedOn: z.string(),
         label: z.string(),
@@ -223,11 +224,11 @@ const accountFormSchema = z
         overrideRoundBudget: z.boolean(),
         personalRules: personalRulesTextSchema,
         planLabel: z.string(),
-        planSerial: z.string(),
+        planSerial: z.string().nullable(),
         purchasedOn: z.string(),
         replacesAccountId: z.string(),
         roundId: z.string(),
-        stage: z.enum(AccountStage),
+        stage: z.enum(AccountStage).nullable(),
         tags: z.string(),
         tracking: z.enum(AccountTracking),
     })
@@ -264,6 +265,10 @@ const accountFormSchema = z
             });
         }
         const isLedgerOnly = values.tracking === AccountTracking.LedgerOnly;
+        const missingChoices = missingChoicesOf(values);
+        for (const { field, message } of missingChoices) {
+            context.addIssue({ code: 'custom', message, path: [field] });
+        }
         const ledgerSize = isLedgerOnly
             ? wholeDollarsOf(values.ledgerSize)
             : null;
@@ -277,11 +282,12 @@ const accountFormSchema = z
         if (isLedgerOnly && values.planLabel.trim() === '') {
             context.addIssue({
                 code: 'custom',
-                message: errorText('validation.fillIn'),
+                message: errorText('propAccounts.form.planNameRequired'),
                 path: ['planLabel'],
             });
         }
         const hasUnreadableText =
+            missingChoices.length > 0 ||
             liveStart.kind === EntryTextKind.Invalid ||
             tags.kind === EntryTextKind.Invalid ||
             personalRules.issues.size > 0 ||
@@ -362,6 +368,11 @@ interface ExternalFirmSource {
     readonly isPending: boolean;
 }
 
+interface MissingChoice {
+    readonly field: 'accountSize' | 'firmId' | 'planSerial' | 'stage';
+    readonly message: string;
+}
+
 type SingleLineField = Extract<
     keyof AccountFormValues,
     'externalAlias' | 'label'
@@ -382,17 +393,8 @@ export function AccountCreator({
     initialPlan: null | string;
 }) {
     const { t } = useText('propAccountDetail');
-    const accountsText = useText('propAccounts');
     const externalFirms = useExternalFirms();
-    const selection = initialPlanSelection(
-        initialFirm,
-        initialPlan,
-        initialOptIns,
-    );
     const today = useTodayIsoDate();
-    const plan = planOf(selection);
-    const [stage] =
-        plan === null ? [] : accountStageOptions(accountsText, plan);
     return (
         <>
             <FirmListNotice
@@ -405,8 +407,12 @@ export function AccountCreator({
             />
             <AccountForm
                 defaults={blankAccountValues(
-                    selection,
-                    stage?.stage ?? AccountStage.Funded,
+                    initialPlanSelection(
+                        initialFirm,
+                        initialPlan,
+                        initialOptIns,
+                    ),
+                    null,
                     today,
                 )}
                 externalFirms={externalFirms.firms ?? []}
@@ -545,7 +551,7 @@ function AccountForm({
 
     const isPending = useAreStoredValuesPending();
     const isCreate = stored === null && !isPending;
-    const selection: AccountPlanSelection = {
+    const selection: AccountPlanDraft = {
         accountSize: useWatch({ control: form.control, name: 'accountSize' }),
         firmId: useWatch({ control: form.control, name: 'firmId' }),
         optIns: useWatch({ control: form.control, name: 'optIns' }),
@@ -576,6 +582,30 @@ function AccountForm({
     ) as Partial<Record<PersonalRuleKey, string>>;
     const otherAccounts = (accountsQuery.data ?? []).filter(
         (account) => account.id !== stored?.id,
+    );
+    const stage = useWatch({ control: form.control, name: 'stage' });
+    const copyGroupId = useWatch({
+        control: form.control,
+        name: 'copyGroupId',
+    });
+    const fitsStage = (groupId: string, wanted: AccountStage | null) =>
+        otherAccounts.every(
+            (account) =>
+                account.copyGroupId !== groupId ||
+                account.archivedAt !== null ||
+                isEndedStatus(account.status) ||
+                account.stage === wanted,
+        );
+    const fittingGroups = (groupsQuery.data ?? []).filter(
+        (group) => group.id === copyGroupId || fitsStage(group.id, stage),
+    );
+    const replacesAccountId = useWatch({
+        control: form.control,
+        name: 'replacesAccountId',
+    });
+    const replaceableAccounts = otherAccounts.filter(
+        (account) =>
+            account.id === replacesAccountId || isEndedStatus(account.status),
     );
     const submit = useAccountFormSubmit({ form, plan, stored });
     useBlockNavigationWhile(form.formState.isDirty);
@@ -610,6 +640,11 @@ function AccountForm({
                 externalFirms={externalFirms}
                 form={form}
                 onCreateExternalFirm={onCreateExternalFirm}
+                onStageChange={(next) => {
+                    if (copyGroupId !== NONE && !fitsStage(copyGroupId, next)) {
+                        form.setValue('copyGroupId', NONE);
+                    }
+                }}
                 plan={plan}
                 selection={selection}
                 stored={stored}
@@ -622,10 +657,10 @@ function AccountForm({
             <MoreDetailsCard
                 control={form.control}
                 errors={errors}
-                groups={groupsQuery.data ?? []}
+                groups={fittingGroups}
                 isInitiallyOpen={!isCreate}
                 isLedgerOnly={isLedgerOnly}
-                otherAccounts={otherAccounts}
+                otherAccounts={replaceableAccounts}
                 rounds={roundsQuery.data ?? []}
             />
 
@@ -653,7 +688,7 @@ function AccountForm({
             <SaveBar
                 cancel={
                     <Button asChild type="button" variant="outline">
-                        <Link
+                        <BlockableLink
                             href={
                                 stored === null
                                     ? routes.propCalculator.accounts.index
@@ -663,10 +698,10 @@ function AccountForm({
                             }
                         >
                             {t('form.cancel')}
-                        </Link>
+                        </BlockableLink>
                     </Button>
                 }
-                note={
+                message={
                     form.formState.isSubmitted &&
                     wrongCount > 0 && (
                         <Button
@@ -693,8 +728,8 @@ function AccountForm({
 }
 
 function blankAccountValues(
-    selection: AccountPlanSelection,
-    stage: AccountStage,
+    selection: AccountPlanDraft,
+    stage: AccountStage | null,
     purchasedOn: string,
 ): AccountFormValues {
     return {
@@ -822,7 +857,7 @@ function DetailsCard({ control }: { control: Control<AccountFormValues> }) {
         name: 'firstFundedTradeOn',
     });
     const areFundedDatesShown =
-        stage !== AccountStage.Eval ||
+        (stage !== null && stage !== AccountStage.Eval) ||
         fundedOn !== '' ||
         firstFundedTradeOn !== '';
     return (
@@ -892,16 +927,10 @@ function DetailsCard({ control }: { control: Control<AccountFormValues> }) {
     );
 }
 
-function everyStageOption(
-    accountsText: AccountsText,
-): readonly AccountStageOption[] {
-    return Object.values(AccountStage).map((stage) => ({
-        label: accountStageLabel(accountsText, stage),
-        stage,
-    }));
-}
-
-function forgetFundedDates(form: AccountFormApi, stage: AccountStage): void {
+function forgetFundedDates(
+    form: AccountFormApi,
+    stage: AccountStage | null,
+): void {
     if (stage !== AccountStage.Eval) return;
     form.setValue('firstFundedTradeOn', '');
     form.setValue('fundedOn', '');
@@ -933,16 +962,17 @@ function InitialSnapshotFields({ submit }: { submit: AccountFormSubmit }) {
         onChange: submit.setSnapshotValue,
         values: submit.snapshotValues,
     };
-    if (submit.isLedgerOnlySnapshot) {
+    if (submit.isLedgerOnlySnapshot || submit.snapshotRules === null) {
         return (
             <SnapshotFields
                 {...entry}
                 areOptionalFieldsFolded
+                hasLedgerOnlyNotice={submit.isLedgerOnlySnapshot}
                 tracking={AccountTracking.LedgerOnly}
             />
         );
     }
-    return submit.snapshotRules === null ? null : (
+    return (
         <SnapshotFields
             {...entry}
             areOptionalFieldsFolded
@@ -1078,10 +1108,10 @@ function LedgerOnlyPlanFields({
 
 function LedgerOnlySwitch({
     form,
-    onModeled,
+    onToggle,
 }: {
     form: AccountFormApi;
-    onModeled: () => void;
+    onToggle: (isLedgerOnly: boolean) => void;
 }) {
     const { t } = useText('propAccountDetail');
     const isLedgerOnly =
@@ -1101,10 +1131,8 @@ function LedgerOnlySwitch({
                         : AccountTracking.Modeled,
                     { shouldDirty: true },
                 );
-                if (!checked) {
-                    onModeled();
-                    return;
-                }
+                onToggle(checked);
+                if (!checked) return;
                 form.setValue('copyGroupId', NONE);
                 form.setValue('ledgerExternalFirmId', '');
                 form.setValue('ledgerFirmId', '');
@@ -1129,7 +1157,10 @@ function LiveStartBalanceField({
             name="liveStartBalanceCents"
             render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={`${formId}-liveStartBalanceCents`}>
+                    <FieldLabel
+                        htmlFor={`${formId}-liveStartBalanceCents`}
+                        isOptional
+                    >
                         {t('form.liveStart.label')}
                     </FieldLabel>
                     <TypedNumberInput
@@ -1152,7 +1183,10 @@ function LiveStartBalanceField({
     );
 }
 
-function liveStartCentsOf(stage: AccountStage, text: string): null | UsdCents {
+function liveStartCentsOf(
+    stage: AccountStage | null,
+    text: string,
+): null | UsdCents {
     if (!isLiveStartBalanceShown(stage)) return null;
     const parsed = parseMoneyText(text);
     return parsed.kind === EntryTextKind.Valid ? parsed.cents : null;
@@ -1180,6 +1214,31 @@ function messageCount(errors: FieldErrors<AccountFormValues>): number {
         ...Object.values(optIns ?? {}),
         ...Object.values(personalRules ?? {}),
     ].filter((entry) => typeof entry === 'object' && 'message' in entry).length;
+}
+
+function missingChoicesOf(
+    values: Pick<
+        AccountFormValues,
+        'accountSize' | 'firmId' | 'planSerial' | 'stage' | 'tracking'
+    >,
+): readonly MissingChoice[] {
+    const wanted: readonly MissingChoice[] = [
+        { field: 'firmId', message: errorText('propAccounts.form.pickFirm') },
+        {
+            field: 'accountSize',
+            message: errorText('propAccounts.form.pickSize'),
+        },
+        {
+            field: 'planSerial',
+            message: errorText('propAccounts.form.pickPlan'),
+        },
+        { field: 'stage', message: errorText('propAccounts.form.pickStage') },
+    ];
+    return wanted.filter(
+        ({ field }) =>
+            values[field] === null &&
+            (field === 'stage' || values.tracking === AccountTracking.Modeled),
+    );
 }
 
 function MoreDetailsCard({
@@ -1226,7 +1285,10 @@ function MoreDetailsCard({
                         name="copyGroupId"
                         render={({ field, fieldState }) => (
                             <Field data-invalid={fieldState.invalid}>
-                                <FieldLabel htmlFor={`${formId}-copyGroupId`}>
+                                <FieldLabel
+                                    htmlFor={`${formId}-copyGroupId`}
+                                    isOptional
+                                >
                                     {t('form.details.copyGroup')}
                                 </FieldLabel>
                                 <Select
@@ -1278,7 +1340,10 @@ function MoreDetailsCard({
                     name="roundId"
                     render={({ field, fieldState }) => (
                         <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={`${formId}-roundId`}>
+                            <FieldLabel
+                                htmlFor={`${formId}-roundId`}
+                                isOptional
+                            >
                                 {t('form.details.round')}
                             </FieldLabel>
                             <Select
@@ -1333,7 +1398,10 @@ function MoreDetailsCard({
                     name="replacesAccountId"
                     render={({ field, fieldState }) => (
                         <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={`${formId}-replacesAccountId`}>
+                            <FieldLabel
+                                htmlFor={`${formId}-replacesAccountId`}
+                                isOptional
+                            >
                                 {t('form.details.replaces')}
                             </FieldLabel>
                             <Select
@@ -1406,14 +1474,10 @@ function MoreDetailsCard({
                         <Input
                             aria-invalid={fieldState.invalid}
                             id={`${formId}-tags`}
+                            placeholder={t('form.details.tagsExample')}
                             {...field}
                         />
                         <FieldError errors={[fieldState.error]} />
-                        {!fieldState.invalid && (
-                            <FieldDescription>
-                                {t('form.details.tagsHint')}
-                            </FieldDescription>
-                        )}
                     </Field>
                 )}
             />
@@ -1471,6 +1535,7 @@ function PlanCard({
     externalFirms,
     form,
     onCreateExternalFirm,
+    onStageChange,
     plan,
     selection,
     stored,
@@ -1478,8 +1543,9 @@ function PlanCard({
     externalFirms: readonly ExternalFirmName[];
     form: AccountFormApi;
     onCreateExternalFirm: CreateExternalFirm | null;
+    onStageChange: (stage: AccountStage | null) => void;
     plan: null | Plan;
-    selection: AccountPlanSelection;
+    selection: AccountPlanDraft;
     stored: null | StoredAccount;
 }) {
     const text = useText('propAccountDetail');
@@ -1495,41 +1561,39 @@ function PlanCard({
     const intent = isCreate
         ? AccountPlanIntent.NewPurchase
         : AccountPlanIntent.ExistingAccount;
-    const planErrors = [
-        ...new Set([
-            errors.accountSize?.message,
-            errors.firmId?.message,
-            errors.optIns?.message,
-            errors.optIns?.takesFundedReset?.message,
+    const planErrors = {
+        [AccountPlanPart.Firm]: errors.firmId?.message,
+        [AccountPlanPart.Options]:
+            errors.optIns?.message ??
+            errors.optIns?.takesFundedReset?.message ??
             errors.optIns?.takesOneTimeEarlyWithdrawal?.message,
-            errors.planSerial?.message,
-        ]),
-    ].filter((message): message is string => message !== undefined);
-    const stageOptions = isLedgerOnly
-        ? everyStageOption(accountsText)
-        : plan === null
-          ? []
-          : accountStageOptions(accountsText, plan);
+        [AccountPlanPart.Plan]: errors.planSerial?.message,
+        [AccountPlanPart.Size]: errors.accountSize?.message,
+    };
+    const stageOptions = accountStageOptions(accountsText, plan);
+    const [wantedStage, setWantedStage] = useState(stage);
 
-    const setSelection = (next: AccountPlanSelection) => {
+    const fitStage = (nextPlan: null | Plan) => {
+        const next = accountStageOptions(accountsText, nextPlan).some(
+            (option) => option.stage === wantedStage,
+        )
+            ? wantedStage
+            : null;
+        if (stored !== null || next === stage) return;
+        form.setValue('stage', next, { shouldDirty: true });
+        forgetFundedDates(form, next);
+        if (!isLiveStartBalanceShown(next)) {
+            form.setValue('liveStartBalanceCents', '');
+        }
+        onStageChange(next);
+    };
+
+    const setSelection = (next: AccountPlanDraft) => {
         form.setValue('firmId', next.firmId, { shouldDirty: true });
         form.setValue('planSerial', next.planSerial, { shouldDirty: true });
         form.setValue('accountSize', next.accountSize, { shouldDirty: true });
         form.setValue('optIns', next.optIns, { shouldDirty: true });
-        const nextPlan = planOf(next);
-        const offered =
-            nextPlan === null
-                ? []
-                : accountStageOptions(accountsText, nextPlan);
-        const [firstStage] = offered;
-        if (
-            stored === null &&
-            firstStage !== undefined &&
-            offered.every((option) => option.stage !== stage)
-        ) {
-            form.setValue('stage', firstStage.stage, { shouldDirty: true });
-            forgetFundedDates(form, firstStage.stage);
-        }
+        fitStage(planOf(next));
         if (form.formState.isSubmitted) void form.trigger(PLAN_FIELDS);
     };
 
@@ -1538,14 +1602,8 @@ function PlanCard({
             {isCreate && (
                 <LedgerOnlySwitch
                     form={form}
-                    onModeled={() => {
-                        setSelection(
-                            initialPlanSelection(
-                                selection.firmId,
-                                selection.planSerial,
-                                selection.optIns,
-                            ),
-                        );
+                    onToggle={(isWithoutPlan) => {
+                        fitStage(isWithoutPlan ? null : planOf(selection));
                     }}
                 />
             )}
@@ -1612,6 +1670,10 @@ function PlanCard({
                     <StageField
                         form={form}
                         isInstantFunded={plan?.isInstantFunded === true}
+                        onStageChange={(next) => {
+                            setWantedStage(next);
+                            onStageChange(next);
+                        }}
                         options={stageOptions}
                     />
                 )}
@@ -1628,7 +1690,9 @@ function PlanCard({
     );
 }
 
-function planOf(selection: AccountPlanSelection): null | Plan {
+function planOf(draft: AccountPlanDraft): null | Plan {
+    const selection = completePlanSelection(draft);
+    if (selection === null) return null;
     const resolution = resolvePlanKey({ ...selection, readIssues: [] });
     return resolution.kind === PlanKeyResolutionKind.Resolved
         ? resolution.plan
@@ -1674,7 +1738,7 @@ function ReadOnlyAccount({
                     {
                         id: 'plan',
                         label: t('form.ledgerOnly.plan'),
-                        value: accountPlanLabel(account),
+                        value: accountPlanLabel(accountsText, account),
                     },
                     {
                         id: 'stage',
@@ -1775,10 +1839,12 @@ function singleLineTextIssues({
 function StageField({
     form,
     isInstantFunded,
+    onStageChange,
     options,
 }: {
     form: AccountFormApi;
     isInstantFunded: boolean;
+    onStageChange: (stage: AccountStage) => void;
     options: readonly AccountStageOption[];
 }) {
     const { t } = useText('propAccountDetail');
@@ -1794,20 +1860,24 @@ function StageField({
                     </FieldLabel>
                     <Select
                         onValueChange={(next) => {
-                            field.onChange(next);
+                            if (next === '') return;
                             const nextStage = z.enum(AccountStage).parse(next);
+                            field.onChange(nextStage);
                             if (!isLiveStartBalanceShown(nextStage)) {
                                 form.setValue('liveStartBalanceCents', '');
                             }
                             forgetFundedDates(form, nextStage);
+                            onStageChange(nextStage);
                         }}
-                        value={field.value}
+                        value={field.value ?? ''}
                     >
                         <SelectTrigger
                             aria-invalid={fieldState.invalid}
                             id={`${formId}-stage`}
                         >
-                            <StoredSelectValue>
+                            <StoredSelectValue
+                                placeholder={t('form.plan.pickStage')}
+                            >
                                 {
                                     options.find(
                                         (option) =>
@@ -1901,14 +1971,9 @@ function storedDetailDefaults(
 function storedLedgerOnlyDefaults(
     account: TrackedStoredAccount,
 ): AccountFormValues {
-    const selection = initialPlanSelection(
-        account.firmId,
-        null,
-        account.optIns,
-    );
     return {
         ...storedDetailDefaults(account),
-        ...selection,
+        ...initialPlanSelection(account.firmId, null, account.optIns),
         accountSize: account.accountSize,
         ledgerExternalFirmId: account.externalFirmId ?? '',
         ledgerFirmId: account.firmId ?? '',
@@ -1993,10 +2058,6 @@ function useAccountFormSubmit({
         useWatch({ control: form.control, name: 'tracking' }) ===
         AccountTracking.LedgerOnly;
     const accountStage = useWatch({ control: form.control, name: 'stage' });
-    const plausibilityAccountSize = useWatch({
-        control: form.control,
-        name: 'accountSize',
-    });
     const plausibilityConvention = useWatch({
         control: form.control,
         name: 'dashboardConvention',
@@ -2005,23 +2066,27 @@ function useAccountFormSubmit({
         control: form.control,
         name: 'liveStartBalanceCents',
     });
-    const snapshotAccount = {
-        fundedOn: useWatch({ control: form.control, name: 'fundedOn' }),
-        purchasedOn: useWatch({ control: form.control, name: 'purchasedOn' }),
-        stage: accountStage,
-    };
+    const fundedOn = useWatch({ control: form.control, name: 'fundedOn' });
+    const purchasedOn = useWatch({
+        control: form.control,
+        name: 'purchasedOn',
+    });
+    const snapshotAccount =
+        accountStage === null
+            ? null
+            : { fundedOn, purchasedOn, stage: accountStage };
     const asOf = snapshotValues[SnapshotField.AsOf];
     const snapshotRules = isLedgerOnlySnapshot
         ? ledgerOnlySnapshotRules()
-        : plan === null
+        : plan === null || snapshotAccount === null
           ? null
           : initialSnapshotRules(plan, snapshotAccount, asOf);
     const plausibility: null | SnapshotPlausibilityContext =
-        plan === null || isLedgerOnlySnapshot
+        plan === null || snapshotAccount === null || isLedgerOnlySnapshot
             ? null
             : {
                   account: {
-                      accountSize: plausibilityAccountSize,
+                      accountSize: plan.id.accountSize,
                       dashboardConvention: plausibilityConvention,
                       liveStartBalanceCents: liveStartCentsOf(
                           accountStage,
@@ -2033,12 +2098,9 @@ function useAccountFormSubmit({
               };
     const isSnapshotEntered = stored === null && includeSnapshot;
 
-    const checkSnapshot = (): null | SnapshotFormResult => {
-        if (isLedgerOnlySnapshot) {
-            return parseSnapshotForm(snapshotValues, ledgerOnlySnapshotRules());
-        }
+    const checkSnapshot = (): SnapshotFormResult => {
         return snapshotRules === null || plausibility === null
-            ? null
+            ? parseSnapshotForm(snapshotValues, ledgerOnlySnapshotRules())
             : validateSnapshotDraft(
                   snapshotValues,
                   snapshotRules,
@@ -2065,7 +2127,7 @@ function useAccountFormSubmit({
         if (!isSnapshotEntered) return null;
         setIsSnapshotChecked(true);
         const result = checkSnapshot();
-        return result?.kind === SnapshotFormResultKind.Valid
+        return result.kind === SnapshotFormResultKind.Valid
             ? result.snapshot
             : undefined;
     };

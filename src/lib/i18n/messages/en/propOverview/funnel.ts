@@ -11,6 +11,7 @@ export const propOverviewFunnelMessages = {
         '{stage}: {perAttempt} per attempt, {perMonth} per month compared with the simulation. This can be luck.',
     gapNotTested:
         '{stage}: {perAttempt} per attempt, {perMonth} per month compared with the simulation. This can be luck.',
+    info: 'How far your accounts get at each firm. The more of them reach a payout, the better.',
     invalid:
         'This could not be calculated: one of the figures cannot be right.',
     issuesLabel: 'Not calculated',

@@ -22,16 +22,16 @@ export function PendingProgram() {
                 actions={
                     <div className={DETAIL_ACTIONS_CLASS}>
                         <Button type="button" variant="outline">
-                            <Trash2 />
-                            {common('delete')}
-                        </Button>
-                        <Button type="button" variant="outline">
                             <Pencil />
                             {common('edit')}
                         </Button>
                         <Button type="button">
                             <Play />
                             {t('programs.enroll')}
+                        </Button>
+                        <Button type="button" variant="destructive">
+                            <Trash2 />
+                            {common('delete')}
                         </Button>
                     </div>
                 }
@@ -49,7 +49,7 @@ export function PendingProgram() {
                 title={<SkeletonText className="w-56" />}
             />
             <section className="flex flex-col gap-4">
-                <p className="m-0 text-sm max-md:min-h-10">
+                <p className="m-0 text-sm">
                     <SkeletonText className="w-40" />
                 </p>
                 <DayGrid count={DAYS.length}>

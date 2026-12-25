@@ -98,7 +98,11 @@ export function AccountActionsMenu({
             />
             <ConfirmDialog
                 confirmLabel={commonText.t('actions.delete')}
-                description={t('accounts.actions.deleteDescription')}
+                description={t(
+                    isArchived
+                        ? 'accounts.actions.deleteArchivedDescription'
+                        : 'accounts.actions.deleteDescription',
+                )}
                 onConfirm={() => {
                     removal.remove(account);
                 }}

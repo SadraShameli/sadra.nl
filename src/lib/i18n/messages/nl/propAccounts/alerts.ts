@@ -66,8 +66,10 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
     capacityExceeded:
         'Je hebt {units} accounts om per dag te handelen, meer dan de {capacity} die je aankunt. Dat zijn {active} actieve accounts, waarbij elke copy group één keer telt',
     concentratedFirmProfit: {
+        accountsWithoutBalance:
+            '{count, plural, one {{count, number} account heeft} other {{count, number} accounts hebben}} nog geen saldo',
         caveat: 'Deze bedragen kunnen verouderd zijn: {caveats}.',
-        firm: 'Je kunt {withdrawable} opnemen bij {firm}{share, select, none {} other {, {share} van je totaal}}, uit {accounts, plural, one {{accounts, number} funded account} other {{accounts, number} funded accounts}} met winst.',
+        firm: 'Je kunt {withdrawable} opnemen bij {firm}{share, select, none {} other {, {share} van wat al je funded accounts kunnen uitbetalen}}, uit {accounts, plural, one {{accounts, number} funded account} other {{accounts, number} funded accounts}} met winst.',
         note: 'Let op: {note}.',
         publishesNoThreshold: 'De firm zegt niet wanneer ze accounts live zet.',
         publishesTrigger:
@@ -90,13 +92,13 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
         fundedWarning:
             'Eén dag met {win} winst breekt de consistentieregel van {share}; je hebt nog {room}',
         violatedEval:
-            'Je beste dag is meer dan {share} van de winst. Je hebt nog {needed} winst nodig om dat te herstellen',
+            'Je beste dag is meer dan {share} van de winst; nog {needed} winst herstelt dat',
         violatedEvalAboveDoubleBestDay:
-            'Je beste dag van {bestDay} is meer dan {share} van de winst. Om te slagen heb je nu meer dan {required} nodig, dat is nog meer dan {more}',
+            'Je beste dag van {bestDay} is meer dan {share} van de winst. Om de eval te halen heb je nu meer dan {required} nodig, dat is nog meer dan {more}',
         violatedEvalAtTarget:
-            'Je beste dag is meer dan {share} van de winst. Om te slagen heb je {required} nodig, dat is nog {more}',
+            'Je beste dag is meer dan {share} van de winst. Om de eval te halen heb je {required} nodig, dat is nog {more}',
         violatedFunded:
-            'Je beste dag is meer dan {share} van de winst. Je hebt nog {needed} winst nodig voor de volgende payout',
+            'Je beste dag is meer dan {share} van de winst; je hebt nog {needed} nodig voor de volgende payout',
     },
     cooldown: {
         active: 'Je verloor op {bustedOn} een live account, {daysSinceBust} dagen geleden, dus je moet wachten voordat je hier weer kunt kopen',
@@ -162,9 +164,9 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
     mixedStages:
         '“{group}” heeft accounts in verschillende fases ({stages}). Houd één fase per groep',
     nearFloor: {
-        eval: 'Je hebt nog {cushion} ruimte tot de drawdownlimiet. Dat is minder dan {share} van de drawdown van {amount} in de evaluatie.',
-        funded: 'Je hebt nog {cushion} ruimte tot de drawdownlimiet. Dat is minder dan {trades, plural, one {{trades, number} trade} other {{trades, number} trades}} van {amount}, {basis, select, personal {je eigen limiet per trade} other {het risico per trade uit je regelboek}}.',
-        live: 'Je hebt nog {cushion} ruimte tot de drawdownlimiet. Dat is minder dan de {amount} die je op een live account wilt houden.',
+        eval: 'Je hebt nog {cushion} ruimte, minder dan {share} van de drawdown van {amount} in de evaluatie.',
+        funded: 'Je hebt nog {cushion} ruimte, minder dan {trades, plural, one {{trades, number} trade} other {{trades, number} trades}} van {amount}, {basis, select, personal {je eigen limiet per trade} other {het risico per trade uit je regelboek}}.',
+        live: 'Je hebt nog {cushion} ruimte, minder dan de {amount} die je op een live account wilt houden.',
     },
     payoutCountMismatch:
         'Bij je saldo van {asOf} staan {taken, select, 1 {1 payout} other {{taken} payouts}}, je kasboek heeft er {paid}',
@@ -193,17 +195,15 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
         reset: 'Het account is gereset, dus je verloor {lost} van de {previous} die je kon opnemen{paid, select, none {} other { na een payout van {paid}}}{cushion, select, none {} other { ({cushion})}}',
     },
     planRulesChanged:
-        'De regels van het plan zijn gewijzigd sinds je “{account}” kocht. Bekijk de regels en je advies opnieuw',
+        'De regels van het plan zijn gewijzigd sinds je dit account kocht',
     pooledCapReached:
         'Je hebt {count, plural, one {{count, number} funded account} other {{count, number} funded accounts}} van {plan}, het meeste dat deze firm toestaat',
     roundBudgetReached:
         '“{round}” heeft {spent} van het budget van {budget} gebruikt',
     staleSnapshot: {
-        beforeSession:
-            'Het laatste saldo is van {asOf}, van voor de handelsdag van {session}. Vul het saldo van vandaag in voor advies over dit {stage, select, eval {evalaccount} funded {funded account} other {live account}}',
-        funded: 'Het laatste saldo is van {asOf}, {age} dagen geleden (de grens is {staleDays}). Vul het saldo van deze week in',
-        missing:
-            'Dit {stage, select, eval {evalaccount} funded {funded account} other {live account}} heeft nog geen saldo. Vul het in',
+        beforeSession: 'Laatste saldo {asOf}',
+        funded: 'Laatste saldo {asOf}, {age} dagen geleden (de grens is {staleDays})',
+        missing: 'Nog geen saldo',
     },
     subscriptionRenewal:
         'De maandkosten van {fee} komen {daysUntil, plural, =0 {vandaag} one {over {daysUntil, number} dag} other {over {daysUntil, number} dagen}} ({renewsOn}), elke {cycleDays} dagen sinds {purchasedOn}',

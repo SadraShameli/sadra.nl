@@ -5,8 +5,8 @@ export const dutchTradeChecklistSharedMessages: Translated<
     typeof tradeChecklistSharedMessages
 > = {
     allPlans: 'Alle plannen',
-    grade: 'Cijfer',
-    noAssessmentsYet: 'Nog geen beoordelingen',
+    grade: 'Beoordeling',
+    noAssessmentsYet: 'Nog geen trades',
     notes: 'Notities',
     outcome: 'Resultaat',
     plan: 'Plan',

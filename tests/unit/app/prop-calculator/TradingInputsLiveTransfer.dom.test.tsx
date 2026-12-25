@@ -29,7 +29,7 @@ function renderInputs(
     );
 }
 
-const HAZARD_LABEL = 'Chance to go live after a payout';
+const HAZARD_LABEL = 'Chance to go live after a payout (%)';
 
 describe('TradingInputs live-transfer hazard input (PT-73, F-V26)', () => {
     let container: HTMLDivElement;
@@ -67,7 +67,7 @@ describe('TradingInputs live-transfer hazard input (PT-73, F-V26)', () => {
             root.render(renderInputs(0.2, vi.fn()));
         });
         openAdvanced();
-        expect(hazardInput().value).toBe('0.2');
+        expect(hazardInput().value).toBe('20');
         const label = document.body.querySelector(
             'label[for="live-transfer-hazard"]',
         );
@@ -87,7 +87,7 @@ describe('TradingInputs live-transfer hazard input (PT-73, F-V26)', () => {
             Reflect.set(
                 HTMLInputElement.prototype,
                 'value',
-                '0.3',
+                '30',
                 hazardInput(),
             );
             hazardInput().dispatchEvent(new Event('input', { bubbles: true }));

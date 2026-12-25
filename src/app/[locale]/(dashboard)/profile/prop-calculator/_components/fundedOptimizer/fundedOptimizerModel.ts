@@ -5,6 +5,7 @@ import {
     type SimInputsSource,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorSimInputs';
 import { FundedColumn } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/FundedColumn';
+import { shownMargin } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/shownMargin';
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPagesText';
 import {
     clampFundedSweepTrials,
@@ -215,16 +216,14 @@ export function fundedOptimizerRows(
         ),
         id: fundedCandidateKey(row.candidate.label),
         sortValues: fundedSortValuesOf(row, trials),
-        standardErrors: fundedRowStandardErrors(
-            engineText,
-            row.out,
-            trials,
-        ).with(
-            FundedColumn.Survivors,
-            format.percent(
-                row.out.estimates.fundedSurvivalProbability.standardError,
-            ),
-        ),
+        standardErrors: fundedRowStandardErrors(engineText, row.out, trials)
+            .with(
+                FundedColumn.Survivors,
+                format.percent(
+                    row.out.estimates.fundedSurvivalProbability.standardError,
+                ),
+            )
+            .map((margin) => shownMargin(format, margin)),
     }));
 }
 

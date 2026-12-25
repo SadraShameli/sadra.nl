@@ -81,6 +81,9 @@ interface RowLinkAction extends RowActionBase {
 }
 
 const ROW_ACTIONS_COLUMN_ID = 'actions';
+const CARD_LAYOUT_END_PX = 768;
+const MENU_GAP_PX = 4;
+const TALLEST_COVERED_ROW_PX = 240;
 
 const EDIT_LABEL = { standard: StandardRowAction.Edit } as const;
 
@@ -202,6 +205,7 @@ export function RowActionsMenu({
     const t = useTranslations('common');
     const triggerReference = useRef<HTMLButtonElement>(null);
     const [confirming, setConfirming] = useState<null | RowSelectAction>(null);
+    const [menuOffset, setMenuOffset] = useState(MENU_GAP_PX);
     if (actions.length === 0) return null;
     const select = (action: RowSelectAction) => {
         triggerReference.current?.focus();
@@ -223,7 +227,15 @@ export function RowActionsMenu({
                     rowLabel={label}
                 />
             ) : (
-                <DropdownMenu modal={false}>
+                <DropdownMenu
+                    modal={false}
+                    onOpenChange={(isOpen) => {
+                        if (isOpen)
+                            setMenuOffset(
+                                offsetBelowRow(triggerReference.current),
+                            );
+                    }}
+                >
                     <DropdownMenuTrigger asChild>
                         <Button
                             aria-label={t('rowActions.menu', { label })}
@@ -237,7 +249,11 @@ export function RowActionsMenu({
                             <MoreHorizontal />
                         </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="min-w-36">
+                    <DropdownMenuContent
+                        align="end"
+                        className="min-w-36"
+                        sideOffset={menuOffset}
+                    >
                         <DropdownMenuGroup>
                             {actions.map((action) => (
                                 <RowActionItem
@@ -274,6 +290,16 @@ export function RowActionsMenu({
 
 function labelText(t: Translator<'common'>, label: RowActionLabel): string {
     return typeof label === 'string' ? label : t(`actions.${label.standard}`);
+}
+
+function offsetBelowRow(trigger: HTMLElement | null): number {
+    const row = trigger?.closest('tr');
+    if (trigger === null || !row || window.innerWidth >= CARD_LAYOUT_END_PX)
+        return MENU_GAP_PX;
+    const { bottom, height } = row.getBoundingClientRect();
+    return height > TALLEST_COVERED_ROW_PX
+        ? MENU_GAP_PX
+        : bottom - trigger.getBoundingClientRect().bottom + MENU_GAP_PX;
 }
 
 function RowActionItem({

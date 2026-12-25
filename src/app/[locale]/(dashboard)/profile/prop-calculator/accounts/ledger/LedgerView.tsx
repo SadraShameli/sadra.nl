@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Plus, Receipt, Scale, Wallet } from 'lucide-react';
-import { type ReactNode, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate';
@@ -33,6 +33,7 @@ import {
 import { SampledSentence } from '~/components/SampledText';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip } from '~/components/StatStrip';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import {
@@ -41,6 +42,7 @@ import {
     type DataTableColumn,
     DataTableColumnKind,
     DataTableKind,
+    DataTableSubject,
 } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState } from '~/components/ui/empty-state';
@@ -278,7 +280,7 @@ export function LedgerView() {
             return (
                 <EmptyState
                     action={
-                        <Button asChild size="sm">
+                        <Button asChild>
                             {accounts?.length === 0 ? (
                                 <Link href={routes.propCalculator.accounts.new}>
                                     <Plus />
@@ -288,6 +290,7 @@ export function LedgerView() {
                                 <Link
                                     href={routes.propCalculator.accounts.index}
                                 >
+                                    <Wallet />
                                     {t('openAccounts')}
                                 </Link>
                             )}
@@ -322,37 +325,6 @@ export function LedgerView() {
                     onFiltersChange={setFilters}
                     onSearchChange={setSearch}
                     search={search}
-                    toolbarEnd={
-                        <>
-                            <Button
-                                disabled={
-                                    visible.length === 0 ||
-                                    externalFirms === undefined
-                                }
-                                onClick={() => {
-                                    if (externalFirms === undefined) return;
-                                    const today = localIsoDate(new Date());
-                                    downloadCsv(
-                                        ledgerCsv(visible, externalFirms),
-                                        ledgerCsvFileName(today),
-                                    );
-                                }}
-                                type="button"
-                                variant="outline"
-                            >
-                                <Download />
-                                {t('export.button', {
-                                    count: visible.length,
-                                    rows: isLedgerPending
-                                        ? PENDING_FIGURE
-                                        : String(visible.length),
-                                })}
-                            </Button>
-                            <InfoPopover title={t('export.title')}>
-                                {t('export.info')}
-                            </InfoPopover>
-                        </>
-                    }
                 />
             </>
         );
@@ -365,6 +337,40 @@ export function LedgerView() {
                 className="app-prop-accounts__ledger-list"
             >
                 <ToolPanel
+                    actions={
+                        (isLedgerPending || entries.length > 0) && (
+                            <>
+                                <Button
+                                    className="max-md:min-w-42"
+                                    disabled={
+                                        visible.length === 0 ||
+                                        externalFirms === undefined
+                                    }
+                                    onClick={() => {
+                                        if (externalFirms === undefined) return;
+                                        const today = localIsoDate(new Date());
+                                        downloadCsv(
+                                            ledgerCsv(visible, externalFirms),
+                                            ledgerCsvFileName(today),
+                                        );
+                                    }}
+                                    type="button"
+                                    variant="outline"
+                                >
+                                    <Download />
+                                    {t('export.button', {
+                                        count: visible.length,
+                                        rows: isLedgerPending
+                                            ? PENDING_FIGURE
+                                            : String(visible.length),
+                                    })}
+                                </Button>
+                                <InfoPopover title={t('export.title')}>
+                                    {t('export.info')}
+                                </InfoPopover>
+                            </>
+                        )
+                    }
                     contentClassName="gap-4"
                     title={t('filters.entry.all')}
                     titleId="prop-ledger-heading"
@@ -464,7 +470,7 @@ function DepositsWithdrawalsSection() {
                 {isEmpty && (
                     <EmptyState
                         action={addButton}
-                        icon={Wallet}
+                        icon={THING_ICON[Thing.Transfer]}
                         title={t('transfer.emptyTitle')}
                     />
                 )}
@@ -514,11 +520,9 @@ function DepositsWithdrawalsSection() {
                                 meta: { kind: DataTableColumnKind.Number },
                             },
                             {
-                                accessorFn: (row) => row.note,
+                                accessorFn: (row) => row.note ?? '',
                                 cell: ({ row: { original: row } }) => (
-                                    <div className="whitespace-pre-line text-muted-foreground">
-                                        {row.note ?? ''}
-                                    </div>
+                                    <NoteText note={row.note} />
                                 ),
                                 header: t('transfer.note'),
                                 id: TransferColumn.Note,
@@ -563,6 +567,7 @@ function DepositsWithdrawalsSection() {
                         initialSorting={NEWEST_TRANSFER_FIRST}
                         isLoading={isListPending(transfersQuery)}
                         rowId={(row) => row.id}
+                        searchSubject={DataTableSubject.Transfers}
                     />
                 )}
                 {hasListRows(transfersQuery) && (
@@ -841,7 +846,10 @@ function FirmReconciliationSection({
                                 ),
                                 header: t('statement.reported'),
                                 id: ReconciliationColumn.Reported,
-                                meta: { kind: DataTableColumnKind.Number },
+                                meta: {
+                                    cardPriority: DataTableCardPriority.Main,
+                                    kind: DataTableColumnKind.Number,
+                                },
                             },
                             {
                                 accessorFn: (entry) => entry.ledgerPaidCents,
@@ -864,7 +872,10 @@ function FirmReconciliationSection({
                                 ),
                                 header: t('statement.yourLedger'),
                                 id: ReconciliationColumn.YourLedger,
-                                meta: { kind: DataTableColumnKind.Number },
+                                meta: {
+                                    cardPriority: DataTableCardPriority.Main,
+                                    kind: DataTableColumnKind.Number,
+                                },
                             },
                             {
                                 accessorFn: (entry) => entry.differenceCents,
@@ -885,7 +896,10 @@ function FirmReconciliationSection({
                                 ),
                                 header: t('statement.difference'),
                                 id: ReconciliationColumn.Difference,
-                                meta: { kind: DataTableColumnKind.Number },
+                                meta: {
+                                    cardPriority: DataTableCardPriority.Main,
+                                    kind: DataTableColumnKind.Number,
+                                },
                             },
                             rowActionsColumn<FirmReconciliationEntry>({
                                 actionsOf: (entry) => {
@@ -938,6 +952,7 @@ function FirmReconciliationSection({
                         initialSorting={NEWEST_STATEMENT_FIRST}
                         isLoading={isPending}
                         rowId={(entry) => entry.id}
+                        searchSubject={DataTableSubject.Totals}
                     />
                 )}
                 <Dialog onOpenChange={dialog.onOpenChange} open={dialog.isOpen}>
@@ -1061,11 +1076,9 @@ function ledgerColumns(
             meta: { cardPriority: DataTableCardPriority.Main },
         },
         {
-            accessorFn: entryNote,
+            accessorFn: (entry) => entryNote(entry) ?? '',
             cell: ({ row: { original: entry } }) => (
-                <div className="whitespace-pre-line text-muted-foreground">
-                    {entryNote(entry) ?? ''}
-                </div>
+                <NoteText note={entryNote(entry)} />
             ),
             header: t('columns.note'),
             id: LedgerColumn.Note,
@@ -1149,7 +1162,6 @@ function LedgerTable({
     onFiltersChange,
     onSearchChange,
     search,
-    toolbarEnd,
 }: {
     readonly accountOptions: readonly AccountFilterOption[];
     readonly entries: readonly LedgerEntry[];
@@ -1158,7 +1170,6 @@ function LedgerTable({
     readonly onFiltersChange: (next: LedgerFilters) => void;
     readonly onSearchChange: (next: string) => void;
     readonly search: string;
-    readonly toolbarEnd: ReactNode;
 }) {
     const text = useText('propAccountPages.ledger');
     const { t } = text;
@@ -1171,12 +1182,7 @@ function LedgerTable({
         <DataTable
             columns={columns}
             data={[...entries]}
-            emptyState={
-                <EmptyState
-                    description={t('noMatchDescription')}
-                    title={t('noMatchTitle')}
-                />
-            }
+            emptyState={<EmptyState title={t('noMatchTitle')} />}
             hasExternalFilters={isLedgerFiltered(filters)}
             headerActions={
                 <LedgerFilterFields
@@ -1192,8 +1198,8 @@ function LedgerTable({
             }}
             rowId={(entry) => `${entry.kind}-${ledgerEntryId(entry)}`}
             search={{ onChange: onSearchChange, value: search }}
+            searchSubject={DataTableSubject.Entries}
             skeletonRows={PENDING_ENTRIES}
-            toolbarEnd={toolbarEnd}
         />
     );
 }
@@ -1233,9 +1239,15 @@ function LedgerTotals({
                         value: usdCentsText(format, cash.payouts),
                     },
                     {
-                        caption: t('totals.refunds', {
-                            refunds: usdCentsText(format, cash.refunds),
-                        }),
+                        caption:
+                            isLoading || cash.refunds !== 0
+                                ? t('totals.refunds', {
+                                      refunds: usdCentsText(
+                                          format,
+                                          cash.refunds,
+                                      ),
+                                  })
+                                : undefined,
                         id: 'spend',
                         label: t('totals.spend'),
                         pendingCaption: (
@@ -1259,6 +1271,15 @@ function LedgerTotals({
             />
             <GrossOnlyPayoutsNote count={cash.grossOnlyPayouts} />
         </div>
+    );
+}
+
+function NoteText({ note }: { readonly note: null | string }) {
+    if (note === null || note === '') return <MissingValue />;
+    return (
+        <span className="whitespace-pre-line text-muted-foreground">
+            {note}
+        </span>
     );
 }
 
@@ -1309,6 +1330,7 @@ function PayoutLagCard({
                 isLoading={isLoading}
                 kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
+                searchSubject={DataTableSubject.Firms}
                 skeletonRows={PENDING_FIRMS}
             />
         </ToolPanel>

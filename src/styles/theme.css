@@ -90,6 +90,7 @@
     --color-ink-nav: var(--ink-nav);
     --color-ink-muted: var(--ink-muted);
     --color-camel: var(--camel);
+    --color-camel-strong: var(--camel-strong);
     --text-color-camel: var(--accent-text);
     --color-on-camel: var(--on-camel);
     --color-danger: var(--danger);

@@ -295,15 +295,19 @@ describe('an accounting view that could not load what it needs', () => {
     });
 
     it.each([
-        ['ledgers', 'ledgers', <LedgersBrowser key="view" />],
+        ['the ledger accounts', 'ledgers', <LedgersBrowser key="view" />],
         ['the entries', 'mutations', <MutationsBrowser key="view" />],
-        ['transactions', 'transactions', <TransactionsBrowser key="view" />],
-        ['imports', 'runs', <RunsBrowser key="view" />],
+        [
+            'the transactions',
+            'transactions',
+            <TransactionsBrowser key="view" />,
+        ],
+        ['the imports', 'runs', <RunsBrowser key="view" />],
     ])(
         'offers another try when the %s request fails',
         (noun, failing, view) => {
             render(view, [failing]);
-            expect(container.textContent).toContain(`Could not fetch ${noun}`);
+            expect(container.textContent).toContain(`Could not load ${noun}.`);
             expect(button('Try again').disabled).toBe(false);
         },
     );

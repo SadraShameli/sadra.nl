@@ -49,9 +49,7 @@ export function parseMoneyText(text: string): MoneyText {
             kind: EntryTextKind.Invalid,
             message:
                 error instanceof RangeError
-                    ? errorText('propAccounts.entry.moneyOutOfRange', {
-                          amount,
-                      })
+                    ? errorText('propAccounts.entry.moneyOutOfRange')
                     : MONEY_ENTRY_MESSAGE,
         };
     }

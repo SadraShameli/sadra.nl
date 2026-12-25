@@ -241,6 +241,7 @@ body:has(.app-auth) .mesh-dots {
     border: 1px solid var(--line-hover);
     border-radius: 14px;
     box-shadow: none;
+    color: var(--ink);
     font-size: 22px;
     font-variant-numeric: lining-nums tabular-nums;
     font-weight: 500;

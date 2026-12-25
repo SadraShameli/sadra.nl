@@ -630,7 +630,6 @@ export function valueRunBasisNoteOf(
             enginePolicy.rebuyLagBasis === RebuyLagBasis.Measured
                 ? 'measured'
                 : 'assumed',
-        seed: String(run.seed),
         trials: format.count(run.trials),
     });
     return joinedSentences([

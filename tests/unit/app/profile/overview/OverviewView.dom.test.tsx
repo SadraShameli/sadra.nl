@@ -28,6 +28,13 @@ vi.mock('next/navigation', async (importOriginal) => ({
 }));
 
 vi.mock(
+    '~/app/[locale]/(dashboard)/profile/lifting/_components/StartWorkoutButton',
+    () => ({
+        StartWorkoutButton: () => <button type="button">Start workout</button>,
+    }),
+);
+
+vi.mock(
     '~/components/PendingPage',
     () => import('../../../../stubs/pendingPage'),
 );
@@ -249,7 +256,7 @@ describe('OverviewView', () => {
         const text = showInDutch(FULL);
         for (const expected of [
             'Woensdag 23 dec 2026: je trading en training.',
-            '3 van de 7 gedaan',
+            '3 van 7 gedaan',
             '92,5 kg voor 5 herhalingen',
         ]) {
             expect(text).toContain(expected);
@@ -263,7 +270,7 @@ describe('OverviewView', () => {
             'Review your starter plan',
             'No workouts yetYour workouts and records appear here.Start workout',
             'No trades yet',
-            'Run the checklist',
+            'Start checklist',
         ]) {
             expect(text).toContain(expected);
         }

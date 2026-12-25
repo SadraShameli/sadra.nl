@@ -19,6 +19,7 @@ export const dutchPropOverviewPayoutSizesMessages: Translated<
     count: 'Aantal',
     counted:
         '{count, plural, one {{count, number} payout} other {{count, number} payouts}}{copies, select, merged {, kopieën één keer geteld} other {}}',
+    countWithCopies: '{count} ({different} zonder kopieën)',
     emptyTitle: 'Nog geen payouts',
     grossOnly:
         '{count, plural, one {{count, number} payout telt} other {{count, number} payouts tellen}} bruto mee.',

@@ -44,6 +44,7 @@ const WIDE_STAGE_WIDTH = 560;
 export interface StageFrame {
     readonly deltaSeconds: number;
     readonly elapsedSeconds: number;
+    readonly passedSeconds: number;
     readonly pointerX: number;
     readonly pointerY: number;
     readonly progress: number;
@@ -104,7 +105,7 @@ export abstract class StageScene implements Stage {
                 : (timestamp - this.lastTimestamp) / MS_PER_SECOND;
         this.lastTimestamp = timestamp;
         if (this.budget.record(elapsed)) this.applyResolution();
-        this.render(Math.min(MAX_DELTA_SECONDS, elapsed));
+        this.render(Math.min(MAX_DELTA_SECONDS, elapsed), elapsed);
     };
     protected readonly camera: PerspectiveCamera;
     protected elapsedSeconds = 0;
@@ -185,7 +186,7 @@ export abstract class StageScene implements Stage {
         this.applyPalette(this.palette);
     }
 
-    private render(deltaSeconds: number): void {
+    private render(deltaSeconds: number, passedSeconds = deltaSeconds): void {
         if (!this.isPrepared) return;
         this.elapsedSeconds += deltaSeconds;
         this.progress = damp(
@@ -211,6 +212,7 @@ export abstract class StageScene implements Stage {
         this.update({
             deltaSeconds,
             elapsedSeconds: this.elapsedSeconds,
+            passedSeconds,
             pointerX: this.pointer.x,
             pointerY: this.pointer.y,
             progress: this.progress,

@@ -59,7 +59,7 @@ const PINNED_RULE_LINES: Readonly<Record<string, readonly string[]>> = {
         'largest payout 50% of all profit, at most $1,500 per payout',
     ],
     'apex/eod': [
-        'target $3,000 | eval drawdown $2,000, moves up at the end of the day; once you are up $5,000, it stays at $3,000 above the start | minimum days 0',
+        'target $3,000 | eval drawdown $2,000, moves up at the end of the day; once you are up $5,000, it stays at $3,000 above the start | minimum days 0 | time for the eval 21 trading days, about 30 calendar days',
         'funded drawdown $2,000, moves up at the end of the day; once you are up $2,100, it stays at $100 above the start',
         'daily loss eval $1,000 | daily loss funded $1,000 to $3,000 | consistency rule eval None | funded 50%',
         'contracts 6 mini or 60 micro | funded Up to 4 mini or 40 micro, more with profit',
@@ -69,7 +69,7 @@ const PINNED_RULE_LINES: Readonly<Record<string, readonly string[]>> = {
         'payout amounts $1,500, $1,500, $2,000, $2,500, $2,500, $3,000; at least $500',
     ],
     'apex/intraday': [
-        'target $3,000 | eval drawdown $2,000, moves up during the day; once you are up $5,000, it stays at $3,000 above the start | minimum days 0',
+        'target $3,000 | eval drawdown $2,000, moves up during the day; once you are up $5,000, it stays at $3,000 above the start | minimum days 0 | time for the eval 21 trading days, about 30 calendar days',
         'funded drawdown $2,000, moves up during the day; once you are up $2,100, it stays at $100 above the start',
         'daily loss eval None | daily loss funded $1,000 to $3,000 | consistency rule eval None | funded 50%',
         'contracts 6 mini or 60 micro | funded Up to 4 mini or 40 micro, more with profit',

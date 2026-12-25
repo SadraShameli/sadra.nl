@@ -3,6 +3,7 @@
 import { Lock } from 'lucide-react';
 import { useMemo } from 'react';
 
+import { riskAmountText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/riskAmountText';
 import { DetailList, type DetailListItem } from '~/components/DetailList';
 import { Button } from '~/components/ui/button';
 import { WarningNote } from '~/components/WarningNote';
@@ -60,6 +61,10 @@ export function DailyPlanCardView({
     const unplacedTrades = card.rungPlacements.flatMap((placement, index) =>
         placement === RungPlacement.BelowOneContract ? index + 1 : [],
     );
+    const isSaidAtStop =
+        sizing !== null &&
+        sizing.entry.stopPoints !== null &&
+        unplacedTrades.length === card.rungPlacements.length;
     const unplaced = {
         count: unplacedTrades.length,
         trades: format.conjunctionList(unplacedTrades.map(String)),
@@ -92,7 +97,7 @@ export function DailyPlanCardView({
                     {t('advicePanel.dailyPlan.stop', { reason: stopText })}
                 </p>
             )}
-            {isStopSettled && unplacedTrades.length > 0 && (
+            {isStopSettled && !isSaidAtStop && unplacedTrades.length > 0 && (
                 <WarningNote className="text-sm">
                     {card.oneContractRisk === null
                         ? t('advicePanel.dailyPlan.cannotPlace', unplaced)
@@ -121,7 +126,7 @@ function CardLimits({ card }: { readonly card: DailyPlanCardViewModel }) {
     const { dailyLossCap, dailyProfitCeiling, profitCeiling } = card;
     const amountOf = (capped: CappedAmountView) =>
         t('advicePanel.dailyPlan.amountBecause', {
-            amount: format.currency(capped.amount, 2),
+            amount: riskAmountText(format, capped.amount),
             reason: capped.text,
         });
     const items: readonly DetailListItem[] = [
@@ -178,7 +183,7 @@ function ContractsSizing({
     readonly risk: number;
     readonly sizing: DailyCardSizing;
 }) {
-    const { t } = useText('propAccountDetail');
+    const { format, t } = useText('propAccountDetail');
     const toolText = useText('propToolPages');
     const toolsText = useText('propTools');
     const engineText = useText('propEngine');
@@ -238,6 +243,23 @@ function ContractsSizing({
             {isSettled && result.inline !== null && (
                 <div className="flex flex-col gap-1 text-sm">
                     <p>{result.inline.statusText}</p>
+                    {result.inline.roomWarning !== null && (
+                        <WarningNote>{result.inline.roomWarning}</WarningNote>
+                    )}
+                    {result.inline.fittingSibling !== null && (
+                        <p>
+                            {t('advicePanel.dailyPlan.siblingFits', {
+                                contracts: String(
+                                    result.inline.fittingSibling.contracts,
+                                ),
+                                risk: format.currency(
+                                    result.inline.fittingSibling.risk,
+                                    2,
+                                ),
+                                symbol: result.inline.fittingSibling.symbol,
+                            })}
+                        </p>
+                    )}
                     {result.inline.siblingText !== null && (
                         <p>{result.inline.siblingText}</p>
                     )}

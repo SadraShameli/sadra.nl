@@ -987,6 +987,7 @@ interface AttemptEconomicsRow {
     readonly modeledPassRate: string;
     readonly modeledPayoutRate: string;
     readonly modeledPayoutsPerPaidFunded: string;
+    readonly modeledUnavailableReason: null | string;
     readonly passRate: string;
     readonly payoutRate: string;
     readonly payoutsPerPaidFunded: string;
@@ -1221,6 +1222,7 @@ interface FirmReturnSortValues {
 interface FundedPayoutsRow {
     readonly counts: readonly string[];
     readonly fundedValueFlag: null | string;
+    readonly isModeledPending: boolean;
     readonly key: string;
     readonly modeledCounts: null | readonly string[];
     readonly modeledFundedValue: string;
@@ -1230,6 +1232,9 @@ interface FundedPayoutsRow {
     readonly plan: string;
     readonly realizedFundedValue: string;
     readonly realizedProbabilities: readonly number[];
+    readonly sortValues: SortValues<
+        'modeledFundedValue' | 'realizedFundedValue'
+    >;
 }
 
 interface FunnelRow {
@@ -1267,6 +1272,7 @@ interface FunnelStageDollars {
     readonly fees: string;
     readonly net: string;
     readonly netPayouts: string;
+    readonly sortValues: SortValues<'fees' | 'net' | 'netPayouts'>;
 }
 
 interface FunnelStageDollarsRow {
@@ -1407,6 +1413,7 @@ interface PlanCostRow {
     readonly impliedAttempts: string;
     readonly key: string;
     readonly modeled: string;
+    readonly modeledUnavailableReason: null | string;
     readonly pendingEvalAccounts: string;
     readonly pendingSpend: string;
     readonly plan: string;
@@ -2462,7 +2469,9 @@ export function setupChecklistCardOf(
                         : null,
                 ),
                 href: SETUP_STEP_HREF[result.step],
-                items: result.missing.flatMap(setupItemRows),
+                items: result.missing.flatMap((item) =>
+                    setupItemRows(text, item),
+                ),
                 key: result.step,
                 label: text.t(
                     status === SetupRowStatus.Done
@@ -2537,7 +2546,7 @@ function accountFromStateEntriesOf(
         return [];
     }
     const ledger = PortfolioLedger.fromRows(userId, section.rows);
-    const names = planNames(ledger);
+    const names = writtenPlanNames(ledger);
     const stats = replacementStats(ledger);
     const firmCounts = firmPayoutCounts(ledger, today);
     const firmCountsByDate = new Map<string, readonly FirmPayoutCount[]>([
@@ -2848,7 +2857,7 @@ function attemptEconomicsCard(
     );
     return {
         disclosures: [
-            text.t('attempts.finishedNote', { days: economics.horizonDays }),
+            text.t('attempts.finishedNote'),
             realizedHorizonDisclosureOf(text, engine),
             accountsText.t('metricNote.marginAboveBreakeven'),
         ],
@@ -2863,6 +2872,7 @@ function attemptEconomicsCard(
                 names,
                 sampleThresholds,
                 documentedSlotOf(engine, row.planSerial),
+                modeledGapReasonOf(text, engine, row.planSerial),
             ),
         ),
     };
@@ -2876,6 +2886,7 @@ function attemptEconomicsRow(
     names: PlanNames,
     sampleThresholds: SampleThresholds,
     modeled: EngineSlot<DocumentedRunFigures> | undefined,
+    modeledUnavailableReason: null | string,
 ): AttemptEconomicsRow {
     const isPassRateMeasured = isRateMeasured(
         row.passRate,
@@ -2888,10 +2899,7 @@ function attemptEconomicsRow(
     const fundedValueToCost =
         decomposition?.fundedValueToAttemptCost.value ?? null;
     return {
-        attemptCost:
-            row.attemptCost === null
-                ? text.format.notApplicable
-                : usdCentsText(text.format, roundCents(row.attemptCost)),
+        attemptCost: optionalWholeDollars(text, row.attemptCost),
         attempts: String(row.attempts),
         averagePayout: formatSampledCents(text, row.averagePayout),
         breakevenPassRate:
@@ -2922,7 +2930,7 @@ function attemptEconomicsRow(
                 ? text.format.notApplicable
                 : fundedValueToAttemptCostLabel(
                       engineText,
-                      fundedValueToCost.netToOne,
+                      fundedValueToCost.ratio,
                   ),
         key: row.planSerial,
         marginAboveBreakeven: marginAboveBreakevenLabel(
@@ -2962,6 +2970,7 @@ function attemptEconomicsRow(
                     : text.format.number(perPaid, 2);
             },
         ),
+        modeledUnavailableReason,
         passRate: formatSampledRate(
             text,
             accountsText,
@@ -3596,6 +3605,14 @@ function concentrationCaveatOf(
               );
     return [
         ...(outdated === null ? [] : [outdated]),
+        ...(firm.accountsWithoutBalance === 0
+            ? []
+            : [
+                  text.t('concentration.caveat.noBalance', {
+                      count: firm.accountsWithoutBalance,
+                      firm: values.firm,
+                  }),
+              ]),
         ...(firm.unknownPersonalCushions === 0
             ? []
             : [
@@ -3834,6 +3851,11 @@ function costCard(
                 row.modeledCostPerFundedAccount,
                 documentedSlotOf(engine, row.planSerial),
             ),
+            modeledUnavailableReason: modeledGapReasonOf(
+                text,
+                engine,
+                row.planSerial,
+            ),
             pendingEvalAccounts: String(row.pendingEvalAccounts),
             pendingSpend: usdCentsText(
                 text.format,
@@ -3876,7 +3898,6 @@ function costCardDisclosures(
 ): string[] {
     const ready = readyDocumentedFigures(engine);
     return [
-        text.t(`costs.pendingAttribution.${analytics.pendingFeeAttribution}`),
         text.t('attempts.countingNote'),
         ready === null
             ? engine.failure === null
@@ -4163,7 +4184,7 @@ function evSourcesCard(
                     fromState,
                 ),
                 key: entry.accountId,
-                plan: entry.plan,
+                plan: text.format.planName(entry.plan),
                 sortValues: {
                     freshFundedValue: engineSlotNumber(
                         values,
@@ -4272,7 +4293,7 @@ function evSourcesFor(
             accountsText,
             engineText,
             ledger,
-            planNames(ledger),
+            planNames(text, ledger),
             today,
             view,
             engine,
@@ -4337,7 +4358,6 @@ function expectedNetCard(
     ).length;
     return {
         disclosures: [
-            text.t('expectedNet.freshStarts'),
             text.t('expectedNet.fractionalBasis'),
             ...(!isOptimumComparable && ranked.length > 0
                 ? [
@@ -5221,14 +5241,9 @@ function fundedPayoutsCard(
                               row.realizedFundedValue,
                               ready,
                           ),
+                isModeledPending: modeled?.kind === EngineSlotKind.Pending,
                 key: row.planSerial,
-                modeledCounts:
-                    ready === null ||
-                    ready.fundedPayoutCountDistribution.length === 0
-                        ? null
-                        : ready.fundedPayoutCountDistribution.map((share) =>
-                              text.format.percent(share),
-                          ),
+                modeledCounts: modeledCountsOf(text, modeled),
                 modeledFundedValue: engineSlotText(text, modeled, (figures) =>
                     estimateCurrency(
                         text.format,
@@ -5240,8 +5255,11 @@ function fundedPayoutsCard(
                     ready.fundedPayoutCountDistribution.length === 0
                         ? null
                         : ready.fundedPayoutCountDistribution,
-                modeledUnavailableReason:
-                    modeled === undefined ? null : failureReasonOf(modeled),
+                modeledUnavailableReason: modeledGapReasonOf(
+                    text,
+                    engine,
+                    row.planSerial,
+                ),
                 openAccounts: String(row.openAccounts),
                 plan: names.of(row.planSerial),
                 realizedFundedValue: formatSampledCents(
@@ -5255,6 +5273,14 @@ function fundedPayoutsCard(
                 )
                     ? row.probabilities
                     : [],
+                sortValues: {
+                    modeledFundedValue:
+                        ready?.expectedPayoutPerFundedAccount.value ?? null,
+                    realizedFundedValue:
+                        row.realizedFundedValue === null
+                            ? null
+                            : row.realizedFundedValue.value / CENTS_PER_DOLLAR,
+                },
             };
         }),
     };
@@ -5423,6 +5449,11 @@ function funnelCard(
                               text.format,
                               row.stages[stage].netPayoutsCents,
                           ),
+                          sortValues: {
+                              fees: row.stages[stage].feesCents,
+                              net: row.stages[stage].netCents,
+                              netPayouts: row.stages[stage].netPayoutsCents,
+                          },
                       };
             return {
                 firm: firms.of(row.firmKey),
@@ -6031,7 +6062,7 @@ function ledgerCards(
     realizedRisk: null | RealizedLossRisk,
     unreadableTagAccounts: readonly OverviewAccountRow[],
 ): OverviewLedgerCards {
-    const names = planNames(ledger);
+    const names = planNames(text, ledger);
     const statement = monthlyStatement(ledger, today, statementTargets);
     const perSlot = realizedNetPerSlot(ledger, today);
     const capUsage = planCapUsage(ledger);
@@ -6703,6 +6734,38 @@ function modeledCostText(
         : format(value);
 }
 
+function modeledCountsOf(
+    text: OverviewText,
+    slot: EngineSlot<DocumentedRunFigures> | undefined,
+): null | readonly string[] {
+    if (slot?.kind === EngineSlotKind.Pending) {
+        return Array.from(
+            { length: PAYOUT_COUNT_CAP + 1 },
+            () => PENDING_FIGURE,
+        );
+    }
+    if (slot?.kind !== EngineSlotKind.Ready) return null;
+    const shares = slot.figures.fundedPayoutCountDistribution;
+    return shares.length === 0
+        ? null
+        : shares.map((share) => text.format.simulatedShare(share, null));
+}
+
+function modeledGapReasonOf(
+    text: OverviewText,
+    engine: EngineView,
+    planSerial: string,
+): null | string {
+    const slot = documentedSlotOf(engine, planSerial);
+    if (slot !== undefined) return failureReasonOf(slot);
+    if (engine.rulebookStatus !== OverviewSectionStatus.Ready) return null;
+    return text.t(
+        engine.plans.values().some((plan) => plan.planSerial === planSerial)
+            ? 'shared.notSimulated.severalOptions'
+            : 'shared.notSimulated.noOpenAccount',
+    );
+}
+
 function modeledOutcomesDisclosure(
     text: OverviewText,
     engine: EngineView,
@@ -6809,7 +6872,7 @@ function nextPayoutFor(
                     rows: computed.value.map((entry) => ({
                         accountId: entry.accountId,
                         label: entry.label,
-                        plan: entry.plan,
+                        plan: text.format.planName(entry.plan),
                         view: accountFromStateViewOf(
                             text,
                             engineText,
@@ -7131,6 +7194,18 @@ function paidPayoutsDetail(
     return text.t('kpis.payouts.detail', { count: paid, gross: grossOnly });
 }
 
+function payoutCountText(
+    { format, t }: OverviewText,
+    { count, mean }: Pick<PayoutSizeStats, 'count' | 'mean'>,
+): string {
+    return mean !== null && mean.n < count
+        ? t('payoutSizes.countWithCopies', {
+              count: format.count(count),
+              different: format.count(mean.n),
+          })
+        : format.count(count);
+}
+
 function payoutPolicyLabel(
     text: OverviewText,
     requestSize: null | number,
@@ -7158,7 +7233,7 @@ function payoutSizeBalanceRow(
     band: PayoutSizeStats['byBalance'][keyof PayoutSizeStats['byBalance']],
 ): PayoutSizeBalanceRow {
     return {
-        count: String(band.count),
+        count: payoutCountText(text, band),
         key,
         label: text.t(`payoutSizes.balance.${key}`),
         mean: meanPayoutText(text, band.mean),
@@ -7205,7 +7280,7 @@ function payoutSizeFirmRow(
     firms: FirmNames,
 ): PayoutSizeFirmRow {
     return {
-        count: String(row.count),
+        count: payoutCountText(text, row),
         firm: firms.of(row.firmKey),
         key: firmKeyId(row.firmKey),
         mean: meanPayoutText(text, row.mean),
@@ -7219,7 +7294,7 @@ function payoutSizeGroupRow(
 ): PayoutSizeGroupRow {
     return {
         accountSize: text.format.compactCurrency(row.accountSize),
-        count: String(row.count),
+        count: payoutCountText(text, row),
         key: String(row.accountSize),
         mean: meanPayoutText(text, row.mean),
         sortValues: {
@@ -7302,7 +7377,7 @@ function payoutSizeStageRow(
     row: PayoutsByStage,
 ): PayoutSizeStageRow {
     return {
-        count: String(row.count),
+        count: payoutCountText(text, row),
         key: row.stage,
         mean: meanPayoutText(text, row.mean),
         stage: accountStageLabel(accountsText, row.stage),
@@ -7344,16 +7419,12 @@ function planLimitBudgetCentsOf(
         : Math.round(freeSlots * cheapestAttemptCents);
 }
 
-function planNames(ledger: PortfolioLedger): PlanNames {
-    const names = new Map(
-        ledger
-            .planGroups()
-            .map((group) => [
-                group.planSerial,
-                `${group.firm.displayName} ${group.plan.label}`,
-            ]),
-    );
-    return { of: (planSerial) => names.get(planSerial) ?? planSerial };
+function planNames(
+    { format }: Pick<OverviewText, 'format'>,
+    ledger: PortfolioLedger,
+): PlanNames {
+    const names = writtenPlanNames(ledger);
+    return { of: (planSerial) => format.planName(names.of(planSerial)) };
 }
 
 function policyKeyOf(planSerial: string, optIns: PlanOptIns): string {
@@ -7502,8 +7573,6 @@ function projectionCard(
           : ExpectedNetStatus.Ready;
     return {
         disclosures: [
-            text.t('projection.disclosure.freshStart'),
-            text.t('projection.disclosure.noCredit'),
             text.t('projection.disclosure.noInstrument'),
             text.t('projection.disclosure.independent'),
             text.t('projection.disclosure.fromState'),
@@ -7589,7 +7658,7 @@ function projectionFor(
                     policyNamesOf(
                         text,
                         accountsText,
-                        planNames(ledger),
+                        planNames(text, ledger),
                         heldPolicyGroupsOf(ledger),
                     ),
                     engine,
@@ -8297,7 +8366,10 @@ function setupFor(
           };
 }
 
-function setupItemRows(item: SetupMissingItem): readonly SetupItemRow[] {
+function setupItemRows(
+    { format }: OverviewText,
+    item: SetupMissingItem,
+): readonly SetupItemRow[] {
     switch (item.kind) {
         case SetupMissingKind.Account:
         case SetupMissingKind.Bankroll: {
@@ -8317,7 +8389,7 @@ function setupItemRows(item: SetupMissingItem): readonly SetupItemRow[] {
                 {
                     href: EXPECTED_NET_SECTION_HREF,
                     key: item.planSerial,
-                    label: item.label,
+                    label: format.planName(item.label),
                 },
             ];
         }
@@ -9050,6 +9122,11 @@ function timelineCard(
     };
 }
 
+const PURCHASE_FEES: ReadonlySet<FeeKind> = new Set([
+    FeeKind.EvalPurchase,
+    FeeKind.Subscription,
+]);
+
 function timelineEntriesOf(ledger: PortfolioLedger): readonly TimelineEntry[] {
     const entries = ledgerTimeline(ledger);
     const purchases = new Set(
@@ -9057,7 +9134,7 @@ function timelineEntriesOf(ledger: PortfolioLedger): readonly TimelineEntry[] {
             .filter(
                 (entry) =>
                     entry.kind === TimelineEntryKind.Fee &&
-                    entry.feeKind === FeeKind.EvalPurchase,
+                    PURCHASE_FEES.has(entry.feeKind),
             )
             .map((entry) => `${entry.accountId}|${entry.on}`),
     );
@@ -9246,4 +9323,16 @@ function withLossesLeft(
             }),
         },
     };
+}
+
+function writtenPlanNames(ledger: PortfolioLedger): PlanNames {
+    const names = new Map(
+        ledger
+            .planGroups()
+            .map((group) => [
+                group.planSerial,
+                `${group.firm.displayName} ${group.plan.label}`,
+            ]),
+    );
+    return { of: (planSerial) => names.get(planSerial) ?? planSerial };
 }

@@ -180,6 +180,7 @@ describe('tradingEdgePlausibilityNote Kelly growth and pace (F-V22, PT-86)', () 
         ['-50', undefined],
         ['5000', 5000],
         ['5,000', 5000],
+        ['17,5', undefined],
         [' 2500.5 ', 2500.5],
     ])('reads the compounding start %j as %s', (text, expected) => {
         expect(compoundStartDollarsOf(text)).toBe(expected);

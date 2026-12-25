@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
+import { riskAmountText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/riskAmountText';
 import { Button } from '~/components/ui/button';
 import { ConfirmDialog, ConfirmTone } from '~/components/ui/confirm-dialog';
 import { errorMessage } from '~/lib/errorMessage';
@@ -41,7 +42,7 @@ export function AcceptRiskButton({
         }),
     );
     if (risk === null || risk <= 0) return null;
-    const amount = format.currency(risk, 2);
+    const amount = riskAmountText(format, risk);
     const isAccepted =
         suggestion !== null &&
         isSuggestionAccepted(suggestion, decisions ?? []);

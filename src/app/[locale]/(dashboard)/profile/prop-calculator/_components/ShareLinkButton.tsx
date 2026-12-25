@@ -53,7 +53,6 @@ export default function ShareLinkButton({
                 className="app-prop-calculator__share-link"
                 data-state={status}
                 onClick={(event) => void handleCopy(event.currentTarget)}
-                size="sm"
                 style={{ minWidth: width }}
                 variant="outline"
             >

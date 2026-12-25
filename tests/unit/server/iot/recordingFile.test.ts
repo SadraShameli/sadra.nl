@@ -69,6 +69,15 @@ describe('recording audio', () => {
         },
     );
 
+    it('adds the file ending to a name without one', async () => {
+        const response = await download([
+            { file: AUDIO, file_name: 'Door bell' },
+        ]);
+        expect(response.headers.get('Content-Disposition')).toBe(
+            'attachment; filename="Door bell.wav"',
+        );
+    });
+
     it('answers 404 to an unknown id', async () => {
         const response = await download([]);
         expect(response.status).toBe(404);

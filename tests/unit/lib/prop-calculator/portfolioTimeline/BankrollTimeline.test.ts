@@ -480,7 +480,7 @@ describe('simulateBankrollTimeline: funded risk sizing', () => {
                     }),
                 ),
             ),
-        ).toThrow(/fundedRiskPerTrade \$1 is below one NQ contract/);
+        ).toThrow(/funded risk of \$1 is less than one NQ contract/);
     });
 });
 
@@ -637,7 +637,7 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
             sessions: 5,
         });
         expect(bankrollPolicyText(ENGINE_TEXT, out.buyingPolicy)).toContain(
-            'After you pass, you have 5 trading days to activate the account.',
+            'After you pass the eval, you have 5 trading days to activate the account.',
         );
         expect(out.cumulativeSpendP50[22]).toBe(200);
         expect(out.payoutP50.at(-1)).toBe(0);
@@ -671,7 +671,7 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
             sessions: 14,
         });
         expect(bankrollPolicyText(ENGINE_TEXT, short.buyingPolicy)).toContain(
-            'After you pass, you can wait at least 19 days (14 trading days) with the activation.',
+            'After you pass the eval, you can wait at least 19 days (14 trading days) with the activation.',
         );
         expect(short.payoutP50.at(-1)).toBe(0);
         expect(heldAtLeast(40).payoutP50[22]).toBe(PAYOUT);
@@ -754,7 +754,7 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
             sessions: 5,
         });
         expect(bankrollPolicyText(ENGINE_TEXT, out.buyingPolicy)).toContain(
-            'After you pass, you lose the account when it is not used for 5 trading days.',
+            'After you pass the eval, you lose the account when it is not used for 5 trading days.',
         );
     });
 

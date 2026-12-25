@@ -12,6 +12,7 @@ export const dutchContactErrorMessages: Translated<
     nameOneLine: 'Zet je naam op één regel.',
     nameRequired: 'Vul je naam in.',
     nameTooLong: 'Je naam is te lang.',
-    sendFailed: 'Je bericht kan nu niet worden verstuurd.',
+    sendFailed:
+        'Je bericht kan nu niet worden verstuurd. Probeer het later opnieuw.',
     tooMany: 'Te veel berichten. Probeer het later opnieuw.',
 };

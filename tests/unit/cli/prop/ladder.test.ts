@@ -157,17 +157,17 @@ describe('readLadderGrid maps the grid flags onto the engine grid config', () =>
         [['--rungs', '2.5'], /--rungs must be a whole number >= 1, got "2.5"/],
         [
             ['--lo', '800', '--max', '800', '--rungs', '100000'],
-            /--rungs must be 20 or less, not "100000"/,
+            /--rungs must be 20 or less, not “100000”/,
         ],
         [
             ['--lo', '800', '--max', '800', '--rungs', '9007199254740991'],
-            /--rungs must be 20 or less, not "9007199254740991"/,
+            /--rungs must be 20 or less, not “9007199254740991”/,
         ],
         [['--top', '0'], /--top must be a whole number >= 1, got "0"/],
         [['--lo', '0'], /--lo must be a number > 0, got "0"/],
         [
             ['--max', '50', '--lo', '100'],
-            /--max must be --lo or more, not "50"/,
+            /--max must be --lo or more, not “50”/,
         ],
         [['--max-grid', '0'], /--max-grid must be a whole number >= 1/],
     ])('rejects %o naming the flag', (argv, message) => {
@@ -178,7 +178,7 @@ describe('readLadderGrid maps the grid flags onto the engine grid config', () =>
         expect(() =>
             readLadderGrid(parseGrid(['--lo', '10', '--step', '10']), 2000),
         ).toThrow(
-            'ladder grid has 41,478,480 ladders, above the 1,000,000 limit: raise --step, lower --rungs, narrow --lo/--max or raise --max-grid',
+            'this gives 41,478,480 ladders, and at most 1,000,000 can be compared: raise --step, lower --rungs, bring --lo and --max closer together or raise --max-grid',
         );
     });
 
@@ -201,7 +201,7 @@ describe('readLadderGrid maps the grid flags onto the engine grid config', () =>
                 ]),
                 2000,
             ),
-        ).toThrow(/above the 800,000 limit/);
+        ).toThrow(/at most 800,000 can be compared/);
     });
 });
 

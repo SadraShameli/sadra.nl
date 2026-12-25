@@ -45,7 +45,6 @@ const VALUE_AXIS = 'value';
 const MARKED_MARGIN = { ...CHART_MARGIN, top: 24 } as const;
 const HALF = 0.5;
 const DEFAULT_MAX_TICKS = 4;
-const RANGE_SEPARATOR = ' – ';
 
 export function HistogramChart({
     bins,
@@ -83,7 +82,7 @@ export function HistogramChart({
         const last = isDiscrete ? to - 1 : to;
         return last === from
             ? tickText(from)
-            : `${tickText(from)}${RANGE_SEPARATOR}${tickText(last)}`;
+            : format.range(tickText(from), tickText(last));
     };
     return (
         <ChartContainer

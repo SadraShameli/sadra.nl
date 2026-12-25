@@ -73,7 +73,7 @@ describe('RiseCsvParser', () => {
                     '2026/11/05 10:00:00,Paid from payer@example.com,"1,948.98"',
                 ].join('\n'),
             ),
-        ).toThrow(/unreadable amount "1,948.98"/);
+        ).toThrow(/amount “1,948.98” .* cannot be read/);
     });
 
     it('fails loudly on a payout row whose date cannot be read', () => {
@@ -83,7 +83,7 @@ describe('RiseCsvParser', () => {
                     '\n',
                 ),
             ),
-        ).toThrow(/unreadable date "05-11-2026"/);
+        ).toThrow(/date “05-11-2026” .* cannot be read/);
     });
 
     it('strips a byte order mark before reading the header', () => {

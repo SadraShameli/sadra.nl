@@ -13,8 +13,10 @@ export const rulebookViewMessages = {
         value: '<own>{value}</own>, standard {standard}',
     },
     empty: {
+        example: 'E.g. {value}',
         notSet: 'Not set',
         off: 'Off',
+        short: 'Empty',
     },
     eval: {
         ladderSource: 'Risk per step',
@@ -34,10 +36,11 @@ export const rulebookViewMessages = {
     hazard: {
         info: 'How often a firm moves an account to live after a payout. This is your own guess, because no firm publishes it. It counts in all calculations for accounts at that firm.',
         measured:
-            'From your own accounts: {rate} ({moved} went live after {payouts, select, 1 {1 payout} other {{payouts} payouts}}).',
+            'From your own accounts: {rate} ({moved, plural, one {{moved, number}} other {{moved, number}}} went live after {payouts, select, 1 {1 payout} other {{payouts} payouts}}).',
         measuredWithRecorded:
-            'From your own accounts: {rate} ({moved} went live after {payouts, select, 1 {1 payout} other {{payouts} payouts}}, {recorded}).',
-        notMeasured: 'Not known from your own accounts: {reason}',
+            'From your own accounts: {rate} ({moved, plural, one {{moved, number}} other {{moved, number}}} went live after {payouts, select, 1 {1 payout} other {{payouts} payouts}}, {recorded}).',
+        noAccounts: 'No accounts at this firm yet.',
+        notMeasured: 'Not known from your own accounts: {reason}.',
         outdatedDetail:
             'Your ledger could not be refreshed, so you cannot use these figures now.',
         outdatedTitle: 'These figures may be out of date',
@@ -73,6 +76,7 @@ export const rulebookViewMessages = {
             scaled: 'You still win {reward} per trade.',
         },
         openPlans: 'Open trading plans',
+        same: 'Your rulebook has the same values as “{plan}”. There is nothing to take over.',
         title: 'Use the settings of your trading plan',
         unreadable: '“{plan}” could not be read',
         unreadableDetail: 'Open the trading plan and save it again first.',

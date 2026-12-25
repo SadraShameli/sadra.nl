@@ -1,8 +1,6 @@
 import { type Translator } from '~/lib/i18n/Translator';
 import { type ProgramCategory } from '~/lib/lifting/types';
 
-const FACT_SEPARATOR = ' · ';
-
 export function programFacts(
     t: Translator<'lifting'>,
     {
@@ -14,11 +12,12 @@ export function programFacts(
         readonly daysPerWeek: number;
         readonly lengthWeeks: number;
     },
-): string {
+): readonly string[] {
     const kinds: readonly ProgramCategory[] =
         category === 'beginner' ? ['strength', 'beginner'] : [category];
     return [
         ...kinds.map((kind) => t(`labels.programCategories.${kind}`)),
-        t('programs.shape', { days: daysPerWeek, weeks: lengthWeeks }),
-    ].join(FACT_SEPARATOR);
+        t('programs.daysPerWeek', { days: daysPerWeek }),
+        t('programs.length', { weeks: lengthWeeks }),
+    ];
 }

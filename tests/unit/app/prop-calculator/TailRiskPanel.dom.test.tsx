@@ -214,7 +214,12 @@ describe('TailRiskPanel grades P(loss) and P(gain) in words, not colour (wave 8)
     });
 
     it('keeps the unmeasured gain last in both sort directions', () => {
-        render(resultWithOutcomes(base, [{ count: 100, share: 0.15 }]));
+        render(
+            resultWithOutcomes(base, [
+                { count: 50, share: 0.15 },
+                { count: 50, share: -0.6 },
+            ]),
+        );
         const table = container.querySelector(
             '.app-prop-calculator__tail-risk-table',
         );
@@ -227,15 +232,28 @@ describe('TailRiskPanel grades P(loss) and P(gain) in words, not colour (wave 8)
         }
     });
 
-    it('calls a gain no trial reached slim and leaves the unmeasured 50% gain without a grade', () => {
-        render(resultWithOutcomes(base, [{ count: 100, share: -0.05 }]));
-        const [, lossAt10, gainAt10] = scenarioCells(
-            container,
-            '10% of capital',
+    it('leaves out what no simulation reaches and says so in one line', () => {
+        render(
+            resultWithOutcomes(base, [
+                { count: 60, share: -0.05 },
+                { count: 40, share: 0.12 },
+            ]),
         );
-        const gainAt50 = scenarioCells(container, '50% of capital')[2];
-        expect(figureLines(lossAt10)).toStrictEqual(['0%', 'Low']);
-        expect(figureLines(gainAt10)).toStrictEqual(['0%', 'Small']);
-        expect(gainAt50?.textContent).not.toMatch(/slim|fair|strong/);
+        expect(scenarioCells(container, '10% of capital')).toHaveLength(3);
+        expect(scenarioCells(container, '25% of capital')).toHaveLength(0);
+        expect(container.textContent).toContain(
+            'No simulation loses or wins 25% or 50% of the capital.',
+        );
+    });
+
+    it('shows no table when every row would be 0%', () => {
+        render(
+            resultWithOutcomes(base, [{ count: 100, share: -0.04 }]),
+            TIGHT_LIMITS,
+        );
+        expect(container.querySelector('table')).toBeNull();
+        expect(container.textContent).toContain(
+            'No simulation wins 10% or 25% of the capital.',
+        );
     });
 });

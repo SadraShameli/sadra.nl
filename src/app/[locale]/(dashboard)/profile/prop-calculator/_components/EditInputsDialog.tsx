@@ -3,6 +3,7 @@
 import { SlidersHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { InfoNote } from '~/components/InfoNote';
 import { Button } from '~/components/ui/button';
 import {
     Dialog,
@@ -17,6 +18,7 @@ import {
 
 import { EvalLadderScope } from './AppliedEvalLadderNotice';
 import { CalculatorInputsForm } from './CalculatorInputsForm';
+import { InvalidInputsProvider, useHasInvalidInput } from './invalidInputs';
 
 interface EditInputsDialogProperties {
     evalLadderScope?: EvalLadderScope;
@@ -41,7 +43,10 @@ export function EditInputsDialog({
                         {t('editDescription')}
                     </DialogDescription>
                 </DialogHeader>
-                <CalculatorInputsForm evalLadderScope={evalLadderScope} />
+                <InvalidInputsProvider>
+                    <CalculatorInputsForm evalLadderScope={evalLadderScope} />
+                    <InvalidInputNote />
+                </InvalidInputsProvider>
                 <DialogFooter>
                     <DialogClose asChild>
                         <Button type="button">{t('done')}</Button>
@@ -50,4 +55,9 @@ export function EditInputsDialog({
             </DialogContent>
         </Dialog>
     );
+}
+
+function InvalidInputNote() {
+    const t = useTranslations('propTools.inputsSummary');
+    return useHasInvalidInput() ? <InfoNote>{t('invalid')}</InfoNote> : null;
 }

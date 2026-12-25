@@ -19,7 +19,7 @@ export const ruleMessages = {
         emptyTitle: 'No bank accounts',
         ledger: 'Ledger',
         newTitle: 'Add bank account',
-        noMatches: 'No bank accounts match these filters.',
+        noun: 'bank accounts',
         row: '{currency} bank account',
         search: 'Search bank accounts',
         title: 'Bank accounts',
@@ -63,7 +63,7 @@ export const ruleMessages = {
         ledger: 'Ledger',
         match: 'Search text',
         needsFix: 'Needs a fix',
-        noMatches: 'No rules match these filters.',
+        noun: 'rules',
         pattern: 'Pattern',
         place: 'Order',
         search: 'Search rules',
@@ -79,7 +79,7 @@ export const ruleMessages = {
         description:
             'The first rule that matches wins. Drag a rule to another place.',
         drag: 'Move the rule for “{match}”',
-        save: 'Save order',
+        save: 'Save',
         title: 'Change order',
     },
 } as const;

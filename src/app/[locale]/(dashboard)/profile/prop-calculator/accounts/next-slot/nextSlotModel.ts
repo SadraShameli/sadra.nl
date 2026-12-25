@@ -13,10 +13,10 @@ import { PENDING_FIGURE } from '~/app/[locale]/(dashboard)/profile/prop-calculat
 import { groupFailureOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
 import { type OverviewEngine } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import { estimateCurrency } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/uncertainText';
-import { planNameOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/planName';
 import { ruleSourceListText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/ruleSourceText';
 import { sentenceOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
 import { type TextContext } from '~/lib/i18n/Translator';
+import { planNameOf } from '~/lib/prop-accounts';
 import {
     isNextSlotHourKeyAvailable,
     type NextSlotAllocation,
@@ -109,6 +109,7 @@ export interface NextSlotRankedViewRow {
     readonly capacityNote: null | string;
     readonly creditFree: string;
     readonly cycleNet: string;
+    readonly documentedMargin: string;
     readonly documentedNet: string;
     readonly documentedRank: string;
     readonly firm: string;
@@ -148,6 +149,11 @@ const SHORT_REASONS = [
     NextSlotExclusionReason.LiveTriggerDiscretionary,
     NextSlotExclusionReason.LiveTriggerUnverified,
 ] as const;
+
+const GENERAL_REASONS: ReadonlySet<NextSlotExclusionReason> = new Set([
+    NextSlotExclusionReason.CapScopeUnverified,
+    NextSlotExclusionReason.LiveTriggerUnverified,
+]);
 
 const REQUEST_KINDS: ReadonlySet<OverviewRequestKind> = new Set([
     OverviewRequestKind.DocumentedRun,
@@ -245,7 +251,9 @@ export function nextSlotModelOf(
         capacity: allocation.capacity,
         computed,
         disclosures: [
-            rankingBasisNoteOf(text, objective, allocation.sortKey),
+            ...(allocation.ranked.length === 0
+                ? []
+                : [rankingBasisNoteOf(text, objective, allocation.sortKey)]),
             ...allocation.disclosures.map((disclosure) =>
                 nextSlotDisclosureText(accountsText, engineText, disclosure),
             ),
@@ -259,6 +267,7 @@ export function nextSlotModelOf(
                 accountsText,
                 row,
                 sizes.get(row.planSerial) ?? 0,
+                allocation.ranked.length === 0,
             ),
         ),
         objective,
@@ -382,7 +391,6 @@ function assumptionsOf(
         t('assumptions.run', {
             evalDays: String(run.maxEvalDays),
             fundedDays: String(enginePolicy.fundedHorizonDays),
-            seed: String(run.seed),
             trials: format.count(run.trials),
         }),
         enginePolicy.commissionPerRoundTrip === 0
@@ -476,6 +484,7 @@ function listedRowOf(
     accountsText: AccountsText,
     row: NextSlotNotRankedRow,
     size: number,
+    hasGeneralNote: boolean,
 ): NextSlotListedRow {
     const { format } = text;
     const { figures } = row;
@@ -507,11 +516,12 @@ function listedRowOf(
         noPayout: figureOf(figures?.noPayoutProbability, (share) =>
             format.simulatedShare(share, figures?.trials ?? 1),
         ),
-        plan: planNameOf(accountsText, row.planLabel),
+        plan: format.planName(planNameOf(row.planLabel)),
         reasons: row.reasons
             .filter(
                 ({ reason }) =>
-                    reason !== NextSlotExclusionReason.EnginePending,
+                    reason !== NextSlotExclusionReason.EnginePending &&
+                    !(hasGeneralNote && GENERAL_REASONS.has(reason)),
             )
             .map((reason) => listedReasonOf(text, accountsText, reason)),
         size,
@@ -556,6 +566,15 @@ function liveTransferNotesOf(
             optimum?.cumulativePayoutTrigger,
         ),
     ];
+}
+
+function marginText(
+    format: NextSlotText['format'],
+    standardError: null | number,
+): string {
+    return standardError === null
+        ? format.notApplicable
+        : `± ${format.currency(standardError)}`;
 }
 
 function monthlyFigureText(
@@ -694,6 +713,10 @@ function rankedViewRowOf(
                 : null,
         creditFree: documented.creditFree,
         cycleNet: estimateCurrency(format, figures.cycleNet),
+        documentedMargin: marginText(
+            format,
+            figures.documented.creditInclusive.standardError,
+        ),
         documentedNet: documented.creditInclusive,
         documentedRank: t('rankOf', {
             rank: String(row.documentedRank),
@@ -777,7 +800,7 @@ function rankedViewRowOf(
             figures.netPerScreenHour === null
                 ? format.notApplicable
                 : format.currency(figures.netPerScreenHour),
-        plan: row.planLabel,
+        plan: format.planName(row.planLabel),
         policySensitiveNote: row.payoutPolicySensitive
             ? engineText.t('advisor.payoutPolicySensitivity.sensitive')
             : null,

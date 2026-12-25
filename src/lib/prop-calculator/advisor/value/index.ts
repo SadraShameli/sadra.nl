@@ -24,6 +24,7 @@ export {
     type PayoutStakeComparisonResult,
     REDUCED_RISK_WHAT_IF_LABEL,
     type ReducedRiskWhatIf,
+    withPayoutRequest,
 } from './PayoutStakeComparison';
 export {
     retireComparison,

@@ -8,11 +8,10 @@ import { type ToolsText } from '~/app/[locale]/(dashboard)/profile/prop-calculat
 import { FigureText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
 import {
     hasFigure,
-    isPendingFigure,
     UNAVAILABLE_FIGURE,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
-import { sentenceOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
 import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
+import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
 import {
@@ -24,11 +23,11 @@ import {
     type DataTableColumn,
     DataTableKind,
 } from '~/components/ui/data-table';
-import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
+import { expectedFigureReason } from './expectedFigureReason';
 import { type FundedPayoutsCardModel } from './overviewModel';
 import {
     infoLinesOf,
@@ -38,6 +37,7 @@ import {
 import { OverviewSectionId } from './overviewSections';
 import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
+import { PlanSelect } from './PlanSelect';
 
 enum FundedPayoutsColumn {
     ModeledFundedValue = 'modeled-funded-value',
@@ -108,7 +108,7 @@ function DistributionChart({
         (row) =>
             row.modeledProbabilities !== null ||
             row.realizedProbabilities.length > 0 ||
-            isPendingFigure(row.modeledFundedValue),
+            row.isModeledPending,
     );
     const row = charted.find(({ key }) => key === chosen) ?? charted[0];
     if (row === undefined && !isPending) return null;
@@ -127,22 +127,15 @@ function DistributionChart({
                 <PanelSubheading>
                     {t('fundedPayouts.distributionTitle')}
                 </PanelSubheading>
-                <ToolbarSelect
-                    className="max-w-full"
-                    disabled={row === undefined}
-                    label={t('columns.plan')}
+                <PlanSelect
                     onValueChange={setChosen}
-                    options={charted.map(({ key, plan }) => ({
-                        label: plan,
-                        value: key,
-                    }))}
-                    value={row?.key ?? ''}
+                    plans={charted}
+                    value={row?.key}
                 />
             </div>
             <div className={cn('grid gap-4', hasRealized && 'md:grid-cols-2')}>
                 {row?.modeledProbabilities == null ? (
-                    (row === undefined ||
-                        isPendingFigure(row.modeledFundedValue)) && (
+                    (row === undefined || row.isModeledPending) && (
                         <ChartSkeleton size={ChartSize.Compact} />
                     )
                 ) : (
@@ -178,15 +171,11 @@ function fundedPayoutsColumns(
             meta: { isRowHeader: true },
         },
         {
-            accessorFn: (row) => row.modeledFundedValue,
+            accessorFn: (row) => row.sortValues.modeledFundedValue,
             cell: ({ row: { original: row } }) => (
                 <>
                     <FigureText
-                        reason={
-                            row.modeledUnavailableReason === null
-                                ? toolsT('missingReason.engine')
-                                : sentenceOf(row.modeledUnavailableReason)
-                        }
+                        reason={expectedFigureReason(toolsT, row)}
                         text={row.modeledFundedValue}
                     />
                     {row.fundedValueFlag !== null && (
@@ -196,7 +185,6 @@ function fundedPayoutsColumns(
                     )}
                 </>
             ),
-            enableSorting: false,
             header: t('fundedPayouts.modeledValue'),
             id: FundedPayoutsColumn.ModeledFundedValue,
             meta: { align: DataTableAlign.End },
@@ -205,13 +193,8 @@ function fundedPayoutsColumns(
             accessorFn: (row) => row.modeledProbabilities?.[0],
             cell: ({ row: { original: row } }) => (
                 <FigureText
-                    reason={toolsT('missingReason.engine')}
-                    text={
-                        row.modeledCounts?.[0] ??
-                        (isPendingFigure(row.modeledFundedValue)
-                            ? row.modeledFundedValue
-                            : UNAVAILABLE_FIGURE)
-                    }
+                    reason={expectedFigureReason(toolsT, row)}
+                    text={row.modeledCounts?.[0] ?? UNAVAILABLE_FIGURE}
                 />
             ),
             header: t('fundedPayouts.withoutPayout'),
@@ -219,21 +202,22 @@ function fundedPayoutsColumns(
             meta: { align: DataTableAlign.End },
         },
         {
-            accessorFn: (row) => row.realizedFundedValue,
+            accessorFn: (row) => row.sortValues.realizedFundedValue,
             cell: ({ row: { original: row } }) => (
                 <FigureText
                     reason={toolsT('missingReason.fundedDecided')}
                     text={row.realizedFundedValue}
                 />
             ),
-            enableSorting: false,
             header: t('fundedPayouts.realizedValue'),
             id: FundedPayoutsColumn.RealizedFundedValue,
             meta: { align: DataTableAlign.End },
         },
         {
-            cell: ({ row: { original: row } }) => ownCountsText(t, row.counts),
-            enableSorting: false,
+            accessorFn: (row) =>
+                row.counts.reduce((sum, count) => sum + Number(count), 0),
+            cell: ({ row: { original: row } }) =>
+                ownCountsText(t, row.counts) || <MissingValue />,
             header: t('fundedPayouts.realizedCounts'),
             id: FundedPayoutsColumn.RealizedCounts,
         },

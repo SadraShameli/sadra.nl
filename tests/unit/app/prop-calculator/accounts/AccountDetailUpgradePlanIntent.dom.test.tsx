@@ -8,6 +8,7 @@ import {
     AccountStatus,
     AccountTracking,
     DashboardBalanceConvention,
+    planNameOf,
 } from '~/lib/prop-accounts';
 import {
     ALL_FIRMS,
@@ -17,6 +18,8 @@ import {
     type TradingFirm,
 } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
+
+import { choosePlan } from '../../../../stubs/planChoice';
 
 interface FakeQuery {
     data: unknown;
@@ -304,7 +307,7 @@ describe('the upgrade-to-modeled form offers the account’s own plan, even disc
         const optionValues = [...document.querySelectorAll('option')].map(
             (option) => option.value,
         );
-        expect(optionValues).toContain(serializePlanId(DISCONTINUED.plan.id));
+        expect(optionValues).toContain(planNameOf(DISCONTINUED.plan.label));
         expect(document.body.textContent).toContain('No longer sold');
     });
 
@@ -314,9 +317,7 @@ describe('the upgrade-to-modeled form offers the account’s own plan, even disc
             root.render(<AccountDetailView id={ACCOUNT_ID} userId={USER_ID} />);
         });
         openUpgrade();
-        chooseSelectValue(DISCONTINUED.firm.id);
-        chooseSelectValue(String(DISCONTINUED.plan.id.accountSize));
-        chooseSelectValue(serializePlanId(DISCONTINUED.plan.id));
+        choosePlan(document, DISCONTINUED.plan);
         await clickUpgrade();
         expect(
             harness.mutateAsyncOf('account.upgradeToModeled'),

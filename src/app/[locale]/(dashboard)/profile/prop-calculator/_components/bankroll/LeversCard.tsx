@@ -37,6 +37,7 @@ import {
     isAwaitingRequestedResult,
 } from './BankrollRunStatus';
 import { BankrollSection } from './BankrollSection';
+import { rulebookOwnerOf } from './rulebookSource';
 import { type BankrollFields } from './useBankrollFields';
 import { useBankrollVariant } from './useBankrollVariant';
 import { useToolsRequest } from './useToolsRequest';
@@ -68,7 +69,7 @@ const LEVER_LISTS = [
 
 export function LeversCard({ fields }: { readonly fields: BankrollFields }) {
     const { t } = useText('propToolPages.bankroll.levers');
-    const { variant } = useBankrollVariant();
+    const { rulebookSource, variant } = useBankrollVariant();
 
     const { bankroll, requestSizes, risks, tradesPerDay } = fields.values;
     const candidates: BankrollLeverCandidates = useMemo(
@@ -139,10 +140,14 @@ export function LeversCard({ fields }: { readonly fields: BankrollFields }) {
                     <LeversTable isLoading={false} rows={rows} />
                     <p className="m-0 text-sm text-ink-muted">{t('changes')}</p>
                     {LEVER_NOTES.filter((label) =>
-                        rows.some((row) => row.label === label),
+                        rows.some(
+                            (row) => row.label === label && !isSameAsBase(row),
+                        ),
                     ).map((label) => (
                         <p className="m-0 text-sm text-ink-muted" key={label}>
-                            {t(LEVER_LABEL_KEYS[label])}
+                            {t(LEVER_LABEL_KEYS[label], {
+                                owner: rulebookOwnerOf(rulebookSource),
+                            })}
                         </p>
                     ))}
                 </>
@@ -154,10 +159,31 @@ export function LeversCard({ fields }: { readonly fields: BankrollFields }) {
 function changeText(
     format: LocaleFormat,
     kind: ChangeKind,
-    change: number,
+    current: number,
+    base = 0,
 ): string {
-    const { positive, text } = format.delta(change, 0, kind);
+    const { positive, text } = format.delta(current, base, kind);
     return positive === null ? format.count(0) : text;
+}
+
+function isSameAsBase({
+    deltaAttemptPaysProbability,
+    deltaEvPerAttempt,
+    deltaLossProbability,
+    deltaMonthlyNet,
+    deltaPassProbability,
+    kind,
+}: BankrollLeverRowSummary): boolean {
+    return (
+        kind !== BankrollLeverKind.Base &&
+        [
+            deltaAttemptPaysProbability,
+            deltaEvPerAttempt,
+            deltaLossProbability,
+            deltaMonthlyNet,
+            deltaPassProbability,
+        ].every((delta) => delta === 0)
+    );
 }
 
 function leverName(
@@ -256,7 +282,9 @@ function LeversTable({
                                         {changeText(
                                             format,
                                             'percent',
-                                            row.deltaLossProbability,
+                                            row.lossRisk,
+                                            row.lossRisk -
+                                                row.deltaLossProbability,
                                         )}
                                     </span>
                                 )}
@@ -291,6 +319,11 @@ function LeversTable({
             data={[...rows]}
             isLoading={isLoading}
             kind={DataTableKind.Comparison}
+            rowMessage={(row) =>
+                isSameAsBase(row) ? (
+                    <span className="text-ink-muted">{t('sameAsNow')}</span>
+                ) : undefined
+            }
             skeletonRows={skeletonRows}
         />
     );

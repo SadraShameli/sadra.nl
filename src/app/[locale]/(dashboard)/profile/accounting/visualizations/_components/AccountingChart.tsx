@@ -36,7 +36,6 @@ import {
     type TickText,
 } from '~/components/ui/chart/tick-text';
 import {
-    alignedValueScales,
     type ValueScale,
     valueScaleOf,
 } from '~/components/ui/chart/value-scale';
@@ -93,7 +92,6 @@ type MetricColumn = Pick<
     'key' | 'label' | 'unit'
 >;
 
-const PRIMARY_AXIS_UNITS = [MetricUnit.Euros, MetricUnit.Count] as const;
 const WIDE_SCREEN = '(width >= 768px)';
 const BAR_GAP = 4;
 const NARROW_BAR_GAP = 1;
@@ -108,13 +106,20 @@ export function AccountingChart<T extends AccountingChartPeriod>({
     description,
     metrics,
     points,
+    scaledWith = metrics,
     size = ChartSize.Standard,
+    tableMetrics = [],
     title,
 }: {
     readonly description: string;
     readonly metrics: readonly AccountingMetric<T>[];
     readonly points: readonly T[];
+    readonly scaledWith?: readonly AccountingMetric<T>[];
     readonly size?: ChartSize;
+    readonly tableMetrics?: readonly Omit<
+        AccountingMetric<T>,
+        'look' | 'style'
+    >[];
     readonly title: string;
 }) {
     const { format, t } = useText('accounting.visualizations.chart');
@@ -139,15 +144,7 @@ export function AccountingChart<T extends AccountingChartPeriod>({
                   .filter((metric) => metric.style === MetricStyle.Bar)
                   .map(({ key }) => key));
     const visible = metrics.filter(({ key }) => shown.includes(key));
-    const primaryUnit = PRIMARY_AXIS_UNITS.find((unit) =>
-        visible.some((metric) => metric.unit === unit),
-    );
-    const isPercentHasData = visible.some(
-        (metric) =>
-            metric.unit === MetricUnit.Percent &&
-            points.some((point) => metric.value(point) !== null),
-    );
-    const hasChart = primaryUnit !== undefined || isPercentHasData;
+    const unit = metrics[0]?.unit ?? MetricUnit.Euros;
     const config: ChartConfig = Object.fromEntries(
         visible.map((metric) => [
             metric.key,
@@ -158,28 +155,19 @@ export function AccountingChart<T extends AccountingChartPeriod>({
             },
         ]),
     );
+    const columns = [...visible, ...tableMetrics];
     const chartRows = points.map((point) =>
-        visible.reduce<ChartRow>(
+        columns.reduce<ChartRow>(
             (row, metric) => ({ ...row, [metric.key]: metric.value(point) }),
             { from: point.from, label: point.label, to: point.to },
         ),
     );
-    const valuesOf = (isPercent: boolean) =>
-        visible
-            .filter(({ unit }) => (unit === MetricUnit.Percent) === isPercent)
-            .flatMap((metric) => points.map((point) => metric.value(point)));
-    const isMixed = primaryUnit !== undefined && isPercentHasData;
-    const [primaryScale, percentScale] = isMixed
-        ? alignedValueScales(valuesOf(false), valuesOf(true))
-        : [
-              valueScaleOf(valuesOf(false), {
-                  hasZero: true,
-                  isWhole: primaryUnit === MetricUnit.Count,
-              }),
-              valueScaleOf(valuesOf(true), { hasZero: true }),
-          ];
-    const unitOf = new Map<string, MetricUnit>(
-        visible.map(({ key, unit }) => [key, unit]),
+    const measured = scaledWith === metrics ? visible : scaledWith;
+    const scale = valueScaleOf(
+        measured.flatMap((metric) =>
+            points.map((point) => metric.value(point)),
+        ),
+        { hasZero: true, isWhole: unit === MetricUnit.Count },
     );
 
     return (
@@ -232,7 +220,7 @@ export function AccountingChart<T extends AccountingChartPeriod>({
             )}
             {isPending ? (
                 <ChartSkeleton size={size} />
-            ) : hasChart ? (
+            ) : (
                 <ChartContainer
                     aria-describedby={descriptionId}
                     aria-labelledby={headingId}
@@ -245,55 +233,33 @@ export function AccountingChart<T extends AccountingChartPeriod>({
                     <ComposedChart
                         barGap={isWide ? BAR_GAP : NARROW_BAR_GAP}
                         data={chartRows}
+                        key={visible.map(({ key }) => key).join('-')}
                         margin={CHART_MARGIN}
                     >
-                        {primaryUnit !== undefined && (
-                            <ChartValueAxis
-                                axisId={primaryUnit}
-                                scale={primaryScale}
-                                text={tickTextOf(
-                                    format,
-                                    primaryUnit,
-                                    primaryScale,
-                                )}
-                            />
-                        )}
-                        {unitOf.values().some(isPercentUnit) && (
-                            <ChartValueAxis
-                                axisId={MetricUnit.Percent}
-                                hasGrid={primaryUnit === undefined}
-                                scale={percentScale}
-                                text={tickTextOf(
-                                    format,
-                                    MetricUnit.Percent,
-                                    percentScale,
-                                )}
-                            />
-                        )}
-                        <ChartPeriodAxis dataKey={PERIOD_LABEL} />
+                        <ChartValueAxis
+                            scale={scale}
+                            text={tickTextOf(format, unit, scale)}
+                        />
+                        <ChartPeriodAxis
+                            dataKey={PERIOD_LABEL}
+                            names={points.map(({ label }) => label)}
+                        />
                         <ChartTooltip<ChartRow>
-                            axisId={primaryUnit ?? MetricUnit.Percent}
                             labelOf={({ from, to }) =>
                                 format.dateRange(from, to)
                             }
-                            valueText={(value, key) =>
-                                formatMetric(
-                                    format,
-                                    unitOf.get(key) ?? MetricUnit.Euros,
-                                    value,
-                                )
+                            valueText={(value) =>
+                                formatMetric(format, unit, value)
                             }
                         />
                         {visible.map((metric) =>
                             styleOf(metric) === MetricStyle.Bar ? (
                                 <ChartBar
-                                    axisId={metric.unit}
                                     dataKey={metric.key}
                                     key={metric.key}
                                 />
                             ) : (
                                 <ChartLine
-                                    axisId={metric.unit}
                                     dataKey={metric.key}
                                     hasDots={isDotted(points.length)}
                                     key={metric.key}
@@ -302,14 +268,8 @@ export function AccountingChart<T extends AccountingChartPeriod>({
                         )}
                     </ComposedChart>
                 </ChartContainer>
-            ) : (
-                <ChartEmpty
-                    icon={ChartNoAxesColumn}
-                    size={size}
-                    title={t('returnUnavailable')}
-                />
             )}
-            <ChartData metrics={visible} rows={chartRows} title={title} />
+            <ChartData metrics={columns} rows={chartRows} title={title} />
         </ToolPanel>
     );
 }
@@ -394,10 +354,6 @@ function ChartData({
             )}
         </>
     );
-}
-
-function isPercentUnit(unit: MetricUnit): boolean {
-    return unit === MetricUnit.Percent;
 }
 
 function tickTextOf(

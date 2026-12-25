@@ -145,9 +145,13 @@ describe('the ledger-recorded ladder is a row of the eval advice (PT-108 step 12
         expect(row?.ladder).toEqual(recordedRow().ladder);
         const text = row?.text ?? '';
         expect(text).toContain('$800, $200, $100, $800.');
-        expect(text).toContain('41% chance to pass');
-        expect(text).toContain('8.5 days');
-        expect(text).toContain('$1,535 per funded account');
+        expect(
+            row?.figures.map(({ label, valueText }) => [label, valueText]),
+        ).toEqual([
+            ['Chance to pass the eval', '41%'],
+            ['Days until funded', '8.5'],
+            ['Cost per funded account', '$1,535'],
+        ]);
         expect(text).not.toContain(LEDGER_FILE);
         expect(text).not.toContain(LEDGER_SECTION);
     });

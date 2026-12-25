@@ -19,7 +19,11 @@ import {
     useAccountValuesWithEngine,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/useAccountValues';
 import { InfoNote } from '~/components/InfoNote';
-import { type PageTab, PageTabs, UrlPageTabs } from '~/components/PageTabs';
+import {
+    type PageTab,
+    PendingUrlPageTabs,
+    UrlPageTabs,
+} from '~/components/PageTabs';
 import { PendingPage } from '~/components/PendingPage';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
@@ -275,7 +279,7 @@ export function OverviewView({ userId }: { readonly userId: string }) {
 export function PendingOverview() {
     const { t } = useText('propOverview');
     return (
-        <PageTabs
+        <PendingUrlPageTabs
             defaultValue={OVERVIEW_DEFAULT_TAB}
             searchParameter={OVERVIEW_TAB_PARAMETER}
             tabs={pendingTabs(t)}

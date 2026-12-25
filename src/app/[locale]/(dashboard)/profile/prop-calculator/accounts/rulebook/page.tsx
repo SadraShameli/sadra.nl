@@ -13,6 +13,7 @@ import { serverText } from '~/lib/i18n/serverText';
 import { loginRedirectFor } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
 import { loadActiveTradingPlan } from '~/lib/trading/loadActiveTradingPlan';
+import { shownPlanName } from '~/lib/trading/planText';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
 import { tradingPlanSourceFrom } from './rulebookFromTradingPlan';
@@ -52,8 +53,15 @@ async function PropRulebookContent({ title }: { readonly title: string }) {
         loginRedirectFor(routes.propCalculator.accounts.rulebook),
     );
     await prefetch(trpc.propAccounts.rulebook.get.queryOptions());
+    const [stored, checklistText] = await Promise.all([
+        loadActiveTradingPlan(user.id),
+        serverText('tradeChecklist'),
+    ]);
     const tradingPlan = tradingPlanSourceFrom(
-        await loadActiveTradingPlan(user.id),
+        stored && {
+            ...stored,
+            name: shownPlanName(checklistText, stored.name),
+        },
     );
     return (
         <HydrateClient>

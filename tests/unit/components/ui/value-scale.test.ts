@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { currencyTicks, percentTicks } from '~/components/ui/chart/tick-text';
 import {
-    alignedValueScales,
     niceStep,
     numberAxisOf,
     valueScaleOf,
@@ -73,22 +72,17 @@ describe('valueScaleOf', () => {
         expect(domain[1]).toBeGreaterThan(50_000);
     });
 
+    it('keeps to steps that the figures themselves can show', () => {
+        expect(valueScaleOf([22.87, 22.94], { minStep: 0.1 })).toEqual({
+            domain: [22.8, 23],
+            fractionDigits: 1,
+            ticks: [22.8, 22.9, 23],
+        });
+    });
+
     it('never skips a value the step would round away', () => {
         expect(niceStep(0.0301)).toEqual({ fractionDigits: 2, size: 0.05 });
         expect(niceStep(0.021)).toEqual({ fractionDigits: 3, size: 0.025 });
-    });
-});
-
-describe('alignedValueScales', () => {
-    it('gives amounts and shares the same lines with zero at the same height', () => {
-        const [euros, share] = alignedValueScales(
-            [130_000, -5000, null],
-            [1.4, null, 0.3],
-        );
-        expect(euros.ticks).toHaveLength(share.ticks.length);
-        expect(euros.ticks.indexOf(0)).toBe(share.ticks.indexOf(0));
-        expect(euros.domain[1]).toBeGreaterThanOrEqual(130_000);
-        expect(share.domain[1]).toBeGreaterThanOrEqual(1.4);
     });
 });
 

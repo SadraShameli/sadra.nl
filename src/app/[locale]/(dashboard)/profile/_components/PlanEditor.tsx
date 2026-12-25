@@ -15,7 +15,6 @@ import type {
 } from '~/lib/trading/types';
 
 import { ProfileFormFooter } from '~/app/[locale]/(dashboard)/profile/_components/ProfileFormFooter';
-import { SettingsSection } from '~/components/dashboard';
 import { DefaultedPlanNotice } from '~/components/DefaultedPlanNotice';
 import { FormNumberField, FormTextField } from '~/components/FormFields';
 import { LabelWithInfo } from '~/components/LabelWithInfo';
@@ -24,6 +23,7 @@ import { PanelSubheading } from '~/components/PanelSubheading';
 import { reportActionFailure } from '~/components/reportActionFailure';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard, SwitchCard } from '~/components/ToggleCard';
+import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { FieldError, FieldRow } from '~/components/ui/field';
@@ -125,24 +125,21 @@ export function PlanEditor({ plan }: { plan: TradingPlanRow }) {
 
     return (
         <form
-            className="app-profile__plan-editor"
+            className="app-profile__plan-editor flex flex-col gap-6"
             noValidate
             onSubmit={onSubmit}
         >
             <DefaultedPlanNotice plan={plan} />
-            <SettingsSection title={checklist.t('shared.plan')}>
+            <ToolPanel title={checklist.t('shared.plan')}>
                 <FormTextField
                     control={form.control}
                     label={t('name')}
                     name="name"
                     placeholder={t('namePlaceholder')}
                 />
-            </SettingsSection>
+            </ToolPanel>
 
-            <SettingsSection
-                description={t('windowsNote')}
-                title={t('windows')}
-            >
+            <ToolPanel description={t('windowsNote')} title={t('windows')}>
                 <div
                     className={cn(
                         'app-profile__plan-windows',
@@ -210,9 +207,9 @@ export function PlanEditor({ plan }: { plan: TradingPlanRow }) {
                         </Button>
                     </div>
                 </div>
-            </SettingsSection>
+            </ToolPanel>
 
-            <SettingsSection title={t('risk')}>
+            <ToolPanel title={t('risk')}>
                 <FieldRow columns={3} isPairedOnPhone>
                     <FormNumberField
                         control={form.control}
@@ -234,9 +231,9 @@ export function PlanEditor({ plan }: { plan: TradingPlanRow }) {
                         placeholder="1"
                     />
                 </FieldRow>
-            </SettingsSection>
+            </ToolPanel>
 
-            <SettingsSection title={t('setup')}>
+            <ToolPanel title={t('setup')}>
                 <FieldRow isPairedOnPhone>
                     <FormNumberField
                         control={form.control}
@@ -252,9 +249,9 @@ export function PlanEditor({ plan }: { plan: TradingPlanRow }) {
                         placeholder="3"
                     />
                 </FieldRow>
-            </SettingsSection>
+            </ToolPanel>
 
-            <SettingsSection title={t('confluences')}>
+            <ToolPanel title={t('confluences')}>
                 <div
                     className={cn(
                         'app-profile__plan-confluences',
@@ -349,9 +346,9 @@ export function PlanEditor({ plan }: { plan: TradingPlanRow }) {
                         ))}
                     </div>
                 </div>
-            </SettingsSection>
+            </ToolPanel>
 
-            <SettingsSection title={t('weights')}>
+            <ToolPanel title={t('weights')}>
                 <div
                     className={cn(
                         'app-profile__plan-weights',
@@ -413,9 +410,9 @@ export function PlanEditor({ plan }: { plan: TradingPlanRow }) {
                         />
                     )}
                 </div>
-            </SettingsSection>
+            </ToolPanel>
 
-            <SettingsSection title={t('knockouts')}>
+            <ToolPanel title={t('knockouts')}>
                 <div
                     className={cn(
                         'app-profile__plan-knockouts',
@@ -439,7 +436,7 @@ export function PlanEditor({ plan }: { plan: TradingPlanRow }) {
                         ))}
                     </div>
                 </div>
-            </SettingsSection>
+            </ToolPanel>
 
             <ProfileFormFooter
                 isDirty={form.formState.isDirty}
@@ -467,7 +464,7 @@ function SortableWindowRow({
     const t = useTranslations('profile.planEditor');
     return (
         <SortableItem
-            className="relative flex flex-col gap-2 border-t border-line-faint bg-ground py-2.5 data-dragging:z-10 md:flex-row md:flex-wrap md:items-center"
+            className="relative flex flex-col gap-2 border-t border-line-faint bg-card py-2.5 data-dragging:z-10 md:flex-row md:flex-wrap md:items-center"
             value={window.id}
         >
             <div className="flex items-center gap-2 md:contents">

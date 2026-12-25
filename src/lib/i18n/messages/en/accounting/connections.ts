@@ -16,12 +16,12 @@ export const connectionMessages = {
         none: 'Choose an existing counterpart',
     },
     credentials: {
-        eboekhoudenSecret: 'Access token',
+        eboekhoudenSecret: 'Key (access token)',
         eboekhoudenSource: 'Name for this link in eBoekhouden',
         eboekhoudenSourceDescription:
             'The name this site uses to log in there. You can leave it as it is.',
         moneybirdAdministration: 'Administration',
-        moneybirdSecret: 'Personal access token',
+        moneybirdSecret: 'Key (personal access token)',
         planeDescription:
             'Books payouts from Plane.com. You choose the paying firm for each CSV you upload.',
         riseDescription:
@@ -31,14 +31,14 @@ export const connectionMessages = {
             'A payout that is already in a Plane or Rise CSV is skipped.',
         wiseProfile: 'Profile',
         wiseSandbox: 'Test environment',
-        wiseSecret: 'API token',
+        wiseSecret: 'Key (API token)',
     },
     form: {
         add: 'Add connection',
         clearSelection: 'Clear selection',
         created: 'Connection added.',
         currentOption: 'Current: {value}',
-        label: 'Label',
+        label: 'Name',
         labelPlaceholder: 'e.g. Primary account',
         load: 'Load',
         loadField: 'Load the choices for {field}',
@@ -46,8 +46,9 @@ export const connectionMessages = {
         pickOne: 'Choose one',
         provider: 'Provider',
         refresh: 'Refresh',
-        secretSaved: 'Saved. Fill in only to replace.',
-        tokenFirst: 'Fill in the token first',
+        secretHint: 'Fill this in only to replace it.',
+        secretSaved: 'Saved',
+        tokenFirst: 'Fill in the key first',
     },
     manager: {
         activated: '{label} is now active.',

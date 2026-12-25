@@ -146,6 +146,28 @@ function runOf(fields: Partial<Run>): Run {
     };
 }
 
+function showColumn(name: string) {
+    const menu = [...document.querySelectorAll('button')].find(
+        ({ textContent }) => textContent === 'Columns',
+    );
+    act(() => {
+        menu?.dispatchEvent(
+            new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
+        );
+    });
+    const item = [
+        ...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]'),
+    ].find(({ textContent }) => textContent === name);
+    if (item === undefined) throw new Error(`no ${name} column`);
+    act(() => {
+        item.click();
+    });
+}
+
+function timesFirstReferenceShows(): number {
+    return document.body.textContent.split('card-0').length - 1;
+}
+
 describe('the run page', () => {
     let container: HTMLDivElement;
     let root: Root;
@@ -280,12 +302,70 @@ describe('the run page', () => {
         expect(button('Post to Main')).toBeUndefined();
     });
 
-    it('posts a planned run without a question', () => {
-        render(runOf({}));
+    function askToPost() {
         act(() => {
             button('Post to Main')?.click();
         });
+        expect(
+            document.querySelector('[role="alertdialog"]')?.textContent,
+        ).toContain('Post 1 booking to Main?');
+        expect(harness.start).not.toHaveBeenCalled();
+    }
+
+    it('asks before it posts a planned run, and sends nothing when that is cancelled', () => {
+        render(runOf({}));
+        askToPost();
+        confirmRowAction('Cancel');
+        expect(harness.start).not.toHaveBeenCalled();
+        askToPost();
+        confirmRowAction('Post to Main');
         expect(harness.start).toHaveBeenCalledTimes(1);
+    });
+
+    it('says how far a run is that is being posted elsewhere', () => {
+        const run = runOf({ status: 'posting' });
+        const [booking] = run.bookings;
+        if (booking === undefined) throw new Error('no booking');
+        render({
+            ...run,
+            bookings: [booking, { ...booking, txnId: 'card-2' }],
+            outcomes: {
+                'card-1': { externalId: ExternalId('501'), status: 'posted' },
+            },
+        });
+        expect(container.textContent).toContain('Posting now: 1 of 2.');
+        expect(container.textContent).not.toContain('left to post');
+    });
+
+    it('writes the amount in the edit window with the sign of the table', () => {
+        render(runOf({}));
+        chooseRowAction('Topstep, 1 Oct 2026', 'Edit');
+        expect(
+            document.querySelector('[role="dialog"]')?.textContent,
+        ).toContain('1 Oct 2026 · -€12 · Topstep');
+    });
+
+    it('says the reference of a booking once', () => {
+        const run = runOf({});
+        const [booking] = run.bookings;
+        if (booking === undefined) throw new Error('no booking');
+        render({
+            ...run,
+            bookings: Array.from({ length: 10 }, (_, index) => ({
+                ...booking,
+                txnId: `card-${String(index)}`,
+            })),
+        });
+        act(() => {
+            container
+                .querySelector<HTMLButtonElement>(
+                    ':scope tbody button[aria-expanded="false"]',
+                )
+                ?.click();
+        });
+        expect(timesFirstReferenceShows()).toBe(1);
+        showColumn('Reference');
+        expect(timesFirstReferenceShows()).toBe(1);
     });
 
     it.each(['failed', 'partial'] as const)(
@@ -297,9 +377,8 @@ describe('the run page', () => {
                     status,
                 }),
             );
-            act(() => {
-                button('Post to Main')?.click();
-            });
+            askToPost();
+            confirmRowAction('Post to Main');
             expect(harness.start).toHaveBeenCalledTimes(1);
         },
     );
@@ -390,7 +469,7 @@ describe('the run page', () => {
         chooseRowAction('Topstep, 1 Oct 2026', 'Edit');
         typeInto(dialogField('Counterpart'), 'Tradeify');
         await submitDialog(
-            'Save changes',
+            'Save',
             () => new Promise((resolve) => setTimeout(resolve, 0)),
         );
         expect(counterpartIn(container)).toBe('Tradeify');

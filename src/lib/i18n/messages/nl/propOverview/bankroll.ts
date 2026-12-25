@@ -18,7 +18,7 @@ export const dutchPropOverviewBankrollMessages: Translated<
         minimumBudgetMissing:
             'Er is geen budget te geven: {reason}.{action, select, setThreshold { Vul in je regelboek in welke kans op verlies je accepteert.} other {}}',
         noAttemptCost: 'Voeg je kosten toe om de kans op verlies te zien.',
-        noEndedAttempts: 'Er is nog geen poging afgelopen.',
+        noEndedAttempts: 'Er is nog geen poging beëindigd.',
         noPayout: 'Kans op geen payout',
         sample: 'Uit {count, plural, one {{count, number, ::group-off} poging} other {{count, number, ::group-off} pogingen}} die binnen {days} dagen {count, plural, one {afliep} other {afliepen}}; gekopieerde accounts tellen één keer.',
         sampleNote: '{note}.',
@@ -35,7 +35,7 @@ export const dutchPropOverviewBankrollMessages: Translated<
                 'alle accounts die je plannen nog toestaan, één keer gekocht',
         },
         basisLine:
-            'Voor {budget}: {basis}. Je afgelopen accounts gaven {multiple}{range, select, shown { (tussen {lower} en {upper})} other {}} terug van wat je eraan uitgaf (uit {n, select, 1 {1 account} other {{n} accounts}}).',
+            'Voor {budget}: {basis}. Je beëindigde accounts gaven {multiple}{range, select, shown { (tussen {lower} en {upper})} other {}} terug van wat je eraan uitgaf (uit {n, select, 1 {1 account} other {{n} accounts}}).',
         capped: {
             capacity:
                 'Je kunt niet meer accounts handelen dan je voor {budget} koopt, dus dat bedrag wordt gebruikt.',
@@ -49,7 +49,7 @@ export const dutchPropOverviewBankrollMessages: Translated<
         reason: {
             'capacity-not-set':
                 'Vul in je regelboek in hoeveel accounts je per dag kunt handelen.',
-            'no-ended-accounts': 'Er is nog geen account afgelopen.',
+            'no-ended-accounts': 'Er is nog geen account beëindigd.',
         },
         tooFew: 'Dat is te weinig om op te vertrouwen.',
     },

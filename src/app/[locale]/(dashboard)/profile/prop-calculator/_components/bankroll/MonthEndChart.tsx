@@ -25,8 +25,10 @@ interface MonthPoint {
 }
 
 export default function MonthEndChart({
+    bankroll,
     monthEnds,
 }: {
+    bankroll: number;
     monthEnds: readonly ProjectionMonthEnd[];
 }) {
     const { format, t } = useText('propToolPages.chart');
@@ -41,11 +43,14 @@ export default function MonthEndChart({
             look: SeriesLook.Solid,
         },
     };
-    const data = monthEnds.map((row): MonthPoint => ({
-        band: [row.cashP10, row.cashP90],
-        median: row.cashP50,
-        month: row.month,
-    }));
+    const data: readonly MonthPoint[] = [
+        { band: [bankroll, bankroll], median: bankroll, month: 0 },
+        ...monthEnds.map((row) => ({
+            band: [row.cashP10, row.cashP90] as const,
+            median: row.cashP50,
+            month: row.month,
+        })),
+    ];
     const scale = valueScaleOf(data.flatMap(({ band }) => band));
     return (
         <ChartContainer
@@ -53,7 +58,7 @@ export default function MonthEndChart({
             config={chartConfig}
             xAxisLabel={t('axis.months')}
         >
-            <ComposedChart data={data} margin={CHART_MARGIN}>
+            <ComposedChart data={[...data]} margin={CHART_MARGIN}>
                 <ChartValueAxis
                     scale={scale}
                     text={currencyTicks(format, scale)}

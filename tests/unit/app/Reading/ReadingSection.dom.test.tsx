@@ -88,7 +88,7 @@ describe('ReadingSection', () => {
 
         expect(html).toContain('Air pressure');
         expect(html).toContain('Latest');
-        expect(html).toContain('Highest in 24 hours');
+        expect(html).toContain('High, 24\u{A0}h');
         expect(html).toContain('1,012.2');
     });
 
@@ -98,7 +98,8 @@ describe('ReadingSection', () => {
         );
 
         expect(html).toContain('Laatste');
-        expect(html).toContain('Hoogste in 24 u');
+        expect(html).toContain('Hoogste, 24\u{A0}u');
+        expect(html).toContain('Gemiddelde per uur');
         expect(html).toContain('1.012,2');
     });
 
@@ -117,7 +118,7 @@ describe('ReadingSection', () => {
 
         expect(html).toContain('aria-label="Loading readings"');
         expect(html).toContain('Latest');
-        expect(html).toContain('Highest in 24 hours');
+        expect(html).toContain('High, 24\u{A0}h');
         expect(html).toContain('data-slot="skeleton"');
         expect(html).not.toContain('data-slot="empty"');
     });

@@ -129,11 +129,36 @@ describe('LocaleFormat', () => {
         );
     });
 
+    it('writes the size in a plan name as the reader writes money', () => {
+        const label = '$50K · EOD trailing';
+        expect(english.planName(label)).toBe(label);
+        expect(dutch.planName(label)).toBe('$\u{A0}50K · EOD trailing');
+        expect(dutch.planName('Test → PRO')).toBe('Test → PRO');
+        expect(dutch.planName('LucidPro (no DLL)')).toBe(
+            'LucidPro (geen daglimiet)',
+        );
+        expect(english.planName('Rapid Pro (DLL Add-On)')).toBe(
+            'Rapid Pro (daily limit)',
+        );
+    });
+
+    it('writes a period with the month and year only where they differ', () => {
+        expect(dutch.dateRange('2026-12-19', '2026-12-25')).toBe(
+            '19 t/m 25 dec 2026',
+        );
+        expect(english.dateRange('2026-12-19', '2026-12-25')).toBe(
+            '19 to 25 Dec 2026',
+        );
+        expect(dutch.dateRange('2026-11-28', '2026-12-04')).toBe(
+            '28 nov t/m 4 dec 2026',
+        );
+    });
+
     it('names months and weekdays in the language of the reader', () => {
         expect(english.weekdayDate('2026-03-01')).toBe('Sunday 1 Mar 2026');
         expect(dutch.weekdayDate('2026-03-01')).toBe('zondag 1 mrt 2026');
         expect(dutch.dateRange('2026-07-20', '2026-10-18')).toBe(
-            '20 jul – 18 okt 2026',
+            '20 jul t/m 18 okt 2026',
         );
     });
 

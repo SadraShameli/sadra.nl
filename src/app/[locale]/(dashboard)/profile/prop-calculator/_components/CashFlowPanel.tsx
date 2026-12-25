@@ -1,11 +1,16 @@
 'use client';
 
-import { type ComponentProps, lazy, type ReactNode, useState } from 'react';
+import {
+    type ComponentProps,
+    lazy,
+    type ReactNode,
+    Suspense,
+    useState,
+} from 'react';
 
 import { ChartSize } from '~/components/ChartSkeleton';
 import { SegmentedSwitch } from '~/components/dashboard';
 import { InfoNote } from '~/components/InfoNote';
-import { NearViewport } from '~/components/NearViewport';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
@@ -15,6 +20,7 @@ import { useText } from '~/lib/i18n/useText';
 import { type SimInputs, TRADING_DAYS_PER_YEAR } from '~/lib/prop-calculator';
 import { projectionAssumptionsText } from '~/lib/prop-calculator/portfolioTimeline';
 import { median } from '~/lib/prop-calculator/stats';
+import { cn } from '~/lib/utilities';
 
 import { cashFlowRoiOnSpend } from './cashFlowRoi';
 import { PlotPlaceholder } from './charts/PlotPlaceholder';
@@ -71,7 +77,6 @@ const HORIZON_ORDER = [
     CashFlowHorizon.ThreeYears,
 ] as const;
 
-const NEAR_PX = 240;
 const DEFAULT_ACCOUNTS = 5;
 const MAX_ACCOUNTS = 10;
 const MIN_ACCOUNTS = 1;
@@ -92,6 +97,7 @@ export default function CashFlowPanel({
         dayStop,
         discounts,
         evalDayPolicy,
+        fundedHorizonDays,
         instrument,
         maxEvalDays,
         minRetainedCushion,
@@ -116,34 +122,34 @@ export default function CashFlowPanel({
     const effectiveAccounts = accountsField.value;
     const trials = trialsField.value;
 
-    const {
-        effectiveTradesPerDay,
-        error,
-        isTradesPerDayCapped,
-        pending,
-        result,
-    } = useCashFlowSimulation({
-        accounts: effectiveAccounts,
-        commissionPerRoundTrip,
-        dayBudget: HORIZON_DAYS[horizonId],
-        dayStop,
-        discounts,
-        evalDayPolicy,
-        instrument,
-        maxEvalDays,
-        minRetainedCushion,
-        payoutRequestSize,
-        plan,
-        riskPerTrade,
-        rrRatio,
-        rungSizing,
-        seed,
-        stopPoints,
-        tradesPerDay,
-        trials,
-        winrate,
-    });
+    const { error, isTradesPerDayCapped, pending, result } =
+        useCashFlowSimulation({
+            accounts: effectiveAccounts,
+            commissionPerRoundTrip,
+            dayBudget: HORIZON_DAYS[horizonId],
+            dayStop,
+            discounts,
+            evalDayPolicy,
+            instrument,
+            maxEvalDays,
+            minRetainedCushion,
+            payoutRequestSize,
+            plan,
+            riskPerTrade,
+            rrRatio,
+            rungSizing,
+            seed,
+            stopPoints,
+            tradesPerDay,
+            trials,
+            winrate,
+        });
 
+    const hasRefusedField = accountsField.isRefused || trialsField.isRefused;
+    const figuresClass = cn(
+        'transition-opacity',
+        pending && result !== null && 'opacity-50',
+    );
     const finalNet50 = result?.netP50.at(-1) ?? 0;
     const finalNet10 = result?.netP10.at(-1) ?? 0;
     const finalNet90 = result?.netP90.at(-1) ?? 0;
@@ -159,7 +165,14 @@ export default function CashFlowPanel({
     return (
         <ToolPanel
             className="app-prop-calculator__cash-flow"
-            description={t('cashFlow.description')}
+            description={t('cashFlow.description', {
+                amount:
+                    payoutRequestSize === undefined
+                        ? ''
+                        : format.wholeOrCentsCurrency(payoutRequestSize),
+                days: format.count(fundedHorizonDays),
+                hasAmount: payoutRequestSize === undefined ? 'no' : 'yes',
+            })}
             info={
                 <>
                     <p>{panelDescription(pagesText, 'cashFlow')}</p>
@@ -169,7 +182,6 @@ export default function CashFlowPanel({
                                 accounts: format.count(
                                     result.accountsSimulated,
                                 ),
-                                trades: String(effectiveTradesPerDay),
                                 trials: format.count(result.trials),
                             })}{' '}
                             {projectionAssumptionsText(
@@ -192,7 +204,7 @@ export default function CashFlowPanel({
                 <Field className="w-auto max-md:w-full">
                     <FieldTitle>{t('cashFlow.horizon')}</FieldTitle>
                     <SegmentedSwitch
-                        className="md:w-fit"
+                        className="max-md:*:flex-auto md:grid md:w-fit md:auto-cols-fr md:grid-flow-col"
                         isFullWidth
                         label={t('cashFlow.horizon')}
                         onValueChange={setHorizonId}
@@ -243,8 +255,16 @@ export default function CashFlowPanel({
                 />
             )}
 
+            {hasRefusedField && result !== null && (
+                <StatusRow
+                    title={t('copySplit.unchanged')}
+                    tone={StatusTone.Neutral}
+                />
+            )}
+
             {error === null ? (
                 <StatStrip
+                    className={figuresClass}
                     isLoading={result === null}
                     items={[
                         {
@@ -304,6 +324,12 @@ export default function CashFlowPanel({
                             ),
                         },
                         {
+                            id: 'median-final-spend',
+                            info: t('cashFlow.medianSpendCaption'),
+                            label: t('cashFlow.medianSpend'),
+                            value: format.currency(finalSpend50),
+                        },
+                        {
                             id: 'roi-on-spend',
                             info: t('cashFlow.roiOnSpendCaption'),
                             label: t('cashFlow.roiOnSpend'),
@@ -319,7 +345,7 @@ export default function CashFlowPanel({
             ) : null}
 
             {error === null ? (
-                <>
+                <div className={cn('flex flex-col gap-5', figuresClass)}>
                     <CashFlowPlot
                         size={ChartSize.Tall}
                         xAxisLabel={chartText.t('axis.months')}
@@ -354,7 +380,7 @@ export default function CashFlowPanel({
                             </CashFlowPlot>
                         </div>
                     </div>
-                </>
+                </div>
             ) : (
                 <SimulationFailureNotice message={error} />
             )}
@@ -370,9 +396,7 @@ function CashFlowPlot({
 }) {
     const placeholder = <PlotPlaceholder {...properties} />;
     return (
-        <NearViewport fallback={placeholder} margin={NEAR_PX}>
-            {children ?? placeholder}
-        </NearViewport>
+        <Suspense fallback={placeholder}>{children ?? placeholder}</Suspense>
     );
 }
 
@@ -390,6 +414,7 @@ function useCountField(initial: number, rule: NumberRule) {
         },
         errorOf: (pagesText: ToolPagesText) =>
             checked.value === null ? numberRuleText(pagesText, rule) : null,
+        isRefused: checked.value === null,
         text,
         value,
     };

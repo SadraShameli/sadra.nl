@@ -142,7 +142,7 @@ describe('the run result rows', () => {
         expect(counterpart.value).toBe('Anthropic Ireland');
         typeInto(counterpart, 'Anthropic PBC');
         await submitDialog(
-            'Save changes',
+            'Save',
             () => new Promise((resolve) => setTimeout(resolve, 0)),
         );
         expect(onEdit).toHaveBeenCalledWith('card-1', {

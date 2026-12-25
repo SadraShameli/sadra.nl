@@ -1,8 +1,8 @@
 export const accountDetailAdvicePanelMessages = {
     assumptions: {
         bias: {
-            conservative: 'Makes the figures a bit too low: {text}',
-            optimistic: 'Makes the figures a bit too high: {text}',
+            conservative: '{text} This makes the figures a bit too low.',
+            optimistic: '{text} This makes the figures a bit too high.',
         },
         empty: 'Everything you filled in was used',
         unverified: 'The rules of this firm have not been checked yet.',
@@ -36,6 +36,7 @@ export const accountDetailAdvicePanelMessages = {
             'For evals it is not checked whether a trade is large enough for one contract.',
         ruleProfitCeiling: 'Most profit the rules allow today',
         rungs: 'Your trades for today',
+        siblingFits: '{contracts} {symbol} fit and risk {risk}.',
         sizeInContracts: 'Show contracts',
         stop: 'Stop for today: {reason}',
         stopReason: '{reason} ({caps})',
@@ -65,7 +66,7 @@ export const accountDetailAdvicePanelMessages = {
             headline: 'Advice',
         },
         followed:
-            'You followed {followed} of {measured, select, 1 {1 decision} other {{measured} decisions}}, within {step} of the advice.',
+            '{followed} of {measured, select, 1 {1 decision} other {{measured} decisions}} followed, within {step} of the advice.',
         notRecorded: 'Not filled in',
         record: 'Save risk',
         recordActual: 'Fill in the real risk',
@@ -105,7 +106,7 @@ export const accountDetailAdvicePanelMessages = {
         empty: 'Nothing calculated for this stage',
     },
     payout: {
-        heldByCushion: 'The cushion you keep sets this amount.',
+        heldByCushion: 'The cushion you keep sets the most you can take out.',
         horizonCredit: 'Still open at the end of the simulation: {amount}.',
         met: 'Done:',
         open: 'Open:',
@@ -115,6 +116,7 @@ export const accountDetailAdvicePanelMessages = {
             lesson: 'Take the payout first. Do not risk the account for a larger one.',
         },
         received: 'You receive',
+        requested: 'Payout to ask for',
         stake: {
             continuing: 'Keep trading',
             leftOut: 'Not calculated: {reason}',
@@ -123,7 +125,7 @@ export const accountDetailAdvicePanelMessages = {
             title: 'Ask for it now or keep trading',
             whatIf: 'Keep trading with a risk of {risk}',
         },
-        withdrawable: 'You can take out now',
+        withdrawable: 'Most you can take out now',
     },
     reasonsEmpty: 'The best choice is the same as your rules.',
     rebuyLagConsequence:
@@ -152,6 +154,7 @@ export const accountDetailAdvicePanelMessages = {
     signIn: {},
     stopInvalid: 'Enter a stop from {min} to {max} points.',
     swing: {
+        aboutSame: 'About the same',
         average:
             'The account is worth {now} now and on average {average} after the first trade.',
         bust: 'If you lose trade {trade}, you lose the account. A new eval costs {fee}{lag, select, none {} other { and starts after {lag} days}}.',

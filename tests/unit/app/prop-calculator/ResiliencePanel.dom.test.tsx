@@ -88,7 +88,27 @@ describe('ResiliencePanel', () => {
         expect(rowOf(container, lossesToFloor)).toContain('No');
         expect(container.textContent).toContain('At risk');
         expect(container.textContent).toContain(
-            'To survive 5 losses in a row, risk at most just under $400 (0.8% of the account).',
+            'To survive 5 losses in a row, risk less than $400 (0.8% of the account).',
+        );
+    });
+
+    it('rounds an uneven safe risk down to whole dollars', () => {
+        render(
+            {
+                fundedHorizonDays: 30,
+                maxEvalDays: 5,
+                plan: rapidEodPlan(),
+                riskPerTrade: 200,
+                rrRatio: 2,
+                seed: 1,
+                tradesPerDay: 1,
+                trials: 50,
+                winrate: 0.5,
+            },
+            9,
+        );
+        expect(container.textContent).toContain(
+            'To survive 9 losses in a row, risk at most $222 (0.4% of the account).',
         );
     });
 

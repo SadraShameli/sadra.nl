@@ -1,4 +1,5 @@
-import { Suspense } from 'react';
+import { type Metadata } from 'next';
+import { cache, Suspense } from 'react';
 
 import {
     pageMetadata,
@@ -20,7 +21,25 @@ interface PageTexts {
     readonly title: string;
 }
 
-export const generateMetadata = () => pageMetadata(routes.profile.tradingPlans);
+type TradingPlansProperties = PageProps<'/[locale]/profile/trading-plans'>;
+
+const loadShownPlans = cache(async () => {
+    const user = await requireSessionUser();
+    const text = await serverText('tradeChecklist');
+    const plans = await loadTradingPlans(user.id);
+    return plans.map((plan) => shownPlan(text, plan));
+});
+
+export async function generateMetadata({
+    searchParams,
+}: TradingPlansProperties): Promise<Metadata> {
+    const { plan: planId } = await searchParams;
+    const page = await pageMetadata(routes.profile.tradingPlans);
+    if (planId === undefined) return page;
+    const plans = await loadShownPlans();
+    const plan = plans.find(({ id }) => id === planId);
+    return plan === undefined ? page : { title: plan.name };
+}
 
 export default async function TradingPlansPage() {
     const { t } = await serverText('profile.pages.tradingPlans');
@@ -38,13 +57,5 @@ export default async function TradingPlansPage() {
 }
 
 async function TradingPlansContent(page: PageTexts) {
-    const user = await requireSessionUser();
-    const text = await serverText('tradeChecklist');
-    const plans = await loadTradingPlans(user.id);
-    return (
-        <TradingPlanTab
-            {...page}
-            plans={plans.map((plan) => shownPlan(text, plan))}
-        />
-    );
+    return <TradingPlanTab {...page} plans={await loadShownPlans()} />;
 }

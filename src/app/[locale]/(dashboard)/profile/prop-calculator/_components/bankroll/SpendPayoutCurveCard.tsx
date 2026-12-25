@@ -15,6 +15,7 @@ import {
     DataTableKind,
 } from '~/components/ui/data-table';
 import { FieldRow } from '~/components/ui/field';
+import { sentenceOf } from '~/lib/i18n/sentenceOf';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -69,11 +70,11 @@ export function SpendPayoutCurveCard({
     );
     const worker = useToolsRequest(requestKey, buildRequest);
 
-    const rows =
+    const curve =
         budgets !== null &&
         worker.state.phase === ToolsWorkerPhase.Succeeded &&
         worker.state.result.kind === ToolsResponseKind.SpendPayoutCurve
-            ? worker.state.result.rows
+            ? worker.state.result
             : null;
 
     const placeholder = (
@@ -93,7 +94,7 @@ export function SpendPayoutCurveCard({
             <FieldRow columns={2}>
                 <BankrollField fields={fields} id={BankrollListId.Budgets} />
             </FieldRow>
-            {rows === null ? (
+            {curve === null ? (
                 <BankrollRunStatus
                     emptyText={t('empty')}
                     isRefused={fields.hasRefused([BankrollListId.Budgets])}
@@ -102,6 +103,7 @@ export function SpendPayoutCurveCard({
                         <>
                             {placeholder}
                             <CurveTable
+                                attemptCost={null}
                                 isLoading
                                 rows={[]}
                                 skeletonRows={budgets?.length}
@@ -113,9 +115,13 @@ export function SpendPayoutCurveCard({
             ) : (
                 <>
                     <Suspense fallback={placeholder}>
-                        <CurveChart rows={rows} />
+                        <CurveChart rows={curve.rows} />
                     </Suspense>
-                    <CurveTable isLoading={false} rows={rows} />
+                    <CurveTable
+                        attemptCost={curve.attemptCost}
+                        isLoading={false}
+                        rows={curve.rows}
+                    />
                 </>
             )}
         </BankrollSection>
@@ -123,10 +129,12 @@ export function SpendPayoutCurveCard({
 }
 
 function CurveTable({
+    attemptCost,
     isLoading,
     rows,
     skeletonRows,
 }: {
+    readonly attemptCost: null | number;
     readonly isLoading: boolean;
     readonly rows: readonly SpendPayoutCurveRow[];
     readonly skeletonRows?: number;
@@ -234,9 +242,15 @@ function CurveTable({
             rowMessage={(row) =>
                 row.figures === null ? (
                     <span className="text-ink-muted">
-                        {row.reason === null
-                            ? t('notPriced')
-                            : economicsReasonText(engineText, row.reason)}
+                        {attemptCost !== null && row.budget < attemptCost
+                            ? t('belowAttempt', {
+                                  cost: format.currency(attemptCost),
+                              })
+                            : row.reason === null
+                              ? t('notPriced')
+                              : sentenceOf(
+                                    economicsReasonText(engineText, row.reason),
+                                )}
                     </span>
                 ) : undefined
             }

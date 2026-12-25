@@ -2,7 +2,11 @@ import { ShoppingCart } from 'lucide-react';
 
 import { FigureText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
 import { useIsPagePending } from '~/components/PendingPage';
-import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
+import {
+    DataTableAlign,
+    DataTableCardPriority,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 
@@ -52,7 +56,10 @@ export function PurchaseCohortsView({
                     cell: ({ row }) => <FigureText text={row.original.spend} />,
                     header: t('columns.spend'),
                     id: PurchaseCohortsViewColumn.Spend,
-                    meta: { align: DataTableAlign.End },
+                    meta: {
+                        align: DataTableAlign.End,
+                        cardPriority: DataTableCardPriority.Main,
+                    },
                 },
                 {
                     cell: ({ row }) => (
@@ -60,7 +67,10 @@ export function PurchaseCohortsView({
                     ),
                     header: t('columns.payouts'),
                     id: PurchaseCohortsViewColumn.Payouts,
-                    meta: { align: DataTableAlign.End },
+                    meta: {
+                        align: DataTableAlign.End,
+                        cardPriority: DataTableCardPriority.Main,
+                    },
                 },
                 {
                     cell: ({ row }) => (
@@ -82,7 +92,10 @@ export function PurchaseCohortsView({
                     ),
                     header: t('statement.cohorts.toDate'),
                     id: PurchaseCohortsViewColumn.ToDateMultiple,
-                    meta: { align: DataTableAlign.End },
+                    meta: {
+                        align: DataTableAlign.End,
+                        cardPriority: DataTableCardPriority.Main,
+                    },
                 },
                 {
                     cell: ({ row }) => (

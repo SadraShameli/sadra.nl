@@ -63,16 +63,21 @@ const ADDED_KEYS: ReadonlySet<string> = new Set([
     'fundedPayoutValues',
     'liveTransferContinuation',
     'liveTransferProbability',
+    'lossesPerSuccessfulAttempt',
+    'netRPerSuccessfulAttempt',
     'netValues',
     'payoutsPerFundedAccount',
+    'sampleDrawdownCurves',
     'slotDayValues',
+    'tradesPerCycle',
+    'winsPerSuccessfulAttempt',
 ]);
 
 const CASES: readonly PinnedCase[] = [
     {
-        digest: 'd2ed0c1c670ece5f166475eca8bdbe81df57111682e494f8d34da8f9debd228d',
+        digest: '1ec9ef51cc71bacc20f21e7533299ce63cf60dd868f51c784fe2065d0addd208',
         digestWithThreeCopies:
-            '983888db306feb82ccad2e595ea385f89089df51841b1023301dfc9309dc896c',
+            '8f2211ac7344509b1907fb87eba24e9964ead590065040083bb3ab25ab6cffd1',
         id: {
             accountSize: 50_000,
             firm: FirmId.Apex,
@@ -81,9 +86,9 @@ const CASES: readonly PinnedCase[] = [
         label: 'Apex EOD',
     },
     {
-        digest: '245b46c24c9521382290d414a93001de341b129fca8b01f78186960bd5e96521',
+        digest: 'a7ebd65c3dba55c370e4578de415454f2ff23f36e40c0676dab923c8b775e33a',
         digestWithThreeCopies:
-            'e8d63aa4ebd14a9de0cd283cb0af71d4b4cbbbc02517842dfc4b7e34c3c32de7',
+            '52a151b010a8d459adfba63b30b00949e549bd0e06cc20cdd6586e2ec79577a9',
         id: {
             accountSize: 50_000,
             firm: FirmId.Mffu,
@@ -92,9 +97,9 @@ const CASES: readonly PinnedCase[] = [
         label: 'MFFU Rapid EOD',
     },
     {
-        digest: '891604e6c3614fb92645acf2c20efcdcd316bbf36a702a07606c662f7fe4dff6',
+        digest: 'f3cd14a3aa553e9b10c53640ae0892cbb2b1942cd5b950367663d8db4af604e6',
         digestWithThreeCopies:
-            '38099c4d247ca82d9dee8d8222d6e799fe64f8c582c9e0943f255f6bcd3f9c01',
+            '73942e4fbbd8b78fd92742b471c1754cbb8fb64fa2443d1c4589865dcf2041b7',
         id: {
             accountSize: 50_000,
             firm: FirmId.TopStep,

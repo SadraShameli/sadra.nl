@@ -12,7 +12,6 @@ export const dutchRoundsPageMessages: Translated<typeof roundsPageMessages> = {
             firm: 'Firm',
             meanMultiple: 'Gemiddeld rendement tot nu toe',
             rounds: 'Rondes',
-            sample: 'Resultaten',
             sharePositive: 'Rondes met winst',
         },
         info: 'Alleen gesloten rondes tellen mee, elk met het rendement tot nu toe. Accounts in een gesloten ronde kunnen nog actief zijn en later uitbetalen.',
@@ -59,7 +58,7 @@ export const dutchRoundsPageMessages: Translated<typeof roundsPageMessages> = {
         overrideBudgetHint:
             'Het budget is op. Zet dit aan om toch accounts toe te voegen.',
         purchasedOn: 'Gekocht op {date}',
-        save: 'Ronde opslaan',
+        save: 'Opslaan',
         saved: '{name} opgeslagen.',
     },
     lead: 'Een ronde is een groep accounts die je samen koopt met één budget.',
@@ -101,7 +100,7 @@ export const dutchRoundsPageMessages: Translated<typeof roundsPageMessages> = {
             '{count, plural, one {{attempts} poging} other {{attempts} pogingen}}, snelle schatting {estimate}',
         chanceKnown:
             'De kans op verlies komt uit {draws} trekkingen uit je eigen beëindigde pogingen.',
-        chanceMissing: 'Nog geen kans op verlies: {reason}.',
+        chanceMissing: 'Kans op verlies nog niet bekend: {reason}.',
         closedOn: 'Gesloten {date}',
         columns: {
             budget: 'Uitgegeven',
@@ -120,12 +119,12 @@ export const dutchRoundsPageMessages: Translated<typeof roundsPageMessages> = {
         emptyTitle: 'Nog geen rondes',
         emptyWithoutAccounts:
             'Voeg je eerste account toe. Daarna kun je accounts groeperen die je samen hebt gekocht.',
-        endedMultiple: 'Beëindigde accounts {multiple}',
+        endedMultiple: 'Beëindigd {multiple}',
         inDays: 'in {days}',
         infoCycle:
             'De dagen onder een rendement lopen van de eerste kosten tot de laatste payout van een gesloten ronde.',
         infoReturn:
-            'Rendement tot nu toe: payouts voor elke uitgegeven dollar, dus 1× betekent dat je je geld terug hebt. “Beëindigde accounts” telt alleen de accounts die verloren of gesloten zijn.',
+            'Rendement tot nu toe: payouts voor elke uitgegeven dollar, dus 1× betekent dat je je geld terug hebt. “Beëindigd” telt alleen de accounts die verloren of gesloten zijn.',
         table: 'Rondes',
         title: 'Je rondes',
     },

@@ -64,13 +64,14 @@ export function ExternalFirmPicker({
         ),
     ];
     const options = ledgerOnlyFirmOptions(format, known);
+    const listError = isNaming ? null : error;
     const errorProperties =
-        error === null
+        listError === null
             ? {}
             : { 'aria-describedby': FIRM_ERROR_ID, 'aria-invalid': true };
     return (
         <div className="flex flex-col gap-4">
-            <Field data-invalid={error !== null}>
+            <Field data-invalid={listError !== null}>
                 <FieldLabel htmlFor="account-ledger-firm">
                     {t('form.plan.firm')}
                 </FieldLabel>
@@ -137,13 +138,14 @@ export function ExternalFirmPicker({
                         )}
                     </SelectContent>
                 </Select>
-                {error !== null && (
-                    <FieldError id={FIRM_ERROR_ID}>{error}</FieldError>
+                {listError !== null && (
+                    <FieldError id={FIRM_ERROR_ID}>{listError}</FieldError>
                 )}
             </Field>
             {onCreate !== null && isNaming && (
                 <NewFirmField
                     externalFirms={known}
+                    isRequired={error !== null}
                     onCreate={onCreate}
                     onCreated={(firm) => {
                         setCreated((current) => [...current, firm]);
@@ -161,16 +163,20 @@ export function ExternalFirmPicker({
 
 function NewFirmField({
     externalFirms,
+    isRequired,
     onCreate,
     onCreated,
 }: {
     readonly externalFirms: readonly ExternalFirmName[];
+    readonly isRequired: boolean;
     readonly onCreate: CreateExternalFirm;
     readonly onCreated: (firm: ExternalFirmName) => void;
 }) {
     const { t } = useText('propAccountDetail');
     const [name, setName] = useState('');
-    const [problem, setProblem] = useState<null | string>(null);
+    const [ownProblem, setProblem] = useState<null | string>(null);
+    const problem =
+        ownProblem ?? (isRequired ? t('form.picker.nameAndAdd') : null);
     const [isCreating, setIsCreating] = useState(false);
     const add = async () => {
         const nameError = externalFirmNameError(name, externalFirms);
@@ -203,6 +209,7 @@ function NewFirmField({
                     autoComplete="off"
                     id="account-new-firm"
                     onChange={(event) => {
+                        setProblem(null);
                         setName(event.target.value);
                     }}
                     onKeyDown={(event) => {

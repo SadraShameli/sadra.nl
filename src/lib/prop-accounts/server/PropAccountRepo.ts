@@ -1340,13 +1340,13 @@ function listTooLargeError(record: PropRecord, limit: number): string {
         case PropRecord.Snapshot:
         case PropRecord.Violation: {
             return errorText('propAccounts.storedRecord.listTooLarge', {
-                limit: String(limit),
+                limit,
                 record: recordErrorOf(record),
             });
         }
         case PropRecord.Event: {
             return errorText('propAccounts.storedRecord.listTooLargeEvents', {
-                limit: String(limit),
+                limit,
             });
         }
     }

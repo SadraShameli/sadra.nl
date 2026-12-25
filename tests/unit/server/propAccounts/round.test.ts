@@ -575,8 +575,8 @@ describe('propAccounts.round', () => {
             ),
         );
         expect(shape.data.code).toBe('CONFLICT');
-        expect(shape.message).toContain('"September round"');
-        expect(shape.message).toContain('2026-09-20');
+        expect(shape.message).toContain('“September round”');
+        expect(shape.message).toContain('20 Sep 2026');
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.RoundClosed),
         );
@@ -594,7 +594,7 @@ describe('propAccounts.round', () => {
             ),
         );
         expect(shape.data.code).toBe('BAD_REQUEST');
-        expect(shape.message).toContain('2026-09-01');
+        expect(shape.message).toContain('1 Sep 2026');
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.OutOfOrderEvent),
         );

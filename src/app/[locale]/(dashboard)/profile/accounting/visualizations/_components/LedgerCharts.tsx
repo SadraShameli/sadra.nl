@@ -110,6 +110,7 @@ export function AccountingBookedFlowCharts({
                         key={metric.key}
                         metrics={[metric]}
                         points={view.series}
+                        scaledWith={charts.map((chart) => chart.metric)}
                         size={ChartSize.Compact}
                         title={title}
                     />
@@ -351,12 +352,8 @@ export function AccountingReturnCharts({
     const charts = [
         {
             description: t('incomeReturnDescription'),
-            metrics: [
-                metrics.income,
-                metrics.spending,
-                metrics.net,
-                metrics.returnOnSpending,
-            ],
+            metrics: [metrics.income, metrics.spending, metrics.net],
+            returns: metrics.returnOnSpending,
             title: t('incomeReturnTitle'),
         },
         {
@@ -365,8 +362,8 @@ export function AccountingReturnCharts({
                 metrics.runningIncome,
                 metrics.runningSpending,
                 metrics.runningNet,
-                metrics.runningReturn,
             ],
+            returns: metrics.runningReturn,
             title: t('cumulativeTitle'),
         },
     ];
@@ -403,13 +400,14 @@ export function AccountingReturnCharts({
                     },
                 ]}
             />
-            {charts.map(({ description, metrics: shown, title }) =>
+            {charts.map(({ description, metrics: shown, returns, title }) =>
                 notice === null ? (
                     <AccountingChart
                         description={description}
                         key={title}
                         metrics={shown}
                         points={series}
+                        tableMetrics={[returns]}
                         title={title}
                     />
                 ) : (

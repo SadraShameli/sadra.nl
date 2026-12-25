@@ -22,8 +22,7 @@ import { SkeletonText } from '~/components/ui/skeleton';
 import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { type RunStatus } from '~/lib/accounting/runs/types';
 import { Link } from '~/lib/i18n/navigation';
-import { sentenceOf } from '~/lib/i18n/sentenceOf';
-import { useErrorText, useText } from '~/lib/i18n/useText';
+import { useText } from '~/lib/i18n/useText';
 import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
@@ -32,6 +31,7 @@ import { RunFigures } from './RunFigures';
 import { PostingQuestion, PostingReport, PostRunButton } from './RunPosting';
 import { RunStatusBadge } from './RunStatusBadge';
 import { useBookingEdits } from './useBookingEdits';
+import { useFailureText } from './useFailureText';
 import { type PostingCounts, useRunPosting } from './useRunPosting';
 
 type RunDetailData = RouterOutputs['accounting']['runs']['get'];
@@ -47,7 +47,7 @@ const NO_BOOKINGS: Booking[] = [];
 const NO_BREAK_SPACE = '\u{A0}';
 
 const STEADY_TITLE_CLASS =
-    '**:data-[slot=card-header]:[&>div]:min-h-10 md:**:data-[slot=card-header]:[&>div]:min-h-9';
+    'md:**:data-[slot=card-header]:[&>div:first-child]:flex md:**:data-[slot=card-header]:[&>div:first-child]:min-h-9 md:**:data-[slot=card-header]:[&>div:first-child]:items-center';
 
 export function RunDetail({ initial }: { initial: RunDetailData | undefined }) {
     const { format, t } = useText('accounting.runs.detail');
@@ -55,7 +55,7 @@ export function RunDetail({ initial }: { initial: RunDetailData | undefined }) {
     const label = useTranslations('accounting.labels');
     const loads = useTranslations('accounting.labels.loads');
     const navigation = useTranslations('navigation');
-    const translateError = useErrorText();
+    const failureText = useFailureText();
     const formatDateTime = useDisplayDateTime();
     const api = useTRPC();
     const queryClient = useQueryClient();
@@ -188,11 +188,8 @@ export function RunDetail({ initial }: { initial: RunDetailData | undefined }) {
                         <AlertCircle className="size-4" />
                         <AlertDescription>
                             <p className="m-0">
-                                {sentenceOf(
-                                    translateError(
-                                        run.summary?.errorText ??
-                                            run.errorMessage,
-                                    ),
+                                {failureText(
+                                    run.summary?.errorText ?? run.errorMessage,
                                 )}
                             </p>
                             <Button
@@ -235,7 +232,7 @@ export function RunDetail({ initial }: { initial: RunDetailData | undefined }) {
                                     question={
                                         run.isInterrupted
                                             ? PostingQuestion.Continue
-                                            : PostingQuestion.None
+                                            : PostingQuestion.Post
                                     }
                                     targetLabel={targetLabel}
                                 />
@@ -251,6 +248,10 @@ export function RunDetail({ initial }: { initial: RunDetailData | undefined }) {
                                 postedText({
                                     counts: posting.counts,
                                     isInterrupted: run.isInterrupted,
+                                    isPosting:
+                                        posting.isSending ||
+                                        (run.status === 'posting' &&
+                                            !run.isInterrupted),
                                     t: pushText,
                                     total: bookings.length,
                                 })
@@ -280,16 +281,19 @@ export function RunDetail({ initial }: { initial: RunDetailData | undefined }) {
 function postedText({
     counts: { failed, posted },
     isInterrupted,
+    isPosting,
     t,
     total,
 }: {
     readonly counts: PostingCounts;
     readonly isInterrupted: boolean;
+    readonly isPosting: boolean;
     readonly t: ReturnType<typeof useTranslations<'accounting.runs.push'>>;
     readonly total: number;
 }): string {
     const left = total - posted;
     if (left === 0) return t('allPosted', { count: total });
+    if (isPosting) return t('postingNow', { posted, total });
     if (isInterrupted) return t('unconfirmed', { left, posted });
     return posted === 0 && failed === 0
         ? t('nonePosted', { count: total })

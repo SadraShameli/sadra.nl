@@ -5,7 +5,7 @@ export const dutchLiveMessages: Translated<typeof liveMessages> = {
     basis: 'Uit {trials} simulaties van één jaar ({days} handelsdagen). ± is de marge van de simulatie.',
     bustProbability: 'Kans om het account te verliezen',
     chooseInstrument: 'Kies een instrument',
-    daysToBust: 'Dagen tot het account verloren is',
+    daysToBust: 'Als het verloren gaat, na',
     daysToFirstWithdrawal: 'Dagen tot de eerste opname',
     expectedAnnualWithdrawals: 'Opnames per jaar, gemiddeld',
     inactivityClosure: 'Gesloten omdat je niet handelde',
@@ -35,9 +35,11 @@ export const dutchLiveMessages: Translated<typeof liveMessages> = {
     refusal: {
         cushion:
             'De live-drawdown van dit plan komt nooit vast te staan, dus een live account is niet te berekenen.',
+        instrument: 'Kies een instrument.',
         'payout-request':
             'Vul bij je invoer een payoutbedrag boven $ 0 in, of laat het leeg.',
         sizing: 'Kies eerst een instrument en een stop.',
+        stop: 'Vul nog een stop in.',
     },
     title: 'Wat je kunt verwachten',
     withdrawalsByHorizon: 'Opnames in dit jaar, midden',

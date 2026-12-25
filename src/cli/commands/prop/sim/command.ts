@@ -655,7 +655,7 @@ function formatMinimumBudget(
 function formatNoPayout(probability: null | number, trials: number): string {
     return probability === null
         ? formatQuantityReason(EconomicsReason.InvalidInput)
-        : `${formatSimulatedShare(probability, trials, 3)} (ignores payout size)`;
+        : `${formatSimulatedShare(probability, trials)} (ignores payout size)`;
 }
 
 function formatQuantityReason(reason: EconomicsReason): string {

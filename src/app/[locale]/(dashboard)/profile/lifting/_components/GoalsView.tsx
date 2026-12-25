@@ -7,6 +7,7 @@ import { useMemo } from 'react';
 import { toast } from 'sonner';
 
 import { labelColumn } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/labelColumn';
+import { NARROW_DATE_AFTER_NUMBER_CLASS } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/tableSpacing';
 import { StatusBadge, StatusBadgeTone } from '~/components/dashboard';
 import { DisplayDate } from '~/components/DisplayDate';
 import { LoadNotice } from '~/components/LoadedContent';
@@ -41,7 +42,6 @@ import { GOAL_STATUS, type GoalStatus } from '~/lib/lifting/types';
 import { routes } from '~/lib/site/routes';
 import { useTRPC } from '~/trpc/react';
 
-import { AddGoal } from './AddGoal';
 import { GoalCalendar } from './GoalCalendar';
 import {
     currentGoalText,
@@ -353,7 +353,6 @@ export function GoalsView() {
             <div className="flex flex-col gap-6">
                 {notices}
                 <EmptyStatePanel
-                    action={<AddGoal />}
                     description={t('goals.emptyDescription')}
                     icon={Target}
                     title={t('goals.emptyTitle')}
@@ -396,7 +395,6 @@ export function GoalsView() {
                         <NoMatchesState icon={Target} noun={t('goals.noun')} />
                     }
                     filterPlaceholder={t('goals.search')}
-                    hasColumnsMenu
                     headerActions={(table) => (
                         <>
                             <DataTableFacetSelect
@@ -435,6 +433,7 @@ export function GoalsView() {
                     isLoading={isLoading}
                     rowId={(goal) => goal.id}
                     skeletonRows={EXPECTED_GOALS}
+                    tableClassName={NARROW_DATE_AFTER_NUMBER_CLASS}
                 />
             </ToolPanel>
             <GoalCalendar

@@ -745,7 +745,9 @@ function buildSimOutputs(
     let firstPayoutCount = 0;
     let grossWinsSum = 0;
     let grossLossesSum = 0;
-    let passingTradesSum = 0;
+    let passingLossesSum = 0;
+    let passingNetRSum = 0;
+    let passingWinsSum = 0;
     let passingTrialsCount = 0;
     let tradesTakenSum = 0;
     let riskTakenSum = 0;
@@ -771,6 +773,7 @@ function buildSimOutputs(
     const creditInclusiveNets: number[] = [];
     const slotDays: number[] = [];
     const trialNets: number[] = [];
+    const sampleDrawdownCurves: number[][] = [];
     const sampleEquityCurves: number[][] = [];
     const finalBalances: number[] = [];
     const maxDrawdowns: number[] = [];
@@ -803,6 +806,7 @@ function buildSimOutputs(
                 r.firstPayoutDay + rebuyLagDays * (r.attemptsUsed - 1);
             firstPayoutCount += 1;
         }
+        if (r.drawdownCurve) sampleDrawdownCurves.push(r.drawdownCurve);
         if (r.equityCurve) sampleEquityCurves.push(r.equityCurve);
         finalBalances.push(r.finalBalance);
         maxDrawdowns.push(r.maxDrawdown);
@@ -812,7 +816,9 @@ function buildSimOutputs(
         tradesTakenSum += r.tradesTaken;
         riskTakenSum += r.riskTaken;
         if (hasPassedEval(r.outcome)) {
-            passingTradesSum += r.evalTradesAtPass;
+            passingLossesSum += r.evalLossesAtPass;
+            passingNetRSum += r.evalNetRAtPass;
+            passingWinsSum += r.evalWinsAtPass;
             passingTrialsCount += 1;
         }
         if (r.had5LossStreak) had5LossCount += 1;
@@ -887,8 +893,8 @@ function buildSimOutputs(
             : grossWinsSum > 0
               ? Infinity
               : 0;
-    const tradesPerSuccessfulAttempt =
-        passingTrialsCount > 0 ? passingTradesSum / passingTrialsCount : 0;
+    const perPassingTrial = (sum: number) =>
+        passingTrialsCount > 0 ? sum / passingTrialsCount : 0;
     const roiOnCost = totalRoiOnCost(expectedNet, expectedTotalCost);
 
     const failedAttempts = attemptsSum - reachedFundedCount;
@@ -1119,10 +1125,12 @@ function buildSimOutputs(
         initialThreshold: plan.drawdown.initialThreshold(plan.accountSize),
         liveTransferContinuation,
         liveTransferProbability: liveTransferCount / trials,
+        lossesPerSuccessfulAttempt: perPassingTrial(passingLossesSum),
         maxDrawdownP50: percentile(maxDrawdowns, 50),
         maxDrawdownP95: percentile(maxDrawdowns, 95),
         maxLosingStreakP50: percentile(maxLosingStreaks, 50),
         maxLosingStreakP95: percentile(maxLosingStreaks, 95),
+        netRPerSuccessfulAttempt: perPassingTrial(passingNetRSum),
         netValues: trialNets.map((net) => net * m),
         payoutsPerFundedAccount,
         profitFactor,
@@ -1130,10 +1138,15 @@ function buildSimOutputs(
         risk5LossesPercent: had5LossCount / trials,
         risk10LossesPercent: had10LossCount / trials,
         roiOnCost,
+        sampleDrawdownCurves,
         sampleEquityCurves,
         slotDayValues: monthlySlotDays,
         timeoutProbability: counts['timeout-eval'] / trials,
-        tradesPerSuccessfulAttempt,
+        tradesPerCycle: tradesTakenSum / trials,
+        tradesPerSuccessfulAttempt: perPassingTrial(
+            passingWinsSum + passingLossesSum,
+        ),
+        winsPerSuccessfulAttempt: perPassingTrial(passingWinsSum),
     };
 }
 

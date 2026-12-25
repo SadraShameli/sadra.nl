@@ -48,8 +48,7 @@ export const dutchLedgerPageMessages: Translated<typeof ledgerPageMessages> = {
     lead: 'Al je payouts en kosten.',
     loadFailed: 'Het kasboek kon niet worden geladen',
     netNotEntered: 'netto niet ingevuld',
-    noMatchDescription: 'Geen payouts of kosten passen bij deze filters.',
-    noMatchTitle: 'Niets om te tonen',
+    noMatchTitle: 'Geen payouts of kosten gevonden',
     openAccounts: 'Je accounts openen',
     payoutLag: {
         days: '{days, select, 1 {1 dag} other {{days} dagen}}',
@@ -93,7 +92,7 @@ export const dutchLedgerPageMessages: Translated<typeof ledgerPageMessages> = {
         reportedTotal: 'Totaal volgens de firm',
         reportedTotalHint: 'Het totaal dat je firm op deze datum toont.',
         row: 'het totaal van {firm} op {date}',
-        save: 'Totaal opslaan',
+        save: 'Opslaan',
         saved: 'Totaal opgeslagen.',
         title: 'Controle met je firms',
         yourLedger: 'In je kasboek',

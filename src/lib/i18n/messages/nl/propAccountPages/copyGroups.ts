@@ -13,11 +13,11 @@ export const dutchCopyGroupsPageMessages: Translated<
     },
     delete: {
         button: '{name} verwijderen',
-        confirm: 'Groep verwijderen',
+        confirm: 'Verwijderen',
         deleted: '{name} verwijderd.',
         description:
             '{count, plural, =0 {De groep is leeg.} one {Het {members} account blijft bestaan.} other {De {members} accounts blijven bestaan.}} Alleen de groep wordt verwijderd.',
-        title: 'De copy group “{name}” verwijderen?',
+        title: '“{name}” verwijderen?',
     },
     emptyDescription:
         'Voeg een groep toe voor de accounts die je trade copier samen handelt.',
@@ -29,8 +29,10 @@ export const dutchCopyGroupsPageMessages: Translated<
     members: {
         account: 'Account',
         addAccountToGroup: '{account} aan een groep toevoegen',
+        addAccountToNewGroup: 'Copy group met {account} toevoegen',
         addTo: 'Account aan {group} toevoegen',
         addToGroup: 'Aan een groep toevoegen',
+        addToNewGroup: 'Copy group met dit account toevoegen',
         choose: 'Kies een account',
         chooseGroup: 'Kies een groep',
         group: 'Groep',
@@ -44,11 +46,10 @@ export const dutchCopyGroupsPageMessages: Translated<
         detail: '{summary}. {roster}. Accounts in verschillende fases ({stages}) hebben een andere grootte nodig, dus houd één fase in deze groep en haal de andere nu van de copier.',
         title: 'Accounts in verschillende fases',
     },
-    mixedSummary: '{stages} bij {firms}',
     name: 'Naam van de groep',
     rename: {
         button: '{name} bewerken',
-        save: 'Naam opslaan',
+        save: 'Opslaan',
     },
     simulation: {
         changed: 'De groep is gewijzigd. Voer de simulatie opnieuw uit.',
@@ -93,7 +94,9 @@ export const dutchCopyGroupsPageMessages: Translated<
         running: 'Simuleren…',
     },
     sizing: {
+        allAccounts: 'Alle accounts samen',
         appearsOnceLoaded: 'De grootte van de groep verschijnt hier.',
+        balanceDate: 'Saldo van {date}',
         belowOneContract:
             'Eén contract bij deze stop riskeert meer dan {accounts} mag nemen.',
         contracts: 'Contracten per account',
@@ -101,15 +104,13 @@ export const dutchCopyGroupsPageMessages: Translated<
         contractsHint: 'Vul je stop in om te zien hoeveel contracten passen.',
         contractsTitle: 'Contracten voor je stop',
         countBlock: 'Samen een payout aanvragen voor {accounts}: {reason}.',
+        decidedBy: 'Dat is nu {accounts}.',
         divergence:
             '{account} kan {ownRisk} nemen op trade {trade}, maar de groep neemt het laagste bedrag: {groupRisk}',
-        enterBalance:
-            'Vul het saldo van vandaag in om de grootte van de groep te zien.',
         exposureInfo:
             'Het meeste dat de groep op één dag kan verliezen, alle accounts samen.',
         failed: 'De grootte kon niet worden gecontroleerd',
         groupSize: 'Risico per trade voor elk account',
-        groupSizeCaption: 'Vanwege {accounts} op {date}',
         label: 'Grootte van {group}',
         ladderLabel: 'Risico per trade voor {group}',
         leftOut:
@@ -123,24 +124,26 @@ export const dutchCopyGroupsPageMessages: Translated<
             'Elk account neemt dezelfde trade, dus het account dat het minste mag riskeren bepaalt het.',
         maxDailyLoss: 'Meeste dat je op een dag kunt verliezen',
         memberStop: '{account}: {reason}',
-        openAccount: 'Account openen',
+        more: 'Trades, contracten en simulatie',
+        notCalculated: 'Niet berekend',
         payoutCountConcurrent:
             'Dit telt alle accounts die klaar zijn voor een payout alsof ze samen aanvragen.',
         payoutCountNotChecked:
             'Het aantal payouts bij deze firm is onbekend, dus de payoutlimiet is niet gecontroleerd.',
+        perAccount: 'Trades per account',
         refused: 'Er past geen positie bij deze stop',
         refusedDetail: 'Eén contract riskeert al {risk}.',
-        shareOfCushion: '{share} van de buffer van alle accounts',
+        shareOfCushion: 'Dat is {share} van de buffer van alle accounts.',
         shortLadder:
             'De tabel gaat uit van een verlies op elke trade. Na {count, plural, one {{count, number} verlies} other {{count, number} verliezen}} op rij is er die dag geen volgende trade.',
-        staleTitle: 'Het saldo van {account} is van {date}, dat is te oud',
+        staleBalance: 'Saldo van {date}, te oud',
+        staleReason:
+            'Een eval of live account heeft het saldo van de laatste handelsdag nodig.',
+        staleShort: 'Saldo te oud',
         stateUnknown: 'het account kon niet worden gecontroleerd',
-        unreadableTitle:
-            'Geen grootte, omdat {account} niet kon worden gecontroleerd',
-        unsizedTitle: 'Voor {account} was geen grootte te berekenen',
     },
     summary:
-        '{stage, select, eval {{count, plural, one {{count, number} account} other {{count, number} accounts}} in evaluatie} funded {{count, plural, one {{count, number} funded account} other {{count, number} funded accounts}}} other {{count, plural, one {{count, number} live account} other {{count, number} live accounts}}}} bij {firms}',
+        '{stage, select, eval {{count, plural, one {{count, number} account} other {{count, number} accounts}} in evaluatie} funded {{count, plural, one {{count, number} funded account} other {{count, number} funded accounts}}} other {{count, plural, one {{count, number} live account} other {{count, number} live accounts}}}}',
     terms: {
         dailyCeiling: 'Stop bij {amount} winst op een dag.',
         dailyTrigger: 'Stop met handelen bij {amount} op een dag.',

@@ -6,7 +6,7 @@ export const dutchLiftingExercisesMessages: Translated<
 > = {
     add: 'Oefening toevoegen',
     added: 'Oefening toegevoegd.',
-    allEquipment: 'Al het materiaal',
+    allEquipment: 'Elk materiaal',
     allMuscles: 'Alle spieren',
     chooseEquipment: 'Kies materiaal',
     chooseForce: 'Kies een beweging',
@@ -15,7 +15,7 @@ export const dutchLiftingExercisesMessages: Translated<
     customOnly: 'Alleen eigen',
     deleted: 'Oefening verwijderd.',
     deleteDescription:
-        'De oefening verdwijnt uit de bibliotheek. Dit kan alleen zolang geen training haar gebruikt.',
+        'De oefening verdwijnt uit de bibliotheek. Dit kan alleen als geen enkele training de oefening gebruikt.',
     deleteTitle: '“{name}” verwijderen?',
     edit: 'Oefening bewerken',
     equipment: 'Materiaal',
@@ -40,16 +40,17 @@ export const dutchLiftingExercisesMessages: Translated<
     muscle: 'Belangrijkste spier',
     name: 'Naam',
     namePlaceholder: 'Chest-supported row',
-    noOwn: 'Je hebt nog geen eigen oefeningen. Voeg er een toe die niet in de bibliotheek staat.',
+    noOwnDescription: 'Voeg er een toe die niet in de bibliotheek staat.',
+    noOwnTitle: 'Je hebt nog geen eigen oefeningen',
     noun: 'oefeningen',
     personalRecords: 'Persoonlijke records',
     prsEmptyDescription:
-        'Log een paar sets van deze oefening en je records verschijnen hier.',
+        'Records en je geschatte 1RM komen uit sets met een gewicht. Log bij een oefening op lichaamsgewicht het gewicht dat je toevoegt.',
     saved: 'Oefening opgeslagen.',
     search: 'Oefeningen zoeken',
     searchForOthers: 'Zoek om de andere te vinden.',
     trendEmptyDescription:
-        'Log een paar sets van deze oefening om je geschatte 1RM te zien.',
+        'In deze periode zijn er geen sets. Kies een langere.',
     trendPeriod: 'Periode van de trend',
     trendTitle: 'Geschatte 1RM',
     watchDemo: 'Demo bekijken',

@@ -6,8 +6,8 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
         email: 'E-mail',
         emailPlaceholder: 'jij@voorbeeld.nl',
         heading: {
-            before: 'Neem',
-            emphasis: 'contact op',
+            before: '',
+            emphasis: 'Contact',
         },
         lead: 'Voor een project, een vraag of gewoon een groet.',
         leaveEmpty: 'Laat dit leeg',
@@ -115,7 +115,7 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
                 role: 'Geautomatiseerd tradingplatform',
             },
         },
-        readingsBody: 'Bekijk de metingen van nu.',
+        readingsBody: 'Gemeten door mijn apparaten in Nederland.',
         sensorHubBody:
             'Apparaten die ik bouwde om klimaat en geluidssterkte te meten.',
         songOnRepeat: 'Het nummer dat ik nu veel draai, op Spotify',

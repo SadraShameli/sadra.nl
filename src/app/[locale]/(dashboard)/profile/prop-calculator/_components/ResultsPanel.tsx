@@ -11,15 +11,19 @@ import { Card, CardContent } from '~/components/ui/card';
 import { Toggle } from '~/components/ui/toggle';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { useText } from '~/lib/i18n/useText';
-import { type Plan, type SimOutputs } from '~/lib/prop-calculator';
+import { ONE_CENT, type Plan, type SimOutputs } from '~/lib/prop-calculator';
 import { shareOfTrialsText } from '~/lib/prop-calculator/simulator';
+import { mean } from '~/lib/prop-calculator/stats';
 
 import { readyValue } from './bankroll/bankrollStatItems';
 import AttemptEconomicsCard from './economics/AttemptEconomicsCard';
 import { attemptEconomicsCardModel } from './economics/attemptEconomicsModel';
 import { describeFirstPayoutGate } from './firstPayoutGate';
+import { OUTDATED_CLASS } from './invalidInputs';
 import { kpiDescription } from './kpiDescriptions';
 import { SAMPLE_AMOUNT, SAMPLE_SHARE } from './pendingSamples';
+import { readablePlanName } from './readablePlanName';
+import { type ToolPagesText } from './ToolPagesText';
 import { type ToolsText } from './ToolsText';
 import { type PinnedScenario } from './useCalculator';
 import { ValueOrMissing } from './ValueOrMissing';
@@ -54,6 +58,7 @@ interface KpiItemProperties {
 
 interface ResultsPanelProperties {
     fundedHorizonDays?: number;
+    isOutdated?: boolean;
     isPending: boolean;
     maxAttempts?: number;
     onPin: () => void;
@@ -65,6 +70,7 @@ interface ResultsPanelProperties {
 
 export default function ResultsPanel({
     fundedHorizonDays,
+    isOutdated = false,
     isPending,
     maxAttempts = 1,
     onPin,
@@ -73,8 +79,8 @@ export default function ResultsPanel({
     plan,
     result: latest,
 }: ResultsPanelProperties) {
+    const hasEval = !plan.isInstantFunded;
     const pinned = pinnedScenario?.result ?? null;
-    const pinnedName = pinnedScenario?.planName ?? '';
     const toolsText = useText('propTools');
     const { format, t } = toolsText;
     const pagesText = useText('propToolPages');
@@ -114,11 +120,7 @@ export default function ResultsPanel({
             : null;
     const dDays =
         pinned && latest
-            ? format.delta(
-                  latest.expectedDaysToPass,
-                  pinned.expectedDaysToPass,
-                  'days',
-              )
+            ? format.delta(latest.daysToPassP50, pinned.daysToPassP50, 'days')
             : null;
     const dNet =
         pinned && latest
@@ -180,11 +182,16 @@ export default function ResultsPanel({
                 </Toggle>
             }
             className="app-prop-calculator__results"
+            contentClassName={isOutdated ? OUTDATED_CLASS : undefined}
             data-state={isPending ? 'pending' : 'idle'}
             description={
-                pinned
-                    ? t('results.pinned', { plan: pinnedName })
-                    : t('results.pinHint')
+                isOutdated
+                    ? t('results.outdated')
+                    : pinnedScenario
+                      ? t('results.pinned', {
+                            plan: pinnedNameOf(pagesText, pinnedScenario),
+                        })
+                      : t('results.pinHint')
             }
             isComputing={isPending}
             title={t('results.title')}
@@ -196,80 +203,96 @@ export default function ResultsPanel({
                 <StatStrip
                     isLoading={latest === null}
                     items={[
-                        kpiItem(toolsText, {
-                            delta: dEvalPass,
-                            id: 'eval-pass',
-                            info: (
-                                <>
-                                    <p>
-                                        {kpiDescription(pagesText, 'evalPass')}
-                                    </p>
-                                    {show((result) => (
-                                        <p className="mt-2 text-xs tabular-nums">
-                                            {t('results.outcomeInfo', {
-                                                bust: shareOfTrialsText(
-                                                    format,
-                                                    result,
-                                                    result.bustProbability,
-                                                ),
-                                                bustedFunded: shareOfTrialsText(
-                                                    format,
-                                                    result,
-                                                    result.fundedBustProbability,
-                                                ),
-                                                pass: shareOfTrialsText(
-                                                    format,
-                                                    result,
-                                                    result.evalPassProbability,
-                                                ),
-                                                survive: shareOfTrialsText(
-                                                    format,
-                                                    result,
-                                                    result.fundedSurvivalProbability,
-                                                ),
-                                                timeout: shareOfTrialsText(
-                                                    format,
-                                                    result,
-                                                    result.timeoutProbability,
-                                                ),
-                                            })}
-                                        </p>
-                                    ))}
-                                </>
-                            ),
-                            label: t('column.evalPass'),
-                            pendingSub: (
-                                <SampledSentence
-                                    write={(sampled) =>
-                                        t('results.outcomeSub', {
-                                            bust: sampled(sampleShare),
-                                            timeout: sampled(sampleShare),
-                                        })
-                                    }
-                                />
-                            ),
-                            sub: show((result) =>
-                                t('results.outcomeSub', {
-                                    bust: shareOfTrialsText(
-                                        format,
-                                        result,
-                                        result.bustProbability,
-                                    ),
-                                    timeout: shareOfTrialsText(
-                                        format,
-                                        result,
-                                        result.timeoutProbability,
-                                    ),
-                                }),
-                            ),
-                            value: show((result) =>
-                                shareOfTrialsText(
-                                    format,
-                                    result,
-                                    result.evalPassProbability,
-                                ),
-                            ),
-                        }),
+                        ...(hasEval
+                            ? [
+                                  kpiItem(toolsText, {
+                                      delta: dEvalPass,
+                                      id: 'eval-pass',
+                                      info: (
+                                          <>
+                                              <p>
+                                                  {kpiDescription(
+                                                      pagesText,
+                                                      'evalPass',
+                                                  )}
+                                              </p>
+                                              {show((result) => (
+                                                  <p className="mt-2 text-xs tabular-nums">
+                                                      {t(
+                                                          'results.outcomeInfo',
+                                                          {
+                                                              bust: shareOfTrialsText(
+                                                                  format,
+                                                                  result,
+                                                                  result.bustProbability,
+                                                              ),
+                                                              bustedFunded:
+                                                                  shareOfTrialsText(
+                                                                      format,
+                                                                      result,
+                                                                      result.fundedBustProbability,
+                                                                  ),
+                                                              pass: shareOfTrialsText(
+                                                                  format,
+                                                                  result,
+                                                                  result.evalPassProbability,
+                                                              ),
+                                                              survive:
+                                                                  shareOfTrialsText(
+                                                                      format,
+                                                                      result,
+                                                                      result.fundedSurvivalProbability,
+                                                                  ),
+                                                              timeout:
+                                                                  shareOfTrialsText(
+                                                                      format,
+                                                                      result,
+                                                                      result.timeoutProbability,
+                                                                  ),
+                                                          },
+                                                      )}
+                                                  </p>
+                                              ))}
+                                          </>
+                                      ),
+                                      label: t('column.evalPass'),
+                                      pendingSub: (
+                                          <SampledSentence
+                                              write={(sampled) =>
+                                                  t('results.outcomeSub', {
+                                                      bust: sampled(
+                                                          sampleShare,
+                                                      ),
+                                                      timeout:
+                                                          sampled(sampleShare),
+                                                  })
+                                              }
+                                          />
+                                      ),
+                                      sub: show((result) =>
+                                          t('results.outcomeSub', {
+                                              bust: shareOfTrialsText(
+                                                  format,
+                                                  result,
+                                                  result.bustProbability,
+                                              ),
+                                              timeout: shareOfTrialsText(
+                                                  format,
+                                                  result,
+                                                  result.timeoutProbability,
+                                              ),
+                                          }),
+                                      ),
+                                      value: show((result) =>
+                                          shareOfTrialsText(
+                                              format,
+                                              result,
+                                              result.evalPassProbability,
+                                          ),
+                                      ),
+                                  }),
+                              ]
+                            : []),
                         kpiItem(toolsText, {
                             delta: dFundedSurvival,
                             id: 'funded-survive',
@@ -326,61 +349,75 @@ export default function ResultsPanel({
                                 ),
                             ),
                         }),
-                        kpiItem(toolsText, {
-                            delta: dDaysInverted,
-                            id: 'avg-days-to-pass',
-                            info: (
-                                <>
-                                    <p>
-                                        {kpiDescription(
-                                            pagesText,
-                                            'avgDaysToPass',
-                                        )}
-                                    </p>
-                                    {show((result) => (
-                                        <p className="mt-2 text-xs tabular-nums">
-                                            P25{' '}
-                                            <ValueOrMissing
-                                                reason={t(
-                                                    'missingReason.noPassDays',
-                                                )}
-                                                value={format.days(
-                                                    result.daysToPassP25,
-                                                )}
-                                            />{' '}
-                                            · P50{' '}
-                                            <ValueOrMissing
-                                                reason={t(
-                                                    'missingReason.noPassDays',
-                                                )}
-                                                value={format.days(
-                                                    result.daysToPassP50,
-                                                )}
-                                            />{' '}
-                                            · P75{' '}
-                                            <ValueOrMissing
-                                                reason={t(
-                                                    'missingReason.noPassDays',
-                                                )}
-                                                value={format.days(
-                                                    result.daysToPassP75,
-                                                )}
-                                            />
-                                        </p>
-                                    ))}
-                                </>
-                            ),
-                            label: t('results.avgDaysToPass'),
-                            ...knownSub(minDaysText),
-                            value: show((result) => (
-                                <ValueOrMissing
-                                    reason={t('missingReason.noPassDays')}
-                                    value={format.days(
-                                        result.expectedDaysToPass,
-                                    )}
-                                />
-                            )),
-                        }),
+                        ...(hasEval
+                            ? [
+                                  kpiItem(toolsText, {
+                                      delta: dDaysInverted,
+                                      id: 'avg-days-to-pass',
+                                      info: (
+                                          <>
+                                              <p>
+                                                  {kpiDescription(
+                                                      pagesText,
+                                                      'avgDaysToPass',
+                                                  )}
+                                              </p>
+                                              {show((result) => (
+                                                  <p className="mt-2 text-xs tabular-nums">
+                                                      {t.rich(
+                                                          'results.daysToPassInfo',
+                                                          {
+                                                              average: () => (
+                                                                  <ValueOrMissing
+                                                                      reason={t(
+                                                                          'missingReason.noPassDays',
+                                                                      )}
+                                                                      value={format.days(
+                                                                          result.expectedDaysToPass,
+                                                                      )}
+                                                                  />
+                                                              ),
+                                                              quick: () => (
+                                                                  <ValueOrMissing
+                                                                      reason={t(
+                                                                          'missingReason.noPassDays',
+                                                                      )}
+                                                                      value={format.days(
+                                                                          result.daysToPassP25,
+                                                                      )}
+                                                                  />
+                                                              ),
+                                                              slow: () => (
+                                                                  <ValueOrMissing
+                                                                      reason={t(
+                                                                          'missingReason.noPassDays',
+                                                                      )}
+                                                                      value={format.days(
+                                                                          result.daysToPassP75,
+                                                                      )}
+                                                                  />
+                                                              ),
+                                                          },
+                                                      )}
+                                                  </p>
+                                              ))}
+                                          </>
+                                      ),
+                                      label: t('results.daysToPass'),
+                                      ...knownSub(minDaysText),
+                                      value: show((result) => (
+                                          <ValueOrMissing
+                                              reason={t(
+                                                  'missingReason.noPassDays',
+                                              )}
+                                              value={format.days(
+                                                  result.daysToPassP50,
+                                              )}
+                                          />
+                                      )),
+                                  }),
+                              ]
+                            : []),
                         kpiItem(toolsText, {
                             delta: dCostInverted,
                             id: 'total-cost',
@@ -395,7 +432,7 @@ export default function ResultsPanel({
                                         result={latest}
                                     />
                                 ),
-                            label: t('results.totalCost'),
+                            label: t('column.cost'),
                             pendingSub: (
                                 <SampledSentence
                                     write={(sampled) =>
@@ -405,13 +442,7 @@ export default function ResultsPanel({
                                     }
                                 />
                             ),
-                            sub: show((result) =>
-                                t('results.p90Budget', {
-                                    amount: format.currency(
-                                        result.expectedSpendP90,
-                                    ),
-                                }),
-                            ),
+                            sub: show((result) => spendText(toolsText, result)),
                             value: show((result) =>
                                 format.currency(result.expectedTotalCost),
                             ),
@@ -460,35 +491,7 @@ export default function ResultsPanel({
                                     </p>
                                     {show((result) => (
                                         <p className="mt-2 text-xs tabular-nums">
-                                            {result.copyAccounts > 1
-                                                ? t(
-                                                      'results.monthlyNetInfoCopies',
-                                                      {
-                                                          accounts: String(
-                                                              result.copyAccounts,
-                                                          ),
-                                                          cost: format.currency(
-                                                              result.expectedTotalCost,
-                                                          ),
-                                                          gross: format.currency(
-                                                              result.expectedGrossPayout,
-                                                          ),
-                                                          net: format.currency(
-                                                              result.expectedNet,
-                                                          ),
-                                                      },
-                                                  )
-                                                : t('results.monthlyNetInfo', {
-                                                      cost: format.currency(
-                                                          result.expectedTotalCost,
-                                                      ),
-                                                      gross: format.currency(
-                                                          result.expectedGrossPayout,
-                                                      ),
-                                                      net: format.currency(
-                                                          result.expectedNet,
-                                                      ),
-                                                  })}
+                                            {monthlyNetSum(toolsText, result)}
                                         </p>
                                     ))}
                                 </>
@@ -538,11 +541,14 @@ export default function ResultsPanel({
                                                       'evPerAttempt',
                                                   )}
                                               </p>
-                                              {attemptEconomics?.formula && (
-                                                  <p className="mt-2 text-xs tabular-nums">
-                                                      {attemptEconomics.formula}
-                                                  </p>
-                                              )}
+                                              {hasEval &&
+                                                  attemptEconomics?.formula && (
+                                                      <p className="mt-2 text-xs tabular-nums">
+                                                          {
+                                                              attemptEconomics.formula
+                                                          }
+                                                      </p>
+                                                  )}
                                           </>
                                       ),
                                       label: t('results.evPerAttempt'),
@@ -661,30 +667,40 @@ export default function ResultsPanel({
                                 />
                             )),
                         }),
-                        kpiItem(toolsText, {
-                            id: 'trades-per-pass',
-                            info: (
-                                <p>
-                                    {kpiDescription(pagesText, 'tradesPerPass')}
-                                </p>
-                            ),
-                            label: t('results.tradesPerPass'),
-                            ...knownSub(t('results.tradesPerPassSub')),
-                            value: show((result) => (
-                                <ValueOrMissing
-                                    reason={t('missingReason.noPass')}
-                                    value={
-                                        result.tradesPerSuccessfulAttempt > 0
-                                            ? String(
-                                                  Math.round(
-                                                      result.tradesPerSuccessfulAttempt,
-                                                  ),
-                                              )
-                                            : null
-                                    }
-                                />
-                            )),
-                        }),
+                        ...(hasEval
+                            ? [
+                                  kpiItem(toolsText, {
+                                      id: 'trades-per-pass',
+                                      info: (
+                                          <p>
+                                              {kpiDescription(
+                                                  pagesText,
+                                                  'tradesPerPass',
+                                              )}
+                                          </p>
+                                      ),
+                                      label: t('results.tradesPerPass'),
+                                      ...knownSub(
+                                          t('results.tradesPerPassSub'),
+                                      ),
+                                      value: show((result) => (
+                                          <ValueOrMissing
+                                              reason={t('missingReason.noPass')}
+                                              value={
+                                                  result.tradesPerSuccessfulAttempt >
+                                                  0
+                                                      ? String(
+                                                            Math.round(
+                                                                result.tradesPerSuccessfulAttempt,
+                                                            ),
+                                                        )
+                                                      : null
+                                              }
+                                          />
+                                      )),
+                                  }),
+                              ]
+                            : []),
                         kpiItem(toolsText, {
                             id: 'max-drawdown',
                             info: (
@@ -711,15 +727,26 @@ export default function ResultsPanel({
                             ),
                             label: t('results.maxDrawdown'),
                             sub: show((result) =>
-                                t('results.p50', {
-                                    value: format.currency(
-                                        result.maxDrawdownP50,
-                                    ),
-                                }),
+                                result.maxDrawdownP95 > 0
+                                    ? t('results.p50', {
+                                          value: format.currency(
+                                              result.maxDrawdownP50,
+                                          ),
+                                      })
+                                    : null,
                             ),
-                            value: show((result) =>
-                                format.currency(result.maxDrawdownP95),
-                            ),
+                            value: show((result) => (
+                                <ValueOrMissing
+                                    reason={t('missingReason.noTrade')}
+                                    value={
+                                        result.maxDrawdownP95 > 0
+                                            ? format.currency(
+                                                  result.maxDrawdownP95,
+                                              )
+                                            : null
+                                    }
+                                />
+                            )),
                         }),
                     ]}
                 />
@@ -728,6 +755,7 @@ export default function ResultsPanel({
             {fundedHorizonDays !== undefined && (
                 <AttemptEconomicsCard
                     fundedHorizonDays={fundedHorizonDays}
+                    hasEval={hasEval}
                     model={attemptEconomics}
                 />
             )}
@@ -805,11 +833,7 @@ export default function ResultsPanel({
                                 ),
                                 label: t('results.grossSpend'),
                                 sub: show((result) =>
-                                    t('results.p90BudgetColon', {
-                                        amount: format.currency(
-                                            result.expectedSpendP90,
-                                        ),
-                                    }),
+                                    spendText(toolsText, result),
                                 ),
                                 value: show((result) =>
                                     format.currency(result.expectedGrossSpend),
@@ -926,6 +950,10 @@ function CostBreakdownBody({ plan, result }: CostBreakdownBodyProperties) {
     );
 }
 
+function isWholeAmount(value: number): boolean {
+    return Math.round(value) !== 0;
+}
+
 function knownSub(
     text: ReactNode,
 ): Pick<KpiItemProperties, 'pendingSub' | 'sub'> {
@@ -963,6 +991,22 @@ function kpiItem(
     };
 }
 
+function monthlyNetSum({ format, t }: ToolsText, result: SimOutputs): string {
+    return t('results.monthlyNetInfo', {
+        accounts: String(result.copyAccounts),
+        cost: format.currency(result.expectedTotalCost),
+        credit: format.currency(result.expectedHorizonCredit),
+        days: format.count(mean(result.slotDayValues)),
+        gross: format.currency(result.expectedGrossPayout),
+        hasCopies: result.copyAccounts > 1 ? 'yes' : 'no',
+        hasCredit: isWholeAmount(result.expectedHorizonCredit) ? 'yes' : 'no',
+        hasLive: isWholeAmount(result.expectedLiveTransferCash) ? 'yes' : 'no',
+        live: format.currency(result.expectedLiveTransferCash),
+        month: format.currency(result.expectedMonthlyNet),
+        net: format.currency(result.expectedNet),
+    });
+}
+
 function perTrialFeeValue(
     format: LocaleFormat,
     listedPerAccount: number,
@@ -977,4 +1021,21 @@ function perTrialFeeValue(
             ? (perTrial * listedPerAccount) / perAccount
             : listedPerAccount;
     return `${format.currency(listedPerTrial)} → ${format.currency(perTrial)}`;
+}
+
+function pinnedNameOf(
+    pagesText: ToolPagesText,
+    { firm, plan }: PinnedScenario,
+): string {
+    return `${firm.displayName} ${readablePlanName(pagesText, plan)}`;
+}
+
+function spendText(
+    { format, t }: ToolsText,
+    result: Pick<SimOutputs, 'expectedSpendP90' | 'expectedTotalCost'>,
+): string {
+    const { expectedSpendP90, expectedTotalCost } = result;
+    return Math.abs(expectedSpendP90 - expectedTotalCost) <= ONE_CENT
+        ? t('results.fixedCost')
+        : t('results.p90Budget', { amount: format.currency(expectedSpendP90) });
 }

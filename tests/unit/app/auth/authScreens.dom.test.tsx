@@ -253,7 +253,7 @@ describe('code screen', () => {
             code: AuthErrorCode.TooManyCodes,
             text: 'Too many codes tried. Use the link in the email.',
         },
-        { code: undefined, text: 'We could not check that code.' },
+        { code: undefined, text: 'Could not check that code.' },
     ])('explains $code and empties the field', async ({ code, text }) => {
         const assign = stubLocationAssign();
         auth.emailOtp.mockResolvedValue({ error: { code } });
@@ -494,7 +494,7 @@ describe('sent link screen', () => {
             <LinkSent link={Promise.resolve(EmailLink.Verification)} />,
         );
         expect(pageText()).toContain(
-            'Enter your email and we’ll send you a new verification link.',
+            'Enter your email to get a new verification link.',
         );
         expect(pageText()).toContain('Get a new link');
         expect(pageText()).not.toContain('Check your email');
@@ -549,7 +549,7 @@ describe('password reset screens', () => {
         await typeInto('email', EMAIL);
         await submitForm();
         await vi.waitFor(() => {
-            expect(pageText()).toContain('Could not reach the server.');
+            expect(pageText()).toContain('No connection.');
         });
         expect(router.push).not.toHaveBeenCalled();
     });
@@ -653,7 +653,9 @@ describe('sign in with an unverified address', () => {
         });
         await submitForm();
         await vi.waitFor(() => {
-            expect(pageText()).toContain('Invalid email or password');
+            expect(pageText()).toContain(
+                'The email address or the password is not right',
+            );
         });
         expect(pageText()).not.toContain('Send a new verification link');
     });
@@ -683,7 +685,9 @@ describe('sign in and sign up screens', () => {
         await typeInto('password', PASSWORD);
         await submitForm();
         await vi.waitFor(() => {
-            expect(pageText()).toContain('Invalid email or password');
+            expect(pageText()).toContain(
+                'The email address or the password is not right',
+            );
         });
         expect(objectState('data-open')).toBe('false');
         await submitForm();
@@ -702,7 +706,7 @@ describe('sign in and sign up screens', () => {
         const errorId = name.getAttribute('aria-describedby') ?? '';
         expect(
             document.querySelector(`#${CSS.escape(errorId)}`)?.textContent,
-        ).toBe('Enter a name.');
+        ).toBe('Enter your name.');
     });
 
     it('shows the same screen after sign up whatever the address is', async () => {
@@ -755,11 +759,11 @@ describe('sign in and sign up screens', () => {
         await fillSignup('Quartz-Lantern-Harbor-98');
         await submitForm();
         await vi.waitFor(() => {
-            expect(pageText()).toContain('Passwords do not match.');
+            expect(pageText()).toContain('The passwords are not the same.');
         });
         await typeInto('password', PASSWORD);
         await vi.waitFor(() => {
-            expect(pageText()).not.toContain('Passwords do not match.');
+            expect(pageText()).not.toContain('The passwords are not the same.');
         });
     });
 

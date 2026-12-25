@@ -10,7 +10,6 @@ import {
 import {
     accountsMessage,
     type AccountsPart,
-    AccountStage,
     datePart,
     dollarsPart,
     percentPart,
@@ -74,20 +73,16 @@ describe('alert text in Dutch', () => {
             }),
         );
         expect(one).toBe(
-            'Je kunt $ 5.000 opnemen bij Topstep, 63% van je totaal, uit 1 funded account met winst.',
+            'Je kunt $ 5.000 opnemen bij Topstep, 63% van wat al je funded accounts kunnen uitbetalen, uit 1 funded account met winst.',
         );
         expect(two).toContain('uit 2 funded accounts met winst.');
     });
 
-    it('names the stage and the date in Dutch', () => {
+    it('names the date in Dutch', () => {
         const message = accountsMessage('alerts.staleSnapshot.beforeSession', {
             asOf: datePart('2026-05-04'),
-            session: datePart('2026-05-05'),
-            stage: AccountStage.Eval,
         });
-        expect(dutch(message)).toBe(
-            'Het laatste saldo is van 4 mei 2026, van voor de handelsdag van 5 mei 2026. Vul het saldo van vandaag in voor advies over dit evalaccount',
-        );
+        expect(dutch(message)).toBe('Laatste saldo 4 mei 2026');
     });
 
     it('covers every message of the catalog with a translation of its own', () => {

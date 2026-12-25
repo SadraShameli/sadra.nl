@@ -125,6 +125,7 @@ function batchItems(
         },
         {
             id: 'funded-value-ratio',
+            info: t('bankroll.batch.fundedValueRatioInfo'),
             label: t('bankroll.batch.fundedValueRatio'),
             value: readyValue(result, (ready) =>
                 ready.fundedValueToAttemptCostRatio === null ? (
@@ -141,16 +142,16 @@ function batchItems(
             label: t('bankroll.batch.lossProbability'),
             value: readyValue(result, (ready) =>
                 ready.lossProbability === null ? (
-                    ready.lossProbabilityReason === null ? (
-                        <MissingValue
-                            reason={toolsText.t('missingReason.batchInputs')}
-                        />
-                    ) : (
-                        economicsReasonText(
-                            engineText,
-                            ready.lossProbabilityReason,
-                        )
-                    )
+                    <MissingValue
+                        reason={
+                            ready.lossProbabilityReason === null
+                                ? toolsText.t('missingReason.batchInputs')
+                                : economicsReasonText(
+                                      engineText,
+                                      ready.lossProbabilityReason,
+                                  )
+                        }
+                    />
                 ) : (
                     format.simulatedShare(
                         ready.lossProbability,

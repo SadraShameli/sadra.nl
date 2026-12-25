@@ -21,6 +21,7 @@ import {
     submitDialog,
     typeInto,
 } from '../../components/formDialog';
+import { confirmRowAction } from '../../components/rowActionsMenu';
 
 const backend = vi.hoisted(() => ({
     create: vi.fn<(input: unknown) => Promise<unknown>>(),
@@ -101,24 +102,25 @@ describe('the new credential dialog', () => {
     });
 
     it('says at the field that a Wise profile is needed and sends nothing', async () => {
-        typeInto(dialogField('Label'), 'Main');
-        typeInto(dialogField('API token'), TOKEN);
+        typeInto(dialogField('Name'), 'Main');
+        typeInto(dialogField('Key (API token)'), TOKEN);
         await submitDialog('Add connection', settle);
         expect(backend.create).not.toHaveBeenCalled();
         const alerts = [...document.querySelectorAll('[role="alert"]')].map(
             (alert) => alert.textContent,
         );
-        expect(alerts).toEqual(['Profile is required.']);
+        expect(alerts).toEqual(['Choose a profile.']);
     });
 
     it('forgets the token when it is cancelled', () => {
-        typeInto(dialogField('Label'), 'Main');
-        typeInto(dialogField('API token'), TOKEN);
+        typeInto(dialogField('Name'), 'Main');
+        typeInto(dialogField('Key (API token)'), TOKEN);
         cancelDialog();
+        confirmRowAction('Discard');
         expect(isDialogOpen()).toBe(false);
         openDialog();
-        expect(dialogField('API token').value).toBe('');
-        expect(dialogField('Label').value).toBe('');
+        expect(dialogField('Key (API token)').value).toBe('');
+        expect(dialogField('Name').value).toBe('');
     });
 
     it('leaves no copy of the token behind after a refused save', async () => {
@@ -129,12 +131,13 @@ describe('the new credential dialog', () => {
             success: true,
         });
         backend.create.mockRejectedValue(new Error('Could not save'));
-        typeInto(dialogField('Label'), 'Main');
-        typeInto(dialogField('API token'), TOKEN);
+        typeInto(dialogField('Name'), 'Main');
+        typeInto(dialogField('Key (API token)'), TOKEN);
         await submitDialog('Add connection', settle);
         expect(backend.create).toHaveBeenCalledOnce();
         expect(document.body.textContent).toContain('Could not save');
         cancelDialog();
+        confirmRowAction('Discard');
         await act(settle);
         expect(rememberedText()).not.toContain(TOKEN);
     });

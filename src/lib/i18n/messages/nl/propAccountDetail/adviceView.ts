@@ -80,14 +80,16 @@ export const dutchAccountDetailAdviceViewMessages: Translated<
         cashFromHere: 'Verwacht vanaf nu',
         costPerFunded: 'Kosten per funded account',
         creditFreeCash: 'Uitbetaald vanaf nu',
-        creditFreeMonthlyNet: 'Uitbetaald per maand',
+        creditFreeMonthlyNet: 'Netto zonder open payouts',
         daysToFunded: 'Dagen tot funded',
-        freshPassRate: 'Kans om te slagen, nieuwe eval',
+        freshFailDays: 'Dagen als een nieuwe eval mislukt',
+        freshPassDays: 'Dagen als een nieuwe eval slaagt',
+        freshPassRate: 'Kans eval halen, nieuwe eval',
         monthlyNet: 'Netto per maand',
         monthlyNetExpected: 'Verwacht per maand',
-        passRate: 'Kans om te slagen',
+        passRate: 'Kans eval halen',
         realizedCash: 'Uitbetaald vanaf nu',
-        realizedMonthlyNet: 'Uitbetaald per maand',
+        realizedMonthlyNet: 'Netto zonder open payouts',
         remainingCost: 'Kosten tot funded, vanaf nu',
         sessionsToPayout: 'Dagen tot de eerste payout',
     },
@@ -106,11 +108,9 @@ export const dutchAccountDetailAdviceViewMessages: Translated<
             'Elke gesimuleerde poging slaagde, maar dat betekent niet dat die van jou zeker slaagt.',
         fastest: 'Snelste ladder: {ladder}.',
         fastestFromState: 'Snelste ladder vanaf nu: {ladder}.',
-        freshAttempt:
-            'Een nieuwe eval: {passRate} kans om te slagen, {passDays} dagen als die slaagt, {failDays} dagen als die mislukt.',
         noneScored: 'Geen enkele ladder was te vergelijken.',
         recorded:
-            'Uit {date, select, none {een eerdere berekening} other {je berekening van {date}}}: {ladder}. {passRate} kans om te slagen, {days} dagen, {cost} per funded account.',
+            'Uit {date, select, none {een eerdere berekening} other {je berekening van {date}}}: {ladder}.',
         recordedStale: 'Dit resultaat is verouderd.',
     },
     limitName: {
@@ -150,8 +150,7 @@ export const dutchAccountDetailAdviceViewMessages: Translated<
         waitQualifyingDays:
             'Je hebt nog {count, plural, one {{count, number} payoutdag} other {{count, number} payoutdagen}} nodig.',
     },
-    simulations:
-        '{trials} simulaties{seed, select, none {} other { (nummer {seed})}}.',
+    simulations: '{trials} simulaties.',
     source: {
         documented: 'Jouw regels',
         'dp-at-state': 'Beste risico per trade, vanaf nu',

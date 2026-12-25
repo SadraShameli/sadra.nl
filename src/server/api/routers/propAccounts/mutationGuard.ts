@@ -388,9 +388,7 @@ function fromDatabaseError(
                     (error.constraint === null
                         ? undefined
                         : CHECK_CONSTRAINT_MESSAGES[error.constraint]) ??
-                    errorText('propAccounts.database.valueOutOfRange', {
-                        constraint: error.constraint ?? 'unknown',
-                    }),
+                    errorText('propAccounts.database.valueOutOfRange'),
             });
         }
         case PostgresErrorCode.ForeignKeyViolation: {

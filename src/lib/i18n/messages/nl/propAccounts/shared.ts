@@ -35,7 +35,7 @@ export const dutchLifecycleRejectionMessages: Translated<
     'account-already-open':
         'Dit account is al open. Voeg een nieuw account toe als je er nog een hebt gekocht',
     'account-not-open': 'Dit account is nog niet gekocht',
-    'already-ended': 'Dit account is al afgelopen',
+    'already-ended': 'Dit account is al beëindigd',
     'eval-cannot-conclude':
         'Alleen funded en live accounts kunnen worden afgerond',
     'eval-on-instant-funded-plan': 'Dit plan heeft geen eval',

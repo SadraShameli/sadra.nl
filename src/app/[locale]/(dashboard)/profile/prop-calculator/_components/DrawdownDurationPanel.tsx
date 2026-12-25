@@ -6,7 +6,6 @@ import { type ReactNode, useMemo } from 'react';
 import {
     recoveryTimeBench,
     underwaterBench,
-    vShapeBench,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/drawdownBench';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { SampledSentence } from '~/components/SampledText';
@@ -52,8 +51,7 @@ export default function DrawdownDurationPanel({
 }: DrawdownDurationPanelProperties) {
     const { format, t } = useText('propTools');
     const figures = useMemo(
-        () =>
-            result === null ? null : drawdownFigures(result.sampleEquityCurves),
+        () => (result === null ? null : drawdownFigures(result)),
         [result],
     );
 
@@ -193,32 +191,9 @@ export default function DrawdownDurationPanel({
                         )),
                     },
                     {
-                        caption: show((m) =>
-                            benchCaption(
-                                t('drawdownDuration.vShapeCaption'),
-                                m.recoveredEpisodes > 0
-                                    ? t(
-                                          `drawdownDuration.vShapeBench.${vShapeBench(m.vShapePct)}`,
-                                      )
-                                    : null,
-                            ),
-                        ),
+                        ...knownCaption(t('drawdownDuration.vShapeCaption')),
                         id: 'v-shape',
                         label: t('drawdownDuration.vShape'),
-                        pendingCaption: (
-                            <SampledSentence
-                                write={(sampled) =>
-                                    benchCaption(
-                                        t('drawdownDuration.vShapeCaption'),
-                                        sampled(
-                                            t(
-                                                'drawdownDuration.vShapeBench.mostly fast',
-                                            ),
-                                        ),
-                                    )
-                                }
-                            />
-                        ),
                         value: show((m) => format.percent(m.vShapePct)),
                     },
                 ]}
@@ -234,50 +209,45 @@ export default function DrawdownDurationPanel({
     );
 }
 
-function analyzeEquityCurve(path: number[]): {
+function analyzeDrawdownCurve(
+    falls: readonly number[],
+    accountSize: number,
+): {
     episodes: DdEpisode[];
     underwaterPct: number;
 } {
-    if (path.length === 0) return { episodes: [], underwaterPct: 0 };
+    if (falls.length === 0) return { episodes: [], underwaterPct: 0 };
 
-    let peak = path[0] ?? 0;
-    let isInDD = false;
-    let ddStart = 0;
-    let ddTrough = peak;
-    let ddTroughIndex = 0;
+    let start: null | number = null;
+    let lowest = 0;
+    let lowestIndex = 0;
     let underwaterDays = 0;
     const episodes: DdEpisode[] = [];
 
-    for (const [index, element] of path.entries()) {
-        const b = element;
-        if (b > peak) peak = b;
-
-        if (b < peak) {
+    for (const [index, fall] of falls.entries()) {
+        if (fall < 0) {
             underwaterDays++;
-            if (!isInDD) {
-                isInDD = true;
-                ddStart = index;
-                ddTrough = b;
-                ddTroughIndex = index;
-            } else if (b < ddTrough) {
-                ddTrough = b;
-                ddTroughIndex = index;
+            start ??= index;
+            if (fall < lowest) {
+                lowest = fall;
+                lowestIndex = index;
             }
-        } else if (isInDD) {
+        } else if (start !== null) {
             episodes.push({
-                depthPct: peak > 0 ? (peak - ddTrough) / peak : 0,
-                durationDays: index - ddStart,
+                depthPct: -lowest / accountSize,
+                durationDays: index - start,
                 recovered: true,
-                recoveryDays: index - ddTroughIndex,
+                recoveryDays: index - lowestIndex,
             });
-            isInDD = false;
+            start = null;
+            lowest = 0;
         }
     }
 
-    if (isInDD) {
+    if (start !== null) {
         episodes.push({
-            depthPct: peak > 0 ? (peak - ddTrough) / peak : 0,
-            durationDays: path.length - ddStart,
+            depthPct: -lowest / accountSize,
+            durationDays: falls.length - start,
             recovered: false,
             recoveryDays: null,
         });
@@ -285,11 +255,14 @@ function analyzeEquityCurve(path: number[]): {
 
     return {
         episodes,
-        underwaterPct: underwaterDays / path.length,
+        underwaterPct: underwaterDays / falls.length,
     };
 }
 
-function drawdownFigures(curves: SimOutputs['sampleEquityCurves']) {
+function drawdownFigures({
+    accountSize,
+    sampleDrawdownCurves: curves,
+}: Pick<SimOutputs, 'accountSize' | 'sampleDrawdownCurves'>) {
     if (curves.length === 0) return null;
 
     const allEpisodes: DdEpisode[] = [];
@@ -300,7 +273,10 @@ function drawdownFigures(curves: SimOutputs['sampleEquityCurves']) {
     let totalWithEpisodes = 0;
 
     for (const curve of curves) {
-        const { episodes, underwaterPct } = analyzeEquityCurve(curve);
+        const { episodes, underwaterPct } = analyzeDrawdownCurve(
+            curve,
+            accountSize,
+        );
         underwaterPcts.push(underwaterPct);
         episodesPerPath.push(episodes.length);
         allEpisodes.push(...episodes);

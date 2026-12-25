@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WeeklyReviewView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/review/WeeklyReviewView';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     AccountStage,
     AccountStatus,
@@ -219,6 +220,14 @@ async function flush() {
     });
 }
 
+function GuardedReview() {
+    return (
+        <NavigationBlockerProvider>
+            <WeeklyReviewView />
+        </NavigationBlockerProvider>
+    );
+}
+
 function seed(
     options: {
         decisions?: readonly Record<string, unknown>[];
@@ -300,7 +309,7 @@ describe('WeeklyReviewView adherence and violations', () => {
 
     function render() {
         act(() => {
-            root.render(<WeeklyReviewView />);
+            root.render(<GuardedReview />);
         });
     }
 
@@ -762,7 +771,7 @@ describe('WeeklyReviewView across midnight', () => {
             ],
         });
         act(() => {
-            root.render(<WeeklyReviewView />);
+            root.render(<GuardedReview />);
         });
         expect(container.textContent).toContain(
             'No violations from 15 Sep 2026 to 21 Sep 2026.',
@@ -786,7 +795,7 @@ describe('WeeklyReviewView across midnight', () => {
         });
         vi.setSystemTime(new Date('2026-09-27T23:59:00Z'));
         act(() => {
-            root.render(<WeeklyReviewView />);
+            root.render(<GuardedReview />);
         });
         expect(harness.inputs.get('violation.list')?.at(-1)).toEqual({
             occurredFrom: '2026-09-15',

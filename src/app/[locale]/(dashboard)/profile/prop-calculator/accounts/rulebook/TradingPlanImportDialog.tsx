@@ -55,6 +55,7 @@ export function TradingPlanImportDialog({
         parsed === null || tradingPlan?.kind !== TradingPlanSourceKind.Ready
             ? null
             : rulebookFromTradingPlan(parsed, tradingPlan.risk);
+    const isSame = imported?.hasChanges === false;
     const close = () => {
         setIsOpen(false);
     };
@@ -81,7 +82,9 @@ export function TradingPlanImportDialog({
                     <DialogTitle>{t('import.title')}</DialogTitle>
                     {tradingPlan?.kind === TradingPlanSourceKind.Ready && (
                         <DialogDescription>
-                            {t('import.info', { plan: tradingPlan.name })}
+                            {t(isSame ? 'import.same' : 'import.info', {
+                                plan: tradingPlan.name,
+                            })}
                         </DialogDescription>
                     )}
                     {tradingPlan?.kind === TradingPlanSourceKind.Missing && (
@@ -103,7 +106,7 @@ export function TradingPlanImportDialog({
                 )}
                 <DialogFooter>
                     <Button onClick={close} type="button" variant="outline">
-                        {commonT('actions.cancel')}
+                        {commonT(isSame ? 'actions.close' : 'actions.cancel')}
                     </Button>
                     {imported === null ? (
                         <Button asChild>
@@ -111,9 +114,8 @@ export function TradingPlanImportDialog({
                                 {t('import.openPlans')}
                             </BlockableLink>
                         </Button>
-                    ) : (
+                    ) : isSame ? null : (
                         <Button
-                            disabled={!imported.hasChanges}
                             onClick={() => {
                                 onApply(imported.rulebook);
                                 close();

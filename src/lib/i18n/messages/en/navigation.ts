@@ -19,7 +19,7 @@ export const navigationMessages = {
         data: 'Data',
         description:
             'Bank and card transactions, previewed and posted to the books.',
-        import: 'Import',
+        import: 'New import',
         ledgers: 'Ledgers',
         mutations: 'Entries',
         runs: 'Imports',

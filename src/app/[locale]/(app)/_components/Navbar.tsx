@@ -71,7 +71,7 @@ export default function Navbar(properties: NavbarProperties) {
         <header
             className={cn(
                 'app-shell__navbar',
-                'sticky inset-x-0 top-0 z-50 before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-linear-to-b before:from-ground before:from-60% before:to-transparent',
+                'sticky inset-x-0 top-0 z-50 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-bottom-5 before:-z-1 before:bg-linear-to-b before:from-ground before:from-75% before:to-transparent',
             )}
             ref={headerReference}
         >

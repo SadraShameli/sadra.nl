@@ -2,7 +2,6 @@
 
 import { type ReactNode } from 'react';
 
-import { gradeText } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AssessmentBadges';
 import { resultParts } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/tradeText';
 import { useIsPagePending } from '~/components/PendingPage';
 import { SkeletonText } from '~/components/ui/skeleton';
@@ -25,13 +24,13 @@ const PENDING_WEEKS = 5;
 const ROW_CLASS = 'grid grid-cols-6 gap-1';
 
 const CELL_CLASS =
-    'flex h-full min-h-16 min-w-0 flex-col gap-0.5 rounded-sm border p-1 text-xs md:min-h-24 md:justify-between md:rounded-lg md:p-2.5';
+    'flex h-full min-h-16 min-w-0 flex-col gap-0.5 rounded-sm border p-1 text-xs md:min-h-26 md:rounded-lg md:p-2.5';
 
 const LINK_CLASS =
     'group rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 md:rounded-lg';
 
 const RESULT_CLASS =
-    'text-xs font-medium text-ink tabular-nums md:text-lg/6 md:font-semibold';
+    'text-xs font-medium text-ink tabular-nums md:mt-1 md:text-lg/6 md:font-semibold';
 
 export function CalendarHeatmap({
     today,
@@ -47,7 +46,7 @@ export function CalendarHeatmap({
         <div
             className={cn(
                 'app-trade-checklist__calendar-heatmap',
-                'flex min-h-92 flex-col gap-1 md:min-h-132',
+                'flex min-h-92 flex-col gap-1 md:min-h-142',
             )}
         >
             <div className={cn(ROW_CLASS, 'text-xs text-muted-foreground')}>
@@ -93,7 +92,6 @@ function Day({
     const text = useText('tradeChecklist');
     const { format, t } = text;
     const isTraded = cell.total > 0 && cell.inMonth;
-    const parts = resultParts(text, cell);
     const result = cell.withR > 0 ? format.r(cell.rSum, 1) : null;
     const content = (
         <div
@@ -125,7 +123,7 @@ function Day({
                                 {t('calendar.best')}{' '}
                             </span>
                         )}
-                        {gradeText(cell.bestGrade)}
+                        {cell.bestGrade}
                     </span>
                 )}
             </div>
@@ -142,14 +140,14 @@ function Day({
                             {t('calendar.tallyOpen', { count: cell.open })}
                         </span>
                     )}
-                    <span
-                        className={cn(
-                            'text-pretty text-muted-foreground',
-                            result !== null && 'max-md:hidden',
-                        )}
-                    >
-                        {parts.join(', ')}
+                    <span className="mt-auto text-pretty text-muted-foreground max-md:hidden">
+                        {resultParts(text, cell).join(', ')}
                     </span>
+                    {result === null && (
+                        <span className="text-muted-foreground md:hidden">
+                            {resultParts(text, cell, true).join(', ')}
+                        </span>
+                    )}
                 </>
             )}
         </div>
@@ -173,7 +171,7 @@ function dayLabel(text: TextContext<'tradeChecklist'>, cell: DayCell): string {
             ? []
             : [
                   t('calendar.bestGrade', {
-                      grade: gradeText(cell.bestGrade),
+                      grade: cell.bestGrade,
                   }),
               ]),
     ];
@@ -235,12 +233,7 @@ function WeekTotal({
 }) {
     const { format, t } = useText('tradeChecklist');
     return (
-        <div
-            className={cn(
-                CELL_CLASS,
-                'border-transparent md:justify-start md:gap-3',
-            )}
-        >
+        <div className={cn(CELL_CLASS, 'border-transparent')}>
             {totals.total > 0 && (
                 <>
                     <span className="text-muted-foreground max-md:hidden">

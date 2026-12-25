@@ -12,6 +12,7 @@ import {
     failureReasonOf,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
 import { estimateCurrency } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/uncertainText';
+import { riskAmountText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/riskAmountText';
 import { sentenceOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import {
@@ -313,7 +314,7 @@ function adviceActionOf(
                 isOutdatedByPlanRules(advice.staleness)
                     ? AccountAction.NotModeled
                     : action,
-                staleReasonOf(text, advice.staleness),
+                staleReasonOf(text, advice),
             );
         }
         case AccountAction.NotModeled: {
@@ -366,7 +367,7 @@ function adviceActionOf(
                 : {
                       ...view,
                       text: text.t('values.nextAction.trade', {
-                          risk: text.format.currency(rung.risk),
+                          risk: riskAmountText(text.format, rung.risk),
                       }),
                   };
         }
@@ -824,16 +825,21 @@ function sizingReasonOf(
 
 function staleReasonOf(
     { format, t }: AccountDetailText,
-    staleness: Advice['staleness'],
+    { stage, staleness }: Pick<Advice, 'stage' | 'staleness'>,
 ): null | string {
     if (staleness.kind !== AdviceStalenessKind.Stale) return null;
     const reasons = new Set(
         staleness.reasons.map((reason) =>
             reason === AdviceStalenessReason.PlanRulesChanged
                 ? t('values.nextAction.planRulesChanged')
-                : t('values.nextAction.staleSnapshot', {
-                      date: format.date(staleness.snapshotAsOf),
-                  }),
+                : stage === SizingStage.Funded
+                  ? t('values.nextAction.staleSnapshot', {
+                        date: format.date(staleness.snapshotAsOf),
+                    })
+                  : t('values.nextAction.staleSession', {
+                        date: format.date(staleness.snapshotAsOf),
+                        stage,
+                    }),
         ),
     );
     return [...reasons].join(' ');
@@ -847,6 +853,6 @@ function unchangedSizingOf(
     return rung === undefined
         ? null
         : t('values.nextAction.sizingUnchanged', {
-              risk: format.currency(rung.risk),
+              risk: riskAmountText(format, rung.risk),
           });
 }

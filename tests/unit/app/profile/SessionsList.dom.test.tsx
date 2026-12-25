@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -12,6 +13,7 @@ import {
 const SIGNED_AT = new Date('2026-10-01T09:00:00Z');
 
 const harness = vi.hoisted(() => ({
+    isFailing: false,
     list: vi.fn(),
     revoked: [] as unknown[],
 }));
@@ -32,6 +34,7 @@ vi.mock('~/trpc/react', () => ({
                     mutationOptions: (options: object) => ({
                         ...options,
                         mutationFn: async (input: unknown) => {
+                            if (harness.isFailing) throw new Error('offline');
                             harness.revoked.push(input);
                         },
                     }),
@@ -56,6 +59,7 @@ describe('SessionsList row menu', () => {
 
     beforeEach(async () => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        harness.isFailing = false;
         harness.revoked.length = 0;
         harness.list.mockResolvedValue([
             {
@@ -95,7 +99,7 @@ describe('SessionsList row menu', () => {
         vi.unstubAllGlobals();
     });
 
-    it('retains the current session when signing out everywhere else', async () => {
+    it('signs out everywhere else only after a question, and keeps the current session', async () => {
         const button = [...container.querySelectorAll('button')].find((node) =>
             node.textContent.includes('Log out everywhere else'),
         );
@@ -103,9 +107,30 @@ describe('SessionsList row menu', () => {
             button?.click();
             await settle();
         });
+        expect(harness.revoked).toEqual([]);
+        expect(document.body.textContent).toContain('Log out everywhere else?');
+        confirmRowAction('Log out');
+        await act(settle);
         expect(harness.revoked).toEqual([
             { currentId: 'session-current', targetId: null },
         ]);
+    });
+
+    it('names the other devices when signing out everywhere else fails', async () => {
+        harness.isFailing = true;
+        const button = [...container.querySelectorAll('button')].find((node) =>
+            node.textContent.includes('Log out everywhere else'),
+        );
+        await act(async () => {
+            button?.click();
+            await settle();
+        });
+        confirmRowAction('Log out');
+        await act(settle);
+        await act(settle);
+        expect(toast.error).toHaveBeenLastCalledWith(
+            'Could not log out the other devices. Try again.',
+        );
     });
 
     it('gives the current session no menu', () => {

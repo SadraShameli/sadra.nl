@@ -320,7 +320,8 @@ describe('firmProfitConcentrationOf', () => {
         const [firm] = result.firms;
         expect(firm?.fundedAccounts).toBe(2);
         expect(firm?.staleAccounts).toBe(1);
-        expect(firm?.unreadableAccounts).toBe(1);
+        expect(firm?.accountsWithoutBalance).toBe(1);
+        expect(firm?.unreadableAccounts).toBe(0);
     });
 
     it('names the retained cushion it assumed, the larger of Hard Rule 2 and the rulebook size', () => {

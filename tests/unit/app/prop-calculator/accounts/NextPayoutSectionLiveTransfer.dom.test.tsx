@@ -158,7 +158,7 @@ describe('the account detail names the live-transfer hazard behind its from-stat
 
         expect(container.textContent).toContain(HAZARD_LINE);
         expect(infoText(container, 'Keep it or start again')).toContain(
-            `Keep this account. ${HAZARD_LINE}`,
+            `This account. ${HAZARD_LINE}`,
         );
     });
 

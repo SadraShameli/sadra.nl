@@ -9,7 +9,6 @@ export const roundsPageMessages = {
             firm: 'Firm',
             meanMultiple: 'Average return so far',
             rounds: 'Rounds',
-            sample: 'Results',
             sharePositive: 'Rounds with profit',
         },
         info: 'Only closed rounds count, each with its return so far. Accounts in a closed round can still be active and pay out later.',
@@ -56,7 +55,7 @@ export const roundsPageMessages = {
         overrideBudgetHint:
             'The budget is used up. Turn this on to add accounts anyway.',
         purchasedOn: 'Bought on {date}',
-        save: 'Save round',
+        save: 'Save',
         saved: '{name} saved.',
     },
     lead: 'A round is a group of accounts that you buy together with one budget.',
@@ -97,7 +96,7 @@ export const roundsPageMessages = {
             '{count, plural, one {{attempts} attempt} other {{attempts} attempts}}, quick estimate {estimate}',
         chanceKnown:
             'The chance of a loss comes from {draws} draws from your own ended attempts.',
-        chanceMissing: 'No chance of a loss yet: {reason}.',
+        chanceMissing: 'Chance of a loss not known yet: {reason}.',
         closedOn: 'Closed {date}',
         columns: {
             budget: 'Spent',
@@ -116,12 +115,12 @@ export const roundsPageMessages = {
         emptyTitle: 'No rounds yet',
         emptyWithoutAccounts:
             'Add your first account. After that you can group accounts that you bought together.',
-        endedMultiple: 'Ended accounts {multiple}',
+        endedMultiple: 'Ended {multiple}',
         inDays: 'in {days}',
         infoCycle:
             'The days below a return run from the first fee to the last payout of a closed round.',
         infoReturn:
-            'Return so far: payouts for every dollar spent, so 1× means that you got your money back. “Ended accounts” counts only the accounts that are lost or closed.',
+            'Return so far: payouts for every dollar spent, so 1× means that you got your money back. “Ended” counts only the accounts that are lost or closed.',
         table: 'Rounds',
         title: 'Your rounds',
     },

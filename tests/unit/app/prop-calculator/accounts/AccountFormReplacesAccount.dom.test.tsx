@@ -29,6 +29,7 @@ import {
     type TradingFirm,
 } from '~/lib/prop-calculator';
 
+import { chooseStage } from '../../../../stubs/planChoice';
 import { typeInto } from '../../../components/formDialog';
 
 interface FakeQuery {
@@ -154,7 +155,8 @@ function element(scope: ParentNode, selector: string): HTMLElement {
 
 function fieldScope(scope: ParentNode): HTMLElement {
     const label = [...scope.querySelectorAll('label')].find(
-        (candidate) => candidate.textContent.trim() === 'Replaces account',
+        (candidate) =>
+            candidate.textContent.trim() === 'Replaces account (optional)',
     );
     if (label === undefined)
         throw new Error('no field labelled Replaces-account');
@@ -169,8 +171,12 @@ function labelInput(scope: ParentNode): HTMLInputElement {
     return found;
 }
 
-function listedAccount(id: string, label: string) {
-    return storedAccount({ id, label });
+function listedAccount(
+    id: string,
+    label: string,
+    status = AccountStatus.Active,
+) {
+    return storedAccount({ id, label, status });
 }
 
 function mountForm(element: ReactNode) {
@@ -180,8 +186,8 @@ function mountForm(element: ReactNode) {
         'propAccounts.account.list',
         query([
             listedAccount(ACCOUNT_ID, 'Alpha One'),
-            listedAccount(BUSTED_ID, 'Busted Two'),
-            listedAccount(CLOSED_ID, 'Closed Three'),
+            listedAccount(BUSTED_ID, 'Busted Two', AccountStatus.Busted),
+            listedAccount(CLOSED_ID, 'Closed Three', AccountStatus.Closed),
         ]),
     );
     harness.queries.set('propAccounts.copyGroup.list', query([]));
@@ -293,20 +299,16 @@ describe('the account form replaces field on a new account (F-68)', () => {
                 includeSnapshot.click();
             });
         }
+        chooseStage(container, AccountStage.Eval);
     });
 
     afterAll(() => {
         unmountForm(root);
     });
 
-    it('offers none and every other account, and sends null while none is chosen', async () => {
+    it('offers none and the lost and closed accounts, and sends null while none is chosen', async () => {
         const field = fieldScope(container);
-        expect(offeredValues(field)).toEqual([
-            'none',
-            ACCOUNT_ID,
-            BUSTED_ID,
-            CLOSED_ID,
-        ]);
+        expect(offeredValues(field)).toEqual(['none', BUSTED_ID, CLOSED_ID]);
         expect(optionOf(field, BUSTED_ID).textContent).toBe('Busted Two');
 
         await submitForm(container);
@@ -345,7 +347,7 @@ describe('an edited account that could not be refreshed', () => {
         );
         const save = () =>
             [...container.querySelectorAll('button')].find(
-                (button) => button.textContent === 'Save changes',
+                (button) => button.textContent === 'Save',
             );
         const label = container.querySelector<HTMLInputElement>(
             ':scope input[name="label"]',

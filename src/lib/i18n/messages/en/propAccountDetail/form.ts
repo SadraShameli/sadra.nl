@@ -1,6 +1,6 @@
 export const accountDetailFormMessages = {
     addedToast: '{account} added.',
-    backToAccounts: 'Back to accounts',
+    backToAccounts: 'Prop accounts',
     cancel: 'Cancel',
     convention: {
         hint: 'Use the same way of counting for every balance below.',
@@ -22,7 +22,7 @@ export const accountDetailFormMessages = {
         fundedOn: 'Funded since',
         label: 'Name',
         more: 'More details',
-        moreDescription: 'Copy group, round, tags and notes. All optional.',
+        moreDescription: 'Copy group, round, tags and notes.',
         notes: 'Notes',
         overrideBudget: 'Allow more than the budget of the round',
         overrideBudgetHint:
@@ -36,7 +36,7 @@ export const accountDetailFormMessages = {
         roundHint: 'A group of accounts that you buy together with one budget.',
         roundNone: 'None',
         tags: 'Tags',
-        tagsHint: 'Put commas between them.',
+        tagsExample: 'For example: morning, second attempt',
         title: 'Details',
     },
     firmsConsequence: 'Your own firms appear once they are loaded.',
@@ -74,7 +74,6 @@ export const accountDetailFormMessages = {
             label: 'Daily loss limit',
         },
         dailyProfitCapCents: {
-            hint: 'You stop for the day at this profit.',
             label: 'Profit to stop at',
         },
         maxRiskPerTradeCents: {
@@ -94,7 +93,7 @@ export const accountDetailFormMessages = {
         },
     },
     personalRulesDescription:
-        'Only for this account, when they are stricter than your rulebook. All optional.',
+        'Only for this account, when they are stricter than your rulebook.',
     personalRulesTitle: 'Your own limits',
     picker: {
         add: 'Add firm',
@@ -102,6 +101,7 @@ export const accountDetailFormMessages = {
             listed: 'Known firms',
             own: 'Your firms',
         },
+        nameAndAdd: 'Enter the name of the firm and add it.',
         newFirm: 'Another firm',
         newFirmName: 'Name of the firm',
         pick: 'Choose a firm',
@@ -111,9 +111,20 @@ export const accountDetailFormMessages = {
         changeStage: 'Change the stage or status under Log',
         firm: 'Firm',
         instantFunded: 'This plan has no eval.',
+        lossLimit: 'Daily loss limit',
+        lossLimitOption: {
+            with: 'With a daily loss limit',
+            without: 'Without a daily loss limit',
+        },
+        missingLossLimit: 'Choose with or without a daily loss limit.',
+        missingPayoutKind: 'Choose a kind of payout.',
         options: 'Extra options',
         optionTakes: 'With the {option}',
+        payoutKind: 'Kind of payout',
+        pickOne: 'Choose',
         pickPlan: 'Choose a plan',
+        pickSize: 'Choose a size',
+        pickStage: 'Choose a stage',
         planAndVariant: 'Plan',
         stage: 'Stage',
         tag: {
@@ -130,7 +141,7 @@ export const accountDetailFormMessages = {
         title: 'You can only look at this account',
         yes: 'Yes',
     },
-    save: 'Save changes',
+    save: 'Save',
     savedToast: '{account} saved.',
     snapshot: {
         check: 'Check this balance first',

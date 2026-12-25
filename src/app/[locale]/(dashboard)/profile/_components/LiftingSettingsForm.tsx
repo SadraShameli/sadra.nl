@@ -8,10 +8,11 @@ import { type Control, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { ProfileFormFooter } from '~/app/[locale]/(dashboard)/profile/_components/ProfileFormFooter';
-import { SegmentedSwitch, SettingsSection } from '~/components/dashboard';
+import { SegmentedSwitch } from '~/components/dashboard';
 import { FormNumberField } from '~/components/FormFields';
 import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
 import { useIsPagePending } from '~/components/PendingPage';
+import { ToolPanel } from '~/components/ToolPanel';
 import { TypedNumberInput } from '~/components/TypedNumberInput';
 import { Button } from '~/components/ui/button';
 import {
@@ -139,7 +140,7 @@ export function LiftingSettingsForm({ initial }: { initial: Settings }) {
     };
 
     return (
-        <form noValidate onSubmit={onSubmit}>
+        <form className="flex flex-col gap-6" noValidate onSubmit={onSubmit}>
             <FieldsSection className="grid-cols-3" title={t('units')}>
                 <ChoiceField
                     control={control}
@@ -210,6 +211,7 @@ export function LiftingSettingsForm({ initial }: { initial: Settings }) {
             <ProfileFormFooter
                 isDirty={form.formState.isDirty}
                 isPending={update.isPending}
+                isSticky
                 onCancel={() => {
                     form.reset();
                     setCancelCount(cancelCount + 1);
@@ -268,14 +270,14 @@ function FieldsSection({
 }) {
     const titleId = useId();
     return (
-        <SettingsSection title={<span id={titleId}>{title}</span>}>
+        <ToolPanel title={title} titleId={titleId}>
             <FieldSet
                 aria-labelledby={titleId}
                 className={cn('grid gap-x-4 gap-y-5', className)}
             >
                 {children}
             </FieldSet>
-        </SettingsSection>
+        </ToolPanel>
     );
 }
 

@@ -35,26 +35,27 @@ export function FiguresState() {
     const { format, t } = useText('propOverview');
     const isBusy = isPending || isRunning;
     return (
-        <span
-            className="flex min-h-10 items-start gap-2 md:min-h-5"
-            role="status"
-        >
+        <span className="flex min-h-5 items-start gap-2" role="status">
             {isBusy && (
                 <Spinner aria-hidden className="mt-0.5 size-4 shrink-0" />
             )}
-            <span>
-                {isBusy
-                    ? last === null
-                        ? t('figures.first')
-                        : t('figures.again', {
-                              date: format.dateTime(new Date(last.savedAt)),
-                              minutes: Math.max(
-                                  1,
-                                  Math.ceil(last.seconds / SECONDS_PER_MINUTE),
-                              ),
-                          })
-                    : t('figures.ready')}
-            </span>
+            {isBusy && last !== null ? (
+                <span>
+                    {t('figures.again', {
+                        date: format.dateTime(new Date(last.savedAt)),
+                    })}{' '}
+                    <span className="max-md:sr-only">
+                        {t('figures.duration', {
+                            minutes: Math.max(
+                                1,
+                                Math.ceil(last.seconds / SECONDS_PER_MINUTE),
+                            ),
+                        })}
+                    </span>
+                </span>
+            ) : (
+                <span>{t(isBusy ? 'figures.first' : 'figures.ready')}</span>
+            )}
         </span>
     );
 }

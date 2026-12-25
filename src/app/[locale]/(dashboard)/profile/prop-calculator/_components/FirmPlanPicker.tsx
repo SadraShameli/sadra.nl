@@ -17,6 +17,7 @@ import {
 } from '~/lib/prop-calculator';
 import { cn } from '~/lib/utilities';
 
+import { readablePlanName } from './readablePlanName';
 import { type ToolsText } from './ToolsText';
 
 interface FirmPlanPickerProperties {
@@ -37,6 +38,7 @@ export default function FirmPlanPicker({
     plan,
 }: FirmPlanPickerProperties) {
     const toolsText = useText('propTools');
+    const pagesText = useText('propToolPages');
     const { t } = toolsText;
     return (
         <div
@@ -86,7 +88,9 @@ export default function FirmPlanPicker({
                         aria-describedby="plan-select-terms"
                         id="plan-select"
                     >
-                        <SelectValue>{plan.label}</SelectValue>
+                        <SelectValue>
+                            {readablePlanName(pagesText, plan)}
+                        </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                         {firm.plans.map((p) => (
@@ -95,7 +99,9 @@ export default function FirmPlanPicker({
                                 value={serializePlanId(p.id)}
                             >
                                 <span className="flex flex-col">
-                                    <span>{p.label}</span>
+                                    <span>
+                                        {readablePlanName(pagesText, p)}
+                                    </span>
                                     <span className="text-xs text-muted-foreground">
                                         {planTermsText(toolsText, p)}
                                     </span>
@@ -113,8 +119,12 @@ export default function FirmPlanPicker({
 }
 
 function planTermsText({ format, t }: ToolsText, plan: Plan): string {
+    const drawdown = format.currency(plan.drawdown.amount);
+    if (plan.isInstantFunded) {
+        return t('firmPlan.termsNoEval', { drawdown });
+    }
     return t('firmPlan.terms', {
-        drawdown: format.currency(plan.drawdown.amount),
+        drawdown,
         target: format.currency(plan.profitTarget),
     });
 }

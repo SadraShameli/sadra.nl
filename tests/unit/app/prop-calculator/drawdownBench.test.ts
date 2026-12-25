@@ -5,8 +5,6 @@ import {
     recoveryTimeBench,
     UnderwaterBench,
     underwaterBench,
-    VShapeBench,
-    vShapeBench,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/drawdownBench';
 import {
     TailRatioBench,
@@ -30,15 +28,6 @@ describe('the drawdown and tail grades in words', () => {
         [0.4, UnderwaterBench.Prolonged],
     ])('reads %s of days underwater as %s', (share, bench) => {
         expect(underwaterBench(share)).toBe(bench);
-    });
-
-    it.each([
-        [0.61, VShapeBench.MostlyFast],
-        [0.6, VShapeBench.Mixed],
-        [0.31, VShapeBench.Mixed],
-        [0.3, VShapeBench.MostlySlow],
-    ])('reads %s V-shaped episodes as %s', (share, bench) => {
-        expect(vShapeBench(share)).toBe(bench);
     });
 
     it.each([

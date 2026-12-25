@@ -1,5 +1,5 @@
 import { ShoppingCart } from 'lucide-react';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 
 import { useIsPagePending } from '~/components/PendingPage';
 import {
@@ -7,6 +7,7 @@ import {
     type DataTableColumn,
     DataTableKind,
 } from '~/components/ui/data-table';
+import { DataTableColumnsMenuPlace } from '~/components/ui/data-table-columns-menu';
 import { useText } from '~/lib/i18n/useText';
 
 import { type AttemptThroughputCardModel } from './overviewModel';
@@ -37,6 +38,7 @@ export const AttemptThroughputCard = memo(function AttemptThroughputCard({
 }) {
     const isPending = useIsPagePending();
     const { format, t } = useText('propOverview');
+    const [columnsPlace, setColumnsPlace] = useState<HTMLElement | null>(null);
     if (!isPending && model.months.length === 0) {
         return (
             <OverviewEmptyPanel
@@ -69,6 +71,11 @@ export const AttemptThroughputCard = memo(function AttemptThroughputCard({
     ];
     return (
         <OverviewPanel
+            actions={
+                months.length > SHOWN_MONTHS && (
+                    <DataTableColumnsMenuPlace ref={setColumnsPlace} />
+                )
+            }
             info={model.countingNote}
             section={OverviewSectionId.AttemptThroughput}
         >
@@ -96,6 +103,7 @@ export const AttemptThroughputCard = memo(function AttemptThroughputCard({
                         }),
                     ),
                 ]}
+                columnsMenuPlace={columnsPlace}
                 data={lines}
                 hasColumnsMenu={months.length > SHOWN_MONTHS}
                 initialColumnVisibility={Object.fromEntries(

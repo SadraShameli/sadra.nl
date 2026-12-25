@@ -378,7 +378,7 @@ export function AccountingDashboard() {
 
                         <FieldSet className="min-w-0 gap-3">
                             <FieldLegend
-                                className="mb-3 data-[variant=label]:text-sm/snug"
+                                className="mb-2 data-[variant=label]:text-sm/snug"
                                 variant="label"
                             >
                                 {t('sources')}

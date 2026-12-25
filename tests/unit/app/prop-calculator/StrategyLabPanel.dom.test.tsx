@@ -808,11 +808,11 @@ describe('StrategyLabPanel outcomes first', () => {
         expect(headers()).toEqual([
             'Scenario',
             'Expected per month',
-            'Chance to pass',
+            'Chance to pass the eval',
             'Chance to stay funded',
             'At least half stay funded',
-            'Accounts that pass',
-            TOOLS_TEXT.t('column.bust'),
+            'Accounts that pass the eval',
+            TOOLS_TEXT.t('lab.column.anyLost'),
         ]);
         expect(
             container
@@ -897,7 +897,7 @@ describe('StrategyLabPanel scenario waiting for its run', () => {
                 ':scope tbody tr',
             ),
         ].find((row) => rowLabel(row) === label)?.cells[
-            headers.indexOf('Chance to pass')
+            headers.indexOf('Chance to pass the eval')
         ];
     }
 

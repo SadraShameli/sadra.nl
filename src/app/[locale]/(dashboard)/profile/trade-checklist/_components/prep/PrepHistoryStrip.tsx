@@ -117,9 +117,13 @@ export function PrepHistoryStrip({
                                 type="button"
                                 variant={null}
                             >
-                                {dayNumber === 1 || day === firstDay
-                                    ? format.dayMonth(day)
-                                    : dayNumber}
+                                {dayNumber === 1 || day === firstDay ? (
+                                    <span className="max-md:w-min max-md:leading-tight max-md:whitespace-normal">
+                                        {format.dayMonth(day)}
+                                    </span>
+                                ) : (
+                                    dayNumber
+                                )}
                             </Button>
                         </HeatTip>
                     );

@@ -596,7 +596,7 @@ describe('from-state views', () => {
                     'Not possible now: taking out $500 would put the balance below the drawdown limit, and you would lose the account.',
                 );
                 expect(text).not.toContain('already busted');
-                expect(text).not.toContain('What it adds');
+                expect(text).not.toContain('Effect of the payout on value');
             },
             HEAVY_TEST_TIMEOUT_MS,
         );
@@ -657,7 +657,7 @@ describe('from-state views', () => {
                 />,
             );
             expect(container.textContent).toContain(
-                'Web workers are not available in this browser.',
+                'This browser cannot do the calculations.',
             );
         });
     });
@@ -679,7 +679,60 @@ describe('from-state views', () => {
             );
         });
 
-        it('lists the figures from a ready account state as labels beside their own values', () => {
+        it('gives the reason of the row for every missing figure of a refused account', () => {
+            const card = nextPayoutCardModel();
+            render(
+                <NextPayoutCard
+                    model={{
+                        ...card,
+                        rows: card.rows.filter(
+                            ({ accountId }) => accountId === 'c',
+                        ),
+                    }}
+                />,
+            );
+            const text = withInfoTexts(container);
+            expect(text.split('the stop is too wide')).toHaveLength(4);
+            expect(text).not.toContain('No simulation got to a payout');
+            expect(text).not.toContain('gave no result');
+        });
+
+        it('says only that the balance comes first when a payout was requested after it', () => {
+            const card = nextPayoutCardModel();
+            const [ready] = card.rows;
+            if (ready?.view.kind !== AccountFromStateViewKind.Ready) {
+                throw new Error('expected a ready row');
+            }
+            render(
+                <NextPayoutCard
+                    model={{
+                        ...card,
+                        rows: [
+                            {
+                                ...ready,
+                                view: {
+                                    ...ready.view,
+                                    model: {
+                                        ...ready.view.model,
+                                        nextPayout: {
+                                            accountLostBeforePayout: 'n/a',
+                                            calendarDays: ENGINE_TEXT.t(
+                                                'advisor.nextPayout.payoutAfterSnapshot',
+                                            ),
+                                        } as never,
+                                    },
+                                },
+                            },
+                        ],
+                    }}
+                />,
+            );
+            const text = withInfoTexts(container);
+            expect(text).toContain('Enter balance first.');
+            expect(text).not.toContain('No simulation got to a payout');
+        });
+
+        it('lists the figures from a ready account state as labels beside their own values, without the ones the row above shows', () => {
             render(<NextPayoutCard model={nextPayoutCardModel()} />);
             const trigger = [
                 ...container.querySelectorAll<HTMLTableRowElement>(
@@ -693,16 +746,16 @@ describe('from-state views', () => {
                 trigger.click();
             });
             const entries = detailListEntries(container);
-            expect(entries.slice(0, 2)).toStrictEqual([
-                ['Value now', '$1,800 ± $70'],
-                ['Value now, with the last open payout', '$1,950 ± $70'],
+            expect(entries[0]).toStrictEqual([
+                'Value now, with the last open payout',
+                '$1,950 ± $70',
             ]);
-            expect(entries.map(([label]) => label).slice(3)).toStrictEqual([
-                'What it adds',
+            expect(entries.map(([label]) => label).slice(2)).toStrictEqual([
+                'Effect of the payout on value',
                 'Payout you ask for',
                 'You receive',
             ]);
-            expect(entries[2]?.[1]).toMatch(
+            expect(entries[1]?.[1]).toMatch(
                 /^\$[\d,]+ ± \$[\d,]+, or \$[\d,]+ ± \$[\d,]+ with the last open payout$/u,
             );
         });

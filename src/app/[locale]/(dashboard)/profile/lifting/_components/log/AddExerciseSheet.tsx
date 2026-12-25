@@ -70,7 +70,12 @@ export function AddExerciseSheet({
                 <Plus />
                 {triggerLabel ?? t('log.addExercise')}
             </Button>
-            <CommandDialog onOpenChange={setOpen} open={open}>
+            <CommandDialog
+                description={t('log.pickExercise')}
+                onOpenChange={setOpen}
+                open={open}
+                title={t('log.addExercise')}
+            >
                 <CommandInput
                     onValueChange={setQuery}
                     placeholder={t('log.searchExercises')}
@@ -94,8 +99,9 @@ export function AddExerciseSheet({
                     ) : exercises.isError &&
                       exercises.data === undefined ? null : (
                         <>
-                            <CommandEmpty>
+                            <CommandEmpty className="flex justify-center px-4 py-6">
                                 <EmptyState
+                                    className="justify-center text-center"
                                     description={t('log.noMatchesDescription')}
                                     icon={Search}
                                     size={EmptyStateSize.Compact}

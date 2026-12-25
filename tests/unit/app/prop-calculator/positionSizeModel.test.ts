@@ -268,7 +268,7 @@ describe('positionSizeFor: contracts, leftover and the exact-risk stop (F-26)', 
             ENGINE_TEXT,
             input({ risk: 475 }),
         ).notes.join(' ');
-        expect(notes).toContain('7.9167');
+        expect(notes).toContain('7.92');
         expect(notes).toContain('7.75');
         expect(notes).toContain('$465');
         expect(
@@ -388,6 +388,46 @@ describe('positionSizeFor: contracts, leftover and the exact-risk stop (F-26)', 
         expect(POSITION_SIZE_INSTRUMENTS.map((spec) => spec.symbol)).toEqual(
             ALL_INSTRUMENTS.map((spec) => spec.symbol),
         );
+    });
+});
+
+function resultWithRoom(room: number): PositionSizeResult {
+    return positionSizeFor(
+        TOOL_PAGES_TEXT,
+        TOOLS_TEXT,
+        ENGINE_TEXT,
+        input({ roomDollars: dollars(room) }),
+    );
+}
+
+describe('positionSizeFor: the room left today', () => {
+    it('makes the position for the room when that is less than the risk, and says so', () => {
+        const result = resultWithRoom(300);
+
+        expect(result.contracts).toBe(2);
+        expect(result.placedRisk).toBe(300);
+        expect(result.roomWarning).toBe(
+            'You may still lose $300 today, so the position is made for $300 and not for your $450.',
+        );
+    });
+
+    it.each([0, 100])(
+        'places nothing when $%s is less than one contract risks',
+        (room) => {
+            const result = resultWithRoom(room);
+
+            expect(result.outcome).toBe(PositionSizeOutcome.NoRoomToday);
+            expect(result.contracts).toBe(0);
+            expect(result.refusal).toBeNull();
+            expect(result.roomWarning).toContain('Do not take this trade.');
+        },
+    );
+
+    it('changes nothing while the room is large enough', () => {
+        expect(resultWithRoom(450)).toMatchObject({
+            contracts: 3,
+            roomWarning: null,
+        });
     });
 });
 
@@ -1225,5 +1265,26 @@ describe('positionSizeFirm and the phase labels', () => {
             [TradingPhase.Eval]: 'Eval',
             [TradingPhase.Funded]: 'Funded',
         });
+    });
+});
+
+describe('texts of the stop and the other instrument', () => {
+    it('writes a stop with two decimals at most', () => {
+        expect(formatPoints(TOOL_PAGES_TEXT.format, 8.3333)).toBe('8.33');
+        expect(formatPoints(TOOL_PAGES_TEXT.format, 7.25)).toBe('7.25');
+    });
+
+    it('says nothing about the other instrument when no contract fits', () => {
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            input({ risk: dollars(1) }),
+        );
+        expect(result.contracts).toBe(0);
+        expect(siblingInstrumentText(TOOL_PAGES_TEXT, result)).toBeNull();
+        expect(
+            siblingInstrumentSeverityText(TOOL_PAGES_TEXT, result),
+        ).toBeNull();
     });
 });

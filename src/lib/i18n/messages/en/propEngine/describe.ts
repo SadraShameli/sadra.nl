@@ -109,6 +109,7 @@ export const propEngineDescribeMessages = {
         'eval-daily-loss-limit': 'Eval daily loss limit',
         'eval-drawdown': 'Eval drawdown',
         'eval-fee': 'Eval fee',
+        'eval-time': 'Time for the eval',
         'first-payout-gate': 'Profit for the first payout',
         'funded-breach': 'When you lose the funded account',
         'funded-consistency': 'Funded consistency rule',
@@ -140,6 +141,7 @@ export const propEngineDescribeMessages = {
         evalDailyLossLimit: 'daily loss eval',
         evalDrawdown: 'eval drawdown',
         evalFee: 'fee eval',
+        evalTime: 'time for the eval',
         firstPayout: 'first',
         funded: 'funded',
         fundedDailyLossLimit: 'daily loss funded',
@@ -172,6 +174,8 @@ export const propEngineDescribeMessages = {
         drawdownLockedOnPayout:
             '{drawdown}; after the first payout it stays at {floor}',
         drawdownNotLocked: '{drawdown}, keeps moving',
+        evalTime:
+            '{tradingDays} trading days, about {calendarDays} calendar days',
         flatContracts: '{count} {unit}',
         fromPayout: 'from payout {payout}: {cap}',
         fromQualifyingDay: 'from payout day {day}: {cap}',

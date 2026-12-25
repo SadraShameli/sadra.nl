@@ -299,9 +299,15 @@ describe('the from-state ladder row says what its cost is (PT-108 step 2, F-120)
     it('shows the fresh attempt figures from the winner beside it, with the fresh pass rate standard error', () => {
         const row = ladderRowOf(fromState, 5);
 
-        expect(row.text).toContain(
-            'A new eval: 31% chance to pass, 8 days when it passes, 4 days when it fails.',
-        );
+        expect(row.text).not.toContain('31%');
+        expect(
+            row.figures
+                .slice(-2)
+                .map(({ label, valueText }) => [label, valueText]),
+        ).toEqual([
+            ['Days when a new eval passes', '8'],
+            ['Days when a new eval fails', '4'],
+        ]);
         const fresh = row.figures.find(
             (figure) => figure.kind === OptimumFigureKind.FreshAttemptPassRate,
         );

@@ -6,8 +6,8 @@ export const dutchAccountDetailAdvicePanelMessages: Translated<
 > = {
     assumptions: {
         bias: {
-            conservative: 'Maakt de cijfers iets te laag: {text}',
-            optimistic: 'Maakt de cijfers iets te hoog: {text}',
+            conservative: '{text} Dat maakt de cijfers iets te laag.',
+            optimistic: '{text} Dat maakt de cijfers iets te hoog.',
         },
         empty: 'Alles wat je hebt ingevuld is gebruikt',
         unverified: 'De regels van deze firm zijn nog niet gecontroleerd.',
@@ -41,10 +41,11 @@ export const dutchAccountDetailAdvicePanelMessages: Translated<
             'Voor evals wordt niet gecontroleerd of een trade groot genoeg is voor één contract.',
         ruleProfitCeiling: 'Meeste winst die de regels vandaag toestaan',
         rungs: 'Je trades voor vandaag',
+        siblingFits: '{contracts} {symbol} passen en riskeren {risk}.',
         sizeInContracts: 'Contracten tonen',
         stop: 'Stop voor vandaag: {reason}',
         stopReason: '{reason} ({caps})',
-        tradesPerWindow: 'Trades per venster, hoogstens',
+        tradesPerWindow: 'Trades per tijdvak, hoogstens',
     },
     decisions: {
         accept: '{risk} overnemen',
@@ -70,7 +71,7 @@ export const dutchAccountDetailAdvicePanelMessages: Translated<
             headline: 'Advies',
         },
         followed:
-            'Je volgde {followed} van de {measured, select, 1 {1 beslissing} other {{measured} beslissingen}}, binnen {step} van het advies.',
+            '{followed} van {measured, select, 1 {1 beslissing} other {{measured} beslissingen}} gevolgd, binnen {step} van het advies.',
         notRecorded: 'Niet ingevuld',
         record: 'Risico opslaan',
         recordActual: 'Echt risico invullen',
@@ -89,7 +90,7 @@ export const dutchAccountDetailAdvicePanelMessages: Translated<
         none: 'Er is nu geen advies voor deze fase.',
     },
     inactive: {
-        detail: 'Dit account is afgelopen of gearchiveerd.',
+        detail: 'Dit account is beëindigd of gearchiveerd.',
         title: 'Geen advies voor dit account',
     },
     instrument: 'Instrument',
@@ -110,7 +111,8 @@ export const dutchAccountDetailAdvicePanelMessages: Translated<
         empty: 'Niets berekend voor deze fase',
     },
     payout: {
-        heldByCushion: 'De buffer die je houdt bepaalt dit bedrag.',
+        heldByCushion:
+            'De buffer die je houdt bepaalt hoeveel je hoogstens kunt opnemen.',
         horizonCredit: 'Nog open aan het einde van de simulatie: {amount}.',
         met: 'Gehaald:',
         open: 'Open:',
@@ -120,6 +122,7 @@ export const dutchAccountDetailAdvicePanelMessages: Translated<
             lesson: 'Neem eerst de payout. Riskeer het account niet voor een grotere.',
         },
         received: 'Je ontvangt',
+        requested: 'Payout om aan te vragen',
         stake: {
             continuing: 'Doorhandelen',
             leftOut: 'Niet berekend: {reason}',
@@ -128,7 +131,7 @@ export const dutchAccountDetailAdvicePanelMessages: Translated<
             title: 'Nu aanvragen of doorhandelen',
             whatIf: 'Doorhandelen met {risk} risico',
         },
-        withdrawable: 'Nu op te nemen',
+        withdrawable: 'Hoogstens nu op te nemen',
     },
     reasonsEmpty: 'De beste keuze is gelijk aan je regels.',
     rebuyLagConsequence:
@@ -157,6 +160,7 @@ export const dutchAccountDetailAdvicePanelMessages: Translated<
     signIn: {},
     stopInvalid: 'Vul een stop van {min} tot {max} punten in.',
     swing: {
+        aboutSame: 'Ongeveer gelijk',
         average:
             'Het account is nu {now} waard en na de eerste trade gemiddeld {average}.',
         bust: 'Als je trade {trade} verliest, ben je het account kwijt. Een nieuwe eval kost {fee}{lag, select, none {} other { en begint na {lag} dagen}}.',

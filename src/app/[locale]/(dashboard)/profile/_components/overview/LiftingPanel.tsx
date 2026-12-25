@@ -3,15 +3,15 @@ import { useTranslations } from 'next-intl';
 
 import type { UnitWeight } from '~/lib/lifting/types';
 
+import { StartWorkoutButton } from '~/app/[locale]/(dashboard)/profile/lifting/_components/StartWorkoutButton';
 import { DashboardRow } from '~/components/dashboard';
-import { Button } from '~/components/ui/button';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { EmptyState } from '~/components/ui/empty-state';
 import {
     type OverviewProgram,
     type OverviewRecord,
     type OverviewWorkout,
 } from '~/lib/dashboard';
-import { Link } from '~/lib/i18n/navigation';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 import { DurationFormat, WeightUnit } from '~/lib/lifting/format';
@@ -53,15 +53,9 @@ export function LiftingPanel({
                 <PendingOverviewRows />
             ) : isEmpty ? (
                 <EmptyState
-                    action={
-                        <Button asChild size="sm" variant="outline">
-                            <Link href={routes.lifting.log}>
-                                {t('lifting.start')}
-                            </Link>
-                        </Button>
-                    }
+                    action={<StartWorkoutButton />}
                     description={t('lifting.emptyHint')}
-                    icon={Dumbbell}
+                    icon={THING_ICON[Thing.Workout]}
                     title={t('lifting.emptyTitle')}
                 />
             ) : (

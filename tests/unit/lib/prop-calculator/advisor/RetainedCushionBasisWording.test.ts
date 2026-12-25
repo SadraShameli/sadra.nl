@@ -46,7 +46,7 @@ describe('one retained-cushion basis wording for the planner, the value chain an
             [RetainedCushionBasis.LiveOneDrawdown]:
                 'the drawdown of the live account',
             [RetainedCushionBasis.PersonalOverride]: 'your own choice',
-            [RetainedCushionBasis.RulebookSize]: 'from your rulebook',
+            [RetainedCushionBasis.RulebookSize]: 'from the rules',
         });
         for (const text of Object.values(RETAINED_CUSHION_BASIS_TEXT)) {
             expect(text).not.toContain('\u{2014}');
@@ -101,7 +101,7 @@ describe('the payout override warning names its monthly net as the credit-inclus
 
         expect(text).toContain('. Net per month:');
         expect(text).toContain(
-            '$1,234 with payouts of $750, $4,321 with $2,000; chance to lose the account 34% and 12%; $2,750 stays in the account (from your rulebook).',
+            '$1,234 with payouts of $750, $4,321 with $2,000; chance to lose the account 34% and 12%; $2,750 stays in the account (from the rules).',
         );
     });
 

@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { StoredAssessment } from '~/lib/trading/storedAssessment';
 
-import { gradeText } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AssessmentBadges';
 import { JournalView } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/JournalView';
 
 import { assessment } from './assessmentFixture';
@@ -84,9 +83,7 @@ describe('the journal assessments table', () => {
         expect(
             container.querySelector(':scope tbody th[scope="row"]')
                 ?.textContent,
-        ).toBe(
-            `${gradeText(row.grade)}${gradeText(row.grade)} assessment from 10 Sep 2026, 10:00 ET`,
-        );
+        ).toBe(`${row.grade}${row.grade} trade from 10 Sep 2026, 10:00 ET`);
         expect(document.body.querySelector('[role="dialog"]')).toBeNull();
         openFirstRow();
         expect(
@@ -145,7 +142,7 @@ describe('the journal assessments table', () => {
         act(() => buttonNamed('Record result').click());
         act(() => buttonNamed('Win').click());
         await act(async () => {
-            buttonNamed('Save result').click();
+            buttonNamed('Save').click();
             await vi.waitFor(() =>
                 expect(actions.recordAssessmentOutcome).toHaveBeenCalled(),
             );
@@ -164,7 +161,7 @@ describe('the journal assessments table', () => {
             link.getAttribute('href'),
         ]);
         expect(links).toEqual([
-            ['Start the checklist', '/profile/trade-checklist'],
+            ['Start checklist', '/profile/trade-checklist'],
         ]);
         expect(container.querySelector('table')).toBeNull();
         expect(container.querySelector('input')).toBeNull();
@@ -188,16 +185,14 @@ describe('the journal assessments table', () => {
         expect(
             container.querySelector('button[aria-label="Date"]')?.textContent,
         ).toBe('3 Sep 2026');
-        expect(
-            container.querySelector('button[aria-label="Clear date"]'),
-        ).not.toBeNull();
+        expect(buttonNamed('Clear filters')).toBeDefined();
         expect(container.querySelectorAll(':scope tbody tr')).toHaveLength(1);
-        expect(container.textContent).toContain('1 of 12 assessments');
+        expect(container.textContent).toContain('1 of 12 trades');
     });
 
     it('counts the assessments above the table only while they are filtered', () => {
         render([]);
-        expect(container.textContent).not.toContain('of 12 assessments');
+        expect(container.textContent).not.toContain('of 12 trades');
     });
 
     it('offers the plan filter only with more than one plan', () => {

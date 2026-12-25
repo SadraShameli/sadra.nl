@@ -14,7 +14,7 @@ export const tradeChecklistReasonsMessages = {
     confluencesNote: '{count, plural, one {# reason} other {# reasons}}',
     confluencesStacked: '{count, number} reasons at the entry ({confluences}).',
     contextNote:
-        '{hours, select, inside {Inside} other {Outside}} your trading hours, {trades, select, left {trades left} other {no trades left}}',
+        '{hours, select, inside {Trading window chosen} other {Outside your trading hours}}, {trades, select, left {trades left} other {no trades left}}',
     directions: { bearish: 'down', bullish: 'up', unclear: 'unclear' },
     displacementAway: 'The last strong move goes away from your target.',
     displacementToward: 'The last strong move goes toward your target.',
@@ -23,6 +23,7 @@ export const tradeChecklistReasonsMessages = {
     dolFar: 'The target is {distance, number}R away: price may turn before it.',
     dolMissing: 'No price target chosen.',
     dolNear: 'The target is only {distance, number}R away: little room.',
+    dolNoneNote: 'No target chosen',
     dolNote:
         '{target, select, chosen {Target chosen} other {No target chosen}}, {clarity, select, single {one clear level} other {not one clear level}}, {room, select, enough {enough room} near {little room} far {far away} other {no distance}}',
     dolNotSingular: 'There is not one clear price target.',
@@ -40,7 +41,7 @@ export const tradeChecklistReasonsMessages = {
     imbalancedCoherent:
         'A day with one direction and a trade along with it: that fits.',
     incoherent: 'The setup does not fit the kind of day.',
-    insideWindow: 'Inside your trading hours.',
+    insideWindow: 'You chose one of your trading windows.',
     inventedSetup: 'You look for a trade out of boredom. Leave it.',
     knockoutImprovement:
         'Wait for the next window, with a clear head and a protected stop.',
@@ -57,14 +58,14 @@ export const tradeChecklistReasonsMessages = {
     revengeOrFomo:
         'You want to win back a loss or fear missing out. Do not trade.',
     rrBelowMinimum:
-        'Expected {expected, number, ::.0}R is below the minimum of your plan, {minimum, number}R.',
+        'Expected {expected, number, ::.##}R is below the minimum of your plan, {minimum, number}R.',
     rrExceptional:
-        'Expected {expected, number, ::.0}R after slippage: very good.',
+        'Expected {expected, number, ::.##}R after slippage: very good.',
     rrLiftTarget:
         'Move the target up or the stop closer to get at least {minimum, number}R.',
     rrMeetsMinimum:
-        'Expected {expected, number, ::.0}R is above the minimum of your plan, {minimum, number}R.',
-    rrNote: '{expected, number, ::.0}R net',
+        'Expected {expected, number, ::.##}R is above the minimum of your plan, {minimum, number}R.',
+    rrNote: '{expected, number, ::.##}R net',
     rrZero: 'After slippage nothing is left to win.',
     stateNote:
         '{sweep, select, taken {Stops taken first} other {Stops not taken first}}, {move, select, toward {last move toward the target} away {last move away from the target} other {no strong move yet}}, {fit, select, fits {setup fits the day} other {setup does not fit the day}}',
@@ -75,7 +76,7 @@ export const tradeChecklistReasonsMessages = {
     stopProtected:
         '{count, number} price zones protect the stop ({required, number} needed).',
     stopUnderProtected:
-        'Only {count, number} of the {required, number} price zones protect the stop.',
+        '{count, plural, =0 {No price zone protects} one {Only # of the {required, number} price zones protects} other {Only # of the {required, number} price zones protect}} the stop.',
     sweepMissing: 'Price did not take the stops on the other side first.',
     sweepPresent: 'Price first took the stops on the other side.',
     weeklyMissing: 'Wait until the weekly direction agrees for more points.',

@@ -21,10 +21,10 @@ export const propEngineOptimizeMessages = {
         bustWhenFunded: 'Lost when funded',
         fundedPolicy: 'Risk per trade',
         horizonCredit: 'Still open at the end',
-        monthlyExCredit: 'Paid out per month',
+        monthlyExCredit: 'Net without open payouts',
         monthlyNet: 'Net per month',
         perCycleNet: 'Net per cycle',
-        survivors: 'Stay funded',
+        survivors: 'Chance to stay funded',
     },
     sortDescription: {
         cycle: 'Sorted by net per cycle: up to {evalDays} eval days and {fundedDays} funded days.',
@@ -34,5 +34,5 @@ export const propEngineOptimizeMessages = {
         slots: '{count} copied accounts together',
     },
     survivors:
-        '“Stay funded” is the number of the {trials} simulations that pass and keep the account. With few of them the result can be luck.',
+        '“Chance to stay funded” is the number of the {trials} simulations that pass the eval and keep the account. With few of them the result can be luck.',
 } as const;

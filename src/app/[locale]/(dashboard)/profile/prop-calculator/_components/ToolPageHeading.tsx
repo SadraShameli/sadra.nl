@@ -45,7 +45,9 @@ export function ToolPageHeading(properties: ToolPageHeadingProperties) {
                         }
                         pageQuery={properties.pageQuery}
                     />
-                ) : undefined
+                ) : (
+                    properties.extraAction
+                )
             }
             entry={entry}
         />

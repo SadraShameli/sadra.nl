@@ -2,6 +2,7 @@
 
 import { Check } from 'lucide-react';
 
+import { UnbrokenFacts } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/UnbrokenFacts';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
 import { RowActionsMenu } from '~/components/RowActionsMenu';
@@ -18,7 +19,7 @@ import { readSchedule } from '~/lib/lifting/programs/programWeeks';
 import { type UnitWeight } from '~/lib/lifting/types';
 import { routes } from '~/lib/site/routes';
 
-import { enrollmentText } from './enrollmentText';
+import { enrollmentFacts } from './enrollmentFacts';
 import { LiftList, type LiftListContext } from './LiftList';
 import { enrollmentActions } from './programRowActions';
 import {
@@ -47,7 +48,11 @@ export function ActiveProgram({
     const name = programName(common.t, program.name);
     const { currentDay, currentWeek } = enrollment;
     const upcoming = schedule?.weeks[currentWeek - 1]?.days[currentDay - 1];
-    const position = enrollmentText(text, enrollment, program.lengthWeeks);
+    const position = (
+        <UnbrokenFacts
+            facts={enrollmentFacts(text, enrollment, program.lengthWeeks)}
+        />
+    );
     return (
         <li className="grid gap-6 py-5 first:pt-0 last:pb-0 md:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-4">
@@ -65,7 +70,7 @@ export function ActiveProgram({
                                 </Link>
                             )}
                         </PanelSubheading>
-                        <p className="m-0 text-sm text-ink-muted tabular-nums">
+                        <p className="m-0 text-sm text-balance text-ink-muted tabular-nums">
                             {isPending ? (
                                 <SampledText>{position}</SampledText>
                             ) : (
@@ -73,7 +78,7 @@ export function ActiveProgram({
                             )}
                         </p>
                     </div>
-                    <div className="-mt-1 shrink-0">
+                    <div className="-mt-1 -mr-2 shrink-0">
                         <RowActionsMenu
                             actions={enrollmentActions(
                                 t,

@@ -6,8 +6,8 @@ import { DashboardPage } from '~/components/dashboard';
 
 import {
     cancelDialog,
-    dialogButton,
     dialogField,
+    discardDialog,
     submitDialog,
     typeInto,
 } from '../../components/formDialog';
@@ -139,7 +139,7 @@ describe('SensorsPanel unit list', () => {
 
     it('forgets a half typed unit once the dialog is closed', () => {
         typeInto(newUnitField(), 'hPa');
-        act(() => dialogButton('Close').click());
+        discardDialog('Close');
         act(() => {
             [...container.querySelectorAll('button')]
                 .find((button) => button.textContent === 'Manage units')

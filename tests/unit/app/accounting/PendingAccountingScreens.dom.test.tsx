@@ -47,7 +47,7 @@ const SCREENS: readonly {
     },
     {
         headings: [],
-        known: ['Accounting: ', 'All types', 'Amount'],
+        known: ['Accounting: ', 'All kinds', 'Amount'],
         name: 'mutations',
         view: <MutationsBrowser />,
     },

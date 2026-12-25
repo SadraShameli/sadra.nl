@@ -64,7 +64,7 @@ describe('a rule the server refuses', () => {
             '“Amount from” must not be higher than “Amount to”',
         );
         expect(dutch).toContain(
-            '“Bedrag vanaf” mag niet hoger zijn dan “Bedrag tot”',
+            '“Min. bedrag” mag niet hoger zijn dan “Max. bedrag”',
         );
         expect(JSON.parse(dutch)).toHaveProperty(
             'error.json.message',

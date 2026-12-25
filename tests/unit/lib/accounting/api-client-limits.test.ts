@@ -56,7 +56,7 @@ describe('the request limit', () => {
         const client = new MoneybirdClient('t', 'a');
 
         await expect(client.request('POST', '/x')).rejects.toThrow(
-            'try again in 1 min',
+            'Try again in 1 minute.',
         );
     });
 
@@ -66,7 +66,7 @@ describe('the request limit', () => {
             .mockResolvedValue(limited('240'));
         const client = new MoneybirdClient('t', 'a');
 
-        await expect(client.request('GET', '/x')).rejects.toThrow('4 min');
+        await expect(client.request('GET', '/x')).rejects.toThrow('4 minutes');
         await expect(client.request('GET', '/y')).rejects.toBeInstanceOf(
             RateLimitError,
         );

@@ -316,13 +316,13 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         render(SizingObjective.RuinFirst);
         expect(starredRiskTexts()[0]).toContain('(2%)');
         expect(container.textContent).toContain(
-            '“Survive first” only sorts the plans to buy; the best risk here aims for “Net per month”.',
+            'This goal only sorts plans; the star aims for “Net per month”.',
         );
     });
 
     it('does not show the RuinFirst note under the other objectives', () => {
         render(SizingObjective.MonthlyNet);
-        expect(container.textContent).not.toContain('only sorts the plans');
+        expect(container.textContent).not.toContain('only sorts plans');
     });
 
     it('names the active objective on the chip', () => {
@@ -352,28 +352,17 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
             }),
         ];
         render(SizingObjective.MonthlyNet, dollars(5000));
-        showColumn(container, 'Chance of no payout');
-        showColumn(container, 'Chance of a loss');
+        showColumn(container, 'Chance of no payout with $5,000 for attempts');
+        showColumn(container, 'Chance of a loss with $5,000 for attempts');
         const headers = [...container.querySelectorAll('th')].map(
             (header) => header.textContent,
         );
-        expect(headers).toContain('Chance of no payout');
-        expect(headers).toContain('Chance of a loss');
+        expect(headers).toContain(
+            'Chance of no payout with $5,000 for attempts',
+        );
+        expect(headers).toContain('Chance of a loss with $5,000 for attempts');
         expect(bodyRows()[0]?.textContent).toContain('25%');
         expect(bodyRows()[0]?.textContent).toContain('10%');
-    });
-
-    it('says what the bankroll figures are priced at', () => {
-        harness.rows = [
-            sweepRow(2, 300, 100, {
-                lossProbability: 0.25,
-                noPayoutProbability: 0.1,
-            }),
-        ];
-        render(SizingObjective.MonthlyNet, dollars(5000));
-        expect(infoText(container, 'Best risk per trade')).toContain(
-            'The bankroll columns use $5,000: how many attempts it buys, and the chance that they end without a payout or with a loss.',
-        );
     });
 
     it('stars your own row too when it is the best one', () => {
@@ -390,8 +379,7 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         const headers = [...container.querySelectorAll('th')].map(
             (header) => header.textContent,
         );
-        expect(headers).not.toContain('Chance of no payout');
-        expect(headers).not.toContain('Chance of a loss');
+        expect(headers.join(' ')).not.toMatch(/no payout|a loss/u);
     });
 
     it('never says this page ranks by ruin first when the bankroll chose ruin first automatically', () => {
@@ -402,9 +390,7 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         render(SizingObjective.RuinFirst);
         const text = container.textContent;
         expect(text).toContain('Chosen automatically');
-        expect(text).toContain(
-            '“Survive first” only sorts the plans to buy; the best risk here aims for “Net per month”.',
-        );
+        expect(text).toContain('The star aims for “Net per month”.');
         expect(text).not.toMatch(/page ranks by ruin first/i);
         expect(starredRiskTexts()[0]).toContain('(2%)');
     });
@@ -420,7 +406,7 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         render(SizingObjective.MonthlyNet);
         const text = infoText(container, 'Best risk per trade');
         expect(text).toContain(
-            'The star marks the best risk in this simulation. It does not look at your own rules.',
+            'The star marks the best one for your goal and does not look at your own rules.',
         );
     });
 
@@ -428,7 +414,7 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         render(SizingObjective.MonthlyNet);
         const text = container.textContent;
         expect(text).toContain(
-            'in the eval you follow the ladder of the standard rules',
+            'In the eval you follow the ladder of the standard rules',
         );
         expect(text).not.toContain('your rulebook');
         expect(text).toContain('funded you risk $250 per trade');
@@ -439,7 +425,7 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         render(SizingObjective.MonthlyNet);
         const text = container.textContent;
         expect(text).toContain(
-            'in the eval you follow the ladder of your rulebook',
+            'In the eval you follow the ladder of your rulebook',
         );
         expect(text).not.toContain('the standard rules');
         expect(text).not.toContain('could not be loaded');
@@ -451,7 +437,7 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         const text = container.textContent;
         expect(text).toContain('Your rulebook could not be loaded');
         expect(text).toContain(
-            'in the eval you follow the ladder of the standard rules',
+            'In the eval you follow the ladder of the standard rules',
         );
     });
 
@@ -469,7 +455,7 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         render(SizingObjective.MonthlyNet);
         const text = container.textContent;
         expect(text).toContain(
-            'in the eval you risk the most allowed by your rulebook and stop for the day at a profit of 3× that risk',
+            'In the eval you risk the most allowed by your rulebook and stop for the day at a profit of 3× that risk',
         );
         expect(text).toContain('funded you risk $400 per trade');
     });
@@ -481,7 +467,7 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         };
         render(SizingObjective.MonthlyNet);
         expect(container.textContent).toContain(
-            'in the eval you risk the most allowed by the standard rules',
+            'In the eval you risk the most allowed by the standard rules',
         );
     });
 });

@@ -17,7 +17,7 @@ export const dutchEmailMessages: Translated<typeof emailMessages> = {
         title: 'Nieuw apparaat geregistreerd',
     },
     emailChange: {
-        body: 'Iemand die op je account is ingelogd, heeft gevraagd het e-mailadres te wijzigen in {newEmail}. Klik op de knop hieronder om dit goed te keuren; daarna sturen we een bevestigingslink naar het nieuwe adres. Deze link verloopt over {lifetime}.',
+        body: 'Iemand die op je account is ingelogd, heeft gevraagd het e-mailadres te wijzigen in {newEmail}. Klik op de knop hieronder om dit goed te keuren; daarna gaat er een bevestigingslink naar het nieuwe adres. Deze link verloopt over {lifetime}.',
         button: 'Wijziging goedkeuren',
         ignore: 'Was jij dit niet? Klik dan niet op de link en wijzig meteen je wachtwoord.',
         preview:

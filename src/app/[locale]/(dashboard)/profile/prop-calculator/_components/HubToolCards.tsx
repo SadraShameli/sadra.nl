@@ -54,7 +54,7 @@ export function HubToolCards() {
                                     <span className="font-medium text-ink">
                                         {t(entry.labelKey)}
                                     </span>
-                                    <span className="text-pretty text-ink-muted">
+                                    <span className="text-balance text-ink-muted">
                                         {pagesT(`toolBlurbs.${entry.id}`)}
                                     </span>
                                 </span>

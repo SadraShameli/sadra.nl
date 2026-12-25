@@ -376,42 +376,29 @@ describe('stage labels', () => {
 });
 
 describe('initialPlanSelection', () => {
-    const [firstFirm] = ALL_FIRMS;
-    const [firstPlan] = firstFirm?.plans ?? [];
+    const nothingChosen = {
+        accountSize: null,
+        firmId: null,
+        optIns: NO_PLAN_OPT_INS,
+        planSerial: null,
+    };
 
-    it('defaults to the first plan of the first firm', () => {
-        expect(firstFirm).toBeDefined();
-        expect(firstPlan).toBeDefined();
-        if (firstFirm === undefined || firstPlan === undefined) return;
-        const expected = {
-            accountSize: firstPlan.id.accountSize,
-            firmId: firstFirm.id,
-            optIns: NO_PLAN_OPT_INS,
-            planSerial: serializePlanId(firstPlan.id),
-        };
+    it('starts with nothing chosen', () => {
         expect(
             initialPlanSelection(undefined, undefined, NO_PLAN_OPT_INS),
-        ).toEqual(expected);
+        ).toEqual(nothingChosen);
         expect(initialPlanSelection(null, null, NO_PLAN_OPT_INS)).toEqual(
-            expected,
+            nothingChosen,
         );
         expect(
             initialPlanSelection('not-a-firm', 'x', NO_PLAN_OPT_INS),
-        ).toEqual(expected);
+        ).toEqual(nothingChosen);
     });
 
-    it('takes the first plan of a known firm without a plan', () => {
-        const topStep = ALL_FIRMS.find((firm) => firm.id === FirmId.TopStep);
-        const [plan] = topStep?.plans ?? [];
-        if (plan === undefined) throw new Error('TopStep has no plan');
+    it('chooses no size and no plan for a known firm without a plan', () => {
         expect(
             initialPlanSelection(FirmId.TopStep, undefined, NO_PLAN_OPT_INS),
-        ).toEqual({
-            accountSize: plan.id.accountSize,
-            firmId: FirmId.TopStep,
-            optIns: NO_PLAN_OPT_INS,
-            planSerial: serializePlanId(plan.id),
-        });
+        ).toEqual({ ...nothingChosen, firmId: FirmId.TopStep });
     });
 
     it('takes a plan that belongs to the firm', () => {
@@ -434,9 +421,8 @@ describe('initialPlanSelection', () => {
     it('ignores a plan of another firm or an unknown plan', () => {
         const apex = ALL_FIRMS.find((firm) => firm.id === FirmId.Apex);
         const topStep = ALL_FIRMS.find((firm) => firm.id === FirmId.TopStep);
-        const [apexPlan] = apex?.plans ?? [];
         const [topStepPlan] = topStep?.plans ?? [];
-        if (apexPlan === undefined || topStepPlan === undefined) {
+        if (apex === undefined || topStepPlan === undefined) {
             throw new Error('missing plans');
         }
         expect(
@@ -445,14 +431,14 @@ describe('initialPlanSelection', () => {
                 serializePlanId(topStepPlan.id),
                 NO_PLAN_OPT_INS,
             ).planSerial,
-        ).toBe(serializePlanId(apexPlan.id));
+        ).toBeNull();
         expect(
             initialPlanSelection(
                 FirmId.Apex,
                 'apex-50000-retired',
                 NO_PLAN_OPT_INS,
             ).planSerial,
-        ).toBe(serializePlanId(apexPlan.id));
+        ).toBeNull();
     });
 
     it('seeds the selection with the prefilled opt-ins the plan offers', () => {

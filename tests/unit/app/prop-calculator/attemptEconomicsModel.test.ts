@@ -61,9 +61,18 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
                 valueText,
             })),
         ).toEqual([
-            { label: 'Cost per attempt', valueText: '$140 ± $5' },
-            { label: 'Chance to pass', valueText: '40% ± 2.5%' },
-            { label: 'Chance of a payout once funded', valueText: '60% ± 3%' },
+            {
+                label: 'Average cost per attempt',
+                valueText: '$140\u{A0}±\u{A0}$5',
+            },
+            {
+                label: 'Chance to pass the eval',
+                valueText: '40%\u{A0}±\u{A0}2.5%',
+            },
+            {
+                label: 'Chance of a payout once funded',
+                valueText: '60%\u{A0}±\u{A0}3%',
+            },
             {
                 label: 'Payouts per account that pays out',
                 valueText: '2 (90 funded accounts)',
@@ -74,15 +83,15 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
             },
             {
                 label: 'Payouts of a funded account in 63 days',
-                valueText: '$900 ± $40',
+                valueText: '$900\u{A0}±\u{A0}$40',
             },
             {
                 label: 'Pass rate to break even',
                 valueText: '16% (200 simulations)',
             },
             {
-                label: 'Payouts for each $1 of cost',
-                valueText: '$6.43, after cost $5.43 (200 simulations)',
+                label: 'Payouts once funded, for each $1 of cost',
+                valueText: '$6.43 (200 simulations)',
             },
         ]);
     });
@@ -98,7 +107,7 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         const row = model.decomposition.find((candidate) =>
             candidate.label.startsWith('Payouts of a funded account'),
         );
-        expect(row?.valueText).toBe('$2,700 ± $120');
+        expect(row?.valueText).toBe('$2,700\u{A0}±\u{A0}$120');
     });
 
     it('falls back to n when the engine carries no standard error for a row', () => {
@@ -142,7 +151,7 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         );
         if (model.reason !== null) throw new Error('expected a value');
         for (const row of model.decomposition) {
-            expect(row.valueText).toMatch(/ ± .+|\(\d+ .*\)/);
+            expect(row.valueText).toMatch(/\u{A0}±\u{A0}.+|\(\d+ .*\)/u);
         }
     });
 
@@ -172,7 +181,8 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         if (free.reason !== null) throw new Error('expected a value');
         expect(
             free.decomposition.find(
-                (row) => row.label === 'Payouts for each $1 of cost',
+                (row) =>
+                    row.label === 'Payouts once funded, for each $1 of cost',
             )?.valueText,
         ).toBeNull();
         const worthless = attemptEconomicsCardModel(
@@ -198,7 +208,7 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         );
         if (model.reason !== null) throw new Error('expected a value');
         expect(model.formula).toBe(
-            'Expected per attempt = 40% chance to pass × $900 of payouts − $140 of cost = $220 ± $10',
+            'Expected per attempt = 40% chance to pass the eval × $900 of payouts − $140 of cost = $220\u{A0}±\u{A0}$10',
         );
     });
 
@@ -214,7 +224,7 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         );
         if (model.reason !== null) throw new Error('expected a value');
         expect(model.formula).toBe(
-            'Expected per attempt = 40% chance to pass × $900 of payouts + $30 from live − $140 of cost = $250 ± $10',
+            'Expected per attempt = 40% chance to pass the eval × $900 of payouts + $30 from live − $140 of cost = $250\u{A0}±\u{A0}$10',
         );
     });
 
@@ -241,11 +251,14 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
                 ?.infoText,
         ).toBe(kpiDescription(TOOL_PAGES_TEXT, 'breakevenPassRate'));
         expect(
-            byLabel.get('Payouts for each $1 of cost (with money from live)')
-                ?.valueText,
-        ).toBe('$6.96, after cost $5.96 (200 simulations)');
+            byLabel.get(
+                'Payouts once funded, for each $1 of cost (with money from live)',
+            )?.valueText,
+        ).toBe('$6.96 (200 simulations)');
         expect(byLabel.has('Pass rate to break even')).toBe(false);
-        expect(byLabel.has('Payouts for each $1 of cost')).toBe(false);
+        expect(byLabel.has('Payouts once funded, for each $1 of cost')).toBe(
+            false,
+        );
     });
 
     it('makes the breakeven pass rate the pass rate where the printed EV identity is zero on a live-transfer run', () => {
@@ -269,7 +282,7 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         expect(evAtBreakeven).toBeCloseTo(0, 9);
     });
 
-    it('labels funded value / attempt cost with its net form', () => {
+    it('labels funded value / attempt cost per dollar of cost', () => {
         const model = attemptEconomicsCardModel(
             TOOL_PAGES_TEXT,
             ENGINE_TEXT,
@@ -280,9 +293,9 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         expect(
             fundedValueToAttemptCostLabel(
                 ENGINE_TEXT,
-                model.economics.fundedValueToAttemptCost.value?.netToOne ?? NaN,
+                model.economics.fundedValueToAttemptCost.value?.ratio ?? NaN,
             ),
-        ).toBe('for each $1 of cost; $5.43 after cost');
+        ).toBe('$6.43 for each $1 of cost');
     });
 
     it('carries no funded value to attempt cost ratio when the attempt costs nothing', () => {

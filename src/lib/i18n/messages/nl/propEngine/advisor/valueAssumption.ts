@@ -5,15 +5,15 @@ export const dutchPropEngineAdvisorValueAssumptionMessages: Translated<
     typeof propEngineAdvisorValueAssumptionMessages
 > = {
     documentedRequest:
-        'Payouts van {request} ({source, select, rulebook {uit je regelboek} other {zoals je invulde}})',
+        'Payouts van {request} ({source, select, rulebook {uit de regels} other {zoals je invulde}})',
     documentedRequestRaised:
-        'Payouts van {request}, het minimum van de firm, in plaats van {requested} ({source, select, rulebook {uit je regelboek} other {zoals je invulde}})',
+        'Payouts van {request}, het minimum van de firm, in plaats van {requested} ({source, select, rulebook {uit de regels} other {zoals je invulde}})',
     equalSessions:
         '{sessions, plural, one {# dag met dezelfde winst} other {# dagen met dezelfde winst}}: {reasons}',
     firstPayoutTaken:
         'Na de eerste payout: {debited} gaat uit het account, je ontvangt {received} en er blijft {balance} over',
     horizon:
-        '{trials} simulaties (nummer {seed}) van {days} funded dagen en tot {evalDays} evaldagen',
+        '{trials} simulaties van {days} funded dagen en tot {evalDays} evaldagen',
     oneTradePerSession: 'Eén trade per dag tot de eerste payout',
     rebuyLagMeasured:
         'Een nieuw account na {days, select, 1 {1 dag} other {{days} dagen}}',
@@ -31,7 +31,7 @@ export const dutchPropEngineAdvisorValueAssumptionMessages: Translated<
     sizingComparison:
         '{session} per dag is {wins, plural, one {# winst} other {# winsten}} van {takeProfit}, {isAboveCap, select, yes {meer dan} other {binnen}} je {tradesPerDay, select, 1 {1 trade} other {{tradesPerDay} trades}} per dag; de hele winst kost minstens {days, plural, one {# dag} other {# dagen}}',
     strategy:
-        'Je regelboek: winstpercentage {winrate}%, {rr}, risico {risk} en take profit {takeProfit} per trade, tot {tradesPerDay, select, 1 {1 trade} other {{tradesPerDay} trades}} per dag',
+        'De regels: winstpercentage {winrate}%, {rr}, risico {risk} en take profit {takeProfit} per trade, tot {tradesPerDay, select, 1 {1 trade} other {{tradesPerDay} trades}} per dag',
     totalProfit:
         '{total} winst, {perSession} per dag: het minste dat je voor een payout nodig hebt',
 };

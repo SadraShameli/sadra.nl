@@ -21,12 +21,20 @@ export const propOverviewFromStateMessages = {
     gate: {
         'consistency-not-met':
             'If all profit comes on one day, the consistency rule is broken.',
-        'min-trading-days-not-met': 'You still need more trading days to pass.',
+        'min-trading-days-not-met':
+            'You still need more trading days to pass the eval.',
     },
     gatesLabel: 'Still needed',
     milestone: {
         debited: 'Payout you ask for',
-        gain: 'What it adds',
+        gain: {
+            eval: 'What it adds',
+            funded: 'Effect of the payout on value',
+        },
+        gainInfo: {
+            eval: 'The value once you reach the profit target, minus the value now.',
+            funded: 'The value after the payout, with the money you receive, minus the value now. A minus means that waiting is worth more on average.',
+        },
         label: {
             eval: 'Once you reach the profit target',
             funded: 'After the next payout, with the money you receive',
@@ -50,6 +58,7 @@ export const propOverviewFromStateMessages = {
     resetFees: 'Reset fees before the next payout',
     sessionDays:
         '{value} trading days{error, select, none {} other { ± {error}}}',
+    sessionTime: 'Next payout, in trading days',
     startBasis: 'From the balance of {date}',
     valueCreditFree: 'Value now',
     valueInclusive: 'Value now, with the last open payout',

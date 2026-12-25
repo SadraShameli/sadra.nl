@@ -7,9 +7,8 @@ const FIELD_SELECTOR = [
     '[contenteditable="true"]',
 ].join(', ');
 
-const VISIBLE_FOCUS: FocusOptions & { focusVisible: boolean } = {
-    focusVisible: true,
-};
+const CHOICES_SELECTOR = '[role="radiogroup"]';
+const CHOSEN_SELECTOR = '[role="radio"][aria-checked="true"]:enabled';
 
 export function focusFirstField(event: Event): void {
     const { currentTarget } = event;
@@ -19,5 +18,8 @@ export function focusFirstField(event: Event): void {
         ?.querySelector<HTMLElement>(FIELD_SELECTOR);
     if (!field) return;
     event.preventDefault();
-    field.focus(VISIBLE_FOCUS);
+    const chosen = field
+        .closest(CHOICES_SELECTOR)
+        ?.querySelector<HTMLElement>(CHOSEN_SELECTOR);
+    (chosen ?? field).focus();
 }

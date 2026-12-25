@@ -10,9 +10,12 @@ import { RecordingCard } from './RecordingCard';
 export function RecordingLogin() {
     const t = useTranslations('sensorHub.player');
     return (
-        <RecordingCard>
+        <RecordingCard className="recording-login">
             <p className="m-0 type-body text-ink-soft">{t('loginNeeded')}</p>
-            <Button asChild className="self-start">
+            <Button
+                asChild
+                className="self-start dark:not-hover:bg-camel-strong"
+            >
                 <BlockableLink href={loginRedirectFor(routes.home)}>
                     {t('logIn')}
                 </BlockableLink>

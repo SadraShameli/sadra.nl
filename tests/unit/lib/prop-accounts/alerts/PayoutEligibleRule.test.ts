@@ -27,7 +27,13 @@ import {
     mffProPlan,
     reconstructedEntry,
 } from '../reconstructionFixtures';
-import { accountFor, alertsOf, personalPoliciesFor } from './alertFixtures';
+import {
+    accountFor,
+    alertsOf,
+    personalPoliciesFor,
+    snapshotFor,
+    WEDNESDAY,
+} from './alertFixtures';
 
 const rule = new PayoutEligibleRule();
 
@@ -110,6 +116,23 @@ describe('PayoutEligibleRule', () => {
         expect(
             alertsWith([{ kind: AccountReadIssueKind.CorruptPersonalRules }]),
         ).toEqual([]);
+    });
+
+    it('is silent while the latest balance is too old to ask on', () => {
+        const { account, entry } = eligibleFixtures();
+        const alertsWithBalanceOf = (asOf: string) =>
+            alertsOf(rule, {
+                accounts: [account],
+                accountStates: [entry],
+                rulebook: {
+                    ...DEFAULT_RULEBOOK,
+                    review: { ...DEFAULT_RULEBOOK.review, fundedStaleDays: 7 },
+                },
+                snapshots: [snapshotFor(account, { asOf })],
+            });
+
+        expect(alertsWithBalanceOf(WEDNESDAY)).toHaveLength(1);
+        expect(alertsWithBalanceOf('2026-01-05')).toEqual([]);
     });
 
     it('is silent on any blocking gate, including a pending payout', () => {

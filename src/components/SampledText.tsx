@@ -20,7 +20,7 @@ export function SampledText({ children }: { readonly children: ReactNode }) {
     return (
         <span
             aria-hidden
-            className="animate-pulse bg-linear-to-r from-ink/10 to-ink/10 box-decoration-clone bg-size-[100%_0.75em] bg-center bg-no-repeat text-transparent select-none"
+            className="animate-pulse bg-linear-to-r from-ink/10 to-ink/10 box-decoration-clone bg-size-[100%_0.75em] bg-center bg-no-repeat text-transparent select-none print:invisible"
             data-slot="skeleton"
         >
             {children}

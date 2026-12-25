@@ -96,7 +96,7 @@ export const commonMessages = {
     emailLink: {
         sent: {
             'account-deletion':
-                'We’ve sent you an account deletion link. Click it to continue. The link expires in {lifetime}.',
+                'You get an email with a link to delete your account. Click it to continue. The link expires in {lifetime}.',
         },
     },
     emptyState: {
@@ -129,6 +129,8 @@ export const commonMessages = {
         about: 'About {title}',
         aboutPanel: 'About this panel',
         aboutPart: 'About this part',
+        notPrintedYet:
+            'These figures were still being calculated when this was printed.',
     },
     languagePicker: {
         current: 'Language: {language}',
@@ -182,7 +184,7 @@ export const commonMessages = {
         fees: 'The fees could not be refreshed',
         'firm list': 'The firm list could not be refreshed',
         'firms data': 'The firms data could not be refreshed',
-        'firm statements': 'The firm statements could not be refreshed',
+        'firm statements': 'The totals of the firms could not be refreshed',
         'journal edge': 'The results from your journal could not be refreshed',
         ledger: 'The ledger could not be refreshed',
         'ledger accounts': 'The ledger accounts could not be refreshed',
@@ -240,15 +242,30 @@ export const commonMessages = {
         filters: 'Filters',
         filtersActive: 'Filters are on',
         hideDetails: 'Hide details',
-        newestFirst: '{name}, newest first',
         noResults: 'No results',
-        oldestFirst: '{name}, oldest first',
         pageSize: 'Rows per page',
         range: '{first}-{last}',
         rangeOfTotal: '{first}-{last} of {total}',
         search: 'Search',
+        searches: {
+            balances: 'Search balances',
+            decisions: 'Search decisions',
+            entries: 'Search payouts and fees',
+            fees: 'Search fees',
+            firms: 'Search firms',
+            payouts: 'Search payouts',
+            plans: 'Search plans',
+            risks: 'Search risks',
+            rounds: 'Search rounds',
+            rows: 'Search rows',
+            ruleBreaks: 'Search rule breaks',
+            subscriptions: 'Search subscriptions',
+            totals: 'Search totals',
+            transfers: 'Search transfers',
+        },
         showDetails: 'Show details',
         sortBy: 'Sort by',
+        wholeCount: '{count, plural, one {# result} other {# results}}',
     },
     time: {
         hour: 'Hour',

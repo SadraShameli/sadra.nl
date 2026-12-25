@@ -79,7 +79,7 @@ describe('the daily plan card in Dutch', () => {
         const text = container.textContent.replaceAll('\u{A0}', ' ');
 
         expect(text).toContain('Je trades voor vandaag');
-        expect(text).toContain('$ 1.000,50 (Limiet voor dagverlies)');
+        expect(text).toContain('$ 1.000 (Limiet voor dagverlies)');
         expect(text).toContain(
             'Stop voor vandaag: Je regel zegt: stop voor vandaag.',
         );

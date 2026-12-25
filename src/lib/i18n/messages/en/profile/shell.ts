@@ -1,7 +1,6 @@
 export const profileShellMessages = {
     account: 'Account',
     accountMenu: 'Account menu for {name}',
-    loadingName: 'Loading the name',
     menu: 'Menu',
     menuDescription: 'Every page of your profile and the tools beside it.',
     needsLogin: 'Needs a login',

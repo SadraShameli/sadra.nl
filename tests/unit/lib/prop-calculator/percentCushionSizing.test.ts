@@ -332,9 +332,7 @@ describe('a funded flat risk below one contract is refused, never rounded up (T3
         });
         expect(
             inEnglish(() => resolveDayPolicy(inputs, TradingPhase.Funded)),
-        ).toThrow(
-            /fundedRiskPerTrade \$12\.5[\s\S]*one MNQ contract[\s\S]*\$20/,
-        );
+        ).toThrow(/risk of \$12\.5[\s\S]*one MNQ contract[\s\S]*\$20/);
     });
 
     it('names riskPerTrade when the funded phase inherits a sub-contract risk from it', () => {
@@ -345,7 +343,7 @@ describe('a funded flat risk below one contract is refused, never rounded up (T3
         });
         expect(
             inEnglish(() => resolveDayPolicy(inputs, TradingPhase.Funded)),
-        ).toThrow(/riskPerTrade \$150[\s\S]*one NQ contract[\s\S]*\$200/);
+        ).toThrow(/risk of \$150[\s\S]*one NQ contract[\s\S]*\$200/);
     });
 
     it('simulate refuses the same sub-contract funded risk instead of trading a bigger one', () => {
@@ -360,7 +358,7 @@ describe('a funded flat risk below one contract is refused, never rounded up (T3
                     }),
                 ),
             ),
-        ).toThrow(/whole contracts/);
+        ).toThrow(/can never trade/);
     });
 
     it('keeps a sub-contract eval risk legal, since only funded flat risk is placed in whole contracts', () => {
@@ -512,10 +510,8 @@ describe('simInputsSizingIssue is the one sizing check simulate and its callers 
         const issue = simInputsSizingIssue(
             percentInputs(lucidProNoDll(), 0.25, { stopPoints: undefined }),
         );
-        expect(englishOf(issue)).toMatch(
-            /fundedCushionPercent needs position sizing/,
-        );
-        expect(englishOf(issue)).toMatch(/stopPoints/);
+        expect(englishOf(issue)).toMatch(/Choose an instrument and a stop/);
+        expect(englishOf(issue)).toMatch(/whole contracts/);
     });
 
     it('names the one-contract risk for a funded flat risk below it', () => {
@@ -526,7 +522,7 @@ describe('simInputsSizingIssue is the one sizing check simulate and its callers 
             }),
         );
         expect(englishOf(issue)).toMatch(
-            /fundedRiskPerTrade \$12\.5[\s\S]*one MNQ contract[\s\S]*\$20/,
+            /risk of \$12\.5[\s\S]*one MNQ contract[\s\S]*\$20/,
         );
     });
 
@@ -625,7 +621,7 @@ describe('percent-of-cushion sizing needs position sizing (T33)', () => {
         });
         expect(
             inEnglish(() => resolveDayPolicy(inputs, TradingPhase.Funded)),
-        ).toThrow(/stopPoints/);
+        ).toThrow(/an instrument and a stop/);
     });
 
     it('simulate rejects fundedCushionPercent with an instrument but no stop', () => {
@@ -638,7 +634,7 @@ describe('percent-of-cushion sizing needs position sizing (T33)', () => {
                     }),
                 ),
             ),
-        ).toThrow(/stopPoints/);
+        ).toThrow(/an instrument and a stop/);
     });
 
     it('accepts fundedCushionPercent once the stop and instrument are set', () => {

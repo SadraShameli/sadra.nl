@@ -11,6 +11,7 @@ import { SegmentedSwitch } from '~/components/dashboard';
 import { FormDialog } from '~/components/FormDialog';
 import { FormControlField, FormNumberField } from '~/components/FormFields';
 import { reportActionFailure } from '~/components/reportActionFailure';
+import { NumberInput } from '~/components/TypedNumberInput';
 import { Dialog } from '~/components/ui/dialog';
 import {
     FieldLegend,
@@ -22,7 +23,12 @@ import { Textarea } from '~/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { useText } from '~/lib/i18n/useText';
-import { executionDeviationSchema, outcomeSchema } from '~/lib/schemas/trading';
+import {
+    executionDeviationSchema,
+    outcomeSchema,
+    refuseOppositeR,
+    takenRiskSchema,
+} from '~/lib/schemas/trading';
 import { recordAssessmentOutcome } from '~/lib/trading/actions';
 import {
     EXECUTION_DEVIATION_VALUES,
@@ -36,26 +42,25 @@ enum PlanFollowed {
     Yes = 'yes',
 }
 
-const optionalNumberSchema = z.union([
-    z.nan().transform(() => null),
-    z.number(),
-]);
+const noNumberSchema = z.nan().transform(() => null);
 
-const outcomeFormSchema = z.object({
-    actualRisk: optionalNumberSchema,
-    deviations: z.array(executionDeviationSchema),
-    followedPlan: z.boolean().nullable(),
-    notes: z.string(),
-    outcome: outcomeSchema.nullable().transform((outcome, context) => {
-        if (outcome !== null) return outcome;
-        context.addIssue({
-            code: 'custom',
-            message: errorText('validation.pickOne'),
-        });
-        return z.NEVER;
-    }),
-    outcomeR: optionalNumberSchema,
-});
+const outcomeFormSchema = z
+    .object({
+        actualRisk: noNumberSchema.or(takenRiskSchema),
+        deviations: z.array(executionDeviationSchema),
+        followedPlan: z.boolean().nullable(),
+        notes: z.string(),
+        outcome: outcomeSchema.nullable().transform((outcome, context) => {
+            if (outcome !== null) return outcome;
+            context.addIssue({
+                code: 'custom',
+                message: errorText('trading.chooseResult'),
+            });
+            return z.NEVER;
+        }),
+        outcomeR: noNumberSchema.or(z.number()),
+    })
+    .superRefine(refuseOppositeR);
 
 interface OutcomeDialogProperties {
     readonly assessmentId: string;
@@ -110,6 +115,7 @@ function OutcomeFormDialog({
         control: form.control,
         name: 'followedPlan',
     });
+    const outcome = useWatch({ control: form.control, name: 'outcome' });
 
     const save = (answers: OutcomeAnswers) => {
         startSave(async () => {
@@ -157,7 +163,11 @@ function OutcomeFormDialog({
                             className="md:grid-cols-4"
                             error={fieldState.error}
                             legend={t('shared.outcome')}
-                            onValueChange={field.onChange}
+                            onValueChange={(outcome) => {
+                                field.onChange(outcome);
+                                if (form.getFieldState('outcomeR').invalid)
+                                    void form.trigger('outcomeR');
+                            }}
                             options={OUTCOME_VALUES.map((value) => ({
                                 label: t(`labels.outcomes.${value}`),
                                 value,
@@ -167,13 +177,27 @@ function OutcomeFormDialog({
                     )}
                 />
                 <FieldRow isPairedOnPhone>
-                    <FormNumberField
+                    <FormControlField
                         control={form.control}
                         isOptional
                         label={t('outcome.actualR')}
                         name="outcomeR"
-                        placeholder="2"
-                    />
+                    >
+                        {({ describedBy, field, id, isInvalid }) => (
+                            <NumberInput
+                                aria-describedby={describedBy}
+                                aria-invalid={isInvalid}
+                                id={id}
+                                inputMode="text"
+                                name={field.name}
+                                onBlur={field.onBlur}
+                                onChange={field.onChange}
+                                placeholder={outcome === 'loss' ? '-1' : '2'}
+                                ref={field.ref}
+                                value={field.value}
+                            />
+                        )}
+                    </FormControlField>
                     <FormNumberField
                         control={form.control}
                         isOptional

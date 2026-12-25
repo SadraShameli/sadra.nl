@@ -31,7 +31,6 @@ import { readAssessmentText } from '~/lib/trading/AssessmentText';
 import { weightCategories } from '~/lib/trading/defaults';
 
 import { expectancyStat } from './analytics/outcomeStats';
-import { gradeText } from './AssessmentBadges';
 import { ChecklistFrame } from './ChecklistFrame';
 import { ComponentScoreMeter, hasScoredComponents } from './ComponentScores';
 import { OutcomeDialog } from './OutcomeDialog';
@@ -75,6 +74,7 @@ export function AnalysisReport({
     const askBeforeLosing = useAskBeforeLosingChanges();
     useBlockNavigationWhile(savedId === null);
 
+    const saved = history.find(({ id }) => id === savedId) ?? null;
     const planDollars =
         answers.context.accountType === 'funded'
             ? plan.config.risk.fundedDollars
@@ -114,11 +114,7 @@ export function AnalysisReport({
                                 {t('report.save')}
                             </Button>
                         }
-                        note={
-                            <span className="max-md:hidden">
-                                {t('report.unsaved')}
-                            </span>
-                        }
+                        note={t('report.unsaved')}
                         save={
                             <Button
                                 disabled={isSaving}
@@ -133,13 +129,17 @@ export function AnalysisReport({
                     />
                 ) : (
                     <SaveBar
-                        note={t('report.saved')}
+                        message={t('report.saved')}
                         save={
                             <Button
                                 onClick={() => setIsOutcomeOpen(true)}
                                 type="button"
                             >
-                                {t('report.recordOutcome')}
+                                {t(
+                                    saved?.outcome == null
+                                        ? 'report.recordOutcome'
+                                        : 'outcome.edit',
+                                )}
                             </Button>
                         }
                     />
@@ -157,7 +157,7 @@ export function AnalysisReport({
                     <CardContent className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-6 gap-y-4">
                         <div>
                             <p className="m-0 font-serif text-5xl/none text-ink">
-                                {gradeText(result.grade)}
+                                {result.grade}
                             </p>
                             <p className="m-0 mt-2 text-sm text-ink-muted tabular-nums">
                                 {format.score(result.score)}
@@ -185,30 +185,30 @@ export function AnalysisReport({
                                     })}
                                 </span>
                             </p>
-                            <div className="flex flex-wrap gap-2">
-                                {savedId === null && (
-                                    <Button
-                                        disabled={isSaving}
-                                        onClick={onChangeAnswers}
-                                        size="sm"
-                                        type="button"
-                                        variant="outline"
-                                    >
-                                        <Pencil />
-                                        {t('report.changeAnswers')}
-                                    </Button>
-                                )}
+                        </div>
+                        <div className="flex gap-2 max-md:col-span-2 max-md:flex-col md:col-start-2">
+                            {savedId === null && (
                                 <Button
                                     disabled={isSaving}
-                                    onClick={() => askBeforeLosing(onRestart)}
+                                    onClick={onChangeAnswers}
                                     size="sm"
                                     type="button"
                                     variant="outline"
                                 >
-                                    <RotateCcw />
-                                    {t('report.restart')}
+                                    <Pencil />
+                                    {t('report.changeAnswers')}
                                 </Button>
-                            </div>
+                            )}
+                            <Button
+                                disabled={isSaving}
+                                onClick={() => askBeforeLosing(onRestart)}
+                                size="sm"
+                                type="button"
+                                variant="outline"
+                            >
+                                <RotateCcw />
+                                {t('report.restart')}
+                            </Button>
                         </div>
                     </CardContent>
                 </Card>
@@ -274,12 +274,18 @@ export function AnalysisReport({
 
                 {comparable.outcomes >= MIN_COMPARABLE_OUTCOMES ? (
                     <ToolPanel
-                        description={t('report.comparable', {
-                            count: comparable.outcomes,
-                            withR: comparable.withR,
-                        })}
+                        description={
+                            comparable.withR === comparable.outcomes
+                                ? t('report.comparableAll', {
+                                      count: comparable.outcomes,
+                                  })
+                                : t('report.comparable', {
+                                      count: comparable.outcomes,
+                                      withR: comparable.withR,
+                                  })
+                        }
                         title={t('report.hindsight', {
-                            grade: gradeText(result.grade),
+                            grade: result.grade,
                         })}
                     >
                         <StatStrip
@@ -299,7 +305,7 @@ export function AnalysisReport({
                 ) : (
                     <ToolPanel
                         title={t('report.hindsight', {
-                            grade: gradeText(result.grade),
+                            grade: result.grade,
                         })}
                     >
                         <EmptyState
@@ -318,7 +324,7 @@ export function AnalysisReport({
                     assessmentId={savedId}
                     onOpenChange={setIsOutcomeOpen}
                     open={isOutcomeOpen}
-                    saved={history.find((row) => row.id === savedId) ?? null}
+                    saved={saved}
                 />
             )}
         </ChecklistFrame>

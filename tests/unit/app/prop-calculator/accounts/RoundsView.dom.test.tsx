@@ -381,7 +381,7 @@ describe('RoundsView', () => {
 
     function render() {
         act(() => {
-            root.render(<RoundsView />);
+            root.render(<RoundsView title="Rounds" />);
         });
     }
 
@@ -615,7 +615,7 @@ describe('RoundsView', () => {
             typeInto(dialogField('Budget (optional)'), '1,200');
             toggleAccount('Alpha');
             toggleAccount('Bravo');
-            await save('Save round');
+            await save('Save');
             expect(harness.update).toHaveBeenCalledWith({
                 accountIds: [BRAVO_ID],
                 budgetCents: 120_000,
@@ -701,7 +701,11 @@ describe('RoundsView', () => {
         expect(
             container.querySelector('a[href$="/accounts/new"]'),
         ).not.toBeNull();
-        expect(container.textContent).not.toContain('Add round');
+        expect(
+            [...container.querySelectorAll('button')].find(
+                ({ textContent }) => textContent === 'Add round',
+            )?.disabled,
+        ).toBe(true);
     });
 
     describe('the budget in Dutch', () => {
@@ -711,7 +715,9 @@ describe('RoundsView', () => {
                 answer([account(ALPHA_ID, 'Alpha')]),
             );
             act(() => {
-                root.render(withMessages(Locale.Dutch, <RoundsView />));
+                root.render(
+                    withMessages(Locale.Dutch, <RoundsView title="Rounds" />),
+                );
             });
             clickButton('Ronde toevoegen');
             chooseSelectValue(document.body, FIRM_VALUE);
@@ -735,8 +741,8 @@ describe('RoundsView', () => {
 
         it.each([
             ['0', 'Vul een bedrag boven $\u{A0}0 in'],
-            ['1,2,3', 'Gebruik een komma voor centen'],
-            ['1.2.3', 'Gebruik een komma voor centen'],
+            ['1,2,3', 'Vul een bedrag met hoogstens 2 decimalen in'],
+            ['1.2.3', 'Vul een bedrag met hoogstens 2 decimalen in'],
         ])('refuses %s with a Dutch message', async (typed, message) => {
             typeInto(dialogField('Budget (optioneel)'), typed);
             await save('Ronde toevoegen');
@@ -775,7 +781,6 @@ describe('RoundsView', () => {
             expect(container.textContent).toContain(
                 'The rounds data could not be refreshed',
             );
-            expect(container.textContent).toContain('Your rounds');
             const add = [...container.querySelectorAll('button')].find(
                 (button) => button.textContent === 'Add round',
             );
@@ -789,7 +794,6 @@ describe('RoundsView', () => {
         expect(container.textContent).toContain(
             'firms down. Until then your own firms show as “Other firm”.',
         );
-        expect(container.textContent).toContain('Your rounds');
         expect(container.textContent).toContain('No rounds yet');
     });
 
@@ -799,7 +803,6 @@ describe('RoundsView', () => {
         expect(container.textContent).toContain(
             'rulebook down. The standard rules are used until then.',
         );
-        expect(container.textContent).toContain('Your rounds');
         expect(container.textContent).toContain('No rounds yet');
     });
 
@@ -1176,7 +1179,7 @@ describe('RoundsView', () => {
         expect(container.textContent).toContain('My own tracked-account');
     });
 
-    it('draws the per-firm spread with its sample badge, share positive and interval for two rounds at one firm', () => {
+    it('draws the per-firm spread, share positive and interval for two rounds at one firm', () => {
         harness.queries.set(
             'rulebook.get',
             answer({
@@ -1225,7 +1228,7 @@ describe('RoundsView', () => {
         expect(table.textContent).toContain('0.5×');
         expect(table.textContent).toContain('2×');
         expect(table.textContent).toContain('only 2 results');
-        expect(table.textContent).toContain('Few results');
+        expect(table.textContent).not.toContain('Few results');
     });
 
     it('draws the per-firm spread from closed rounds only and says so beside the open round it leaves out', () => {

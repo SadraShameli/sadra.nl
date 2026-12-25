@@ -58,7 +58,7 @@ export const dutchFirmsPageMessages: Translated<typeof firmsPageMessages> = {
         profit: '{profit} per maand per funded account, meer dan {needed} nodig',
         profitWithoutMargin:
             '{profit} per maand per funded account, een tweede maand nodig',
-        progress: '{count} van {needed}',
+        progress: '{count}, minstens {needed} nodig',
         ready: 'Klaar',
         return: '{multiple}, meer dan {needed} nodig',
         thresholdsNotSet:

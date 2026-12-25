@@ -760,7 +760,7 @@ describe('prop advise --dp --store (PT-30c step 14, the DB write path)', () => {
         );
 
         expect(run.exitCode).toBe(1);
-        expect(run.stderr).toContain('Account not found');
+        expect(run.stderr).toContain('This account was not found');
         expect(solverCalls()).toHaveLength(0);
         expect(insertsInto(run.queries, TABLES.dpAdvice)).toHaveLength(0);
         expect(propSelects(run.queries).length).toBeGreaterThan(0);

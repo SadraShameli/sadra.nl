@@ -186,7 +186,7 @@ describe('CalculatorState carries the shared lab link outcome (PT-53f)', () => {
 
     it('decodeState keeps a rejection and its plain-language reason', () => {
         expect(englishOf(REJECTED.issue)).toBe(
-            'scenario 1: win rate must be between 5% and 95%',
+            'scenario 1: the win rate must be between 5% and 95%',
         );
         const state = decodeState(
             sharedLink([{ ...sharedScenario, winrate: 2 }]),

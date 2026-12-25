@@ -16,6 +16,7 @@ import {
     PolicySizing,
     RungSizing,
     simulate,
+    StaticDrawdown,
 } from '~/lib/prop-calculator';
 import { AlphaFutures } from '~/lib/prop-calculator/firms/alphafutures/AlphaFutures';
 import {
@@ -113,6 +114,7 @@ function runTrial(
     options: {
         horizon?: number;
         idleDayProbability?: number;
+        maxEvalDays?: number;
         shouldCaptureEquity?: boolean;
     } = {},
 ) {
@@ -124,7 +126,7 @@ function runTrial(
         fundedHorizonDays: options.horizon ?? 10,
         idleDayProbability: options.idleDayProbability,
         maxAttempts: 1,
-        maxEvalDays: 1,
+        maxEvalDays: options.maxEvalDays ?? 1,
         minRetainedCushion: plan.resolveRetainedCushion(undefined),
         payoutRequestSize: undefined,
         plan,
@@ -216,6 +218,63 @@ describe('R3: the reset restores the balance, the drawdown and the payout day co
         expect(trial.equityCurve).toStrictEqual([
             10_000, 12_000, 11_000, 10_000, 12_000, 14_000,
         ]);
+        expect(trial.drawdownCurve).toStrictEqual([0, 0, -1000, -2000, 0, 0]);
+    });
+
+    it('measures a loss after the reset from the new balance, not from the top of the lost account', () => {
+        const trial = runTrial(plan, [W, L, L, L], { horizon: 4 });
+
+        expect(trial.fundedResetsUsed).toBe(2);
+        expect(trial.maxDrawdown).toBe(2000);
+    });
+});
+
+describe('a payout is not a drawdown', () => {
+    it('counts only the money lost in trades after a payout', () => {
+        const trial = runTrial(resetToy(), [W, L], {
+            horizon: 2,
+            shouldCaptureEquity: true,
+        });
+
+        expect(trial.payoutCount).toBe(1);
+        expect(trial.equityCurve).toStrictEqual([10_000, 12_000, 10_000]);
+        expect(trial.maxDrawdown).toBe(1000);
+        expect(trial.drawdownCurve).toStrictEqual([0, 0, -1000]);
+    });
+});
+
+describe('the eval that passes', () => {
+    const evalPlan = resetToy({
+        drawdown: new StaticDrawdown({ amount: dollars(3000) }),
+        isInstantFunded: false,
+        profitTarget: dollars(4000),
+    });
+
+    it('counts its own trades and its own R', () => {
+        const trial = runTrial(evalPlan, [W, L, W, W], {
+            horizon: 1,
+            maxEvalDays: 10,
+        });
+
+        expect(trial.daysToPass).toBe(4);
+        expect(trial.evalWinsAtPass).toBe(3);
+        expect(trial.evalLossesAtPass).toBe(1);
+        expect(trial.evalNetRAtPass).toBe(5);
+    });
+
+    it('counts the trades of every phase of an eval of two phases', () => {
+        const twoPhases = evalPlan.withOverrides({
+            laterEvalTargets: [dollars(2000)],
+            profitTarget: dollars(2000),
+        });
+        const trial = runTrial(twoPhases, [W, L, W, W], {
+            horizon: 1,
+            maxEvalDays: 10,
+        });
+
+        expect(trial.evalWinsAtPass).toBe(3);
+        expect(trial.evalLossesAtPass).toBe(1);
+        expect(trial.evalNetRAtPass).toBe(5);
     });
 });
 

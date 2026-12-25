@@ -11,6 +11,10 @@ import { formNameSchema, formRequiredTextSchema } from '~/lib/schemas/formText';
 import { serialIdSchema } from '~/lib/schemas/sensor';
 
 const unitValueSchema = formRequiredTextSchema(32);
+const sensorUnitChoiceSchema = z
+    .string()
+    .min(1, { error: errorText('sensorHub.pickUnit') })
+    .max(32);
 
 export const sensorUnitCreateSchema = z.object({
     value: unitValueSchema,
@@ -61,14 +65,14 @@ export type DeviceUpdateInput = z.infer<typeof deviceUpdateSchema>;
 
 export const sensorCreateSchema = z.object({
     name: formNameSchema(256),
-    unit: unitValueSchema,
+    unit: sensorUnitChoiceSchema,
 });
 export type SensorCreateInput = z.infer<typeof sensorCreateSchema>;
 
 export const sensorUpdateSchema = z.object({
     id: serialIdSchema,
     name: formNameSchema(256),
-    unit: unitValueSchema,
+    unit: sensorUnitChoiceSchema,
 });
 export type SensorUpdateInput = z.infer<typeof sensorUpdateSchema>;
 
@@ -87,7 +91,10 @@ export type ReadingCreateAdminInput = z.infer<typeof readingCreateAdminSchema>;
 
 export const recordingCreateAdminSchema = z.object({
     deviceId: formChoiceIdSchema(errorText('sensorHub.pickDevice')),
-    fileBase64: z.string().min(1).max(50_000_000),
+    fileBase64: z
+        .string()
+        .min(1, { error: errorText('sensorHub.pickFile') })
+        .max(50_000_000),
     fileName: z.string().min(1).max(256),
 });
 export type RecordingCreateAdminInput = z.infer<

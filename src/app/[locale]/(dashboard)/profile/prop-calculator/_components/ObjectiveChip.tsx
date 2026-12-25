@@ -19,7 +19,7 @@ import { CENTS_PER_DOLLAR } from '~/lib/prop-calculator';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import {
     objectiveApplicability,
-    RankingSurface,
+    type RankingSurface,
 } from '~/lib/prop-calculator/advisor/actions';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
@@ -37,11 +37,6 @@ import { type ToolsText } from './ToolsText';
 
 const objectiveSchema = z.enum(SizingObjective);
 
-const NOTE_ROOM_CLASS: Readonly<Record<GoalSurface, string>> = {
-    [RankingSurface.Compare]: 'min-h-16 md:min-h-5',
-    [RankingSurface.DocumentedRules]: 'min-h-22 md:min-h-11',
-};
-
 export type GoalSurface =
     RankingSurface.Compare | RankingSurface.DocumentedRules;
 
@@ -52,9 +47,9 @@ export interface ObjectiveNote {
 
 interface ObjectiveSelectProperties {
     readonly note: ObjectiveNote;
+    readonly noteClassName?: string;
     readonly objective: SizingObjective;
     readonly onChange: (objective: SizingObjective) => void;
-    readonly surface: GoalSurface;
 }
 
 export function CalculatorObjectiveChip({
@@ -83,7 +78,6 @@ export function CalculatorObjectiveChip({
                     type: CalculatorActionType.SetObjective,
                 })
             }
-            surface={surface}
         />
     );
 }
@@ -108,15 +102,15 @@ export function objectiveNote(
             ? null
             : automaticNote(toolsText, choice.automaticBasis);
     if (effectiveObjective !== objective) {
-        const aim = t('objective.stillAims', {
-            effective: engineText.t(
-                `advisor.objective.label.${effectiveObjective}`,
-            ),
-            objective: engineText.t(`advisor.objective.label.${objective}`),
-        });
+        const effective = engineText.t(
+            `advisor.objective.label.${effectiveObjective}`,
+        );
         return {
             isWarning: false,
-            text: automatic === null ? aim : `${automatic} ${aim}`,
+            text:
+                automatic === null
+                    ? t('objective.stillAims', { effective })
+                    : `${automatic} ${t('objective.aims', { effective })}`,
         };
     }
     return {
@@ -141,9 +135,9 @@ export function ObjectiveNotes({
 
 export function ObjectiveSelect({
     note,
+    noteClassName = 'min-h-16 md:min-h-10.5 min-[1150px]:min-h-5',
     objective,
     onChange,
-    surface,
 }: ObjectiveSelectProperties) {
     const { t } = useText('propTools');
     const engineText = useText('propEngine');
@@ -189,7 +183,7 @@ export function ObjectiveSelect({
                 </SelectContent>
             </Select>
             <FieldDescription
-                className={NOTE_ROOM_CLASS[surface]}
+                className={noteClassName}
                 id={noteId}
                 role="status"
             >

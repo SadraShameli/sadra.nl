@@ -39,7 +39,7 @@ describe('portfolioRoiItem: the portfolio "Annual ROI on fees" figure (R1-29)', 
     it('holds a skeleton in place of the figure while the portfolio is still computing', () => {
         const item = portfolioRoiItem(TOOLS_TEXT, ENGINE_TEXT, null);
         expect(item.isLoading).toBe(true);
-        expect(item.label).toBe('Return per year on fees');
+        expect(item.label).toBe('Return per year on eval cost');
         expect(
             renderToStaticMarkup(createElement(StatStrip, { items: [item] })),
         ).toContain('data-slot="skeleton"');
@@ -61,7 +61,7 @@ describe('portfolioRoiItem: the portfolio "Annual ROI on fees" figure (R1-29)', 
 
     it('names the figure and leaves its formula to the info button', () => {
         const markup = renderedRoiCard(100, 600);
-        expect(markup).toContain('Return per year on fees');
+        expect(markup).toContain('Return per year on eval cost');
         expect(markup).not.toContain('Net per year');
     });
 

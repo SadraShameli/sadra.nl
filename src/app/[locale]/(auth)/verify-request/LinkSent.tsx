@@ -16,6 +16,7 @@ import {
     usePendingEmail,
 } from '~/app/[locale]/(auth)/_components/pendingEmail';
 import { SentLinkCard } from '~/app/[locale]/(auth)/_components/SentLinkCard';
+import { TabTitle } from '~/app/[locale]/(auth)/_components/TabTitle';
 import { Letter, LetterState } from '~/components/objects';
 import { EmailLink } from '~/lib/auth/EmailLink';
 import { routes } from '~/lib/site/routes';
@@ -80,6 +81,7 @@ function NewLinkCard({ link }: { readonly link: SentLink }) {
             }
             refusals={refusals}
         >
+            <TabTitle heading="newLink" />
             <p className="object-card__lead">{t(`newLink.lead.${link}`)}</p>
             <EmailRequestForm
                 label={t('newLink.submit')}

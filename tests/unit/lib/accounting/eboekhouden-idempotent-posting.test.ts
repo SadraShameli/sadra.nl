@@ -92,7 +92,9 @@ describe('eBoekhouden posting', () => {
         const server = serve();
         server.isLookupBroken = true;
 
-        await expect(post('12')).rejects.toThrow('could not be looked up');
+        await expect(post('12')).rejects.toThrow(
+            'could not be checked whether',
+        );
         expect(server.mutations).toEqual([]);
     });
 
@@ -130,7 +132,9 @@ describe('eBoekhouden posting', () => {
             server.mutations.push({ date: '2025-01-01', description: '-', id });
         }
 
-        await expect(post('12')).rejects.toThrow('could not be looked up');
+        await expect(post('12')).rejects.toThrow(
+            'could not be checked whether',
+        );
         expect(server.mutations).toHaveLength(60);
         expect(server.details).toBe(0);
     });

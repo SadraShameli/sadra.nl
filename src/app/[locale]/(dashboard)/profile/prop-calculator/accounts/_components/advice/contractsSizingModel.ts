@@ -24,6 +24,7 @@ import {
     type InstrumentSymbol,
     type Plan,
     points,
+    siblingInstrumentOf,
     type TierProfitContext,
     TradingPhase,
 } from '~/lib/prop-calculator';
@@ -47,10 +48,18 @@ export interface ContractsSizingView {
     readonly href: AppRoute;
     readonly inline: null | {
         readonly contracts: number;
+        readonly fittingSibling: FittingSibling | null;
+        readonly roomWarning: null | string;
         readonly siblingSeverityText: null | string;
         readonly siblingText: null | string;
         readonly statusText: string;
     };
+}
+
+interface FittingSibling {
+    readonly contracts: number;
+    readonly risk: number;
+    readonly symbol: InstrumentSymbol;
 }
 
 export function contractsSizingOf(
@@ -85,6 +94,11 @@ export function contractsSizingOf(
         href,
         inline: {
             contracts: result.contracts,
+            fittingSibling:
+                result.contracts === 0
+                    ? fittingSiblingOf(toolText, toolsText, engineText, state)
+                    : null,
+            roomWarning: result.contracts > 0 ? result.roomWarning : null,
             siblingSeverityText: siblingInstrumentSeverityText(
                 toolText,
                 result,
@@ -93,6 +107,29 @@ export function contractsSizingOf(
             statusText: positionSizeStatusText(toolText, state, result),
         },
     };
+}
+
+function fittingSiblingOf(
+    toolText: ToolPagesText,
+    toolsText: ToolsText,
+    engineText: EngineText,
+    state: PositionSizeInput,
+): FittingSibling | null {
+    const sibling = siblingInstrumentOf(state.instrument);
+    if (sibling === null) return null;
+    const { contracts } = positionSizeFor(
+        toolText,
+        toolsText,
+        engineText,
+        normalizePositionSizeInput({ ...state, instrument: sibling.symbol }),
+    );
+    return contracts === 0
+        ? null
+        : {
+              contracts,
+              risk: contracts * sibling.pointValue * state.stopPoints,
+              symbol: sibling.symbol,
+          };
 }
 
 function roomLeftOf(input: ContractsSizingInput): Dollars | null {

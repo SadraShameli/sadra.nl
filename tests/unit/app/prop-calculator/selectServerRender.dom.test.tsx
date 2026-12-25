@@ -12,7 +12,6 @@ import { formatRiskDisplay } from '~/app/[locale]/(dashboard)/profile/prop-calcu
 import { ScreenHourInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ScreenHourFilters';
 import { ALL_FIRMS, DayStopRuleKind } from '~/lib/prop-calculator';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
-import { RankingSurface } from '~/lib/prop-calculator/advisor/actions';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
@@ -78,7 +77,6 @@ describe('selects render their chosen option on the server, so they never hydrat
                     note={{ isWarning: false, text: '' }}
                     objective={SizingObjective.CycleCash}
                     onChange={vi.fn()}
-                    surface={RankingSurface.Compare}
                 />,
             ),
         ).toBe(

@@ -148,9 +148,16 @@ export function ProjectionCard({
                         <>
                             <StatStrip
                                 isLoading
-                                items={projectionItems(toolText, null)}
+                                items={projectionItems(
+                                    toolText,
+                                    horizonDays,
+                                    null,
+                                )}
                             />
-                            <MonthEndBands monthEnds={null} />
+                            <MonthEndBands
+                                bankroll={bankroll}
+                                monthEnds={null}
+                            />
                         </>
                     }
                     state={worker.state}
@@ -166,6 +173,7 @@ export function ProjectionCard({
                                 items={[
                                     ...projectionItems(
                                         toolText,
+                                        horizonDays,
                                         bankrollProjectionSummary(
                                             projection.result,
                                         ),
@@ -183,7 +191,10 @@ export function ProjectionCard({
                                           ]),
                                 ]}
                             />
-                            <MonthEndBands monthEnds={projection.monthEnds} />
+                            <MonthEndBands
+                                bankroll={bankroll}
+                                monthEnds={projection.monthEnds}
+                            />
                         </>
                     )}
                 </>
@@ -205,8 +216,10 @@ export function ProjectionCard({
 }
 
 function MonthEndBands({
+    bankroll,
     monthEnds,
 }: {
+    bankroll: null | number;
     monthEnds: null | readonly ProjectionMonthEnd[];
 }) {
     const { t } = useText('propToolPages.bankroll.projection');
@@ -223,9 +236,15 @@ function MonthEndBands({
             ) : (
                 <>
                     <Suspense fallback={placeholder}>
-                        <MonthEndChart monthEnds={monthEnds} />
+                        <MonthEndChart
+                            bankroll={bankroll ?? 0}
+                            monthEnds={monthEnds}
+                        />
                     </Suspense>
                     <FoldedFields label={t('showTable')}>
+                        <p className="m-0 pb-3 text-sm text-ink-muted md:hidden">
+                            {t('tableNote')}
+                        </p>
                         <MonthEndTable monthEnds={monthEnds} />
                     </FoldedFields>
                 </>
@@ -243,13 +262,20 @@ function MonthEndTable({
     return (
         <DataTable
             aria-label={t('monthEndTable')}
+            className="max-md:*:data-[slot=data-table-frame]:-mx-(--card-gutter) max-md:*:data-[slot=data-table-frame]:rounded-none max-md:*:data-[slot=data-table-frame]:border-x-0"
             columns={[
                 {
-                    cell: ({ row }) =>
-                        t('monthDay', {
-                            day: String(row.original.day),
-                            month: String(row.original.month),
-                        }),
+                    cell: ({ row }) => (
+                        <span className="flex justify-between gap-4">
+                            {t('monthDay', {
+                                day: String(row.original.day),
+                                month: String(row.original.month),
+                            })}
+                            <span className="hidden font-normal tabular-nums table-cards:inline">
+                                {format.currency(row.original.cashP50)}
+                            </span>
+                        </span>
+                    ),
                     header: t('month'),
                     id: ProjectionCardColumn.Month,
                     meta: { isRowHeader: true },
@@ -259,7 +285,7 @@ function MonthEndTable({
                     header: t('bankrollP10'),
                     id: ProjectionCardColumn.BankrollP10,
                     meta: {
-                        cardPriority: DataTableCardPriority.Main,
+                        cardPriority: DataTableCardPriority.Detail,
                         kind: DataTableColumnKind.Number,
                     },
                 },
@@ -268,7 +294,7 @@ function MonthEndTable({
                     header: t('bankrollP50'),
                     id: ProjectionCardColumn.BankrollP50,
                     meta: {
-                        cardPriority: DataTableCardPriority.Main,
+                        isHiddenInCards: true,
                         kind: DataTableColumnKind.Number,
                     },
                 },
@@ -277,7 +303,7 @@ function MonthEndTable({
                     header: t('bankrollP90'),
                     id: ProjectionCardColumn.BankrollP90,
                     meta: {
-                        cardPriority: DataTableCardPriority.Main,
+                        cardPriority: DataTableCardPriority.Detail,
                         kind: DataTableColumnKind.Number,
                     },
                 },
@@ -286,6 +312,7 @@ function MonthEndTable({
                     header: t('payoutsP50'),
                     id: ProjectionCardColumn.PayoutsP50,
                     meta: {
+                        cardPriority: DataTableCardPriority.Detail,
                         kind: DataTableColumnKind.Number,
                     },
                 },
@@ -294,6 +321,7 @@ function MonthEndTable({
                     header: t('spendP50'),
                     id: ProjectionCardColumn.SpendP50,
                     meta: {
+                        cardPriority: DataTableCardPriority.Detail,
                         kind: DataTableColumnKind.Number,
                     },
                 },
@@ -307,6 +335,7 @@ function MonthEndTable({
 
 function projectionItems(
     text: ToolPagesText,
+    horizonDays: null | number,
     summary: BankrollProjectionSummary | null,
 ): readonly StatStripItem[] {
     const { format, t } = text;
@@ -320,7 +349,9 @@ function projectionItems(
         },
         {
             id: 'final-net-negative',
-            label: t('bankroll.projection.finalNetNegative'),
+            label: t('bankroll.projection.finalNetNegative', {
+                days: format.count(horizonDays ?? 0),
+            }),
             value: readyValue(summary, (ready) =>
                 format.simulatedShare(ready.pFinalNetNegative, ready.trials),
             ),

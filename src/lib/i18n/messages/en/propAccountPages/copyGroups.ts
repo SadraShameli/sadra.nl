@@ -8,11 +8,11 @@ export const copyGroupsPageMessages = {
     },
     delete: {
         button: 'Delete {name}',
-        confirm: 'Delete group',
+        confirm: 'Delete',
         deleted: '{name} deleted.',
         description:
             '{count, plural, =0 {The group is empty.} one {Its {members} account stays.} other {Its {members} accounts stay.}} Only the group is deleted.',
-        title: 'Delete the copy group “{name}”?',
+        title: 'Delete “{name}”?',
     },
     emptyDescription:
         'Add a group for the accounts that your trade copier trades together.',
@@ -24,8 +24,10 @@ export const copyGroupsPageMessages = {
     members: {
         account: 'Account',
         addAccountToGroup: 'Add {account} to a group',
+        addAccountToNewGroup: 'Add copy group with {account}',
         addTo: 'Add account to {group}',
         addToGroup: 'Add to a group',
+        addToNewGroup: 'Add copy group with this account',
         choose: 'Choose an account',
         chooseGroup: 'Choose a group',
         group: 'Group',
@@ -39,11 +41,10 @@ export const copyGroupsPageMessages = {
         detail: '{summary}. {roster}. Accounts in different stages ({stages}) need different sizes, so keep one stage in this group and take the others off the copier now.',
         title: 'Accounts in different stages',
     },
-    mixedSummary: '{stages} at {firms}',
     name: 'Group name',
     rename: {
         button: 'Edit {name}',
-        save: 'Save name',
+        save: 'Save',
     },
     simulation: {
         changed: 'The group changed. Run the simulation again.',
@@ -88,7 +89,9 @@ export const copyGroupsPageMessages = {
         running: 'Simulating…',
     },
     sizing: {
+        allAccounts: 'All accounts together',
         appearsOnceLoaded: 'The size of the group appears here.',
+        balanceDate: 'Balance from {date}',
         belowOneContract:
             'One contract at this stop risks more than {accounts} may take.',
         contracts: 'Contracts per account',
@@ -96,14 +99,13 @@ export const copyGroupsPageMessages = {
         contractsHint: 'Fill in your stop to see how many contracts fit.',
         contractsTitle: 'Contracts for your stop',
         countBlock: 'Asking for a payout from {accounts} together: {reason}.',
+        decidedBy: 'Now that is {accounts}.',
         divergence:
             '{account} could take {ownRisk} on trade {trade}, but the group takes the lowest amount: {groupRisk}',
-        enterBalance: 'Enter today’s balance to see the size of the group.',
         exposureInfo:
             'The most the group can lose on one day, all accounts together.',
         failed: 'The size could not be checked',
         groupSize: 'Risk per trade for each account',
-        groupSizeCaption: 'Because of {accounts} on {date}',
         label: 'Size of {group}',
         ladderLabel: 'Risk per trade for {group}',
         leftOut:
@@ -117,23 +119,26 @@ export const copyGroupsPageMessages = {
             'Every account takes the same trade, so the account that may risk the least decides.',
         maxDailyLoss: 'Most you can lose in a day',
         memberStop: '{account}: {reason}',
-        openAccount: 'Open account',
+        more: 'Trades, contracts and simulation',
+        notCalculated: 'Not calculated',
         payoutCountConcurrent:
             'This counts all accounts that are ready for a payout as asking together.',
         payoutCountNotChecked:
             'The number of payouts at this firm is unknown, so its payout limit was not checked.',
+        perAccount: 'Trades per account',
         refused: 'No position fits this stop',
         refusedDetail: 'One contract already risks {risk}.',
-        shareOfCushion: '{share} of the cushion of all accounts',
+        shareOfCushion: 'That is {share} of the cushion of all accounts.',
         shortLadder:
             'The table counts with a loss on every trade. After {count, plural, one {{count, number} loss} other {{count, number} losses}} in a row there is no next trade that day.',
-        staleTitle: 'The balance of {account} is from {date}, which is too old',
+        staleBalance: 'Balance from {date}, too old',
+        staleReason:
+            'An eval or live account needs the balance of the last trading day.',
+        staleShort: 'Balance too old',
         stateUnknown: 'the account could not be checked',
-        unreadableTitle: 'No size, because {account} could not be checked',
-        unsizedTitle: 'No size could be calculated for {account}',
     },
     summary:
-        '{stage, select, eval {{count, plural, one {{count, number} evaluation account} other {{count, number} evaluation accounts}}} funded {{count, plural, one {{count, number} funded account} other {{count, number} funded accounts}}} other {{count, plural, one {{count, number} live account} other {{count, number} live accounts}}}} at {firms}',
+        '{stage, select, eval {{count, plural, one {{count, number} evaluation account} other {{count, number} evaluation accounts}}} funded {{count, plural, one {{count, number} funded account} other {{count, number} funded accounts}}} other {{count, plural, one {{count, number} live account} other {{count, number} live accounts}}}}',
     terms: {
         dailyCeiling: 'Stop at a profit of {amount} on a day.',
         dailyTrigger: 'Stop trading at {amount} on a day.',

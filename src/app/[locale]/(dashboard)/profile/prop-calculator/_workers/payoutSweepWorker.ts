@@ -47,13 +47,7 @@ function isPayoutOutlookRequest(
 function runOutlook(request: PayoutOutlookRequest): PayoutOutlookResult {
     const plan = payoutOutlookPlan(request);
     if (plan === null) {
-        throw new Error(
-            errorText('propTools.worker.planNotFound', {
-                firm: request.firmId,
-                serial: request.planSerial,
-                worker: 'payoutSweepWorker',
-            }),
-        );
+        throw new Error(errorText('propTools.worker.planNotFound'));
     }
     const { account } = reconstructPayoutPlannerAccount({
         asOf: request.asOf,
@@ -74,6 +68,7 @@ function runOutlook(request: PayoutOutlookRequest): PayoutOutlookResult {
     return planPayoutOutlook({
         account,
         isEligible: request.isEligible,
+        requestSize: request.requestSize,
         spec: request.spec,
     });
 }
@@ -81,13 +76,7 @@ function runOutlook(request: PayoutOutlookRequest): PayoutOutlookResult {
 function runSweep(request: PayoutSweepRequest): PayoutSweepResult {
     const plan = payoutSweepPlan(request);
     if (plan === null) {
-        throw new Error(
-            errorText('propTools.worker.planNotFound', {
-                firm: request.firmId,
-                serial: request.planSerial,
-                worker: 'payoutSweepWorker',
-            }),
-        );
+        throw new Error(errorText('propTools.worker.planNotFound'));
     }
     return runPayoutSizeSweep(plan, {
         comparesDocumentedSize: true,

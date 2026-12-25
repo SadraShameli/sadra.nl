@@ -10,13 +10,15 @@ import {
     type RungTableRow,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/RungTable';
 import { type CopyGroupRow } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
-import { sentenceOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
+import { DisclosureTrigger } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/DisclosureTrigger';
+import { EnterBalancesButton } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/EnterBalancesButton';
 import { InfoNote } from '~/components/InfoNote';
+import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
-import { StatStrip, type StatStripItem } from '~/components/StatStrip';
+import { knownCaption, StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
-import { Button } from '~/components/ui/button';
-import { Link } from '~/lib/i18n/navigation';
+import { Collapsible, CollapsibleContent } from '~/components/ui/collapsible';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { TradingPhase } from '~/lib/prop-calculator';
 import {
@@ -26,9 +28,9 @@ import {
     CopyGroupSizingResultKind,
     type DocumentedRung,
     LiveTriggerCoverage,
+    SizingStage,
 } from '~/lib/prop-calculator/advisor';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
-import { routes } from '~/lib/site/routes';
 
 import { CopyGroupSimulationCard } from './CopyGroupSimulationCard';
 import { type CopyGroupsText } from './copyGroupSimulationModel';
@@ -54,6 +56,15 @@ export type GroupSizingView =
           readonly section: CopyGroupSizingSection;
       };
 
+const LAST_ROW_CLASS = 'flex min-h-10 items-center';
+
+export function GroupNote({ note }: { readonly note: null | string }) {
+    if (note === null || note === '') return null;
+    return (
+        <p className="m-0 text-sm whitespace-pre-line text-ink-muted">{note}</p>
+    );
+}
+
 export function GroupSizingSection({
     row,
     sizing,
@@ -63,16 +74,47 @@ export function GroupSizingSection({
 }) {
     const { t } = useText('propAccountPages.copyGroups');
     if (sizing.kind === GroupSizingViewKind.Pending) {
-        return (
-            <InfoNote aria-busy="true" role="status">
-                {t('sizing.loading')}
-            </InfoNote>
-        );
+        return <PendingGroupSizing />;
     }
     if (sizing.kind === GroupSizingViewKind.Failed) {
         return <InfoNote>{t('sizing.appearsOnceLoaded')}</InfoNote>;
     }
     return <ReadyGroupSizing row={row} section={sizing.section} />;
+}
+
+export function PendingGroupSizing() {
+    const { t } = useText('propAccountPages.copyGroups');
+    return (
+        <div
+            aria-busy="true"
+            aria-label={t('sizing.loading')}
+            className="flex flex-col gap-4"
+            role="status"
+        >
+            <StatStrip
+                isLoading
+                items={[
+                    {
+                        caption: '',
+                        id: 'size',
+                        info: '',
+                        label: t('sizing.groupSize'),
+                        value: null,
+                    },
+                    {
+                        ...knownCaption(t('sizing.allAccounts')),
+                        id: 'exposure',
+                        info: '',
+                        label: t('sizing.maxDailyLoss'),
+                        value: null,
+                    },
+                ]}
+            />
+            <div className={LAST_ROW_CLASS}>
+                <SkeletonText className="w-40" />
+            </div>
+        </div>
+    );
 }
 
 function ReadyGroupSizing({
@@ -84,7 +126,6 @@ function ReadyGroupSizing({
 }) {
     const text = useText('propAccountPages.copyGroups');
     const { format, t } = text;
-    const accountsText = useText('propAccounts');
     const toolText = useText('propToolPages');
     const engineText = useText('propEngine');
     const [instrument, setInstrument] = useState(DEFAULT_ENTRY_INSTRUMENT);
@@ -100,14 +141,7 @@ function ReadyGroupSizing({
                   }),
         [engineText, section, instrument, stopPoints, text],
     );
-    const {
-        asOf,
-        exposure,
-        result,
-        staleMembers,
-        unreadableMembers,
-        unsizedMembers,
-    } = section;
+    const { asOf, exposure, result, staleMembers, unreadableMembers } = section;
     const isFundedGroup =
         section.inputs.members.length > 0 &&
         section.inputs.members.every(
@@ -121,142 +155,90 @@ function ReadyGroupSizing({
         result.kind === CopyGroupSizingResultKind.Sized
             ? result.sizing.rungs
             : [];
-    if (staleMembers.length > 0 || unreadableMembers.length > 0) {
-        return (
-            <div className="flex flex-col gap-3">
-                {unreadableMembers.map((member) => (
-                    <StatusRow
-                        detail={accountsText.t(
-                            'storedAccount.unreadablePersonalRules',
-                        )}
-                        key={member.memberId}
-                        title={t('sizing.unreadableTitle', {
-                            account: member.label,
-                        })}
-                        tone={StatusTone.Warn}
-                    />
-                ))}
-                {staleMembers.map((member) => (
-                    <StatusRow
-                        actions={
-                            <Button asChild size="sm" variant="outline">
-                                <Link
-                                    href={routes.propCalculator.accounts.detail(
-                                        member.memberId,
-                                    )}
-                                >
-                                    {t('sizing.openAccount')}
-                                </Link>
-                            </Button>
-                        }
-                        detail={t('sizing.enterBalance')}
-                        key={member.memberId}
-                        title={t('sizing.staleTitle', {
-                            account: member.label,
-                            date: format.date(member.asOf),
-                        })}
-                        tone={StatusTone.Warn}
-                    />
-                ))}
-                <UnsizedMembers members={unsizedMembers} />
-            </div>
-        );
-    }
-    const figures: StatStripItem[] = [];
-    if (
+    const isBlocked = staleMembers.length > 0 || unreadableMembers.length > 0;
+    const hasNothingToSize = isBlocked || section.inputs.members.length === 0;
+    const isSized =
+        !hasNothingToSize &&
         firstRung !== undefined &&
-        result.kind === CopyGroupSizingResultKind.Sized
-    ) {
-        const sizedBy = namesOf(bindingMemberIdsOf(result));
-        figures.push({
-            caption: t('sizing.groupSizeCaption', {
-                accounts: sizedBy,
-                date: format.date(asOf),
-            }),
-            id: 'size',
-            info: <SizingNotes result={result} />,
-            label: t('sizing.groupSize'),
-            value: format.currency(firstRung.risk, 2),
-        });
-    }
-    if (exposure !== null) {
-        figures.push({
-            caption:
-                exposure.shareOfCushionAtRisk === null
-                    ? undefined
-                    : t('sizing.shareOfCushion', {
-                          share: format.percent(exposure.shareOfCushionAtRisk),
-                      }),
-            id: 'exposure',
-            info: (
-                <>
-                    <p>{t('sizing.exposureInfo')}</p>
-                    {exposure.leftOutAccountIds.length > 0 && (
-                        <p>
-                            {t('sizing.leftOut', {
-                                accounts: namesOf(exposure.leftOutAccountIds),
-                                count: exposure.leftOutAccountIds.length,
-                                members: String(
-                                    exposure.leftOutAccountIds.length,
-                                ),
-                            })}
-                        </p>
-                    )}
-                </>
-            ),
-            label: t('sizing.maxDailyLoss'),
-            value: format.currency(exposure.maxDailyLoss, 2),
-        });
-    }
+        result.kind === CopyGroupSizingResultKind.Sized;
+    const leftOutIds = exposure?.leftOutAccountIds ?? [];
+    const share = exposure?.shareOfCushionAtRisk ?? null;
     return (
         <div className="flex flex-col gap-4">
-            {result.kind === CopyGroupSizingResultKind.Rejected && (
-                <RejectedSizing
-                    labelOf={labelOf}
-                    namesOf={namesOf}
-                    rejection={result.rejection}
-                />
-            )}
-            {figures.length > 0 && (
-                <StatStrip
-                    items={figures}
-                    label={t('sizing.label', { group: row.group.name })}
-                />
-            )}
-            {result.kind === CopyGroupSizingResultKind.Sized &&
-                firstRung !== undefined && (
-                    <>
-                        <RungTable
-                            label={t('sizing.ladderLabel', {
-                                group: row.group.name,
-                            })}
-                            rungs={rungTableRowsOf(
-                                engineText,
-                                result.sizing.rungs,
-                            )}
-                        />
-                        <div className="flex flex-col gap-1 text-sm text-ink">
-                            {copyGroupRuleTermsOf(
-                                text,
-                                engineText,
-                                result.sizing,
-                            ).map((term, index) => (
-                                <p className="m-0" key={index}>
-                                    {term}
-                                </p>
-                            ))}
-                            {result.sizing.rungs.length <
-                                result.sizing.maxTrades && (
-                                <p className="m-0">
-                                    {t('sizing.shortLadder', {
-                                        count: result.sizing.rungs.length,
-                                    })}
-                                </p>
-                            )}
-                        </div>
-                    </>
+            <StatStrip
+                items={[
+                    {
+                        caption:
+                            section.inputs.members.length === 0
+                                ? t('sizing.notCalculated')
+                                : t('sizing.balanceDate', {
+                                      date: format.date(asOf),
+                                  }),
+                        id: 'size',
+                        info: isSized ? (
+                            <SizingNotes
+                                result={result}
+                                sizedBy={namesOf(bindingMemberIdsOf(result))}
+                            />
+                        ) : (
+                            <>
+                                <p>{t('sizing.lowestDecides')}</p>
+                                {staleMembers.some(
+                                    ({ stage }) => stage !== SizingStage.Funded,
+                                ) && <p>{t('sizing.staleReason')}</p>}
+                            </>
+                        ),
+                        label: t('sizing.groupSize'),
+                        value: isSized ? (
+                            format.currency(firstRung.risk, 2)
+                        ) : (
+                            <MissingValue />
+                        ),
+                    },
+                    {
+                        caption: t('sizing.allAccounts'),
+                        id: 'exposure',
+                        info: (
+                            <>
+                                <p>{t('sizing.exposureInfo')}</p>
+                                {!hasNothingToSize && share !== null && (
+                                    <p>
+                                        {t('sizing.shareOfCushion', {
+                                            share: format.percent(share),
+                                        })}
+                                    </p>
+                                )}
+                                {!hasNothingToSize && leftOutIds.length > 0 && (
+                                    <p>
+                                        {t('sizing.leftOut', {
+                                            accounts: namesOf(leftOutIds),
+                                            count: leftOutIds.length,
+                                            members: String(leftOutIds.length),
+                                        })}
+                                    </p>
+                                )}
+                            </>
+                        ),
+                        label: t('sizing.maxDailyLoss'),
+                        value:
+                            hasNothingToSize || exposure === null ? (
+                                <MissingValue />
+                            ) : (
+                                format.currency(exposure.maxDailyLoss, 2)
+                            ),
+                    },
+                ]}
+                label={t('sizing.label', { group: row.group.name })}
+            />
+            {!hasNothingToSize &&
+                result.kind === CopyGroupSizingResultKind.Rejected && (
+                    <RejectedSizing
+                        labelOf={labelOf}
+                        namesOf={namesOf}
+                        rejection={result.rejection}
+                    />
                 )}
-            {result.kind === CopyGroupSizingResultKind.Sized &&
+            {isSized &&
                 result.payoutCountBlocks.map((block) => (
                     <StatusRow
                         key={block.firm}
@@ -270,34 +252,80 @@ function ReadyGroupSizing({
                         tone={StatusTone.Warn}
                     />
                 ))}
-            <UnsizedMembers members={unsizedMembers} />
-            {isFundedGroup && (
-                <div className="flex flex-col gap-3 border-t border-line pt-4">
-                    <PanelSubheading>
-                        {t('sizing.contractsTitle')}
-                    </PanelSubheading>
-                    <InstrumentStopEntry
-                        instrument={instrument}
-                        instrumentId={`copy-group-instrument-${row.group.id}`}
-                        onInstrumentChange={setInstrument}
-                        onStopInputChange={setStopInput}
-                        stopId={`copy-group-stop-${row.group.id}`}
-                        stopInput={stopInput}
-                    />
-                    {stopPoints === null ? (
-                        <p className="m-0 text-sm text-ink-muted">
-                            {t('sizing.contractsHint')}
-                        </p>
-                    ) : (
-                        <StopSizing
-                            labelOf={labelOf}
-                            namesOf={namesOf}
-                            result={sized.result}
-                        />
-                    )}
+            {staleMembers.length > 0 && (
+                <div className={LAST_ROW_CLASS}>
+                    <EnterBalancesButton />
                 </div>
             )}
-            <CopyGroupSimulationCard plan={sized.simulation} />
+            {isSized ? (
+                <Collapsible>
+                    <div className={LAST_ROW_CLASS}>
+                        <DisclosureTrigger>
+                            {t('sizing.more')}
+                        </DisclosureTrigger>
+                    </div>
+                    <CollapsibleContent
+                        className="flex flex-col gap-4 pt-4 data-[state=closed]:hidden"
+                        forceMount
+                    >
+                        <GroupNote note={row.group.notes} />
+                        <div className="flex flex-col gap-3">
+                            <PanelSubheading>
+                                {t('sizing.perAccount')}
+                            </PanelSubheading>
+                            <RungTable
+                                label={t('sizing.ladderLabel', {
+                                    group: row.group.name,
+                                })}
+                                rungs={rungTableRowsOf(
+                                    engineText,
+                                    result.sizing.rungs,
+                                )}
+                            />
+                            <div className="flex flex-col gap-1 text-sm text-ink">
+                                {copyGroupRuleTermsOf(
+                                    text,
+                                    engineText,
+                                    result.sizing,
+                                ).map((term, index) => (
+                                    <p className="m-0" key={index}>
+                                        {term}
+                                    </p>
+                                ))}
+                            </div>
+                        </div>
+                        {isFundedGroup && (
+                            <div className="flex flex-col gap-3 border-t border-line pt-4">
+                                <PanelSubheading>
+                                    {t('sizing.contractsTitle')}
+                                </PanelSubheading>
+                                <InstrumentStopEntry
+                                    instrument={instrument}
+                                    instrumentId={`copy-group-instrument-${row.group.id}`}
+                                    onInstrumentChange={setInstrument}
+                                    onStopInputChange={setStopInput}
+                                    stopId={`copy-group-stop-${row.group.id}`}
+                                    stopInput={stopInput}
+                                />
+                                {stopPoints === null ? (
+                                    <p className="m-0 text-sm text-ink-muted">
+                                        {t('sizing.contractsHint')}
+                                    </p>
+                                ) : (
+                                    <StopSizing
+                                        labelOf={labelOf}
+                                        namesOf={namesOf}
+                                        result={sized.result}
+                                    />
+                                )}
+                            </div>
+                        )}
+                        <CopyGroupSimulationCard plan={sized.simulation} />
+                    </CollapsibleContent>
+                </Collapsible>
+            ) : (
+                <GroupNote note={row.group.notes} />
+            )}
         </div>
     );
 }
@@ -379,16 +407,19 @@ function rungTableRowsOf(
 
 function SizingNotes({
     result,
+    sizedBy,
 }: {
     readonly result: Extract<
         CopyGroupSizingResult,
         { kind: CopyGroupSizingResultKind.Sized }
     >;
+    readonly sizedBy: string;
 }) {
     const { format, t } = useText('propAccountPages.copyGroups');
     return (
         <>
             <p>{t('sizing.lowestDecides')}</p>
+            <p>{t('sizing.decidedBy', { accounts: sizedBy })}</p>
             {result.divergences.map((divergence) => (
                 <p key={divergence.memberId}>
                     {t('sizing.divergence', {
@@ -476,26 +507,5 @@ function StopSizing({
                       ]),
             ]}
         />
-    );
-}
-
-function UnsizedMembers({
-    members,
-}: {
-    readonly members: CopyGroupSizingSection['unsizedMembers'];
-}) {
-    const { t } = useText('propAccountPages.copyGroups');
-    if (members.length === 0) return null;
-    return (
-        <>
-            {members.map((member) => (
-                <StatusRow
-                    detail={sentenceOf(member.reason)}
-                    key={member.memberId}
-                    title={t('sizing.unsizedTitle', { account: member.label })}
-                    tone={StatusTone.Neutral}
-                />
-            ))}
-        </>
     );
 }

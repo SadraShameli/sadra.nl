@@ -73,7 +73,7 @@ export function decodePayoutPlannerUrlState(
         balance: parsed(
             positiveDollarsSchema,
             parameters.get(PayoutPlannerUrlParameter.Balance),
-            fallback.balance,
+            dollars(plan.accountSize),
         ),
         balanceAtLastPayout: parsed(
             positiveDollarsSchema,

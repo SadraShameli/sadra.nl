@@ -14,12 +14,18 @@ export interface OfficialProgram {
     slug: string;
 }
 
-function amrap(slug: string, pct1rm: number, rest = 180): ProgramBlock {
+function amrap(
+    slug: string,
+    pct1rm: number,
+    targetReps: number,
+    rest = 180,
+): ProgramBlock {
     return {
         exerciseSlug: slug,
         kind: 'amrap',
         pct1rm,
         restSeconds: rest,
+        targetReps,
     };
 }
 
@@ -76,7 +82,7 @@ const FIVE_THREE_ONE: ProgramSchedule = {
             blocks: [
                 ...main.map((m, index) =>
                     !isDeload && index === main.length - 1
-                        ? amrap(mainSlug, m.pct)
+                        ? amrap(mainSlug, m.pct, m.reps)
                         : straight(mainSlug, 1, m.reps, m.pct),
                 ),
                 straight(mainSlug, 5, 10, 50),

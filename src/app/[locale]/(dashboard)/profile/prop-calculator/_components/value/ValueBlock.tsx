@@ -1,7 +1,9 @@
 import { type ReactNode } from 'react';
 
 import { ComputingIndicator } from '~/components/ComputingIndicator';
+import { NotPrintedYet } from '~/components/NotPrintedYet';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { cn } from '~/lib/utilities';
 
 export function ValueBlock({
     children,
@@ -40,7 +42,15 @@ export function ValueBlock({
                     {description}
                 </p>
             </div>
-            {children}
+            {isComputing && <NotPrintedYet />}
+            <div
+                className={cn(
+                    'flex min-w-0 flex-col gap-4',
+                    isComputing && 'print:hidden',
+                )}
+            >
+                {children}
+            </div>
         </section>
     );
 }

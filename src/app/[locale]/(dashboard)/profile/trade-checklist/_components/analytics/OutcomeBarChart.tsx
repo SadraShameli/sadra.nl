@@ -12,6 +12,7 @@ import {
     CHART_MARGIN,
     ChartNameAxis,
     ChartValueAxis,
+    NAME_BREAK,
 } from '~/components/ui/chart/chart-axes';
 import { ChartBar } from '~/components/ui/chart/chart-series';
 import { ChartTooltip } from '~/components/ui/chart/chart-tooltip';
@@ -49,6 +50,8 @@ interface OutcomeRow {
 
 const LABEL_ROOM = 1.2;
 
+const HIGH_WIN_RATE = 0.9;
+
 export function OutcomeBarChart({
     bars,
     measure,
@@ -70,7 +73,7 @@ export function OutcomeBarChart({
     const valueText = (value: number) =>
         isWinRate ? format.percent(value) : format.r(value, 1);
     const barName = (name: string, count: number) =>
-        `${name} (${format.count(count)})`;
+        `${name}${NAME_BREAK}(${format.count(count)})`;
     const rows = bars.map(({ count, name, value }): OutcomeRow => ({
         count,
         label: barName(name, count),
@@ -86,7 +89,11 @@ export function OutcomeBarChart({
         >
             <BarChart
                 data={rows}
-                margin={isWinRate ? LABELLED_BAR_MARGIN : CHART_MARGIN}
+                margin={
+                    isWinRate && bars.some(({ value }) => value > HIGH_WIN_RATE)
+                        ? LABELLED_BAR_MARGIN
+                        : CHART_MARGIN
+                }
             >
                 <ChartValueAxis
                     scale={scale}

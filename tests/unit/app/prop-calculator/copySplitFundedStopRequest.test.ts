@@ -126,7 +126,7 @@ describe('the copy split request carries the signed-in funded sizing (PT-63c, F-
             result.result.basis,
         ).join('\n');
         expect(lines).toContain(
-            'funded you stop for the day: after 2 losses (your rulebook)',
+            'funded you stop for the day: after 2 losses (from the rules)',
         );
         expect(lines).not.toContain('the standard rules funded stop');
     });

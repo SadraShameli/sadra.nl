@@ -1,9 +1,10 @@
 'use client';
 
-import { ChartLine } from 'lucide-react';
+import { ChartLine, ListChecks } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 
+import { StartWorkoutButton } from '~/app/[locale]/(dashboard)/profile/lifting/_components/StartWorkoutButton';
 import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { SegmentedSwitch } from '~/components/dashboard';
 import { Button } from '~/components/ui/button';
@@ -33,12 +34,6 @@ const MEASURE_ROUTE: Readonly<Record<OverviewMeasure, AppRoute>> = {
     [OverviewMeasure.Workouts]: routes.lifting.analytics,
 };
 
-const EMPTY_ROUTE: Readonly<Record<OverviewMeasure, AppRoute>> = {
-    [OverviewMeasure.PlanFollowed]: routes.tradeChecklist.index,
-    [OverviewMeasure.Result]: routes.tradeChecklist.index,
-    [OverviewMeasure.Workouts]: routes.lifting.log,
-};
-
 export function PeriodChartPanel({
     isLoading,
     measures,
@@ -63,6 +58,7 @@ export function PeriodChartPanel({
             actions={
                 measures.length > 1 && (
                     <SegmentedSwitch
+                        className="max-sm:*:px-2 max-sm:*:text-xs"
                         label={t('show')}
                         onValueChange={setChosen}
                         options={measures.map((value) => ({
@@ -83,25 +79,32 @@ export function PeriodChartPanel({
             href={MEASURE_ROUTE[measure]}
             title={t('title')}
         >
-            {isLoading ? (
-                <ChartSkeleton size={ChartSize.Compact} />
-            ) : hasData ? (
-                <OverviewChart measure={measure} summary={summary} />
-            ) : (
-                <ChartEmpty
-                    action={
-                        <Button asChild size="sm" variant="outline">
-                            <Link href={EMPTY_ROUTE[measure]}>
-                                {t(`emptyAction.${measure}`)}
-                            </Link>
-                        </Button>
-                    }
-                    description={t(`empty.${measure}`)}
-                    icon={ChartLine}
-                    size={ChartSize.Compact}
-                    title={t('emptyTitle')}
-                />
-            )}
+            <div className="max-md:pt-14">
+                {isLoading ? (
+                    <ChartSkeleton size={ChartSize.Compact} />
+                ) : hasData ? (
+                    <OverviewChart measure={measure} summary={summary} />
+                ) : (
+                    <ChartEmpty
+                        action={
+                            measure === OverviewMeasure.Workouts ? (
+                                <StartWorkoutButton />
+                            ) : (
+                                <Button asChild>
+                                    <Link href={routes.tradeChecklist.index}>
+                                        <ListChecks />
+                                        {t(`emptyAction.${measure}`)}
+                                    </Link>
+                                </Button>
+                            )
+                        }
+                        description={t(`empty.${measure}`)}
+                        icon={ChartLine}
+                        size={ChartSize.Compact}
+                        title={t('emptyTitle')}
+                    />
+                )}
+            </div>
         </OverviewPanel>
     );
 }

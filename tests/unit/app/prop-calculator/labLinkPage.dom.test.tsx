@@ -166,7 +166,7 @@ describe('a shared strategy lab link reaches the rendered lab page (PT-53f)', ()
     it('names the first failing field in plain words with the win rate in percent', () => {
         visit(fullLink(labParameter([{ ...sharedScenario, winrate: 1.5 }])));
         expect(notice()).toContain(
-            'scenario 1: win rate must be between 5% and 95%',
+            'scenario 1: the win rate must be between 5% and 95%',
         );
         expect(isSharedShown()).toBe(false);
     });
@@ -194,7 +194,7 @@ describe('a shared strategy lab link reaches the rendered lab page (PT-53f)', ()
             ),
         );
         expect(notice()).toContain(
-            'scenario 2: reward to risk must be between 0.5 and 10',
+            'scenario 2: the reward to risk must be between 0.5:1 and 10:1',
         );
     });
 
@@ -213,7 +213,7 @@ describe('a shared strategy lab link reaches the rendered lab page (PT-53f)', ()
         parameters.set('firm', 'not-a-firm');
         visit(parameters.toString());
         expect(notice()).toContain(
-            'the lab parameter is not readable base64 JSON',
+            'the list of scenarios in the link cannot be read',
         );
     });
 
@@ -221,17 +221,17 @@ describe('a shared strategy lab link reaches the rendered lab page (PT-53f)', ()
         [
             'an unknown instrument',
             { instrument: 'XYZ', stopPoints: 8 },
-            /scenario 1: instrument must be empty or one of ES, MNQ, NQ/,
+            /scenario 1: the instrument must be empty or one of ES, MNQ, NQ/,
         ],
         [
             'a stop of zero points',
             { instrument: InstrumentSymbol.MNQ, stopPoints: 0 },
-            /scenario 1: stop points must be empty or between 0\.25 and 10,000 points/,
+            /scenario 1: the stop must be empty or between 0\.25 and 10,000 points/,
         ],
         [
             'a stop above the bound',
             { instrument: InstrumentSymbol.MNQ, stopPoints: 10_001 },
-            /scenario 1: stop points must be empty or between 0\.25 and 10,000 points/,
+            /scenario 1: the stop must be empty or between 0\.25 and 10,000 points/,
         ],
     ])(
         'rejects a shared scenario with %s instead of silently dropping it',

@@ -52,6 +52,6 @@ export const propEngineAdvisorSizingMessages = {
         'hard-rule-2-default': 'the standard cushion',
         'live-one-drawdown': 'the drawdown of the live account',
         'personal-override': 'your own choice',
-        'rulebook-size': 'from your rulebook',
+        'rulebook-size': 'from the rules',
     },
 } as const;

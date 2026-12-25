@@ -147,7 +147,7 @@ export function bankrollBudgetPricing(
     const attempts = bankrollAttempts(out, budget);
     if (attempts === null || attempts < 1) {
         return {
-            attempts: null,
+            attempts,
             batchNetNegativeProbability: null,
             batchNetNegativeReason: null,
             batchNetNegativeStandardError: null,

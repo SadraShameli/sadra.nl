@@ -15,7 +15,7 @@ export const propEngineAdvisorCopySplitMessages = {
     fundedRiskGiven: 'when funded you risk {amount} on every account',
     fundedStopDefault:
         'when funded you stop for the day: {stop} (standard rules)',
-    fundedStopOwn: 'when funded you stop for the day: {stop} (your rulebook)',
+    fundedStopOwn: 'when funded you stop for the day: {stop} (from the rules)',
     fundedStrategy:
         'when funded {trades, select, 1 {1 trade} other {{trades} trades}} a day at {rr}:1',
     lifetimeCapNotChecked: 'the limit on payouts in total is not checked',

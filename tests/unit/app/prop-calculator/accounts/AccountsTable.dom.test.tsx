@@ -959,9 +959,7 @@ describe('AccountsTable', () => {
             render();
             expect(resetButton(container)?.disabled).toBe(true);
             await pickOption(ariaLabelledSelect(container, 'Status'), 'Lost');
-            expect(container.textContent).toContain(
-                'No account matches these filters.',
-            );
+            expect(container.textContent).toContain('No accounts found');
             act(() => {
                 resetButton(container)?.click();
             });

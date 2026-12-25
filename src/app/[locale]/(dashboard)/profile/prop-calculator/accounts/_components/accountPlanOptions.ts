@@ -62,6 +62,13 @@ export interface AccountOptInOption {
     readonly optIn: PlanOptIn;
 }
 
+export interface AccountPlanDraft {
+    readonly accountSize: null | number;
+    readonly firmId: FirmId | null;
+    readonly optIns: PlanOptIns;
+    readonly planSerial: null | string;
+}
+
 export interface AccountPlanOption {
     readonly label: string;
     readonly planSerial: string;
@@ -178,10 +185,10 @@ export function accountPlanOptions(
 export function accountSizeOptions(
     { format, t }: AccountDetailText,
     firm: TradingFirm,
-    plan: Plan,
+    plan: null | Plan,
     intent = AccountPlanIntent.ExistingAccount,
 ): readonly AccountSizeOption[] {
-    const family = variantKey(plan);
+    const family = plan === null ? null : variantKey(plan);
     const siblings = new Map<number, Plan>();
     for (const candidate of firm.plans) {
         const isSibling = variantKey(candidate) === family;
@@ -192,7 +199,7 @@ export function accountSizeOptions(
             siblings.set(candidate.id.accountSize, candidate);
         }
     }
-    siblings.set(plan.id.accountSize, plan);
+    if (plan !== null) siblings.set(plan.id.accountSize, plan);
     const sizes = new Set([...DISPLAYED_ACCOUNT_SIZES, ...siblings.keys()]);
     return [...sizes]
         .toSorted((a, b) => a - b)
@@ -221,44 +228,51 @@ export function accountSizeOptions(
 
 export function accountStageOptions(
     accountsText: AccountsText,
-    plan: Plan,
+    plan: null | Plan,
 ): readonly AccountStageOption[] {
     return Object.values(AccountStage)
-        .filter((stage) => validateStageForPlan(stage, plan) === null)
+        .filter(
+            (stage) =>
+                plan === null || validateStageForPlan(stage, plan) === null,
+        )
         .map((stage) => ({
             label: accountStageLabel(accountsText, stage),
             stage,
         }));
 }
 
+export function completePlanSelection(
+    draft: AccountPlanDraft | null,
+): AccountPlanSelection | null {
+    if (draft === null) return null;
+    const { accountSize, firmId, optIns, planSerial } = draft;
+    return accountSize === null || firmId === null || planSerial === null
+        ? null
+        : { accountSize, firmId, optIns, planSerial };
+}
+
 export function initialPlanSelection(
     firmParameter: null | string | undefined,
     planParameter: null | string | undefined,
     prefilledOptIns: PlanOptIns,
-): AccountPlanSelection {
-    const firm =
-        ALL_FIRMS.find((candidate) => candidate.id === firmParameter) ??
-        ALL_FIRMS[0];
-    const requestedPlan =
+): AccountPlanDraft {
+    const firm = ALL_FIRMS.find((candidate) => candidate.id === firmParameter);
+    const plan =
         planParameter === null || planParameter === undefined
             ? null
             : (firm?.findPlanBySerial(planParameter) ?? null);
-    const plan = requestedPlan ?? firm?.plans[0];
-    if (firm === undefined || plan === undefined) {
-        throw new Error('No prop firm plan is modeled');
-    }
     return {
-        accountSize: plan.id.accountSize,
-        firmId: firm.id,
+        accountSize: plan?.id.accountSize ?? null,
+        firmId: firm?.id ?? null,
         optIns:
-            requestedPlan === null
+            plan === null
                 ? NO_PLAN_OPT_INS
-                : keepOfferedOptIns(requestedPlan, prefilledOptIns),
-        planSerial: serializePlanId(plan.id),
+                : keepOfferedOptIns(plan, prefilledOptIns),
+        planSerial: plan === null ? null : serializePlanId(plan.id),
     };
 }
 
-export function isLiveStartBalanceShown(stage: AccountStage): boolean {
+export function isLiveStartBalanceShown(stage: AccountStage | null): boolean {
     return stage === AccountStage.Live;
 }
 

@@ -41,6 +41,7 @@ import {
 
 import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
 import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { choosePlan, chooseStage } from '../../../../stubs/planChoice';
 import { typeInto } from '../../../components/formDialog';
 import {
     closeRowActions,
@@ -323,6 +324,7 @@ describe('the account form in ledger-only mode', () => {
         document.body.append(container);
         root = createRoot(container);
         renderCreator();
+        chooseStage(container, AccountStage.Funded);
         typeInto(input(container, 'input[name="label"]'), 'Big one');
     });
 
@@ -482,6 +484,66 @@ describe('the account form in ledger-only mode', () => {
                 tracking: AccountTracking.LedgerOnly,
             }),
         );
+    });
+
+    it('marks the name of another firm that was not added yet', async () => {
+        toggleLedgerOnly();
+        chooseSelectValue(container, 'new');
+        skipSnapshot();
+        await submitForm(container);
+        expect(
+            input(container, '#account-new-firm').getAttribute('aria-invalid'),
+        ).toBe('true');
+        expect(container.textContent).toContain(
+            'Enter the name of the firm and add it.',
+        );
+        expect(
+            element(container, '#account-ledger-firm').getAttribute(
+                'aria-invalid',
+            ),
+        ).not.toBe('true');
+        expect(container.textContent).toContain('Enter the name of the plan.');
+    });
+
+    it('offers only copy groups in the stage of the account', () => {
+        harness.queries.set(
+            'propAccounts.copyGroup.list',
+            query([{ id: COPY_GROUP_ID, name: 'Apex copy' }]),
+        );
+        harness.queries.set(
+            'propAccounts.account.list',
+            query([
+                storedLedgerOnly({
+                    copyGroupId: COPY_GROUP_ID,
+                    stage: AccountStage.Eval,
+                }),
+            ]),
+        );
+        renderCreator();
+        const isOffered = () =>
+            [...container.querySelectorAll('option')].some(
+                (option) => option.value === COPY_GROUP_ID,
+            );
+        chooseStage(container, AccountStage.Live);
+        expect(isOffered()).toBe(false);
+        chooseStage(container, AccountStage.Eval);
+        expect(isOffered()).toBe(true);
+        chooseSelectValue(container, COPY_GROUP_ID);
+        chooseStage(container, AccountStage.Funded);
+        expect(isOffered()).toBe(false);
+    });
+
+    it('goes back to the chosen stage after a plan without that stage', () => {
+        const instant = ALL_FIRMS.flatMap((firm) => firm.plans).find(
+            (plan) => plan.isInstantFunded,
+        );
+        if (instant === undefined) throw new Error('no plan without an eval');
+        const stage = () => element(container, '[id$="-stage"]').textContent;
+        chooseStage(container, AccountStage.Eval);
+        choosePlan(container, instant);
+        expect(stage()).toContain('Choose a stage');
+        choosePlan(container, FIFTY_K.plan);
+        expect(stage()).toContain('Eval');
     });
 
     it('restores a modeled plan of its own size when the toggle is turned off again', async () => {
@@ -721,8 +783,7 @@ describe('a stored ledger-only account', () => {
             storedLedgerOnly({ accountSize: FIFTY_K.plan.id.accountSize }),
         );
         openUpgrade();
-        chooseSelectValue(document, FIFTY_K.firm.id);
-        chooseSelectValue(document, serializePlanId(FIFTY_K.plan.id));
+        choosePlan(document, FIFTY_K.plan);
         await clickUpgrade();
         expect(
             harness.mutateAsyncOf('propAccounts.account.upgradeToModeled'),
@@ -750,7 +811,7 @@ describe('a stored ledger-only account', () => {
     it('asks for an explicit confirmation before an upgrade changes the stored size', async () => {
         renderDetail(storedLedgerOnly({ accountSize: UNMODELED_SIZE }));
         openUpgrade();
-        chooseSelectValue(document, FIFTY_K.firm.id);
+        choosePlan(document, FIFTY_K.plan);
         expect(document.body.textContent).toContain(
             'This changes the account size from $150,000 to',
         );
@@ -774,12 +835,15 @@ describe('a stored ledger-only account', () => {
 
     it('names a move to another listed firm in the words the server uses, and waits for a confirmation', () => {
         const other = ALL_FIRMS.find((firm) => firm.id !== FIFTY_K.firm.id);
-        if (other === undefined) throw new Error('only one firm listed');
+        const [otherPlan] = other?.plans ?? [];
+        if (other === undefined || otherPlan === undefined) {
+            throw new Error('only one firm listed');
+        }
         renderDetail(
             storedLedgerOnly({ accountSize: FIFTY_K.plan.id.accountSize }),
         );
         openUpgrade();
-        chooseSelectValue(document, other.id);
+        choosePlan(document, otherPlan);
         expect(document.body.textContent).toContain(
             `This changes ${upgradeChangeText(
                 ACCOUNTS_TEXT,
@@ -809,7 +873,7 @@ describe('a stored ledger-only account', () => {
             }),
         );
         openUpgrade();
-        chooseSelectValue(document, FIFTY_K.firm.id);
+        choosePlan(document, FIFTY_K.plan);
         expect(document.body.textContent).toContain(
             `This changes the firm from ${HOLA.name} to ${FIFTY_K.firm.displayName}.`,
         );
@@ -842,8 +906,11 @@ describe('a stored ledger-only account', () => {
             ),
         ).toBeNull();
         const other = ALL_FIRMS.find((firm) => firm.id !== FIFTY_K.firm.id);
-        if (other === undefined) throw new Error('only one firm listed');
-        chooseSelectValue(document, other.id);
+        const [otherPlan] = other?.plans ?? [];
+        if (other === undefined || otherPlan === undefined) {
+            throw new Error('only one firm listed');
+        }
+        choosePlan(document, otherPlan);
         expect(
             element(document, '[role="status"]#account-upgrade-changes')
                 .textContent,

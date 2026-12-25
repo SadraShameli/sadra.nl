@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { z } from 'zod';
 
-import { errorText } from '~/lib/i18n/ErrorText';
+import { errorText, isErrorText } from '~/lib/i18n/ErrorText';
 import { useErrorText } from '~/lib/i18n/useText';
 
 const SERVER_ERROR_EVENT = 'error';
@@ -19,7 +19,9 @@ export interface StreamHandle<TEvent> {
     start: (request: RequestInit & { url: string }) => Promise<void>;
 }
 
-export function useImportStream<TEvent>(): StreamHandle<TEvent> {
+export function useImportStream<TEvent>(
+    connectionLost = errorText('trpc.unreachable'),
+): StreamHandle<TEvent> {
     const translateError = useErrorText();
     const [events, setEvents] = useState<TEvent[]>([]);
     const [running, setRunning] = useState(false);
@@ -51,11 +53,7 @@ export function useImportStream<TEvent>(): StreamHandle<TEvent> {
                     signal: controller.signal,
                 });
                 if (!response.ok || !response.body) {
-                    throw new Error(
-                        errorText('accounting.streamOpenFailed', {
-                            status: String(response.status),
-                        }),
-                    );
+                    throw new Error(errorText('accounting.streamOpenFailed'));
                 }
                 const reader = response.body.getReader();
                 const decoder = new TextDecoder();
@@ -107,16 +105,16 @@ export function useImportStream<TEvent>(): StreamHandle<TEvent> {
                     error_.name === 'AbortError';
                 if (!isAbort) {
                     setError(
-                        error_ instanceof Error
+                        error_ instanceof Error && isErrorText(error_.message)
                             ? error_.message
-                            : String(error_),
+                            : connectionLost,
                     );
                 }
             } finally {
                 setRunning(false);
             }
         },
-        [],
+        [connectionLost],
     );
 
     return {

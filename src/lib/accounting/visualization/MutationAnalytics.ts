@@ -1,16 +1,14 @@
 import type { LedgerId } from '~/lib/accounting/core/ids';
 
 import { Eur } from '~/lib/accounting/core/money';
-import { MutationKind } from '~/lib/accounting/core/MutationKind';
+import {
+    MutationKind,
+    PAYMENT_KINDS,
+    RECEIPT_KINDS,
+} from '~/lib/accounting/core/MutationKind';
 
 import type { AccountingChartPeriod } from './AccountingPeriod';
 import type { MutationActivity } from './MutationHistory';
-
-const RECEIPTS = [
-    MutationKind.MoneyReceived,
-    MutationKind.InvoicePaymentReceived,
-];
-const PAYMENTS = [MutationKind.MoneySent, MutationKind.InvoicePaymentSent];
 
 export interface MutationPeriod extends AccountingChartPeriod, MutationMetrics {
     readonly cumulativeNet: null | number;
@@ -88,8 +86,8 @@ class MutationTotals {
     }
 
     toMetrics(): MutationMetrics {
-        const receipts = this.total(RECEIPTS);
-        const payments = this.total(PAYMENTS);
+        const receipts = this.total(RECEIPT_KINDS);
+        const payments = this.total(PAYMENT_KINDS);
         const cash = addStats(receipts, payments);
         const sales = this.get(MutationKind.InvoiceSent);
         const purchases = this.get(MutationKind.InvoiceReceived);

@@ -8,84 +8,91 @@ import type {
 import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchQuotaErrorMessages: Translated<typeof quotaErrorMessages> = {
-    accounts: 'Je kunt maximaal {limit} accounts bewaren',
+    accounts: 'Je kunt hoogstens {limit, number} accounts bewaren',
     'bankroll-transfers':
-        'Je kunt maximaal {limit} bankrolloverboekingen bewaren',
-    'copy-groups': 'Je kunt maximaal {limit} copy groups bewaren',
-    decisions: 'Je kunt maximaal {limit} sizingbeslissingen bewaren',
-    events: 'Je kunt maximaal {limit} accountgebeurtenissen bewaren',
-    'external-firms': 'Je kunt maximaal {limit} eigen firms bewaren',
-    fees: 'Je kunt maximaal {limit} kostenposten bewaren',
-    'firm-engagements': 'Je kunt maximaal {limit} firmstatussen bewaren',
-    'firm-statements': 'Je kunt maximaal {limit} overzichten van firms bewaren',
-    payouts: 'Je kunt maximaal {limit} payouts bewaren',
-    rounds: 'Je kunt maximaal {limit} rondes bewaren',
-    scenarios: 'Je kunt maximaal {limit} opgeslagen scenario’s bewaren',
-    snapshots: 'Je kunt maximaal {limit} snapshots van je saldo bewaren',
-    violations: 'Je kunt maximaal {limit} regelovertredingen bewaren',
+        'Je kunt hoogstens {limit, number} stortingen en opnames bewaren',
+    'copy-groups': 'Je kunt hoogstens {limit, number} copy groups bewaren',
+    decisions: 'Je kunt hoogstens {limit, number} risicobeslissingen bewaren',
+    events: 'Je kunt hoogstens {limit, number} gebeurtenissen bewaren',
+    'external-firms': 'Je kunt hoogstens {limit, number} eigen firms bewaren',
+    fees: 'Je kunt hoogstens {limit, number} kosten bewaren',
+    'firm-engagements':
+        'Je kunt hoogstens {limit, number} statussen van firms bewaren',
+    'firm-statements':
+        'Je kunt hoogstens {limit, number} totalen van firms bewaren',
+    payouts: 'Je kunt hoogstens {limit, number} payouts bewaren',
+    rounds: 'Je kunt hoogstens {limit, number} rondes bewaren',
+    scenarios: 'Je kunt hoogstens {limit, number} scenario’s bewaren',
+    snapshots: 'Je kunt hoogstens {limit, number} saldo’s bewaren',
+    violations: 'Je kunt hoogstens {limit, number} regelovertredingen bewaren',
 };
 
 export const dutchRecordErrorMessages: Translated<typeof recordErrorMessages> =
     {
         account: 'account',
-        'account event': 'accountgebeurtenis',
-        'bankroll transfer': 'bankrolloverboeking',
+        'account event': 'gebeurtenis',
+        'bankroll transfer': 'storting of opname',
         'copy group': 'copy group',
-        'external firm': 'eigen firm',
-        fee: 'kostenpost',
-        'firm statement': 'overzicht van een firm',
-        'firm status': 'firmstatus',
+        'external firm': 'firm',
+        fee: 'kosten',
+        'firm statement': 'totaal van een firm',
+        'firm status': 'status van een firm',
         payout: 'payout',
         round: 'ronde',
         rulebook: 'regelboek',
         'rule violation': 'regelovertreding',
-        'saved scenario': 'opgeslagen scenario',
-        'sizing decision': 'sizingbeslissing',
-        snapshot: 'snapshot',
+        'saved scenario': 'scenario',
+        'sizing decision': 'risicobeslissing',
+        snapshot: 'saldo',
     };
 
 export const dutchRecordNotFoundErrorMessages: Translated<
     typeof recordNotFoundErrorMessages
 > = {
-    account: 'Account niet gevonden',
-    'account event': 'Accountgebeurtenis niet gevonden',
-    'bankroll transfer': 'Bankrolloverboeking niet gevonden',
-    'copy group': 'Copy group niet gevonden',
-    'external firm': 'Eigen firm niet gevonden',
-    fee: 'Kostenpost niet gevonden',
-    'firm statement': 'Overzicht van een firm niet gevonden',
-    'firm status': 'Firmstatus niet gevonden',
-    payout: 'Payout niet gevonden',
-    round: 'Ronde niet gevonden',
-    rulebook: 'Regelboek niet gevonden',
-    'rule violation': 'Regelovertreding niet gevonden',
-    'saved scenario': 'Opgeslagen scenario niet gevonden',
-    'sizing decision': 'Sizingbeslissing niet gevonden',
-    snapshot: 'Snapshot niet gevonden',
+    account: 'Dit account is niet gevonden. Herlaad de pagina.',
+    'account event': 'Deze gebeurtenis is niet gevonden. Herlaad de pagina.',
+    'bankroll transfer':
+        'Deze storting of opname is niet gevonden. Herlaad de pagina.',
+    'copy group': 'Deze copy group is niet gevonden. Herlaad de pagina.',
+    'external firm': 'Deze firm is niet gevonden. Herlaad de pagina.',
+    fee: 'Deze kosten zijn niet gevonden. Herlaad de pagina.',
+    'firm statement':
+        'Dit totaal van een firm is niet gevonden. Herlaad de pagina.',
+    'firm status':
+        'Deze status van een firm is niet gevonden. Herlaad de pagina.',
+    payout: 'Deze payout is niet gevonden. Herlaad de pagina.',
+    round: 'Deze ronde is niet gevonden. Herlaad de pagina.',
+    rulebook: 'Dit regelboek is niet gevonden. Herlaad de pagina.',
+    'rule violation':
+        'Deze regelovertreding is niet gevonden. Herlaad de pagina.',
+    'saved scenario': 'Dit scenario is niet gevonden. Herlaad de pagina.',
+    'sizing decision':
+        'Deze risicobeslissing is niet gevonden. Herlaad de pagina.',
+    snapshot: 'Dit saldo is niet gevonden. Herlaad de pagina.',
 };
 
 export const dutchStoredRecordErrorMessages: Translated<
     typeof storedRecordErrorMessages
 > = {
-    corruptTags: 'de opgeslagen tags zijn geen lijst met teksten',
+    corruptTags: 'de tags zijn niet te lezen',
     invalid:
-        'Opgeslagen gegevens van het type {record} zijn ongeldig: {problems}. {remedy}',
+        'Je opgeslagen gegevens ({record}) kloppen niet: {problems}. {remedy}',
     invalidLabeled:
-        'Opgeslagen gegevens van het type {record} ("{label}") zijn ongeldig: {problems}. {remedy}',
+        'Je opgeslagen gegevens ({record} “{label}”) kloppen niet: {problems}. {remedy}',
     listTooLarge:
-        'Meer dan {limit} rijen van het type {record} gevonden; verwijder een aantal items van het type {record} om weer onder de limiet te komen',
+        'Er zijn meer dan {limit, number} items om te tonen ({record}). Verwijder er een paar',
     listTooLargeEvents:
-        'Meer dan {limit} accountgebeurtenissen gevonden; kies een kortere periode of één account',
+        'Er zijn meer dan {limit, number} gebeurtenissen. Kies een kortere periode of één account',
     remedyAccount:
-        'Vraag de site-eigenaar om de opgeslagen gegevens te herstellen; daarbij gaat niets verloren',
+        'Stuur me een bericht om het te herstellen; er gaat niets verloren',
     remedyEvent:
-        'Je hoeft niets te doen: de gebeurtenis telt nog steeds mee, en de notitie en details van de wijziging zijn weggelaten en gemeld',
+        'Je hoeft niets te doen: de gebeurtenis telt nog mee, alleen de notitie en details worden niet getoond',
     remedyReenter:
-        'Verwijder dit item ({record}) en voer het opnieuw in, of neem contact op met de site-eigenaar',
+        'Verwijder het ({record}) en vul het opnieuw in, of stuur me een bericht',
     remedyRulebook:
-        'Sla een geldig regelboek op of zet het terug naar de standaardwaarden',
+        'Sla het regelboek opnieuw op of ga terug naar de standaardregels',
     unreadable:
-        'Opgeslagen gegevens van het type {record} zijn ongeldig. {remedy}',
+        'Je opgeslagen gegevens ({record}) zijn niet te lezen. {remedy}',
     unreadableLabeled:
-        'Opgeslagen gegevens van het type {record} ("{label}") zijn ongeldig. {remedy}',
+        'Je opgeslagen gegevens ({record} “{label}”) zijn niet te lezen. {remedy}',
 };

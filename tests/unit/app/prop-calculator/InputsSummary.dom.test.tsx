@@ -30,6 +30,7 @@ import {
 } from '~/lib/prop-calculator';
 
 import { ACCOUNTS_TEXT } from '../../../stubs/accountsText';
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import { EM_DASH } from '../../proseDashes';
 
@@ -157,9 +158,12 @@ describe('describeAppliedEvalLadder', () => {
 });
 
 function rungSizingRow(state: CalculatorState) {
-    return inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, state).find(
-        (row) => row.label === 'When a risk is too large',
-    );
+    return inputsSummaryRows(
+        TOOLS_TEXT,
+        ACCOUNTS_TEXT,
+        TOOL_PAGES_TEXT,
+        state,
+    ).find((row) => row.label === 'When a risk is too large');
 }
 
 describe('the unaffordable rung summary row', () => {
@@ -188,13 +192,17 @@ describe('the unaffordable rung summary row', () => {
         const fields = inputsSummaryRows(
             TOOLS_TEXT,
             ACCOUNTS_TEXT,
+            TOOL_PAGES_TEXT,
             stateWith(null, RungSizing.SkipIfUnaffordable),
         ).map((row) => row.field);
         expect(fields.at(-1)).toBe(InputsSummaryField.RungSizing);
         expect(fields.slice(0, -1)).toEqual(
-            inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, stateWith(null)).map(
-                (row) => row.field,
-            ),
+            inputsSummaryRows(
+                TOOLS_TEXT,
+                ACCOUNTS_TEXT,
+                TOOL_PAGES_TEXT,
+                stateWith(null),
+            ).map((row) => row.field),
         );
     });
 });
@@ -300,7 +308,12 @@ describe('InputsSummary', () => {
     it('shows every summary row as label and value in one line of text, firm and plan by name only', () => {
         const state = stateWith(LADDER, RungSizing.SkipIfUnaffordable);
         render(state);
-        const rows = inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, state);
+        const rows = inputsSummaryRows(
+            TOOLS_TEXT,
+            ACCOUNTS_TEXT,
+            TOOL_PAGES_TEXT,
+            state,
+        );
         expect(
             [...container.querySelectorAll('li')].map(
                 (item) => item.textContent,

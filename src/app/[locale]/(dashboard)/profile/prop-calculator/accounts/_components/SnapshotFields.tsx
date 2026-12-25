@@ -42,12 +42,15 @@ export enum SnapshotHintDisplay {
 }
 
 const FULL_ROW = 4;
+const THIRD = 'md:col-span-2';
+const HALF = 'md:col-span-3';
 
 interface SnapshotFieldsEntry {
     readonly areOptionalFieldsFolded?: boolean;
     readonly fieldWarnings: readonly SnapshotFieldIssue[];
     readonly formIssues: readonly string[];
     readonly formWarnings: readonly string[];
+    readonly hasLedgerOnlyNotice?: boolean;
     readonly hintDisplay?: SnapshotHintDisplay;
     readonly idPrefix?: string;
     readonly isReadOnly?: boolean;
@@ -55,6 +58,7 @@ interface SnapshotFieldsEntry {
     readonly labelOf?: (field: SnapshotField) => string;
     readonly noteOf?: (field: SnapshotField) => null | string;
     readonly onChange: (field: SnapshotField, value: string) => void;
+    readonly unfoldedFields?: ReadonlySet<SnapshotField>;
     readonly values: SnapshotFormValues;
 }
 
@@ -81,6 +85,7 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
         fieldWarnings,
         formIssues,
         formWarnings,
+        hasLedgerOnlyNotice = true,
         hintDisplay = SnapshotHintDisplay.Inline,
         idPrefix,
         isReadOnly = false,
@@ -88,6 +93,7 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
         labelOf = (field) => snapshotFieldLabel(accountsText, field),
         noteOf,
         onChange,
+        unfoldedFields,
         values,
     } = properties;
     const idRoot = idPrefix === undefined ? 'snapshot' : `snapshot-${idPrefix}`;
@@ -105,11 +111,12 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
     const isFolded = (rule: SnapshotFieldRule) =>
         areOptionalFieldsFolded &&
         rule.requirement === SnapshotFieldRequirement.Optional &&
+        unfoldedFields?.has(rule.field) !== true &&
         !issueByField.has(rule.field) &&
         !warningByField.has(rule.field);
     const shown = visible.filter((rule) => !isFolded(rule));
     const folded = visible.filter(isFolded);
-    const fieldOf = (rule: SnapshotFieldRule) => {
+    const fieldOf = (rule: SnapshotFieldRule, width?: string) => {
         const id = `${idRoot}-${rule.field}`;
         const issue = issueByField.get(rule.field);
         const warning = warningByField.get(rule.field);
@@ -135,7 +142,11 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
             .filter((part) => part !== null)
             .join(' ');
         return (
-            <Field data-invalid={issue !== undefined} key={rule.field}>
+            <Field
+                className={width}
+                data-invalid={issue !== undefined}
+                key={rule.field}
+            >
                 <div>
                     <FieldLabel
                         className="inline after:content-['\00a0']"
@@ -214,7 +225,7 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
     };
     return (
         <div className="app-prop-accounts__snapshot-fields flex flex-col gap-4">
-            {isLedgerOnly && (
+            {isLedgerOnly && hasLedgerOnlyNotice && (
                 <p className="text-sm text-muted-foreground">
                     {t('form.snapshot.ledgerOnlyNotice')}
                 </p>
@@ -239,9 +250,17 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
                     tone={StatusTone.Warn}
                 />
             )}
-            <FieldRow columns={shown.length === FULL_ROW ? FULL_ROW : 3}>
-                {shown.map((rule) => fieldOf(rule))}
-            </FieldRow>
+            {shown.length === FULL_ROW ? (
+                <FieldRow columns={FULL_ROW}>
+                    {shown.map((rule) => fieldOf(rule))}
+                </FieldRow>
+            ) : (
+                <FieldRow className="md:grid-cols-6">
+                    {shown.map((rule, index) =>
+                        fieldOf(rule, fieldWidthOf(index, shown.length)),
+                    )}
+                </FieldRow>
+            )}
             {folded.length > 0 && (
                 <>
                     <Button
@@ -262,16 +281,26 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
                               })}
                     </Button>
                     <FieldRow
-                        className={cn(!isUnfolded && 'hidden')}
-                        columns={3}
+                        className={cn(
+                            'md:grid-cols-6',
+                            !isUnfolded && 'hidden',
+                        )}
                         id={optionalId}
                     >
-                        {folded.map((rule) => fieldOf(rule))}
+                        {folded.map((rule, index) =>
+                            fieldOf(rule, fieldWidthOf(index, folded.length)),
+                        )}
                     </FieldRow>
                 </>
             )}
         </div>
     );
+}
+
+function fieldWidthOf(index: number, count: number): string {
+    const left = count % 3;
+    const halves = left === 1 ? FULL_ROW : left;
+    return index >= count - halves ? HALF : THIRD;
 }
 
 function inputModeOf(input: SnapshotInputKind): 'decimal' | 'numeric' | 'text' {

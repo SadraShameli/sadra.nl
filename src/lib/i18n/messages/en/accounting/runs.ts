@@ -6,9 +6,8 @@ export const runMessages = {
         created: 'Created',
         emptyDescription: 'Every import appears here with its bookings.',
         emptyTitle: 'No imports yet',
-        fetchFailed: 'Could not fetch imports',
         in: 'In',
-        noMatches: 'No imports match these filters.',
+        noun: 'imports',
         out: 'Out',
         result: 'Result',
         search: 'Search by counterpart',
@@ -81,6 +80,7 @@ export const runMessages = {
         partly: 'Posted {posted, number}, {failed, number} failed. The reason is below each booking.',
         postDescription:
             'They are added to {target} right away. You can only change or delete them there.',
+        postingNow: 'Posting now: {posted, number} of {total, number}.',
         postTitle:
             'Post {count, plural, one {# booking} other {# bookings}} to {target}?',
         postTo: 'Post to {target}',

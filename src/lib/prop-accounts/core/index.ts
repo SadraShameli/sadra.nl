@@ -241,6 +241,13 @@ export {
     UnresolvedPlanReason,
 } from './PlanKey';
 export {
+    type PlanChoice,
+    planChoicesOf,
+    PlanLossLimit,
+    planNameOf,
+    writtenPlanNames,
+} from './PlanName';
+export {
     ReportedPayoutBasis,
     reportedPayoutBasisLabel,
 } from './ReportedPayoutBasis';

@@ -2,6 +2,8 @@ export const tradeChecklistReportMessages = {
     changeAnswers: 'Change answers',
     comparable:
         '{count, plural, one {# trade} other {# trades}} with this grade, {withR, number} with a result in R.',
+    comparableAll:
+        '{count, plural, one {# trade} other {# trades}} with this grade.',
     headlines: {
         hardSkip: 'Do not take this trade.',
         marginal: 'Doubtful setup: risk {sized} instead of {base}.',
@@ -25,7 +27,7 @@ export const tradeChecklistReportMessages = {
     save: 'Save',
     saveAndRecord: 'Save and add result',
     saved: 'Saved',
-    saveFailed: 'The assessment could not be saved.',
+    saveFailed: 'The trade could not be saved.',
     scorecard: 'Score per part',
     unsaved: 'Not saved yet',
     whatNow: 'What to do now',

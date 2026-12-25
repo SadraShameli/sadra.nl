@@ -11,19 +11,20 @@ export const propToolsLabMessages = {
         addSubmit: 'Add scenario',
         column: {
             accounts: 'Accounts',
-            allPass: 'All pass',
+            allPass: 'All pass the eval',
             allSurvive: 'All stay funded',
-            atLeastHalfPass: 'At least half pass',
+            anyLost: 'At least one lost',
+            atLeastHalfPass: 'At least half pass the eval',
             atLeastHalfSurvive: 'At least half stay funded',
-            atLeastOnePass: 'At least one passes',
+            atLeastOnePass: 'At least one passes the eval',
             atLeastOneSurvive: 'At least one stays funded',
             dayStop: 'Stop for the day',
             expectedMonthly: 'Expected per month',
             expectedMonthlyNoTransfer: 'Expected per month, never live',
-            expectedPass: 'Accounts that pass',
+            expectedPass: 'Accounts that pass the eval',
             groups: 'Groups',
             maxLossStreak: 'Most losses in a row',
-            mcEvalPass: 'Chance to pass',
+            mcEvalPass: 'Chance to pass the eval',
             mcSurvive: 'Chance to stay funded',
             mode: 'How accounts trade',
             risk: 'Risk per trade',
@@ -78,7 +79,7 @@ export const propToolsLabMessages = {
         noStop: 'This scenario sets no stop distance.',
         notSimulated: 'Not calculated. The message above the table says why.',
         oneOutcome:
-            'These accounts pass or fail together, so it is the same as the chance for one account.',
+            'These accounts pass or lose the eval together, so it is the same as the chance for one account.',
         remove: 'Remove',
         removeDescription: 'The scenario and its results are removed.',
         removeTitle: 'Remove “{label}”?',
@@ -93,9 +94,9 @@ export const propToolsLabMessages = {
         verdict:
             '<strong>{label}</strong> {kind, select, loses {loses the least} other {earns the most}}{scope, select, funded { of the scenarios that usually keep half of your accounts funded} other {}}: {amount} per month.',
         verdictPass:
-            'In {percent} of the simulations at least half of your accounts pass and stay funded.',
+            'In {percent} of the simulations at least half of your accounts pass the eval and stay funded.',
         verdictWarning:
-            'In {percent} of the simulations fewer than half of your accounts pass and stay funded.',
+            'In {percent} of the simulations fewer than half of your accounts pass the eval and stay funded.',
     },
     ladderLab: {
         aliasing:
@@ -114,7 +115,7 @@ export const propToolsLabMessages = {
         column: {
             contracts: 'Contracts',
             cost: 'Cost per funded account',
-            days: 'Days to funded',
+            days: 'Days until funded',
             ladder: 'Ladder',
             minStop: 'Smallest stop',
             sum: 'Total',
@@ -158,15 +159,17 @@ export const propToolsLabMessages = {
             'Only shows how many whole contracts each risk pays for at your stop, rounded down. It does not change the result.',
         limitApplied:
             'Each risk stays within the contract limit for {symbol} with a stop of {stop} points.',
+        limitNeedsStop:
+            'The contract limit is not used: the stop is missing. Set one under “Change inputs”.',
         limitNotApplied:
-            'The contract limit is not used. For that, set an instrument and a stop under “Change inputs”.',
+            'The contract limit is not used: that needs an instrument and a stop under “Change inputs”. The choice above only shows contracts.',
         noInstrument: 'Not set',
         noLadders: 'No ladders match your search.',
         points: '{points} points',
         progress: 'Progress',
         ranked: 'Best ladders',
         rankedNote:
-            'The best on speed, cost and chance to pass. Ladders with the same result share a row.',
+            'The best on speed, cost and chance to pass the eval. Ladders with the same result share a row.',
         run: 'Calculate ladders',
         rungOutcome: '{label}: {outcome}',
         sameResult:
@@ -179,8 +182,8 @@ export const propToolsLabMessages = {
             '± is the margin of the simulation. The real figure is probably within this margin. Two ladders closer together than that are equally good.',
         title: 'Compare ladders',
         unscorableAll:
-            'All {scored} ladders pass the eval in fewer than {floor} of the simulations. Check your win rate, reward to risk, stop and risks.',
+            '{scored, plural, one {The only ladder passes} other {All # ladders pass}} the eval in fewer than {floor} of the simulations. Check your win rate, reward to risk, stop and risks.',
         unscorableSome:
-            '{unscorable} of {scored} ladders pass the eval in fewer than {floor} of the simulations and are left out.',
+            '{unscorable, plural, one {# of {scored} ladders passes the eval in fewer than {floor} of the simulations and is left out.} other {# of {scored} ladders pass the eval in fewer than {floor} of the simulations and are left out.}}',
     },
 } as const;

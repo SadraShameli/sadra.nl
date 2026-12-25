@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronDown } from 'lucide-react';
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { Button } from '~/components/ui/button';
 import {
@@ -13,14 +13,17 @@ import {
 export function FoldedFields({
     children,
     isInitiallyOpen = false,
+    isKeptOpen = false,
     label,
 }: {
     readonly children: ReactNode;
     readonly isInitiallyOpen?: boolean;
+    readonly isKeptOpen?: boolean;
     readonly label: string;
 }) {
+    const [isOpen, setIsOpen] = useState(isInitiallyOpen);
     return (
-        <Collapsible defaultOpen={isInitiallyOpen}>
+        <Collapsible onOpenChange={setIsOpen} open={isOpen || isKeptOpen}>
             <CollapsibleTrigger asChild>
                 <Button
                     className="group/fold"

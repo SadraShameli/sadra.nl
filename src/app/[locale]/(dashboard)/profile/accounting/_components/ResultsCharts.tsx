@@ -83,6 +83,7 @@ export function ResultsCharts({ result }: { result: ConversionResult }) {
                         />
                         <ChartPeriodAxis
                             dataKey="date"
+                            names={byDay.map(({ date }) => date)}
                             text={format.dayMonth}
                         />
                         <ChartTooltip<BookedDay>

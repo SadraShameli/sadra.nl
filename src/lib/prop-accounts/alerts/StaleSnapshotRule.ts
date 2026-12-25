@@ -27,14 +27,14 @@ export class StaleSnapshotRule extends AccountAlertRule {
             return null;
         }
         const snapshot = monitored.latestSnapshot;
-        const stage = monitored.account.stage;
         if (snapshot === null) {
             return this.alertFor(
                 monitored,
                 AlertSeverity.Warning,
-                accountsMessage('alerts.staleSnapshot.missing', { stage }),
+                accountsMessage('alerts.staleSnapshot.missing'),
             );
         }
+        const { stage } = monitored.account;
         switch (stage) {
             case AccountStage.Eval:
             case AccountStage.Live: {
@@ -54,8 +54,6 @@ export class StaleSnapshotRule extends AccountAlertRule {
                               'alerts.staleSnapshot.beforeSession',
                               {
                                   asOf: datePart(snapshot.asOf),
-                                  session: datePart(session.date),
-                                  stage,
                               },
                           ),
                           [session.disclosure],

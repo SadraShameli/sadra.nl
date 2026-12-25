@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
 
 import { FormDialog } from '~/components/FormDialog';
 import {
@@ -13,21 +14,26 @@ import {
     FormTextField,
 } from '~/components/FormFields';
 import { FieldRow } from '~/components/ui/field';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { useText } from '~/lib/i18n/useText';
 import {
     ALL_INSTRUMENTS,
     CorrelationMode,
     type InstrumentSymbol,
 } from '~/lib/prop-calculator';
-import {
-    LAB_SCENARIO_BOUNDS,
-    labScenarioSchema,
-} from '~/lib/schemas/url';
+import { LAB_SCENARIO_BOUNDS, labScenarioSchema } from '~/lib/schemas/url';
 
 import DayStopRulePicker from './DayStopRulePicker';
 import { labScenarioLabel, storedLabScenarioLabel } from './labScenarioLabel';
 import { type LabScenario } from './types';
 
+const MISSING_NAME = errorText('validation.enterName');
+const scenarioNameSchema = z
+    .string()
+    .refine((name) => name.trim() !== '', { error: MISSING_NAME });
+const namedScenarioSchema = labScenarioSchema.and(
+    z.object({ label: scenarioNameSchema }),
+);
 const PERCENT = 100;
 const NOT_ENFORCED_KEY = 'not-enforced';
 const ACCOUNTS_BOUNDS = LAB_SCENARIO_BOUNDS.accounts;
@@ -65,7 +71,7 @@ export function LabScenarioDialog({
             ...initial,
             label: labScenarioLabel(toolsText, initial.label),
         },
-        resolver: zodResolver(labScenarioSchema),
+        resolver: zodResolver(namedScenarioSchema),
     });
     const [isDayStopValid, setIsDayStopValid] = useState(true);
     const [correlation, instrument] = useWatch({

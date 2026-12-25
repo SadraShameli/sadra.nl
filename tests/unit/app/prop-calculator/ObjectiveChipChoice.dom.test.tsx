@@ -204,9 +204,7 @@ describe('the objective chip says how the objective was chosen (PT-63c, F-V15)',
         harness.availableCents = 100_000;
         open();
         const text = container.textContent;
-        expect(text).toContain(
-            '“Survive first” only sorts the plans to buy; the best risk here aims for “Net per month”.',
-        );
+        expect(text).toContain('The star aims for “Net per month”.');
         expect(text).not.toMatch(/this page ranks by ruin first/i);
         expect(text).not.toMatch(/page ranks by ruin first/i);
     });
@@ -351,7 +349,7 @@ describe('objectiveNote', () => {
                 RankingSurface.DocumentedRules,
             ).text,
         ).toBe(
-            'Chosen automatically: your bankroll of $1,000 is below your limit of $5,000. “Survive first” only sorts the plans to buy; the best risk here aims for “Net per month”.',
+            'Chosen automatically: your bankroll of $1,000 is below your limit of $5,000. The star aims for “Net per month”.',
         );
     });
 

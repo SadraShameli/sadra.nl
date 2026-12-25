@@ -17,8 +17,10 @@ import { readyValue } from './bankroll/bankrollStatItems';
 import { SAMPLE_AMOUNT, SAMPLE_SHARE } from './pendingSamples';
 import {
     listedStreaks,
+    type ResilienceFigures,
     resilienceFigures,
     type ResilienceRow,
+    shownSafeRisk,
 } from './resilienceModel';
 import { ValueOrMissing } from './ValueOrMissing';
 
@@ -86,40 +88,20 @@ export default function ResiliencePanel({
             {data === null ? (
                 <p className="m-0 text-sm">
                     <SampledText>
-                        {t.rich('resilience.safeRisk', {
+                        {t('resilience.safeRisk', {
+                            isBelow: 'no',
                             losses: '10',
-                            percent: format.percent(SAMPLE_SHARE / 10, 2),
-                            risk: format.wholeOrCentsCurrency(SAMPLE_AMOUNT),
-                            strong: (chunks) => (
-                                <span className="font-semibold tabular-nums">
-                                    {chunks}
-                                </span>
-                            ),
+                            percent: format.percent(SAMPLE_SHARE / 10),
+                            risk: format.currency(SAMPLE_AMOUNT),
                         })}
                     </SampledText>
                 </p>
             ) : (
                 data.p95 > 0 && (
-                    <p className="m-0 text-sm text-ink-muted">
-                        {t.rich('resilience.safeRisk', {
-                            losses: String(data.p95),
-                            percent: format.exactPercent(
-                                Math.round(data.safeRiskPct * 100) / 10_000,
-                            ),
-                            risk: data.isJustUnderSplit
-                                ? t('resilience.justUnder', {
-                                      amount: format.wholeOrCentsCurrency(
-                                          data.evenSplit,
-                                      ),
-                                  })
-                                : format.wholeOrCentsCurrency(data.safeRisk),
-                            strong: (chunks) => (
-                                <span className="font-semibold text-foreground tabular-nums">
-                                    {chunks}
-                                </span>
-                            ),
-                        })}
-                    </p>
+                    <SafeRiskLine
+                        accountSize={baseInputs.plan.accountSize}
+                        figures={data}
+                    />
                 )
             )}
         </div>
@@ -200,6 +182,7 @@ function ResilienceTable({
     );
     return (
         <DataTable<ResilienceRow>
+            className="max-md:-mt-4"
             columns={columns}
             data={[...(rows ?? [])]}
             initialSorting={[{ desc: false, id: 'streak' }]}
@@ -209,5 +192,26 @@ function ResilienceTable({
             skeletonRows={skeletonRows}
             tableClassName="app-prop-calculator__resilience-table tabular-nums"
         />
+    );
+}
+
+function SafeRiskLine({
+    accountSize,
+    figures,
+}: {
+    readonly accountSize: number;
+    readonly figures: ResilienceFigures;
+}) {
+    const { format, t } = useText('propTools');
+    const { amount, isBelow, share } = shownSafeRisk(figures, accountSize);
+    return (
+        <p className="m-0 text-sm text-pretty text-ink-muted tabular-nums">
+            {t('resilience.safeRisk', {
+                isBelow: isBelow ? 'yes' : 'no',
+                losses: String(figures.p95),
+                percent: format.percent(share),
+                risk: format.wholeOrCentsCurrency(amount),
+            })}
+        </p>
     );
 }

@@ -12,7 +12,7 @@ export const dutchAuthMessages: Translated<typeof authMessages> = {
         cancelled:
             'Je hebt het inloggen met Google of GitHub geannuleerd. Ga terug om het opnieuw te proberen of gebruik je e-mail.',
         configuration:
-            'Inloggen werkt nu niet, en dat ligt aan ons. Probeer het later opnieuw.',
+            'Inloggen werkt nu niet, en dat ligt aan mij. Probeer het later opnieuw.',
         contact: 'Blijft het misgaan? <link>Stuur me een bericht</link>',
         emailNotSent:
             'De inlogmail kon niet worden verstuurd. Probeer het opnieuw.',
@@ -42,7 +42,7 @@ export const dutchAuthMessages: Translated<typeof authMessages> = {
             'Google of GitHub kon niet worden geopend. Probeer het opnieuw of gebruik je e-mail.',
         rateLimited:
             'Te veel verzoeken. Wacht een paar minuten en probeer het opnieuw.',
-        signInFailed: 'We konden je niet inloggen. Probeer het opnieuw.',
+        signInFailed: 'Inloggen is niet gelukt. Probeer het opnieuw.',
         signInFirst:
             'Log eerst in en open daarna de link in de e-mail opnieuw.',
         signInRequired: 'Log in om door te gaan.',
@@ -55,9 +55,9 @@ export const dutchAuthMessages: Translated<typeof authMessages> = {
     backToSignIn: 'Terug naar inloggen',
     code: {
         checkFailed:
-            'We konden die code niet controleren. Probeer het opnieuw.',
+            'De code kon niet worden gecontroleerd. Probeer het opnieuw.',
         label: 'Code van {digits, number} cijfers',
-        lead: 'Vul de code van {digits, number} cijfers in die we naar <email></email> hebben gemaild. De code werkt {lifetime}.',
+        lead: 'Vul de code van {digits, number} cijfers in die naar <email></email> is gemaild. De code werkt {lifetime}.',
         otherEmail: 'Ander e-mailadres gebruiken',
         rejected:
             'Die code klopt niet of is niet meer geldig. Controleer de code of verstuur een nieuwe.',
@@ -84,14 +84,14 @@ export const dutchAuthMessages: Translated<typeof authMessages> = {
         password: 'Wachtwoord',
     },
     forgotPassword: {
-        intro: 'Vul je e-mailadres in, dan sturen we je een resetlink.',
+        intro: 'Vul je e-mailadres in om een resetlink te krijgen.',
         submit: 'Resetlink versturen',
         title: 'Wachtwoord vergeten',
     },
     headings: {
         authError: { before: 'Probleem met', emphasis: 'inloggen' },
         checkEmail: { before: 'Bekijk je', emphasis: 'e-mail' },
-        code: { before: 'Voer de', emphasis: 'code in' },
+        code: { before: 'Vul de', emphasis: 'code in' },
         emailLink: { before: 'Inloggen via', emphasis: 'e-mail' },
         forgotPassword: { before: 'Wachtwoord', emphasis: 'vergeten?' },
         linkExpired: { before: 'Link', emphasis: 'verlopen' },
@@ -101,7 +101,8 @@ export const dutchAuthMessages: Translated<typeof authMessages> = {
         signup: { before: '', emphasis: 'Registreren' },
     },
     login: {
-        failed: 'We konden je niet inloggen. Probeer het opnieuw.',
+        backToHome: 'Terug naar de homepage',
+        failed: 'Inloggen is niet gelukt. Probeer het opnieuw.',
         forgotPassword: 'Wachtwoord vergeten?',
         freeTools: 'Terug naar de gratis prop-calculator',
         lead: 'Log in om je dashboard te openen.',
@@ -115,9 +116,9 @@ export const dutchAuthMessages: Translated<typeof authMessages> = {
     newLink: {
         lead: {
             'sign-in':
-                'Vul je e-mailadres in, dan sturen we je een nieuwe inloglink.',
+                'Vul je e-mailadres in om een nieuwe inloglink te krijgen.',
             verification:
-                'Vul je e-mailadres in, dan sturen we je een nieuwe bevestigingslink.',
+                'Vul je e-mailadres in om een nieuwe bevestigingslink te krijgen.',
         },
         submit: 'Nieuwe link versturen',
     },
@@ -164,7 +165,7 @@ export const dutchAuthMessages: Translated<typeof authMessages> = {
         },
         retry: 'Niets ontvangen? Kijk in je spammap.',
         retryOrCode:
-            'Niets ontvangen? Kijk in je spammap <link>of vul een code in</link>',
+            'Niets ontvangen? Kijk in je spammap of <link>vul een code in</link>',
     },
     signup: {
         failed: 'Je account kon niet worden gemaakt. Probeer het opnieuw.',
@@ -178,5 +179,5 @@ export const dutchAuthMessages: Translated<typeof authMessages> = {
         message: 'Je e-mailadres is nog niet bevestigd.',
         send: 'Nieuwe bevestigingslink versturen',
     },
-    verifyRequest: { title: 'E-maillink' },
+    verifyRequest: { title: 'Bekijk je e-mail' },
 };

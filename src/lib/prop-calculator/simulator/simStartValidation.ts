@@ -130,7 +130,6 @@ function inactivityClosedIssue(
         ? errorText('propEngine.start.closedForInactivity', {
               days: String(state.consecutiveIdleDays),
               limit: String(limit),
-              phase,
               plan: plan.label,
           })
         : null;

@@ -1,14 +1,11 @@
 'use client';
 
-import { X } from 'lucide-react';
 import { useMemo } from 'react';
 
 import {
-    gradeText,
     MENTAL_FLAGS,
     type MentalFlag,
 } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AssessmentBadges';
-import { Button } from '~/components/ui/button';
 import { FilterIsoDateRange } from '~/components/ui/filter-iso-date-range';
 import { FilterMultiSelect } from '~/components/ui/filter-multi-select';
 import { useText } from '~/lib/i18n/useText';
@@ -41,18 +38,15 @@ export const GRADES: readonly string[] = [
 ];
 
 const GRADE_OPTIONS = GRADES.map((value) => ({
-    label: gradeText(value),
+    label: value,
     value,
 }));
 
-interface FilterProperties {
-    readonly onChange: (state: JournalFilterState) => void;
-    readonly state: JournalFilterState;
-}
-
-interface JournalFiltersProperties extends FilterProperties {
+interface JournalFiltersProperties {
+    onChange: (state: JournalFilterState) => void;
     plans: { id: string; name: string }[];
     rows: { planSnapshotWindows: { id: string; label: string }[] }[];
+    state: JournalFilterState;
 }
 
 export function isJournalFiltered(state: JournalFilterState): boolean {
@@ -66,39 +60,6 @@ export function isJournalFiltered(state: JournalFilterState): boolean {
         (state.query !== null && state.query.length > 0) ||
         state.dateFrom !== null ||
         state.dateTo !== null
-    );
-}
-
-export function JournalDateFilter({ onChange, state }: FilterProperties) {
-    const { t } = useText('tradeChecklist');
-    const change = ({
-        from,
-        to,
-    }: {
-        readonly from: null | string;
-        readonly to: null | string;
-    }) => onChange({ ...state, dateFrom: from, dateTo: to });
-    return (
-        <>
-            {(state.dateFrom !== null || state.dateTo !== null) && (
-                <Button
-                    aria-label={t('journal.clearDate')}
-                    onClick={() => change({ from: null, to: null })}
-                    size="icon"
-                    type="button"
-                    variant="ghost"
-                >
-                    <X />
-                </Button>
-            )}
-            <FilterIsoDateRange
-                align="end"
-                label={t('journal.when')}
-                onChange={change}
-                placeholder={t('journal.anyDate')}
-                value={{ from: state.dateFrom, to: state.dateTo }}
-            />
-        </>
     );
 }
 
@@ -121,6 +82,14 @@ export function JournalFilters({
 
     return (
         <>
+            <FilterIsoDateRange
+                label={t('journal.when')}
+                onChange={({ from, to }) =>
+                    onChange({ ...state, dateFrom: from, dateTo: to })
+                }
+                placeholder={t('journal.anyDate')}
+                value={{ from: state.dateFrom, to: state.dateTo }}
+            />
             <FilterMultiSelect
                 label={t('shared.grade')}
                 onChange={(grades) => onChange({ ...state, grades })}

@@ -1,14 +1,15 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Play, Trophy } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Play } from 'lucide-react';
 import { useMemo } from 'react';
-import { toast } from 'sonner';
 
 import { recentPrTableColumns } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/prTableColumns';
+import { DATE_AFTER_NUMBER_CLASS } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/tableSpacing';
 import { LoadedContent, LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
 import { StatStrip } from '~/components/StatStrip';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { ToolPanel } from '~/components/ToolPanel';
 import { ToolSectionHeading } from '~/components/ToolSectionHeading';
 import { Button } from '~/components/ui/button';
@@ -18,12 +19,14 @@ import { EmptyState } from '~/components/ui/empty-state';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { useIsClient } from '~/components/useIsClient';
-import { Link, useRouter } from '~/lib/i18n/navigation';
+import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { StreakAnalyzer } from '~/lib/lifting/math/streak';
 import { workoutName } from '~/lib/lifting/workout-name';
 import { routes } from '~/lib/site/routes';
 import { useTRPC } from '~/trpc/react';
+
+import { StartWorkoutButton } from './StartWorkoutButton';
 
 const SHOWN_RECORDS = 5;
 
@@ -51,7 +54,7 @@ export function TodayHero() {
                     {summary.data?.recentPrs.length === 0 ? (
                         <EmptyState
                             description={t('today.prsEmptyDescription')}
-                            icon={Trophy}
+                            icon={THING_ICON[Thing.PersonalRecord]}
                             title={t('shared.noPrsYet')}
                         />
                     ) : (
@@ -62,6 +65,7 @@ export function TodayHero() {
                             isLoading={summary.isPending || settings.isPending}
                             rowId={({ id }) => id}
                             skeletonRows={SHOWN_RECORDS}
+                            tableClassName={DATE_AFTER_NUMBER_CLASS}
                         />
                     )}
                 </ToolPanel>
@@ -115,21 +119,8 @@ function WorkoutCard() {
     const { t } = useText('lifting');
     const formatDateTime = useDisplayDateTime();
     const api = useTRPC();
-    const router = useRouter();
-    const queryClient = useQueryClient();
     const active = useQuery(api.lifting.workout.getActive.queryOptions());
     const routines = useQuery(api.lifting.routine.list.queryOptions());
-    const start = useMutation(
-        api.lifting.workout.start.mutationOptions({
-            onError: (error) => toast.error(error.message),
-            onSuccess: async () => {
-                await queryClient.invalidateQueries(
-                    api.lifting.workout.pathFilter(),
-                );
-                router.push(routes.lifting.log);
-            },
-        }),
-    );
     const workout = active.data;
     return (
         <Card>
@@ -182,18 +173,7 @@ function WorkoutCard() {
                             </Link>
                         </Button>
                     ) : active.isError ? null : (
-                        <Button
-                            disabled={start.isPending}
-                            onClick={() => start.mutate({})}
-                            type="button"
-                        >
-                            <Play />
-                            {t(
-                                start.isPending
-                                    ? 'shared.starting'
-                                    : 'shared.startWorkout',
-                            )}
-                        </Button>
+                        <StartWorkoutButton />
                     )}
                     <Button asChild variant="outline">
                         <Link href={routes.lifting.programs}>

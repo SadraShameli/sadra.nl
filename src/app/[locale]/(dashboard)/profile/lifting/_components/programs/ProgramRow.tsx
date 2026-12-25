@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { type ReactNode } from 'react';
 
+import { UnbrokenFacts } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/UnbrokenFacts';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { Link } from '~/lib/i18n/navigation';
 import { routes } from '~/lib/site/routes';
@@ -20,9 +21,9 @@ export function ProgramRow({
     readonly actions?: ReactNode;
     readonly badge?: ReactNode;
     readonly description: null | string;
-    readonly facts: string;
+    readonly facts: readonly string[];
     readonly name: string;
-    readonly note?: string;
+    readonly note?: readonly string[];
     readonly slug: string;
 }) {
     return (
@@ -39,12 +40,12 @@ export function ProgramRow({
                     </PanelSubheading>
                     {badge}
                 </div>
-                <p className="m-0 text-sm text-ink-muted tabular-nums">
-                    {facts}
+                <p className="m-0 text-sm text-balance text-ink-muted tabular-nums">
+                    <UnbrokenFacts facts={facts} />
                 </p>
                 {note !== undefined && (
-                    <p className="m-0 text-sm text-ink-muted tabular-nums">
-                        {note}
+                    <p className="m-0 text-sm text-balance text-ink-muted tabular-nums">
+                        <UnbrokenFacts facts={note} />
                     </p>
                 )}
                 {description !== null && description !== '' && (
@@ -59,7 +60,9 @@ export function ProgramRow({
                     className="mt-1 size-4 shrink-0 text-ink-muted transition group-hover:translate-x-0.5 group-hover:text-ink"
                 />
             ) : (
-                <div className="relative z-1 -mt-1 shrink-0">{actions}</div>
+                <div className="relative z-1 -mt-1 -mr-2 shrink-0">
+                    {actions}
+                </div>
             )}
         </li>
     );

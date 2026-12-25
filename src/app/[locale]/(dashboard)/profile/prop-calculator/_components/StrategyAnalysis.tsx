@@ -82,14 +82,16 @@ export function breakEvenWinRate(rrRatio: number): number {
 }
 
 export function edgeFigures(
-    { rrRatio, winrate }: SimInputs,
-    result: Pick<SimOutputs, 'tradesPerSuccessfulAttempt'>,
+    { plan, rrRatio, winrate }: Pick<SimInputs, 'plan' | 'rrRatio' | 'winrate'>,
+    result: Pick<SimOutputs, 'tradesPerCycle' | 'tradesPerSuccessfulAttempt'>,
 ) {
     const breakEvenWR = breakEvenWinRate(rrRatio);
     const edgeMargin = winrate - breakEvenWR;
 
     const hasEdge = edgeMargin > 0;
-    const N = result.tradesPerSuccessfulAttempt;
+    const N = plan.isInstantFunded
+        ? result.tradesPerCycle
+        : result.tradesPerSuccessfulAttempt;
     const denom = breakEvenWR * (1 - breakEvenWR);
     const zScore =
         hasEdge && N > 0 && denom > 0
@@ -103,6 +105,7 @@ export function edgeFigures(
     return {
         breakEvenWR,
         edgeMargin,
+        measuredTrades: N,
         minTrades,
         zScore,
     };
@@ -118,12 +121,15 @@ export default function StrategyAnalysis({
     const engineText = useText('propEngine');
     const { plan, rrRatio, winrate } = baseInputs;
     const drawdownAmount = plan.drawdown.amount;
-    const drawdownBasis = t('strategyAnalysis.drawdownBasis', {
+    const basisValues = {
         amount: format.currency(drawdownAmount),
-    });
-    const averageRiskBasis = t('strategyAnalysis.averageRiskBasis', {
-        amount: format.currency(drawdownAmount),
-    });
+        hasEval: plan.isInstantFunded ? 'no' : 'yes',
+    };
+    const drawdownBasis = t('strategyAnalysis.drawdownBasis', basisValues);
+    const averageRiskBasis = t(
+        'strategyAnalysis.averageRiskBasis',
+        basisValues,
+    );
     const kellyFractionText = (fractionOfDrawdown: number) =>
         fractionOfDrawdown > 0
             ? t('strategyAnalysis.kellyFraction', {
@@ -141,8 +147,8 @@ export default function StrategyAnalysis({
     const show = (write: (ready: NonNullable<typeof figures>) => ReactNode) =>
         readyValue(figures, write);
     const hasEdge = winrate > breakEvenWinRate(rrRatio);
-    const sampleSignedPercent = (digits: number) =>
-        format.signedPercent(SAMPLE_SHARE / 100, digits);
+    const signedShare = (share: number) =>
+        format.signedPercent(share, Math.abs(share) < 0.1 ? 1 : 0);
 
     return (
         <div className="app-prop-calculator__strategy-analysis flex flex-col gap-6">
@@ -160,18 +166,8 @@ export default function StrategyAnalysis({
                         {
                             caption: show(({ breakdown }) =>
                                 t('strategyAnalysis.annualizedRoiCaption', {
-                                    month: format.signedPercent(
-                                        breakdown.monthlyPct,
-                                        2,
-                                    ),
-                                    trade: format.signedPercent(
-                                        breakdown.perTradePct,
-                                        3,
-                                    ),
-                                    week: format.signedPercent(
-                                        breakdown.weeklyPct,
-                                        2,
-                                    ),
+                                    month: signedShare(breakdown.monthlyPct),
+                                    week: signedShare(breakdown.weeklyPct),
                                 }),
                             ),
                             id: 'annualized-roi',
@@ -183,13 +179,14 @@ export default function StrategyAnalysis({
                                             'strategyAnalysis.annualizedRoiCaption',
                                             {
                                                 month: sampled(
-                                                    sampleSignedPercent(2),
-                                                ),
-                                                trade: sampled(
-                                                    sampleSignedPercent(3),
+                                                    signedShare(
+                                                        SAMPLE_SHARE / 10,
+                                                    ),
                                                 ),
                                                 week: sampled(
-                                                    sampleSignedPercent(2),
+                                                    signedShare(
+                                                        SAMPLE_SHARE / 10,
+                                                    ),
                                                 ),
                                             },
                                         )
@@ -198,10 +195,7 @@ export default function StrategyAnalysis({
                             ),
                             value: show(({ breakdown }) =>
                                 t('strategyAnalysis.annualizedRoiValue', {
-                                    percent: format.signedPercent(
-                                        breakdown.yearlyPct,
-                                        2,
-                                    ),
+                                    percent: signedShare(breakdown.yearlyPct),
                                 }),
                             ),
                         },
@@ -224,84 +218,97 @@ export default function StrategyAnalysis({
                                 />
                             )),
                         },
-                        {
-                            caption: show(({ breakdown }) =>
-                                breakdown.tradesPerPass > 0
-                                    ? t(
-                                          'strategyAnalysis.tradesPerPassCaption',
-                                          {
-                                              losses: String(breakdown.losses),
-                                              percent:
-                                                  format.exactPercent(winrate),
-                                              wins: String(breakdown.wins),
-                                          },
-                                      )
-                                    : t('strategyAnalysis.noPassingTrials'),
-                            ),
-                            id: 'trades-per-pass',
-                            label: t('strategyAnalysis.tradesPerPass'),
-                            pendingCaption: (
-                                <SampledSentence
-                                    write={(sampled) =>
-                                        t(
-                                            'strategyAnalysis.tradesPerPassCaption',
-                                            {
-                                                losses: sampled('10'),
-                                                percent:
-                                                    format.exactPercent(
-                                                        winrate,
-                                                    ),
-                                                wins: sampled('10'),
-                                            },
-                                        )
-                                    }
-                                />
-                            ),
-                            value: show(({ breakdown }) => (
-                                <ValueOrMissing
-                                    reason={t('missingReason.noPass')}
-                                    value={
-                                        breakdown.tradesPerPass > 0
-                                            ? t(
-                                                  'strategyAnalysis.tradesPerPassValue',
-                                                  {
-                                                      count: String(
-                                                          breakdown.tradesPerPass,
-                                                      ),
-                                                  },
-                                              )
-                                            : null
-                                    }
-                                />
-                            )),
-                        },
-                        {
-                            ...knownCaption(
-                                t('strategyAnalysis.sumRCaption', {
-                                    loss: format.number(1, 2),
-                                    win: format.number(rrRatio, 2),
-                                }),
-                            ),
-                            id: 'sum-r-per-pass',
-                            label: t('strategyAnalysis.sumR'),
-                            value: show(({ breakdown }) => (
-                                <ValueOrMissing
-                                    reason={t('missingReason.noPass')}
-                                    value={
-                                        breakdown.tradesPerPass > 0
-                                            ? format.r(breakdown.sumR, 1)
-                                            : null
-                                    }
-                                />
-                            )),
-                        },
+                        ...(plan.isInstantFunded
+                            ? []
+                            : [
+                                  {
+                                      caption: show(({ breakdown }) =>
+                                          breakdown.tradesPerPass > 0
+                                              ? t(
+                                                    'strategyAnalysis.tradesPerPassCaption',
+                                                    {
+                                                        losses: format.number(
+                                                            breakdown.losses,
+                                                            1,
+                                                        ),
+                                                        wins: format.number(
+                                                            breakdown.wins,
+                                                            1,
+                                                        ),
+                                                    },
+                                                )
+                                              : t(
+                                                    'strategyAnalysis.noPassingTrials',
+                                                ),
+                                      ),
+                                      id: 'trades-per-pass',
+                                      label: t(
+                                          'strategyAnalysis.tradesPerPass',
+                                      ),
+                                      pendingCaption: (
+                                          <SampledSentence
+                                              write={(sampled) =>
+                                                  t(
+                                                      'strategyAnalysis.tradesPerPassCaption',
+                                                      {
+                                                          losses: sampled(
+                                                              '10.5',
+                                                          ),
+                                                          wins: sampled('10.5'),
+                                                      },
+                                                  )
+                                              }
+                                          />
+                                      ),
+                                      value: show(({ breakdown }) => (
+                                          <ValueOrMissing
+                                              reason={t('missingReason.noPass')}
+                                              value={
+                                                  breakdown.tradesPerPass > 0
+                                                      ? t(
+                                                            'strategyAnalysis.tradesPerPassValue',
+                                                            {
+                                                                count: format.number(
+                                                                    breakdown.tradesPerPass,
+                                                                    1,
+                                                                ),
+                                                            },
+                                                        )
+                                                      : null
+                                              }
+                                          />
+                                      )),
+                                  },
+                                  {
+                                      ...knownCaption(
+                                          t('strategyAnalysis.sumRCaption', {
+                                              loss: format.number(1, 2),
+                                              win: format.number(rrRatio, 2),
+                                          }),
+                                      ),
+                                      id: 'sum-r-per-pass',
+                                      label: t('strategyAnalysis.sumR'),
+                                      value: show(({ breakdown }) => (
+                                          <ValueOrMissing
+                                              reason={t('missingReason.noPass')}
+                                              value={
+                                                  breakdown.tradesPerPass > 0
+                                                      ? format.r(
+                                                            breakdown.sumR,
+                                                            1,
+                                                        )
+                                                      : null
+                                              }
+                                          />
+                                      )),
+                                  },
+                              ]),
                         {
                             caption: show(({ result }) =>
                                 t('strategyAnalysis.drawdownWorst', {
                                     percent: format.percent(
                                         result.maxDrawdownP95 /
                                             plan.accountSize,
-                                        2,
                                     ),
                                 }),
                             ),
@@ -312,7 +319,7 @@ export default function StrategyAnalysis({
                                     write={(sampled) =>
                                         t('strategyAnalysis.drawdownWorst', {
                                             percent: sampled(
-                                                format.percent(SAMPLE_SHARE, 2),
+                                                format.percent(SAMPLE_SHARE),
                                             ),
                                         })
                                     }
@@ -323,7 +330,6 @@ export default function StrategyAnalysis({
                                     percent: format.percent(
                                         result.maxDrawdownP50 /
                                             plan.accountSize,
-                                        2,
                                     ),
                                 }),
                             ),
@@ -553,22 +559,31 @@ export default function StrategyAnalysis({
                                         />
                                     )),
                                 },
-                                {
-                                    id: 'net-r-to-pass',
-                                    label: t('strategyAnalysis.netRToPass'),
-                                    value: show(({ netRToPass }) => (
-                                        <ValueOrMissing
-                                            reason={t(
-                                                'missingReason.riskPerPass',
-                                            )}
-                                            value={
-                                                netRToPass === null
-                                                    ? null
-                                                    : format.r(netRToPass, 1)
-                                            }
-                                        />
-                                    )),
-                                },
+                                ...(plan.isInstantFunded
+                                    ? []
+                                    : [
+                                          {
+                                              id: 'net-r-to-pass',
+                                              label: t(
+                                                  'strategyAnalysis.netRToPass',
+                                              ),
+                                              value: show(({ netRToPass }) => (
+                                                  <ValueOrMissing
+                                                      reason={t(
+                                                          'missingReason.riskPerPass',
+                                                      )}
+                                                      value={
+                                                          netRToPass === null
+                                                              ? null
+                                                              : format.r(
+                                                                    netRToPass,
+                                                                    1,
+                                                                )
+                                                      }
+                                                  />
+                                              )),
+                                          },
+                                      ]),
                             ]}
                         />
                     </div>
@@ -581,14 +596,23 @@ export default function StrategyAnalysis({
                             items={[
                                 {
                                     id: 'trades-per-eval',
-                                    label: t('strategyAnalysis.tradesPerEval'),
-                                    value: show(({ result }) =>
-                                        String(
-                                            Math.round(
-                                                result.tradesPerSuccessfulAttempt,
-                                            ),
-                                        ),
+                                    label: t(
+                                        plan.isInstantFunded
+                                            ? 'strategyAnalysis.tradesPerAccount'
+                                            : 'strategyAnalysis.tradesPerEval',
                                     ),
+                                    value: show(({ edge }) => (
+                                        <ValueOrMissing
+                                            reason={t('missingReason.noPass')}
+                                            value={
+                                                edge.measuredTrades > 0
+                                                    ? format.count(
+                                                          edge.measuredTrades,
+                                                      )
+                                                    : null
+                                            }
+                                        />
+                                    )),
                                 },
                                 ...zScoreItems(
                                     toolsText,
@@ -667,7 +691,7 @@ export function zLevel(z: number): ZLevel {
 }
 
 function breakdownFigures(
-    { copyAccounts, plan, winrate }: SimInputs,
+    { copyAccounts, plan }: SimInputs,
     result: SimOutputs,
 ) {
     const accounts = resolveCopyAccounts(copyAccounts);
@@ -676,12 +700,11 @@ function breakdownFigures(
     const yearlyPct = (perAccountMonthlyNet * 12) / accountSize;
     const monthlyPct = perAccountMonthlyNet / accountSize;
     const weeklyPct = monthlyPct / 4.2;
-    const perTradePct = result.expectancyDollars / accountSize;
 
-    const tradesPerPass = Math.round(result.tradesPerSuccessfulAttempt);
-    const wins = Math.round(tradesPerPass * winrate);
-    const losses = tradesPerPass - wins;
-    const sumR = result.expectancyR * tradesPerPass;
+    const tradesPerPass = result.tradesPerSuccessfulAttempt;
+    const wins = result.winsPerSuccessfulAttempt;
+    const losses = result.lossesPerSuccessfulAttempt;
+    const sumR = result.netRPerSuccessfulAttempt;
 
     let minBal = Infinity;
     let maxBal = -Infinity;
@@ -697,7 +720,6 @@ function breakdownFigures(
         maxBal,
         minBal,
         monthlyPct,
-        perTradePct,
         sumR,
         tradesPerPass,
         weeklyPct,
@@ -856,12 +878,9 @@ function ratioFigures(
     const gainToPain = sumNeg > 0 ? sumPos / sumNeg : sumPos > 0 ? Infinity : 1;
 
     const ulcerSquares: number[] = [];
-    for (const curve of result.sampleEquityCurves) {
-        let peak = curve[0] ?? accountSize;
-        for (const b of curve) {
-            if (b > peak) peak = b;
-            const ddPct = peak > 0 ? ((peak - b) / peak) * 100 : 0;
-            ulcerSquares.push(ddPct * ddPct);
+    for (const curve of result.sampleDrawdownCurves) {
+        for (const fall of curve) {
+            ulcerSquares.push(((fall / accountSize) * 100) ** 2);
         }
     }
     const ulcerIndex =
@@ -977,7 +996,11 @@ function zScoreItems(
             {
                 id: 'z-score',
                 label: t('strategyAnalysis.zScore'),
-                value: t('strategyAnalysis.noEdge'),
+                value: hasEdge ? (
+                    <MissingValue reason={t('missingReason.noPass')} />
+                ) : (
+                    t('strategyAnalysis.noEdge')
+                ),
             },
         ];
     }

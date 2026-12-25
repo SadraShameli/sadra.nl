@@ -134,7 +134,7 @@ describe('StrategyLabPanel says when the lab scenarios of a link or saved scenar
         render(loaded.labLink, loaded);
         const notice = alerts().find((text) => text.includes(NOTICE));
         expect(notice).toContain(
-            'scenario 1: stop points must be empty or between 0.25 and 10,000 points',
+            'scenario 1: the stop must be empty or between 0.25 and 10,000 points',
         );
         expect(notice).not.toMatch(/shared link/);
     });

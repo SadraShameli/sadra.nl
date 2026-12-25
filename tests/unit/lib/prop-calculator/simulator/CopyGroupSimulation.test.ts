@@ -865,7 +865,7 @@ describe('simulateCopyGroup refuses a member it cannot simulate honestly', () =>
         }
         expect(result.rejection.memberId).toBe('too-small');
         expect(englishOf(result.rejection.message)).toMatch(
-            /below one ES contract/,
+            /less than one ES contract/,
         );
         expect(englishOf(result.rejection.message)).not.toMatch(
             /^Invalid SimInputs/,

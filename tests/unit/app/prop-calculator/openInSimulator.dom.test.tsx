@@ -26,6 +26,7 @@ import {
     CalculatorActionType,
     defaultCalculatorState,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { readablePlanName } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/readablePlanName';
 import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import { encodeState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import {
@@ -42,6 +43,7 @@ import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { OBJECTIVE_URL_PARAMETER } from '~/lib/schemas/url';
 import { routes } from '~/lib/site/routes';
 
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 import { ComparedFirms, ComparedPlans } from './comparisonHarness';
 
 enum ComparisonTable {
@@ -172,7 +174,7 @@ function pathnameOf(url: string | URL = ''): string {
 function pushedObjective(): null | string {
     const firm = findFirm(FirmId.TopStep);
     const plan = firm?.plans[0];
-    if (firm === undefined || plan === undefined) {
+    if (!firm || !plan) {
         throw new Error('no plan to open');
     }
     act(() => {
@@ -285,18 +287,25 @@ describe('Open in the simulator from a comparison table', () => {
             expect(pushed.pathname).toBe(routes.propCalculator.simulator);
             const firmId = parseFirmId(pushed.searchParams.get('firm') ?? '');
             const firm = firmId === undefined ? undefined : findFirm(firmId);
-            const plan = firm?.findPlanBySerial(
-                pushed.searchParams.get('plan') ?? '',
-            );
-            expect(rowName).toContain(plan?.label);
+            const plan =
+                firm?.findPlanBySerial(pushed.searchParams.get('plan') ?? '') ??
+                null;
+            if (firm === undefined || plan === null)
+                throw new Error('the link names no known plan');
+            const planName = readablePlanName(TOOL_PAGES_TEXT, plan);
+            expect(rowName).toContain(planName);
+            expect(
+                firm.plans.filter(
+                    (other) =>
+                        readablePlanName(TOOL_PAGES_TEXT, other) === planName,
+                ),
+            ).toEqual([plan]);
             expect(trigger.textContent).toBe(
-                table === ComparisonTable.Plan
-                    ? plan?.label
-                    : firm?.displayName,
+                table === ComparisonTable.Plan ? planName : firm.displayName,
             );
 
             const after = observed.state;
-            expect(after?.firm.id).toBe(firm?.id);
+            expect(after?.firm.id).toBe(firm.id);
             expect(
                 table === ComparisonTable.Firm
                     ? after?.firm.id !== before.firm.id

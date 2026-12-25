@@ -19,6 +19,7 @@ import { ObjectCardNotice } from '~/components/ObjectCardNotice';
 import { Padlock } from '~/components/objects';
 import { Button } from '~/components/ui/button';
 import { useOnLeave } from '~/components/useOnLeave';
+import { useTypedFieldChecks } from '~/components/useTypedFieldChecks';
 import { authClient } from '~/lib/auth/client';
 import { useAuthErrorText } from '~/lib/auth/useAuthErrorText';
 import { type LoginInput, loginInputSchema } from '~/lib/schemas/auth';
@@ -46,7 +47,6 @@ export function LoginForm({
     const [unverifiedEmail, setUnverifiedEmail] = useState<null | string>(null);
     const form = useForm<LoginInput>({
         defaultValues: { email: '', password: '' },
-        mode: 'onTouched',
         resolver: zodResolver(loginInputSchema),
     });
     const { control } = form;
@@ -54,6 +54,7 @@ export function LoginForm({
         control,
         name: 'password',
     });
+    const typedFieldChecks = useTypedFieldChecks(form);
     useOnLeave(() => {
         form.resetField('password');
         attempt.reset();
@@ -93,7 +94,7 @@ export function LoginForm({
                             ),
                         })}
                     </span>
-                    {wayBack}
+                    <span className="basis-full empty:hidden">{wayBack}</span>
                 </>
             }
             heading="login"
@@ -112,6 +113,7 @@ export function LoginForm({
                 method="post"
                 noValidate
                 onSubmit={form.handleSubmit(signIn, () => attempt.refuse(null))}
+                {...typedFieldChecks}
             >
                 <FormTextField
                     autoComplete="email"

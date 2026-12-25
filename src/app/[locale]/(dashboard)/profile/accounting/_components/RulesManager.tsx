@@ -14,7 +14,6 @@ import {
     LedgerLoadNotice,
     TaxCodeLoadNotice,
 } from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingLoadNotices';
-import { StatusBadge, StatusBadgeTone } from '~/components/dashboard';
 import { FormDialog } from '~/components/FormDialog';
 import { FormControlField } from '~/components/FormFields';
 import { LoadedContent, LoadNotice } from '~/components/LoadedContent';
@@ -33,7 +32,7 @@ import {
 } from '~/components/ui/data-table';
 import { DataTableFacetSelect } from '~/components/ui/data-table-facet-select';
 import { Dialog } from '~/components/ui/dialog';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { EmptyState, NoMatchesState } from '~/components/ui/empty-state';
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { CredentialRole } from '~/lib/accounting/credentials/index';
 import { errorText } from '~/lib/i18n/ErrorText';
@@ -48,6 +47,7 @@ import { LedgerCombobox } from './LedgerCombobox';
 import { NoConnectionPanel } from './NoConnectionPanel';
 import { RuleFormDialog, type RuleView } from './RuleFormDialog';
 import { RuleOrderDialog } from './RuleOrderDialog';
+import { RuleSearchText, useRuleSearchText } from './RuleSearchText';
 import { labelledColumn } from './tableColumns';
 import { toastError } from './toastError';
 import { useActiveCredentials } from './useActiveCredentials';
@@ -70,11 +70,11 @@ const bankAccountFormSchema: z.ZodType<
     BankAccountFormValues,
     BankAccountFormValues
 > = z.object({
-    currency: z.string().min(1, errorText('validation.pickOne')),
+    currency: z.string().min(1, errorText('accounting.choose.currency')),
     ledger: z
         .custom<LedgerReference | null>()
         .refine((ledger) => ledger !== null, {
-            error: errorText('validation.pickOne'),
+            error: errorText('accounting.choose.ledger'),
         }),
 });
 
@@ -314,10 +314,7 @@ function BankAccountsCard({
                         columns={columns}
                         data={allAccounts}
                         emptyState={
-                            <EmptyState
-                                size={EmptyStateSize.Compact}
-                                title={t('noMatches')}
-                            />
+                            <NoMatchesState icon={Landmark} noun={t('noun')} />
                         }
                         filterPlaceholder={t('search')}
                         headerActions={(table) => (
@@ -373,6 +370,7 @@ function RulesCard({
     const directionLabel = useDirectionLabel();
     const api = useTRPC();
     const { labelOf } = useTaxCodes(credentialId);
+    const searchTextOf = useRuleSearchText();
     const queryClient = useQueryClient();
     const rulesQ = useQuery(
         api.accounting.rules.list.queryOptions(
@@ -410,23 +408,10 @@ function RulesCard({
                 meta: { cardPriority: DataTableCardPriority.Detail },
             },
             {
-                accessorKey: 'match',
-                cell: ({ row: { original } }) => (
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
-                        <span className="wrap-anywhere">{original.match}</span>
-                        {original.matchType === 'regex' && (
-                            <StatusBadge tone={StatusBadgeTone.Quiet}>
-                                {t('pattern')}
-                            </StatusBadge>
-                        )}
-                        {original.patternProblem !== null && (
-                            <StatusBadge tone={StatusBadgeTone.Failed}>
-                                {t('needsFix')}
-                            </StatusBadge>
-                        )}
-                    </span>
-                ),
+                accessorFn: searchTextOf,
+                cell: ({ row }) => <RuleSearchText rule={row.original} />,
                 header: t('match'),
+                id: 'match',
                 meta: { isLongText: true, isRowHeader: true },
             },
             {
@@ -466,15 +451,17 @@ function RulesCard({
                     deleteRowAction({
                         description: t('deleteDescription'),
                         onDelete: () => del.mutate({ id: rule.id }),
-                        title: t('deleteTitle', { match: rule.match }),
+                        title: t('deleteTitle', {
+                            match: searchTextOf(rule),
+                        }),
                     }),
                 ],
                 isPendingOf: (rule) =>
                     del.isPending && del.variables.id === rule.id,
-                labelOf: (rule) => rule.match,
+                labelOf: searchTextOf,
             }),
         ],
-        [del, directionLabel, format, labelOf, placeById, t],
+        [del, directionLabel, format, labelOf, placeById, searchTextOf, t],
     );
 
     return (
@@ -510,10 +497,7 @@ function RulesCard({
                         columns={columns}
                         data={allRules}
                         emptyState={
-                            <EmptyState
-                                size={EmptyStateSize.Compact}
-                                title={t('noMatches')}
-                            />
+                            <NoMatchesState icon={Filter} noun={t('noun')} />
                         }
                         filterPlaceholder={t('search')}
                         headerActions={(table) => (

@@ -8,13 +8,13 @@ export const dutchTradeChecklistAnalyticsMessages: Translated<
     averageOverR: 'Gemiddelde R over {outcomes}',
     calibrationEmptyDescription:
         'Leg resultaten met R vast om te zien of A-trades het beter doen dan B-trades.',
-    calibrationTitle: 'Gemiddeld resultaat per cijfer (R)',
+    calibrationTitle: 'Gemiddeld resultaat per beoordeling (R)',
     cohortCaption:
         '{count, plural, one {# trade} other {# trades}} · gemiddeld {averageR}',
     cohortsMissing:
         'Hiervoor zijn minstens 3 resultaten nodig waarbij je het plan volgde en 3 waarbij je afweek.',
     cohortsMissingDetail:
-        'Vul “Details van de uitvoering” in als je een resultaat vastlegt.',
+        'Beantwoord “Heb je het plan gevolgd?” als je een resultaat vastlegt.',
     component: 'Onderdeel',
     correlationEmptyDescription:
         'Leg meer resultaten vast om dit onderdeel te vergelijken.',
@@ -40,8 +40,10 @@ export const dutchTradeChecklistAnalyticsMessages: Translated<
     expectancy: 'Gemiddeld per trade',
     followedPlan: 'Plan gevolgd',
     followedVersusDeviated: 'Plan gevolgd of niet',
+    noAssessmentsWithPlan: 'Nog geen trades met dit plan',
     noOutcomesDescription:
         'Open een trade in het journal en leg het resultaat vast.',
+    noOutcomesWithPlan: 'Nog geen resultaten met dit plan',
     noOutcomesYet: 'Nog geen resultaten',
     noRReason: 'Hiervoor is minstens één resultaat met een R-waarde nodig.',
     openJournal: 'Journal openen',
@@ -54,12 +56,12 @@ export const dutchTradeChecklistAnalyticsMessages: Translated<
     unreadableDetail:
         'Hun resultaten tellen mee, maar ze ontbreken in de grafieken per tijdvak, onderdeel en afwijking.',
     unreadableTitle:
-        'Sommige details van {count, plural, one {# beoordeling} other {# beoordelingen}} zijn niet te lezen',
+        'Sommige details van {count, plural, one {# trade} other {# trades}} zijn niet te lezen',
     windowsEmptyDescription:
         'Leg resultaten vast van trades binnen je handelstijden om de tijdvakken te vergelijken.',
     windowsEmptyTitle: 'Nog geen resultaten per tijdvak',
     windowsTitle: 'Winstpercentage per tijdvak',
-    winRateByGradeTitle: 'Winstpercentage per cijfer',
+    winRateByGradeTitle: 'Winstpercentage per beoordeling',
     winRateShort: 'Winst%',
     winRateValue: '{winRate} winst',
     withTradeCount: '{name} (aantal trades)',

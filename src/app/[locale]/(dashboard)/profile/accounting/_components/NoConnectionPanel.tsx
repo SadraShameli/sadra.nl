@@ -1,4 +1,4 @@
-import { PlugZap } from 'lucide-react';
+import { KeyRound, PlugZap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '~/components/ui/button';
@@ -12,8 +12,9 @@ export function NoConnectionPanel({ role }: { readonly role: CredentialRole }) {
     return (
         <EmptyStatePanel
             action={
-                <Button asChild variant="outline">
+                <Button asChild>
                     <Link href={routes.accounting.connections}>
+                        <KeyRound />
                         {t('open')}
                     </Link>
                 </Button>

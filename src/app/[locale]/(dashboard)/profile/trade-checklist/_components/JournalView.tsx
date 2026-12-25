@@ -1,6 +1,6 @@
 'use client';
 
-import { ClipboardCheck, ClipboardList } from 'lucide-react';
+import { ListChecks } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { z } from 'zod';
@@ -12,6 +12,7 @@ import { StatusBadge, StatusBadgeTone } from '~/components/dashboard';
 import { MissingValue } from '~/components/MissingValue';
 import { PendingPage, useIsPagePending } from '~/components/PendingPage';
 import { RelativeTime } from '~/components/RelativeTime';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import {
@@ -39,7 +40,6 @@ import { planDateTime } from '~/lib/trading/planTime';
 
 import {
     assessmentLabel,
-    gradeText,
     MENTAL_FLAGS,
     type MentalFlag,
     OutcomeBadge,
@@ -48,7 +48,6 @@ import { AssessmentDetailDialog } from './journal/AssessmentDetailDialog';
 import {
     GRADES,
     isJournalFiltered,
-    JournalDateFilter,
     JournalFilters,
     type JournalFilterState,
 } from './journal/JournalFilters';
@@ -226,7 +225,7 @@ function JournalScreen({
                 cell: ({ row }) => (
                     <>
                         <span aria-hidden className="font-medium">
-                            {gradeText(row.original.grade)}
+                            {row.original.grade}
                         </span>
                         <span className="sr-only">
                             {assessmentLabel(
@@ -369,13 +368,13 @@ function JournalScreen({
                 action={
                     <Button asChild>
                         <Link href={routes.tradeChecklist.index}>
-                            <ClipboardCheck data-icon="inline-start" />
+                            <ListChecks data-icon="inline-start" />
                             {t('shared.runChecklist')}
                         </Link>
                     </Button>
                 }
                 description={t('journal.emptyDescription')}
-                icon={ClipboardList}
+                icon={THING_ICON[Thing.Trade]}
                 title={t('shared.noAssessmentsYet')}
             />
         );
@@ -406,13 +405,16 @@ function JournalScreen({
                 emptyState={
                     <EmptyState
                         description={t('journal.noMatchesDescription')}
-                        icon={ClipboardList}
+                        icon={THING_ICON[Thing.Trade]}
                         size={EmptyStateSize.Compact}
                         title={t('journal.noMatchesTitle')}
                     />
                 }
                 filterPlaceholder={t('journal.searchNotes')}
-                hasExternalFilters={hasFiltersActive}
+                hasExternalFilters={isJournalFiltered({
+                    ...state,
+                    query: null,
+                })}
                 headerActions={
                     <JournalFilters
                         onChange={onStateChange}
@@ -431,9 +433,6 @@ function JournalScreen({
                         onStateChange({ ...state, query: query || null }),
                     value: state.query ?? '',
                 }}
-                toolbarEnd={
-                    <JournalDateFilter onChange={onStateChange} state={state} />
-                }
                 totalRows={history.length}
             />
 

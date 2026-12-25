@@ -2,22 +2,17 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { type SortingState } from '@tanstack/react-table';
-import { History } from 'lucide-react';
+import { Download, History } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
 import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
-import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { Button } from '~/components/ui/button';
 import { Card, CardContent } from '~/components/ui/card';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
-import {
-    EmptyState,
-    EmptyStatePanel,
-    EmptyStateSize,
-} from '~/components/ui/empty-state';
+import { EmptyStatePanel, NoMatchesState } from '~/components/ui/empty-state';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { SkeletonText } from '~/components/ui/skeleton';
 import {
@@ -34,6 +29,7 @@ import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
 
+import { LoadFailure } from './LoadFailure';
 import { INITIAL_RUN_LIST } from './runListInput';
 import { type RunRow, useRunColumns } from './useRunColumns';
 import { useSettledValue } from './useSettledValue';
@@ -144,19 +140,16 @@ export function RunsBrowser() {
     );
 
     if (runsQ.error && runsQ.data === undefined)
-        return (
-            <EmptyStatePanel
-                action={<RetryFailedLoads />}
-                description={runsQ.error.message}
-                title={t('fetchFailed')}
-            />
-        );
+        return <LoadFailure noun={loads('imports')} query={runsQ} />;
     if (isCollectionEmpty)
         return (
             <EmptyStatePanel
                 action={
-                    <Button asChild variant="outline">
-                        <Link href={routes.accounting.index}>{t('start')}</Link>
+                    <Button asChild>
+                        <Link href={routes.accounting.index}>
+                            <Download />
+                            {t('start')}
+                        </Link>
                     </Button>
                 }
                 description={t('emptyDescription')}
@@ -177,10 +170,7 @@ export function RunsBrowser() {
                     columns={columns}
                     data={rows}
                     emptyState={
-                        <EmptyState
-                            size={EmptyStateSize.Compact}
-                            title={t('noMatches')}
-                        />
+                        <NoMatchesState icon={History} noun={t('noun')} />
                     }
                     filterPlaceholder={t('search')}
                     hasExternalFilters={hasFilters}

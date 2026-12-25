@@ -130,9 +130,9 @@ describe('the connections manager rows', () => {
         vi.unstubAllGlobals();
     });
 
-    it('uses the UTC date during hydration and the local date afterwards', () => {
+    it('uses the Dutch date during hydration and the local date afterwards', () => {
         const html = renderToString(<ConnectionsManager />);
-        expect(html).toContain('1 Oct 2026');
+        expect(html).toContain('2 Oct 2026');
         expect(container.textContent).toContain(
             `Added ${formatDisplayDate('2026-10-01T23:30:00Z')}`,
         );
@@ -195,7 +195,7 @@ describe('the connections manager rows', () => {
         chooseRowAction('Books B', 'Edit');
         dialogTitled('Edit connection');
         await submitDialog(
-            'Save changes',
+            'Save',
             () => new Promise((resolve) => setTimeout(resolve, 0)),
         );
         expect(backend.update).toHaveBeenCalledWith({

@@ -15,13 +15,16 @@ import {
     planOptInField,
     resolvePlanKey,
     type UsdCents,
+    writtenPlanNames,
 } from '~/lib/prop-accounts/core';
 import {
     findFirm,
     type FirmId,
     LISTED_FIRM_IDS,
+    type Plan,
     type PlanOptIns,
     serializePlanId,
+    type TradingFirm,
 } from '~/lib/prop-calculator';
 import {
     ACCOUNT_CREATE_CROSS_FIELD_SCHEMAS,
@@ -96,7 +99,9 @@ const FIRM_NAMES: CsvChoiceNames<FirmId> = Object.fromEntries(
 );
 
 const STAGE_NAMES: CsvChoiceNames<AccountStage> = {
-    [AccountStage.Eval]: ['evaluation', 'evaluatie'],
+    [AccountStage.Eval]: ['Eval', 'Evaluation', 'Evaluatie'],
+    [AccountStage.Funded]: ['Funded'],
+    [AccountStage.Live]: ['Live'],
 };
 
 const OPT_IN_COLUMNS: Readonly<Record<PlanOptIn, AccountCsvColumn>> = {
@@ -254,6 +259,27 @@ function liveStartIssues(preview: AccountCsvPreview): readonly CsvIssue[] {
     });
 }
 
+function planWrittenAs(
+    firm: TradingFirm,
+    written: string,
+    accountSize: number | undefined,
+): Plan | undefined {
+    const wanted = comparableName(written);
+    return (
+        firm.plans.find(
+            (plan) => comparableName(serializePlanId(plan.id)) === wanted,
+        ) ??
+        firm.plans.find(
+            (plan) =>
+                (accountSize === undefined ||
+                    plan.id.accountSize === accountSize) &&
+                writtenPlanNames(plan.label).some(
+                    (name) => comparableName(name) === wanted,
+                ),
+        )
+    );
+}
+
 function readAccountRow(
     reader: CsvRowReader<AccountCsvColumn>,
     externalFirms: readonly ExternalFirmName[],
@@ -361,18 +387,25 @@ function readModeledPlan(
         FIRM_NAMES,
     );
     const written = reader.text(AccountCsvColumn.Plan);
-    const named =
-        firmId === undefined || written === undefined
+    const firm = firmId === undefined ? undefined : findFirm(firmId);
+    const plan =
+        firm === undefined || written === undefined
             ? undefined
-            : findFirm(firmId)?.plans.find(
-                  (plan) =>
-                      plan.id.accountSize === accountSize &&
-                      comparableName(plan.label) === comparableName(written),
-              );
+            : planWrittenAs(firm, written, accountSize);
+    if (firm !== undefined && written !== undefined && plan === undefined) {
+        reader.addIssue(
+            AccountCsvColumn.Plan,
+            CsvIssueKind.Cell,
+            errorText('propAccounts.csv.planUnknown', {
+                firm: firm.displayName,
+                plan: written,
+            }),
+        );
+    }
     return {
         firmId,
         optIns: readOptIns(reader),
-        planSerial: named === undefined ? written : serializePlanId(named.id),
+        planSerial: plan === undefined ? written : serializePlanId(plan.id),
     };
 }
 

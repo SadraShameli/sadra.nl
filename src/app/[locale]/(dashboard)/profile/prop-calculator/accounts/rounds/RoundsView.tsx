@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CircleCheck, Layers, Plus } from 'lucide-react';
+import { CircleCheck, Plus } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -10,13 +10,13 @@ import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/profile/prop-calcula
 import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
 import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
+import { AccountsPageHeader } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountsPageHeader';
 import { FigureText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
 import { hasFigure } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
 import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
-import { SampleBadge } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/SampleBadge';
 import { PendingBadge } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingBadge';
 import { PendingSentence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingSentence';
 import { PendingTwoLines } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingTwoLines';
@@ -35,6 +35,7 @@ import {
 } from '~/components/RowActionsMenu';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip } from '~/components/StatStrip';
+import { Thing, THING_ICON } from '~/components/thingIcons';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
@@ -44,9 +45,10 @@ import {
     type DataTableColumn,
     DataTableColumnKind,
     DataTableKind,
+    DataTableSubject,
 } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
-import { EmptyState } from '~/components/ui/empty-state';
+import { EmptyStatePanel } from '~/components/ui/empty-state';
 import {
     Item,
     ItemActions,
@@ -62,6 +64,7 @@ import { useSession } from '~/lib/auth/client';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import {
+    type ExternalFirmName,
     firmColumnsOf,
     firmKeyId,
     firmKeyOf,
@@ -79,7 +82,6 @@ import { CloseRoundDialog } from './CloseRoundDialog';
 import { RoundDialog, type RoundDraft } from './RoundDialog';
 import { roundMemberIds, type StoredRound } from './roundRecords';
 import {
-    type firmSelectOptions,
     type NextRoundCardModel,
     nextRoundCardModelOf,
     type NextRoundOptionSummary,
@@ -111,16 +113,15 @@ enum RoundsByFirmColumn {
     Firm = 'firm',
     MeanMultiple = 'mean-multiple',
     Rounds = 'rounds',
-    Sample = 'sample',
     SharePositive = 'share-positive',
 }
 
-const EMPTY_EXTERNAL_FIRMS: Parameters<typeof firmSelectOptions>[0] = [];
+const EMPTY_EXTERNAL_FIRMS: readonly ExternalFirmName[] = [];
 const NEWEST_ROUND_FIRST = [{ desc: true, id: RoundColumn.Started }];
 const PENDING_FIRM_ROWS = 2;
 const PENDING_ROUNDS = 3;
 
-export function RoundsView() {
+export function RoundsView({ title }: { readonly title: string }) {
     const text = useText('propAccountPages.rounds');
     const { format, t } = text;
     const accountsText = useText('propAccounts');
@@ -270,7 +271,12 @@ export function RoundsView() {
             roundsQuery,
         ].find((query) => query.isError);
         if (failed?.error) {
-            return <QueryErrorNotice query={failed} title={t('loadFailed')} />;
+            return (
+                <>
+                    <AccountsPageHeader description={t('lead')} title={title} />
+                    <QueryErrorNotice query={failed} title={t('loadFailed')} />
+                </>
+            );
         }
     }
 
@@ -334,9 +340,8 @@ export function RoundsView() {
         rounds.find((round) => round.id === row.id);
     const addButton = (
         <Button
-            disabled={model === null || isOutdated}
+            disabled={model === null || hasNoAccounts || isOutdated}
             onClick={startAdding}
-            size="sm"
             type="button"
         >
             <Plus />
@@ -395,52 +400,50 @@ export function RoundsView() {
     });
 
     return (
-        <div className="flex flex-col gap-6">
-            <StaleDataNotice
-                queries={[
-                    accountsQuery,
-                    eventsQuery,
-                    feesQuery,
-                    payoutsQuery,
-                    roundsQuery,
-                    externalFirmsQuery,
-                    rulebookQuery,
-                    bankrollSummaryQuery,
-                ]}
-                subject="rounds data"
+        <>
+            <AccountsPageHeader
+                action={addButton}
+                description={t('lead')}
+                title={title}
             />
-            {externalFirmsQuery.isError &&
-                externalFirmsQuery.data === undefined && (
-                    <UnlistedFirmsErrorNotice
-                        message={externalFirmsQuery.error.message}
+            <div className="flex flex-col gap-6">
+                <StaleDataNotice
+                    queries={[
+                        accountsQuery,
+                        eventsQuery,
+                        feesQuery,
+                        payoutsQuery,
+                        roundsQuery,
+                        externalFirmsQuery,
+                        rulebookQuery,
+                        bankrollSummaryQuery,
+                    ]}
+                    subject="rounds data"
+                />
+                {externalFirmsQuery.isError &&
+                    externalFirmsQuery.data === undefined && (
+                        <UnlistedFirmsErrorNotice
+                            message={externalFirmsQuery.error.message}
+                        />
+                    )}
+                {rulebookQuery.isError && rulebookQuery.data === undefined && (
+                    <RulebookErrorNotice
+                        message={rulebookQuery.error.message}
                     />
                 )}
-            {rulebookQuery.isError && rulebookQuery.data === undefined && (
-                <RulebookErrorNotice message={rulebookQuery.error.message} />
-            )}
-            {bankrollSummaryQuery.isError &&
-                bankrollSummaryQuery.data === undefined && (
-                    <QueryErrorNotice
-                        consequence={t('bankrollConsequence')}
-                        query={bankrollSummaryQuery}
-                        title={t('bankrollLoadFailed')}
-                    />
-                )}
-            <ToolPanel
-                actions={hasNoAccounts || isEmpty ? undefined : addButton}
-                info={
-                    <>
-                        <p>{t('rounds.infoReturn')}</p>
-                        <p>{t('rounds.infoCycle')}</p>
-                    </>
-                }
-                title={t('rounds.title')}
-            >
+                {bankrollSummaryQuery.isError &&
+                    bankrollSummaryQuery.data === undefined && (
+                        <QueryErrorNotice
+                            consequence={t('bankrollConsequence')}
+                            query={bankrollSummaryQuery}
+                            title={t('bankrollLoadFailed')}
+                        />
+                    )}
                 {isEmpty ? (
-                    <EmptyState
+                    <EmptyStatePanel
                         action={
                             hasNoAccounts ? (
-                                <Button asChild size="sm">
+                                <Button asChild>
                                     <Link
                                         href={
                                             routes.propCalculator.accounts.new
@@ -450,244 +453,251 @@ export function RoundsView() {
                                         {t('addAccount')}
                                     </Link>
                                 </Button>
-                            ) : (
-                                addButton
-                            )
+                            ) : undefined
                         }
                         description={t(
                             hasNoAccounts
                                 ? 'rounds.emptyWithoutAccounts'
                                 : 'rounds.emptyDescription',
                         )}
-                        icon={Layers}
+                        icon={THING_ICON[Thing.Round]}
                         title={t('rounds.emptyTitle')}
                     />
                 ) : (
-                    <DataTable
-                        aria-label={t('rounds.table')}
-                        columns={[
-                            ...roundColumns(
-                                text,
-                                model !== null &&
-                                    model.chanceMissingReason === null,
-                            ),
-                            actionsColumn,
-                        ]}
-                        data={[...(model?.rounds ?? [])]}
-                        initialSorting={NEWEST_ROUND_FIRST}
-                        isLoading={model === null}
-                        onRowOpen={(row) => {
-                            const round = storedRoundOf(row);
-                            if (round !== undefined && !isOutdated) {
-                                startEditing(round);
-                            }
-                        }}
-                        rowId={(row) => row.id}
-                        skeletonRows={PENDING_ROUNDS}
-                    />
-                )}
-                {!isEmpty && (
-                    <p className="m-0 text-sm text-muted-foreground">
-                        {model === null ? (
-                            <PendingSentence
-                                className="w-48"
-                                write={(reason) =>
-                                    t('rounds.chanceMissing', { reason })
-                                }
-                            />
-                        ) : model.chanceMissingReason === null ? (
-                            t('rounds.chanceKnown', {
-                                draws: format.number(ROUNDS_CHANCE_DRAWS),
-                            })
-                        ) : (
-                            t('rounds.chanceMissing', {
-                                reason: model.chanceMissingReason,
-                            })
-                        )}
-                    </p>
-                )}
-            </ToolPanel>
-            {(model === null ||
-                hasPerFirmRows ||
-                model.unassignedRoundCount > 0) && (
-                <ToolPanel
-                    contentClassName="gap-3"
-                    info={hasPerFirmRows ? t('byFirm.info') : undefined}
-                    title={t('byFirm.title')}
-                >
-                    {hasPerFirmRows && (
+                    <ToolPanel
+                        info={
+                            <>
+                                <p>{t('rounds.infoReturn')}</p>
+                                <p>{t('rounds.infoCycle')}</p>
+                            </>
+                        }
+                        title={t('rounds.title')}
+                    >
                         <DataTable
-                            aria-label={t('byFirm.title')}
+                            aria-label={t('rounds.table')}
                             columns={[
-                                {
-                                    accessorFn: (row) => row.firm,
-                                    cell: ({ row }) => (
-                                        <FigureText text={row.original.firm} />
-                                    ),
-                                    header: t('byFirm.columns.firm'),
-                                    id: RoundsByFirmColumn.Firm,
-                                    meta: { isRowHeader: true },
-                                },
-                                {
-                                    accessorFn: (row) => row.sortValues.rounds,
-                                    cell: ({ row }) => (
-                                        <FigureText
-                                            text={row.original.rounds}
-                                        />
-                                    ),
-                                    header: t('byFirm.columns.rounds'),
-                                    id: RoundsByFirmColumn.Rounds,
-                                    meta: { kind: DataTableColumnKind.Number },
-                                },
-                                {
-                                    accessorFn: (row) =>
-                                        row.sortValues.closedRounds,
-                                    cell: ({ row }) => (
-                                        <FigureText
-                                            text={row.original.closedRounds}
-                                        />
-                                    ),
-                                    header: t('byFirm.columns.closed'),
-                                    id: RoundsByFirmColumn.Closed,
-                                    meta: { kind: DataTableColumnKind.Number },
-                                },
-                                {
-                                    accessorFn: (row) => row.sortValues.mean,
-                                    cell: ({ row }) => (
-                                        <>
+                                ...roundColumns(
+                                    text,
+                                    model !== null &&
+                                        model.chanceMissingReason === null,
+                                ),
+                                actionsColumn,
+                            ]}
+                            data={[...(model?.rounds ?? [])]}
+                            initialSorting={NEWEST_ROUND_FIRST}
+                            isLoading={model === null}
+                            onRowOpen={(row) => {
+                                const round = storedRoundOf(row);
+                                if (round !== undefined && !isOutdated) {
+                                    startEditing(round);
+                                }
+                            }}
+                            rowId={(row) => row.id}
+                            searchSubject={DataTableSubject.Rounds}
+                            skeletonRows={PENDING_ROUNDS}
+                        />
+                        <p className="m-0 text-sm text-muted-foreground">
+                            {model === null ? (
+                                <PendingSentence
+                                    className="w-48"
+                                    write={(reason) =>
+                                        t('rounds.chanceMissing', { reason })
+                                    }
+                                />
+                            ) : model.chanceMissingReason === null ? (
+                                t('rounds.chanceKnown', {
+                                    draws: format.number(ROUNDS_CHANCE_DRAWS),
+                                })
+                            ) : (
+                                t('rounds.chanceMissing', {
+                                    reason: model.chanceMissingReason,
+                                })
+                            )}
+                        </p>
+                    </ToolPanel>
+                )}
+                {(model === null ||
+                    hasPerFirmRows ||
+                    model.unassignedRoundCount > 0) && (
+                    <ToolPanel
+                        contentClassName="gap-3"
+                        info={hasPerFirmRows ? t('byFirm.info') : undefined}
+                        title={t('byFirm.title')}
+                    >
+                        {hasPerFirmRows && (
+                            <DataTable
+                                aria-label={t('byFirm.title')}
+                                columns={[
+                                    {
+                                        accessorFn: (row) => row.firm,
+                                        cell: ({ row }) => (
+                                            <FigureText
+                                                text={row.original.firm}
+                                            />
+                                        ),
+                                        header: t('byFirm.columns.firm'),
+                                        id: RoundsByFirmColumn.Firm,
+                                        meta: { isRowHeader: true },
+                                    },
+                                    {
+                                        accessorFn: (row) =>
+                                            row.sortValues.rounds,
+                                        cell: ({ row }) => (
+                                            <FigureText
+                                                text={row.original.rounds}
+                                            />
+                                        ),
+                                        header: t('byFirm.columns.rounds'),
+                                        id: RoundsByFirmColumn.Rounds,
+                                        meta: {
+                                            kind: DataTableColumnKind.Number,
+                                        },
+                                    },
+                                    {
+                                        accessorFn: (row) =>
+                                            row.sortValues.closedRounds,
+                                        cell: ({ row }) => (
+                                            <FigureText
+                                                text={row.original.closedRounds}
+                                            />
+                                        ),
+                                        header: t('byFirm.columns.closed'),
+                                        id: RoundsByFirmColumn.Closed,
+                                        meta: {
+                                            kind: DataTableColumnKind.Number,
+                                        },
+                                    },
+                                    {
+                                        accessorFn: (row) =>
+                                            row.sortValues.mean,
+                                        cell: ({ row }) => (
+                                            <>
+                                                <FigureText
+                                                    reason={t(
+                                                        'missing.closedRound',
+                                                    )}
+                                                    text={row.original.mean}
+                                                />
+                                                {row.original.spread !==
+                                                    null && (
+                                                    <div className="text-xs text-muted-foreground">
+                                                        {row.original.spread}
+                                                    </div>
+                                                )}
+                                            </>
+                                        ),
+                                        header: t(
+                                            'byFirm.columns.meanMultiple',
+                                        ),
+                                        id: RoundsByFirmColumn.MeanMultiple,
+                                        meta: {
+                                            kind: DataTableColumnKind.Number,
+                                        },
+                                    },
+                                    {
+                                        accessorFn: (row) =>
+                                            row.sortValues.sharePositive,
+                                        cell: ({ row }) => (
                                             <FigureText
                                                 reason={t(
                                                     'missing.closedRound',
                                                 )}
-                                                text={row.original.mean}
+                                                text={
+                                                    row.original.sharePositive
+                                                }
                                             />
-                                            {row.original.spread !== null && (
-                                                <div className="text-xs text-muted-foreground">
-                                                    {row.original.spread}
-                                                </div>
-                                            )}
-                                        </>
-                                    ),
-                                    header: t('byFirm.columns.meanMultiple'),
-                                    id: RoundsByFirmColumn.MeanMultiple,
-                                    meta: { kind: DataTableColumnKind.Number },
-                                },
-                                {
-                                    accessorFn: (row) =>
-                                        row.sortValues.sharePositive,
-                                    cell: ({ row }) => (
-                                        <FigureText
-                                            reason={t('missing.closedRound')}
-                                            text={row.original.sharePositive}
-                                        />
-                                    ),
-                                    header: t('byFirm.columns.sharePositive'),
-                                    id: RoundsByFirmColumn.SharePositive,
-                                    meta: { kind: DataTableColumnKind.Number },
-                                },
-                                {
-                                    accessorFn: (row) =>
-                                        row.sampleLevel === null
-                                            ? undefined
-                                            : accountsText.t(
-                                                  `sampleLevel.${row.sampleLevel}`,
-                                              ),
-                                    cell: ({ row }) => (
-                                        <>
-                                            <SampleBadge
-                                                level={row.original.sampleLevel}
-                                            />
-                                        </>
-                                    ),
-                                    header: t('byFirm.columns.sample'),
-                                    id: RoundsByFirmColumn.Sample,
-                                    meta: {
-                                        pending: () => (
-                                            <PendingBadge className="w-16" />
                                         ),
+                                        header: t(
+                                            'byFirm.columns.sharePositive',
+                                        ),
+                                        id: RoundsByFirmColumn.SharePositive,
+                                        meta: {
+                                            kind: DataTableColumnKind.Number,
+                                        },
                                     },
-                                },
-                            ]}
-                            data={[...(model?.perFirm ?? [])]}
-                            isLoading={model === null}
-                            kind={DataTableKind.Comparison}
-                            rowId={(row) => row.key}
-                            skeletonRows={PENDING_FIRM_ROWS}
+                                ]}
+                                data={[...(model?.perFirm ?? [])]}
+                                isLoading={model === null}
+                                kind={DataTableKind.Comparison}
+                                rowId={(row) => row.key}
+                                searchSubject={DataTableSubject.Firms}
+                                skeletonRows={PENDING_FIRM_ROWS}
+                            />
+                        )}
+                        {model !== null && model.unassignedRoundCount > 0 && (
+                            <p className="text-xs text-muted-foreground">
+                                {t('byFirm.withoutFirm', {
+                                    rounds: String(model.unassignedRoundCount),
+                                })}
+                            </p>
+                        )}
+                    </ToolPanel>
+                )}
+                {model !== null && model.suggestions.length > 0 && (
+                    <SuggestionsCard
+                        isDisabled={isOutdated}
+                        onAccept={(row) => {
+                            setDraft({
+                                accountIds: row.memberAccountIds,
+                                budgetCents: '',
+                                firmValue: row.firmValue,
+                                name: roundNameFor(format, row, allNames),
+                                openedOn: row.earliestPurchase,
+                                round: null,
+                            });
+                        }}
+                        suggestions={model.suggestions}
+                    />
+                )}
+                {nextRound !== null && (
+                    <NextRoundCard
+                        failureReason={nextRoundFailureReason}
+                        model={nextRound}
+                        result={nextRoundResult}
+                    />
+                )}
+                <Dialog
+                    onOpenChange={(isOpen) => {
+                        if (!isOpen) setDraft(null);
+                    }}
+                    open={draft !== null}
+                >
+                    {draft !== null && (
+                        <RoundDialog
+                            accounts={accounts}
+                            draft={draft}
+                            externalFirms={externalFirms}
+                            isOutdated={isOutdated}
+                            onDone={() => {
+                                setDraft(null);
+                            }}
+                            spentCents={
+                                model?.rounds.find(
+                                    (row) => row.id === draft.round?.id,
+                                )?.sortValues.spentCents ?? 0
+                            }
+                            takenNames={takenNames}
                         />
                     )}
-                    {model !== null && model.unassignedRoundCount > 0 && (
-                        <p className="text-xs text-muted-foreground">
-                            {t('byFirm.withoutFirm', {
-                                rounds: String(model.unassignedRoundCount),
-                            })}
-                        </p>
-                    )}
-                </ToolPanel>
-            )}
-            {model !== null && model.suggestions.length > 0 && (
-                <SuggestionsCard
-                    isDisabled={isOutdated}
-                    onAccept={(row) => {
-                        setDraft({
-                            accountIds: row.memberAccountIds,
-                            budgetCents: '',
-                            firmValue: row.firmValue,
-                            name: roundNameFor(format, row, allNames),
-                            openedOn: row.earliestPurchase,
-                            round: null,
-                        });
+                </Dialog>
+                <Dialog
+                    onOpenChange={(isOpen) => {
+                        if (!isOpen) setClosing(null);
                     }}
-                    suggestions={model.suggestions}
-                />
-            )}
-            {nextRound !== null && (
-                <NextRoundCard
-                    failureReason={nextRoundFailureReason}
-                    model={nextRound}
-                    result={nextRoundResult}
-                />
-            )}
-            <Dialog
-                onOpenChange={(isOpen) => {
-                    if (!isOpen) setDraft(null);
-                }}
-                open={draft !== null}
-            >
-                {draft !== null && (
-                    <RoundDialog
-                        accounts={accounts}
-                        draft={draft}
-                        externalFirms={externalFirms}
-                        isOutdated={isOutdated}
-                        onDone={() => {
-                            setDraft(null);
-                        }}
-                        spentCents={
-                            model?.rounds.find(
-                                (row) => row.id === draft.round?.id,
-                            )?.sortValues.spentCents ?? 0
-                        }
-                        takenNames={takenNames}
-                    />
-                )}
-            </Dialog>
-            <Dialog
-                onOpenChange={(isOpen) => {
-                    if (!isOpen) setClosing(null);
-                }}
-                open={closing !== null}
-            >
-                {closing !== null && (
-                    <CloseRoundDialog
-                        onDone={() => {
-                            setClosing(null);
-                        }}
-                        round={closing}
-                        today={today}
-                    />
-                )}
-            </Dialog>
-        </div>
+                    open={closing !== null}
+                >
+                    {closing !== null && (
+                        <CloseRoundDialog
+                            onDone={() => {
+                                setClosing(null);
+                            }}
+                            round={closing}
+                            today={today}
+                        />
+                    )}
+                </Dialog>
+            </div>
+        </>
     );
 }
 

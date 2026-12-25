@@ -6,145 +6,144 @@ export const dutchPropEngineErrorMessages: Translated<
 > = {
     advisor: {
         instantFundedEval:
-            '{plan}: een direct funded plan heeft geen evalfase om de grootte voor te bepalen',
+            '{plan} begint funded, dus er is geen eval om een risico voor te kiezen',
     },
     copyGroup: {
         belowOneContract:
-            'Een copy group krijgt bij deze stop geen sizing: één contract riskeert daar meer dan de grootte die de limieten van de leden per kopie overlaten.',
-        duplicateMember:
-            'Id\'s van leden van een copy group moeten uniek zijn; "{id}" komt meer dan één keer voor.',
+            'Er is geen risico voor deze copy group: bij deze stop riskeert één contract al meer dan de limieten van de accounts toestaan.',
+        duplicateMember: 'Het account “{id}” staat twee keer in de copy group.',
         evalNotSupported:
-            'De simulatie van copy groups werkt alleen voor groepen in de funded fase; copy groups in de evalfase zijn nog niet gemodelleerd.',
+            'Copy groups kunnen alleen met funded accounts worden gesimuleerd, niet met evals.',
         liveNotModeled:
-            'Sizing van copy groups is voor live accounts nog niet gemodelleerd.',
+            'Voor copy groups met live accounts is er nog geen advies.',
         mixedStageSimulation:
-            'Alle leden van een gesimuleerde copy group moeten in dezelfde fase zitten voordat de simulatie kan draaien; groepssimulatie vraagt één fase.',
+            'Alle accounts van een copy group moeten in dezelfde fase zitten om ze samen te simuleren.',
         mixedStageSizing:
-            'Alle leden van een copy group moeten in dezelfde fase zitten voordat er sizing mogelijk is; groepssizing vraagt één fase.',
-        noMembers: 'Een copy group heeft minstens één lid nodig voor sizing.',
+            'Alle accounts van een copy group moeten in dezelfde fase zitten om er één risico voor te kiezen.',
+        noMembers: 'Een copy group heeft minstens één account nodig.',
         noRungToday:
-            'Een copy group krijgt geen sizing zolang een lid vandaag geen rung meer over heeft om te traden.',
+            'Er is vandaag geen risico voor deze copy group, omdat een van de accounts vandaag niet meer mag handelen.',
     },
     copySplit: {
         belowOneContract:
-            'risico per account {risk, number, usd} is lager dan het risico van één {symbol}-contract bij een stop van {stop} punten ({contractRisk, number, usd}): deze splitsing zou nooit in hele contracten handelen, en naar boven afronden zou meer riskeren dan gevraagd',
+            '{risk, number, usd} per account is minder dan één {symbol}-contract riskeert bij een stop van {stop} punten ({contractRisk, number, usd}), dus deze verdeling kan nooit handelen',
     },
     driftEdge: {
-        anchor: 'de reward-to-risk-verhouding van het ankerpunt moet positief zijn, kreeg {rr}',
-        noFit: 'kon geen drift edge passend maken op winstpercentage {winrate} bij rr {rr}',
+        anchor: 'de opbrengst/risico moet boven 0 zijn, niet {rr}',
+        noFit: 'een winstpercentage van {winrate} bij een opbrengst/risico van {rr} kan niet worden berekend',
         winrate:
-            'het winstpercentage voor de fit moet groter dan 0 en kleiner dan 1 zijn, kreeg {winrate}',
+            'het winstpercentage moet tussen 0 en 1 liggen, niet {winrate}',
     },
     ladderGrid: {
-        atLeastBound: '{field} moet {bound} of meer zijn, niet "{value}"',
-        atLeastOne: '{field} moet 1 of meer zijn, niet "{value}"',
-        atMost: '{field} moet {limit} of minder zijn, niet "{value}"',
-        finiteNumber: '{field} moet een getal zijn, niet "{value}"',
-        positive: '{field} moet boven 0 zijn, niet "{value}"',
+        atLeastBound: '{field} moet {bound} of meer zijn, niet “{value}”',
+        atLeastOne: '{field} moet 1 of meer zijn, niet “{value}”',
+        atMost: '{field} moet {limit} of minder zijn, niet “{value}”',
+        finiteNumber: '{field} moet een getal zijn, niet “{value}”',
+        positive: '{field} moet boven 0 zijn, niet “{value}”',
         tooLarge:
-            'ladderraster heeft {size, number} ladders, boven de limiet van {limit, number}',
+            'dit geeft {size, number} ladders, en er kunnen er hoogstens {limit, number} worden vergeleken',
         tooLargeRemedies:
-            'ladderraster heeft {size, number} ladders, boven de limiet van {limit, number}: verhoog {step}, verlaag {slots} of verklein {lo}/{max}',
+            'dit geeft {size, number} ladders, en er kunnen er hoogstens {limit, number} worden vergeleken: verhoog {step}, verlaag {slots} of breng {lo} en {max} dichter bij elkaar',
         tooLargeRemediesWithLimit:
-            'ladderraster heeft {size, number} ladders, boven de limiet van {limit, number}: verhoog {step}, verlaag {slots}, verklein {lo}/{max} of verhoog {limitField}',
-        wholeNumber: '{field} moet een heel getal zijn, niet "{value}"',
+            'dit geeft {size, number} ladders, en er kunnen er hoogstens {limit, number} worden vergeleken: verhoog {step}, verlaag {slots}, breng {lo} en {max} dichter bij elkaar of verhoog {limitField}',
+        wholeNumber: '{field} moet een heel getal zijn, niet “{value}”',
     },
     policy: {
         capNeedsCountTrigger:
-            'een aangepaste limiet op payouts in totaal heeft een geverifieerde trigger op het aantal als basis nodig',
+            'een limiet op payouts in totaal kan alleen worden gewijzigd als de firm je na een bekend aantal payouts live zet',
         commissionTooHigh:
-            'mag hoogstens {maximum, number, usd} per round trip zijn, in dollars, niet in centen',
+            'mag hoogstens {maximum, number, usd} zijn voor kopen en verkopen samen, in dollars en niet in centen',
         countTriggerNeedsCount:
-            'een geverifieerde trigger op het aantal heeft het totale aantal payouts nodig',
-        moreThanZero: 'moet meer dan nul zijn',
+            'het aantal payouts waarna de firm je live zet ontbreekt',
+        moreThanZero: 'moet boven 0 zijn',
         rebuyLagBasis:
-            'een op nul aangenomen wachttijd bij opnieuw kopen moet 0 dagen zijn; een gemeten wachttijd heeft de gemeten basis nodig',
+            'de dagen tot nieuwe koop moeten 0 zijn, tenzij je ze hebt gemeten',
         stopNeedsInstrument:
-            'stopPoints heeft een instrument nodig: zonder instrument heeft een stop in punten geen dollarbedrag',
+            'kies ook een instrument, want zonder instrument heeft een stop in punten geen bedrag',
         wholeCents: 'moet een heel aantal centen zijn',
     },
     reconstruction: {
         highestEod:
-            'Een EOD trailing drawdown heeft het hoogste EOD-saldo nodig om de grens te reconstrueren',
+            'Vul het hoogste saldo aan het einde van een dag in, want de drawdownlimiet beweegt daarmee mee',
         highestIntraday:
-            'Een intraday trailing drawdown heeft het hoogste intradaysaldo nodig om de grens te reconstrueren',
+            'Vul het hoogste saldo tijdens een dag in, want de drawdownlimiet beweegt daarmee mee',
         newSnapshot:
-            'Een payout is nieuwer dan de laatste snapshot en de snapshot heeft geen hoogste EOD-saldo, dus de ondergrens na de payout is onbekend; voer een nieuwe snapshot in',
+            'Je had een payout na je laatste saldo, dus de drawdownlimiet is niet bekend. Vul een nieuw saldo in',
     },
     rulebook: {
         dailyCapMultiple:
-            'De factor voor de daily profit cap ({multiple, number, exact}) moet minstens de reward to risk ({rr, number, exact}) zijn, anders schiet één winst over de daily profit cap heen',
+            'De hoogste winst per dag ({multiple, number, exact}× het risico) moet minstens de opbrengst/risico ({rr, number, exact}:1) zijn, anders is één winst al te veel',
         expectancyCeiling:
-            'het plafond voor een normale expectancy ({typical, number, exact}R) mag niet boven dat voor een sterke ({strong, number, exact}R) liggen',
-        ladderFractionCount: 'Vul 1 tot {max, number} ladderdelen in',
+            'de grens voor een normaal resultaat per trade ({typical, number, exact}R) mag niet boven de grens voor een sterk resultaat ({strong, number, exact}R) liggen',
+        ladderFractionCount: 'Vul 1 tot {max, number} stappen in',
         ladderFractions:
             'De stappen moeten samen 100% zijn, niet {total, number, ::percent .##}',
         retainedCushion:
-            'Houd na een payout minstens {minimum, number, usd} over, of sta in het regelboek een lagere buffer toe',
+            'Houd na een payout minstens {minimum, number, usd} over, of sta in het regelboek een kleinere buffer toe',
         retainedCushionRequest:
-            'Houd na een payout minstens {minimum, number, usd} over, of sta in het regelboek een lagere buffer toe',
+            'Houd na een payout minstens {minimum, number, usd} over, of sta in het regelboek een kleinere buffer toe',
     },
     simInputs: {
         belowOneContract:
-            '{field} {risk, number, usd} is lager dan het risico van één {symbol}-contract bij een stop van {stop} punten ({contractRisk, number, usd}): vast funded risico wordt geplaatst in hele contracten en naar beneden afgerond, dus het zou nooit handelen, en naar boven afronden zou meer riskeren dan gevraagd. Verhoog het naar minstens {contractRisk, number, usd}, of gebruik een micro-instrument of een krappere stop.',
+            'Het funded risico van {risk, number, usd} is minder dan één {symbol}-contract riskeert bij een stop van {stop} punten ({contractRisk, number, usd}), dus er kan nooit worden gehandeld. Vul minstens {contractRisk, number, usd} in, of kies een microcontract of een kleinere stop.',
         needsPositionSizing:
-            '{field} heeft position sizing nodig: stel stopPoints (een positieve stopafstand in punten) en instrument in, zodat risico als percentage van de cushion wordt geplaatst in hele contracten, minstens één en hoogstens de {scope} contractlimiet.',
+            'Kies een instrument en een stop, zodat een risico in procenten kan worden omgerekend naar hele contracten.',
     },
     snapshot: {
         balanceFarAbove:
-            'Een {field, select, balance {saldo} balanceAtLastPayout {saldo bij de laatste payout} dashboardFloor {ondergrens op het dashboard} floorAtLastPayout {ondergrens bij de laatste payout} highestEodBalance {hoogste saldo op dagslot} other {hoogste intradaysaldo}} van {amount, number, usd} ligt {above, number, usd} boven de accountgrootte van {accountSize, number, usd}, meer dan de {ceiling, number, usd} die {phase, select, eval {een evaluatieaccount} other {een funded account}} redelijkerwijs kan winnen. Controleer de accountgrootte en het bedrag.',
+            '{field, select, balance {Het saldo} balanceAtLastPayout {Het saldo na de laatste payout} dashboardFloor {De drawdownlimiet die de firm toont} floorAtLastPayout {De drawdownlimiet na de laatste payout} highestEodBalance {Het hoogste saldo aan het einde van een dag} other {Het hoogste saldo tijdens een dag}} van {amount, number, usd} ligt ver boven de accountgrootte van {accountSize, number, usd}. Controleer beide.',
         balanceFarAboveZeroBased:
-            'Een {field, select, balance {saldo} balanceAtLastPayout {saldo bij de laatste payout} dashboardFloor {ondergrens op het dashboard} floorAtLastPayout {ondergrens bij de laatste payout} highestEodBalance {hoogste saldo op dagslot} other {hoogste intradaysaldo}} van {amount, number, usd} (vanaf $\u{A0}0, {nominal, number, usd} in totaal) ligt {above, number, usd} boven de accountgrootte van {accountSize, number, usd}, meer dan de {ceiling, number, usd} die {phase, select, eval {een evaluatieaccount} other {een funded account}} aannemelijk wint. Controleer de accountgrootte en het bedrag.',
+            '{field, select, balance {Het saldo} balanceAtLastPayout {Het saldo na de laatste payout} dashboardFloor {De drawdownlimiet die de firm toont} floorAtLastPayout {De drawdownlimiet na de laatste payout} highestEodBalance {Het hoogste saldo aan het einde van een dag} other {Het hoogste saldo tijdens een dag}} van {amount, number, usd} boven $\u{A0}0 is te veel voor een account van {accountSize, number, usd}. Controleer beide.',
         balanceLooksNominal:
-            'Een {field, select, balance {saldo} balanceAtLastPayout {saldo bij de laatste payout} dashboardFloor {ondergrens op het dashboard} floorAtLastPayout {ondergrens bij de laatste payout} highestEodBalance {hoogste saldo op dagslot} other {hoogste intradaysaldo}} van {amount, number, usd} vanaf $\u{A0}0 zou dit account van {accountSize, number, usd} op {nominal, number, usd} zetten. Als het dashboard van de firm het volledige accountsaldo toont, zet de dashboardweergave dan op nominaal.',
+            '{field, select, balance {Het saldo} balanceAtLastPayout {Het saldo na de laatste payout} dashboardFloor {De drawdownlimiet die de firm toont} floorAtLastPayout {De drawdownlimiet na de laatste payout} highestEodBalance {Het hoogste saldo aan het einde van een dag} other {Het hoogste saldo tijdens een dag}} van {amount, number, usd} is te hoog voor een saldo dat bij $\u{A0}0 begint. Kies “Begint bij de accountgrootte” als je firm het zo toont.',
         balanceLooksZeroBased:
-            'Een {field, select, balance {saldo} balanceAtLastPayout {saldo bij de laatste payout} dashboardFloor {ondergrens op het dashboard} floorAtLastPayout {ondergrens bij de laatste payout} highestEodBalance {hoogste saldo op dagslot} other {hoogste intradaysaldo}} van {amount, number, usd} is op of onder de beginondergrens van {startingFloor, number, usd} van een account van {accountSize, number, usd}, dus het account zou al verloren zijn. Als het dashboard van de firm winst vanaf $\u{A0}0 toont, zet de dashboardweergave dan op vanaf $\u{A0}0.',
+            '{field, select, balance {Het saldo} balanceAtLastPayout {Het saldo na de laatste payout} dashboardFloor {De drawdownlimiet die de firm toont} floorAtLastPayout {De drawdownlimiet na de laatste payout} highestEodBalance {Het hoogste saldo aan het einde van een dag} other {Het hoogste saldo tijdens een dag}} van {amount, number, usd} ligt onder de limiet van {startingFloor, number, usd}, dus het account zou verloren zijn. Kies “Begint bij $\u{A0}0” als je firm het zo toont.',
         cushionAboveDrawdown:
-            'Een ondergrens op het dashboard van {floor, number, usd} laat {cushion, number, usd} cushion onder het saldo van {balance, number, usd}, meer dan de trailing drawdown van {drawdown, number, usd} toelaat voordat hij vastzit.',
+            'Een drawdownlimiet van {floor, number, usd} ligt te ver onder het saldo van {balance, number, usd}. Dit plan staat er hoogstens {drawdown, number, usd} tussen toe.',
         cushionAboveDrawdownAtClose:
-            'Een ondergrens op het dashboard van {floor, number, usd} laat {cushion, number, usd} cushion onder het saldo van {balance, number, usd}, meer dan de trailing drawdown van {drawdown, number, usd} toelaat voordat hij vastzit. Het snapshotsaldo is het slot aan het eind van de dag van de snapshotdatum.',
+            'Een drawdownlimiet van {floor, number, usd} ligt te ver onder het saldo van {balance, number, usd}. Dit plan staat er hoogstens {drawdown, number, usd} tussen toe. Vul het saldo aan het einde van de dag in.',
         floorAtOrAboveBalance:
-            'Een {field, select, balance {saldo} balanceAtLastPayout {saldo bij de laatste payout} dashboardFloor {ondergrens op het dashboard} floorAtLastPayout {ondergrens bij de laatste payout} highestEodBalance {hoogste saldo op dagslot} other {hoogste intradaysaldo}} van {floor, number, usd} is op of boven het {balanceField, select, balance {saldo} balanceAtLastPayout {saldo bij de laatste payout} dashboardFloor {ondergrens op het dashboard} floorAtLastPayout {ondergrens bij de laatste payout} highestEodBalance {hoogste saldo op dagslot} other {hoogste intradaysaldo}} van {balance, number, usd}, dus het account zou al verloren zijn.',
+            '{field, select, balance {Het saldo} balanceAtLastPayout {Het saldo na de laatste payout} dashboardFloor {De drawdownlimiet die de firm toont} floorAtLastPayout {De drawdownlimiet na de laatste payout} highestEodBalance {Het hoogste saldo aan het einde van een dag} other {Het hoogste saldo tijdens een dag}} ({floor, number, usd}) moet onder {balanceField, select, balance {het saldo} balanceAtLastPayout {het saldo na de laatste payout} dashboardFloor {de drawdownlimiet die de firm toont} floorAtLastPayout {de drawdownlimiet na de laatste payout} highestEodBalance {het hoogste saldo aan het einde van een dag} other {het hoogste saldo tijdens een dag}} ({balance, number, usd}) liggen, anders zou het account verloren zijn.',
         floorBelowStart:
-            'Een {field, select, balance {saldo} balanceAtLastPayout {saldo bij de laatste payout} dashboardFloor {ondergrens op het dashboard} floorAtLastPayout {ondergrens bij de laatste payout} highestEodBalance {hoogste saldo op dagslot} other {hoogste intradaysaldo}} van {amount, number, usd} is lager dan de beginondergrens van {startingFloor, number, usd} van een account van {accountSize, number, usd}, maar een ondergrens zakt nooit onder zijn beginpunt. Controleer het bedrag en de dashboardweergave.',
+            '{field, select, balance {Het saldo} balanceAtLastPayout {Het saldo na de laatste payout} dashboardFloor {De drawdownlimiet die de firm toont} floorAtLastPayout {De drawdownlimiet na de laatste payout} highestEodBalance {Het hoogste saldo aan het einde van een dag} other {Het hoogste saldo tijdens een dag}} van {amount, number, usd} ligt onder {startingFloor, number, usd}, de limiet waarmee dit account begon, en die daalt nooit. Controleer het bedrag en “Hoe je firm het saldo toont”.',
         floorBelowStartZeroBased:
-            'Een {field, select, balance {saldo} balanceAtLastPayout {saldo bij de laatste payout} dashboardFloor {ondergrens op het dashboard} floorAtLastPayout {ondergrens bij de laatste payout} highestEodBalance {hoogste saldo op dagslot} other {hoogste intradaysaldo}} van {amount, number, usd} (vanaf $\u{A0}0, {nominal, number, usd} in totaal) is lager dan de beginondergrens van {startingFloor, number, usd} van een account van {accountSize, number, usd}, maar een ondergrens zakt nooit onder zijn beginpunt. Controleer het bedrag en de dashboardweergave.',
+            '{field, select, balance {Het saldo} balanceAtLastPayout {Het saldo na de laatste payout} dashboardFloor {De drawdownlimiet die de firm toont} floorAtLastPayout {De drawdownlimiet na de laatste payout} highestEodBalance {Het hoogste saldo aan het einde van een dag} other {Het hoogste saldo tijdens een dag}} van {amount, number, usd} ligt onder de limiet waarmee dit account begon, en die daalt nooit. Controleer het bedrag en “Hoe je firm het saldo toont”.',
         fundedResetNotOffered:
-            '{plan} biedt geen funded reset, dus {used, plural, one {# funded reset kan} other {# funded resets kunnen}} niet zijn gebruikt.',
+            '{plan} heeft geen funded reset, dus je kunt geen {used, plural, one {# funded reset} other {# funded resets}} hebben gebruikt.',
         fundedResetNotTaken:
-            'Dit account heeft de optie {option} niet genomen, dus {used, plural, one {# funded reset kan} other {# funded resets kunnen}} niet zijn gebruikt.',
+            'Je hebt de optie {option} voor dit account niet gekozen, dus je kunt geen {used, plural, one {# funded reset} other {# funded resets}} hebben gebruikt.',
         fundedResetsAboveAllowed:
             '{plan} staat hoogstens {allowed, plural, one {# funded reset} other {# funded resets}} toe voor de eerste payout, niet {used}.',
         highestEodBelowBalance:
-            'Het hoogste saldo op dagslot van {highest, number, usd} is lager dan het saldo van {balance, number, usd}. Het snapshotsaldo is het slot aan het eind van de dag van de snapshotdatum. Geen slot kan hoger zijn dan het hoogste slot, dus vul het saldo op het slot in, niet een stand tijdens de sessie.',
+            'Het hoogste saldo aan het einde van een dag kan niet lager zijn dan je saldo ({balance, number, usd}). Vul het hoogste in dat je ooit had.',
         highestIntradayBelowClose:
-            'Het hoogste intradaysaldo van {highest, number, usd} is lager dan {close, number, usd}, een saldo dat het account al bereikte, maar de intradaypiek omvat elk slot.',
-        implausible: 'Onwaarschijnlijke accountsnapshot: {issues}',
-        issue: '{field}: {issue}',
+            'Het hoogste saldo tijdens een dag kan niet lager zijn dan {close, number, usd}, een saldo dat je al had. Vul het hoogste in dat je ooit had.',
+        implausible: 'Dit saldo past niet bij het account. {issues}',
+
         liveStart:
-            'Een live account na {plan} begint op {start, number, usd}, niet {entered, number, usd}.',
+            'Een live account na {plan} begint op {start, number, usd}, niet op {entered, number, usd}.',
         liveStartRange:
-            'Een live account na {plan} begint tussen {lowest, number, usd} en {highest, number, usd}, niet {entered, number, usd}.',
+            'Een live account na {plan} begint tussen {lowest, number, usd} en {highest, number, usd}, niet op {entered, number, usd}.',
     },
     start: {
         closedForInactivity:
-            'het account is al gesloten wegens inactiviteit: {days} dagen zonder trade, en {plan} staat er {limit} toe in de fase {phase}',
+            'het account is al gesloten: {days} dagen zonder trade, en {plan} staat er {limit} toe',
         evalBusted: 'het account is al verloren',
         evalPassed:
-            'het saldo heeft het winstdoel bereikt; leg eerst vast dat het account de evaluatie heeft gehaald',
+            'het saldo heeft het winstdoel bereikt, dus leg eerst vast dat je de eval hebt gehaald',
         fundedBusted: 'het funded account is al verloren',
         fundedConcluded: 'het funded account is al beëindigd',
         noSessionInHorizon:
-            'elapsedDays ({elapsed}) laat geen sessie over binnen de simulatiehorizon (maxDays {horizon})',
+            'na {elapsed} dagen is er geen handelsdag meer over, want de simulatie kijkt {horizon} dagen vooruit',
         noSessionUnderDayCap:
-            'elapsedDays ({elapsed}) laat geen sessie over onder de limiet op evaldagen ({cap})',
+            'na {elapsed} dagen is er geen handelsdag meer over, want deze eval mag {cap} dagen duren',
         payoutRequestBelowMinimum:
-            'de payoutaanvraag van {request} ligt onder het minimum van {minimum} van {plan}',
+            'de payout van {request} dollar ligt onder het minimum van {minimum} dollar van {plan}',
     },
     valueChain: {
         eligibleStepFailed:
-            'de stap waarin de eerste payout is toegestaan mislukte ({reason}), dus er is geen account om de eerste payout van te nemen',
+            'de eerste payout kan niet worden berekend, omdat de stap ervoor mislukte ({reason})',
         noEligibleAccount:
-            'value/ValueChain: geen account van {accountSize} dollar waarvoor de eerste payout is toegestaan haalt de payouteisen na de gedocumenteerde aanvraag ({blocker}), zelfs niet bij {sessions} gelijke winstsessies van samen {ceiling} dollar',
+            'geen account van {accountSize} dollar voldoet na deze aanvraag nog aan de payoutregels ({blocker}), ook niet met {sessions} gelijke winstdagen van samen {ceiling} dollar',
     },
 };

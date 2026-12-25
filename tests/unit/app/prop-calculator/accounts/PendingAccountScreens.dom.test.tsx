@@ -76,12 +76,12 @@ const SCREENS: readonly Screen[] = [
         headings: ['Your rounds', 'Rounds by firm'],
         known: ['Add round', 'Return so far', 'Average return so far'],
         name: 'rounds',
-        view: <RoundsView />,
+        view: <RoundsView title="Rounds" />,
     },
     {
         headings: ['Before you buy', 'All plans'],
         known: [
-            'No plan gets a place yet',
+            'The plans are not ranked yet',
             'Net per cycle',
             'The order can still change.',
         ],
@@ -89,7 +89,7 @@ const SCREENS: readonly Screen[] = [
         view: <NextSlotView userId="" />,
     },
     {
-        headings: ['', 'Accounts not in a group'],
+        headings: ['', ''],
         known: [
             'Copy groups',
             'Add copy group',
@@ -150,11 +150,11 @@ const SCREENS: readonly Screen[] = [
             'Violations',
         ],
         known: [
-            'All accounts',
+            'Prop accounts',
             'Drawdown limit',
             'Next payout',
             'Compared with a new account',
-            'Keep this account',
+            'Compared with a new account',
             'Lost in total after this',
             'Add payout',
         ],

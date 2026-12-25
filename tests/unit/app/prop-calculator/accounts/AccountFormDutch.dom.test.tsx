@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountCreator } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountForm';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
+import { AccountStage } from '~/lib/prop-accounts';
 import {
     findFirm,
     FirmId,
@@ -12,6 +13,7 @@ import {
     serializePlanId,
 } from '~/lib/prop-calculator';
 
+import { chooseStage } from '../../../../stubs/planChoice';
 import { withMessages } from '../../../../stubs/withMessages';
 import { typeInto } from '../../../components/formDialog';
 
@@ -154,7 +156,7 @@ describe('the account form in Dutch', () => {
         [
             'personal-rule-maxRiskPerTradeCents',
             '1,2,3',
-            'Gebruik een komma voor centen en maximaal 2 decimalen',
+            'Vul een bedrag met hoogstens 2 decimalen in',
         ],
         [
             'personal-rule-maxRiskPerTradeCents',
@@ -193,6 +195,7 @@ describe('the account form in Dutch', () => {
             'input[name="label"]',
         );
         if (label === null) throw new Error('no label field');
+        chooseStage(container, AccountStage.Eval);
         typeInto(label, 'Topstep 50K 1');
         typeInto(field('personal-rule-maxRiskPerTradeCents'), '1.450,50');
         typeInto(field('snapshot-balanceCents'), '50.450,50');

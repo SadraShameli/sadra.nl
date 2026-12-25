@@ -7,11 +7,16 @@ import {
     type ReactNode,
     useDeferredValue,
     useState,
+    useSyncExternalStore,
 } from 'react';
 
 import { PageTransition } from '~/components/PageTransition';
+import { showAskedTab } from '~/components/showAskedTab';
 import { TabsStrip } from '~/components/TabsStrip';
+import { Card, CardContent } from '~/components/ui/card';
+import { Skeleton } from '~/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+import { useIsClient } from '~/components/useIsClient';
 import { cn } from '~/lib/utilities';
 
 export type PageTab<TValue extends string> = {
@@ -19,6 +24,14 @@ export type PageTab<TValue extends string> = {
     label: string;
     value: TValue;
 };
+
+interface AddressedTabsProperties<TValue extends string> {
+    readonly className?: string;
+    readonly defaultValue: TValue;
+    readonly keepsOpenedTabs?: boolean;
+    readonly searchParameter: string;
+    readonly tabs: readonly PageTab<TValue>[];
+}
 
 interface ChosenTab<TValue extends string> {
     readonly search: string;
@@ -28,6 +41,7 @@ interface ChosenTab<TValue extends string> {
 export function PageTabs<TValue extends string>({
     className,
     defaultValue,
+    isCorrectedBeforePaint = false,
     keepsOpenedTabs = false,
     onValueChange,
     searchParameter,
@@ -36,6 +50,7 @@ export function PageTabs<TValue extends string>({
 }: {
     className?: string;
     defaultValue: TValue;
+    isCorrectedBeforePaint?: boolean;
     keepsOpenedTabs?: boolean;
     onValueChange?: (value: TValue) => void;
     searchParameter?: string;
@@ -80,7 +95,9 @@ export function PageTabs<TValue extends string>({
                     {tabs.map((tab) => (
                         <TabsTrigger
                             asChild={searchParameter !== undefined}
+                            data-tab={tab.value}
                             key={tab.value}
+                            suppressHydrationWarning={isCorrectedBeforePaint}
                             value={tab.value}
                         >
                             {searchParameter === undefined ? (
@@ -106,16 +123,20 @@ export function PageTabs<TValue extends string>({
             {tabs.map((tab) => {
                 const isShown = tab.value === shownValue;
                 const isMounted =
-                    isShown || (keepsOpenedTabs && opened.has(tab.value));
+                    isShown ||
+                    isCorrectedBeforePaint ||
+                    (keepsOpenedTabs && opened.has(tab.value));
                 return (
                     <TabsContent
                         aria-busy={
                             (isShown && shownValue !== value) || undefined
                         }
                         className="mt-0 min-w-0 transition-opacity aria-busy:opacity-50"
+                        data-tab-panel={tab.value}
                         forceMount
                         hidden={!isShown}
                         key={tab.value}
+                        suppressHydrationWarning={isCorrectedBeforePaint}
                         value={tab.value}
                     >
                         {isMounted && (
@@ -128,19 +149,25 @@ export function PageTabs<TValue extends string>({
     );
 }
 
+export function PendingUrlPageTabs<TValue extends string>(
+    properties: AddressedTabsProperties<TValue>,
+) {
+    const isClient = useIsClient();
+    const [isFromServer] = useState(!isClient);
+    return isFromServer ? (
+        <CorrectedPageTabs {...properties} />
+    ) : (
+        <UrlPageTabs {...properties} />
+    );
+}
+
 export function UrlPageTabs<TValue extends string>({
     className,
     defaultValue,
     keepsOpenedTabs,
     searchParameter,
     tabs,
-}: {
-    className?: string;
-    defaultValue: TValue;
-    keepsOpenedTabs?: boolean;
-    searchParameter: string;
-    tabs: readonly PageTab<TValue>[];
-}) {
+}: AddressedTabsProperties<TValue>) {
     const searchParameters = useSearchParams();
     const search = searchParameters.toString();
     const requested = searchParameters.get(searchParameter);
@@ -159,6 +186,44 @@ export function UrlPageTabs<TValue extends string>({
             tabs={tabs}
             value={chosen?.search === search ? chosen.value : addressed}
         />
+    );
+}
+
+function CorrectedPageTabs<TValue extends string>({
+    className,
+    defaultValue,
+    searchParameter,
+    tabs,
+}: AddressedTabsProperties<TValue>) {
+    const search = useSyncExternalStore(
+        subscribeToNothing,
+        () => window.location.search,
+        () => '',
+    );
+    const requested = new URLSearchParams(search).get(searchParameter);
+    const value =
+        tabs.find((tab) => tab.value === requested)?.value ?? defaultValue;
+    return (
+        <>
+            <PageTabs
+                className={className}
+                defaultValue={defaultValue}
+                isCorrectedBeforePaint
+                searchParameter={searchParameter}
+                tabs={tabs.map((tab) =>
+                    tab.value === defaultValue
+                        ? tab
+                        : { ...tab, content: <UnknownTabContent /> },
+                )}
+                value={value}
+            />
+            <script
+                dangerouslySetInnerHTML={{
+                    __html: `(${showAskedTab.toString()})(${JSON.stringify(searchParameter)})`,
+                }}
+                suppressHydrationWarning
+            />
+        </>
     );
 }
 
@@ -182,4 +247,25 @@ function stayOnPage(event: MouseEvent): void {
     const opensElsewhere =
         event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
     if (!opensElsewhere) event.preventDefault();
+}
+
+function stopNothing(): void {
+    return;
+}
+
+function subscribeToNothing(): () => void {
+    return stopNothing;
+}
+
+function UnknownTabContent() {
+    return (
+        <Card>
+            <CardContent className="flex min-h-80 flex-col gap-4">
+                <Skeleton className="h-5 w-40 max-w-full" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-4/5" />
+                <Skeleton className="h-4 w-3/5" />
+            </CardContent>
+        </Card>
+    );
 }

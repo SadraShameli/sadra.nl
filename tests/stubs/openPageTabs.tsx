@@ -12,6 +12,10 @@ export function PageTabs({ tabs }: OpenPageTabsProperties) {
     ));
 }
 
+export function PendingUrlPageTabs({ tabs }: OpenPageTabsProperties) {
+    return <PageTabs tabs={tabs} />;
+}
+
 export function UrlPageTabs({ tabs }: OpenPageTabsProperties) {
     return <PageTabs tabs={tabs} />;
 }

@@ -60,7 +60,6 @@ import {
     PayoutSizeSweepResultKind,
     type PayoutSizeSweepRow,
     type PersonalPayoutOverrideWarning,
-    personalPayoutOverrideWarningText,
     ReconstructionErrorReason,
     RetainedCushionBasis,
     type RulebookParameters,
@@ -291,6 +290,10 @@ const PRICED_TRIGGER: CumulativePayoutTriggerAssumption = {
         url: 'https://example.test/policy',
     },
 };
+
+function bestDayLabel(): Element | null {
+    return document.querySelector('label[for="payout-planner-cycle-best-day"]');
+}
 
 function fromStateRowWithoutStandardErrors(
     row: PayoutSizeSweepRow,
@@ -594,16 +597,16 @@ describe('PayoutPlannerView (PT-31e)', () => {
         { balance: 50_000, isOptional: true },
         { balance: 53_000, isOptional: false },
     ])(
-        'marks the best day as optional only while there is no profit: $balance',
+        'asks for the best day beside the balance only while there is profit: $balance',
         ({ balance, isOptional }) => {
             searchState.query = `${PayoutPlannerUrlParameter.Balance}=${balance}`;
             render(<PayoutPlannerView />);
 
-            expect(
-                document
-                    .querySelector('label[for="payout-planner-cycle-best-day"]')
-                    ?.textContent.includes('(optional)'),
-            ).toBe(isOptional);
+            expect(bestDayLabel() === null).toBe(isOptional);
+            openMoreFields();
+            expect(bestDayLabel()?.textContent.includes('(optional)')).toBe(
+                isOptional,
+            );
         },
     );
 
@@ -664,6 +667,17 @@ describe('PayoutPlannerView (PT-31e)', () => {
             }),
         );
         return sectionText('Payout amounts compared');
+    }
+
+    function openMoreFields() {
+        act(() => {
+            [...container.querySelectorAll('button')]
+                .find(
+                    ({ textContent }) =>
+                        textContent === 'More about this account',
+                )
+                ?.click();
+        });
     }
 
     function typeInto(id: string, value: string) {
@@ -790,6 +804,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             ],
         ])('keeps %s of %s in view and says what is wrong', (id, text, why) => {
             render(<PayoutPlannerView />);
+            openMoreFields();
             typeInto(id, text);
             const field = inputById(container, id);
             expect(field.value).toBe(text);
@@ -915,7 +930,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 'You can ask for a payout.',
             );
             expect(readiness.textContent).toContain(
-                'Cushion that stays: $2,000 (from your rulebook)',
+                'Cushion that stays: $2,000 (from the rules)',
             );
             expect(
                 statStripValue(readiness, 'Highest possible')?.textContent,
@@ -969,7 +984,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             const readiness = sectionText('Can you ask for a payout?');
             expect(readiness).toContain(
-                'Cushion that stays: $500 (from your rulebook)',
+                'Cushion that stays: $500 (from the rules)',
             );
             expect(readiness).toContain(
                 'below the standard cushion of $2,000 after a payout. Your',
@@ -983,7 +998,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             render(<PayoutPlannerView />);
 
             expect(sectionText('Can you ask for a payout?')).not.toContain(
-                '. Your rulebook allows it.',
+                '. The standard rules allow it.',
             );
         });
 
@@ -1001,12 +1016,13 @@ describe('PayoutPlannerView (PT-31e)', () => {
             );
         });
 
-        it('states the day gate wait for an account that has not met it', () => {
+        it('counts the open points once and leaves the missing days to the list', () => {
             render(<PayoutPlannerView />);
 
-            expect(sectionText('Can you ask for a payout?')).toContain(
-                'Needs 5 more payout days',
-            );
+            const readiness = sectionText('Can you ask for a payout?');
+            expect(readiness).toMatch(/Not ready: \d+ open points/);
+            expect(readiness).not.toContain('payout days');
+            expect(sectionText('Your next payout')).toContain('5 days left');
         });
 
         it('does not claim that no profit or time can reach a funded-consistency block', () => {
@@ -1019,7 +1035,6 @@ describe('PayoutPlannerView (PT-31e)', () => {
             expect(sectionText('Your next payout')).toContain(
                 'One day has too large a part of the profit (consistency rule)',
             );
-            expect(readiness).toContain('Needs more profit or time');
             expect(readiness).not.toContain(
                 'This payout is no longer possible',
             );
@@ -1037,23 +1052,17 @@ describe('PayoutPlannerView (PT-31e)', () => {
             `${PayoutPlannerUrlParameter.Peak}=57000`,
         ].join('&');
 
-        it('unlocks the field from the first payout taken on and asks for it without a verdict or a size', () => {
+        it('shows the field from the first payout taken on and asks for it without a verdict or a size', () => {
             searchState.query = LATER_PAYOUT_QUERY;
             render(<PayoutPlannerView />);
-            expect(container.querySelector(FIELD)).toHaveProperty(
-                'disabled',
-                true,
-            );
+            expect(container.querySelector(FIELD)).toBeNull();
             expect(sectionText('Can you ask for a payout?')).toContain(
                 'Payout',
             );
 
             typeInto('payout-planner-payouts-taken', '1');
 
-            expect(container.querySelector(FIELD)).toHaveProperty(
-                'disabled',
-                false,
-            );
+            expect(container.querySelector(FIELD)).not.toBeNull();
             const readiness = sectionText('Can you ask for a payout?');
             expect(readiness).toContain(NEEDED);
             expect(readiness).not.toContain('Payout');
@@ -1176,10 +1185,10 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 sectionOf('Your next payout').querySelector(SKELETON),
             ).toBeNull();
             expect(text).toContain('Days until the next payout');
-            expect(text).toContain('12.3 days ± 0.5');
+            expect(text).toContain('12.3 days\u{A0}±\u{A0}0.5');
             expect(text).toContain('Chance to lose the account first');
             expect(text).not.toContain('before the first payout');
-            expect(text).toContain('25% ± 1%');
+            expect(text).toContain('25%\u{A0}±\u{A0}1%');
         });
 
         it('shows no days for an already-eligible projection (PT-68c, F-V18)', () => {
@@ -1203,7 +1212,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             const text = sectionText('Your next payout');
             expect(text).not.toContain('Days until the next payout');
             expect(text).not.toContain('0.0 days');
-            expect(text).not.toContain('± 0');
+            expect(text).not.toContain('±\u{A0}0');
         });
 
         it('shows no simulated trial count and no zero loss figure for an already-eligible projection', () => {
@@ -1264,7 +1273,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             finish('outlook', outlookResult());
 
             const text = sectionText('Your next payout');
-            expect(text).toContain('12.3 days ± 0.5');
+            expect(text).toContain('12.3 days\u{A0}±\u{A0}0.5');
             expect(text).toContain('100 of 200 simulations got a payout (50%)');
         });
 
@@ -1286,6 +1295,8 @@ describe('PayoutPlannerView (PT-31e)', () => {
             );
         });
 
+        const ASK_NOW = 'Ask for $500 now';
+
         it('shows the requested amount, the gap with its standard error and a within-noise label for the stake comparison', () => {
             searchState.query = READY_QUERY;
             render(<PayoutPlannerView />);
@@ -1294,13 +1305,13 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             const text = sectionText('Your next payout');
             expect(text).toContain('Ask for it now or keep trading');
-            expect(
-                statStripValue(container, 'Ask for it now')?.textContent,
-            ).toBe('$1,500 ± $80');
-            expect(statStripValue(container, 'Keep trading')?.textContent).toBe(
-                '$1,450 ± $80',
+            expect(statStripValue(container, ASK_NOW)?.textContent).toBe(
+                '$1,500\u{A0}±\u{A0}$80',
             );
-            expect(text).toContain('+$50 ± $113');
+            expect(statStripValue(container, 'Keep trading')?.textContent).toBe(
+                '$1,450\u{A0}±\u{A0}$80',
+            );
+            expect(text).toContain('+$50\u{A0}±\u{A0}$113');
             expect(text).toContain('too small to say which is better');
         });
 
@@ -1340,10 +1351,10 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             const text = sectionText('Payout amounts compared');
             expect(text).toContain(
-                'Calculated for a new account with your rulebook, not with the balance above.',
+                'Calculated for a new account with the standard rules, not with the balance above.',
             );
             expect(text).toContain(
-                'Calculated for a new account with your rulebook, not with the balance above.',
+                'Calculated for a new account with the standard rules, not with the balance above.',
             );
             expect(text).toContain('This is a calculation, not advice.');
         });
@@ -1365,7 +1376,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 ),
             ];
             const documentedText = rows.find((row) =>
-                row.textContent.includes('Your rule'),
+                row.textContent.includes('Standard rule'),
             )?.textContent;
             const winnerText = rows.find((row) =>
                 row.textContent.includes('Highest net'),
@@ -1400,20 +1411,35 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 'Counting only what is paid out, another amount comes first.',
             );
             expect(text).toContain(
-                `${formatWholeOrCentsCurrency(winner.requestSize)} gives the highest net, but also loses the account more often than your own $500.`,
+                `${formatWholeOrCentsCurrency(winner.requestSize)} gives the highest net, but also loses the account more often than the standard $500.`,
             );
         });
 
-        it('warns about the mid-size danger zone when the optimum is a mid-size request', () => {
-            render(<PayoutPlannerView />);
-            const documented = documentedRow();
-            const winner = rowWith(documented, { requestSize: 1500 });
-            finish('sweep', sweepResult({ winner }));
+        it.each([
+            [1, 'The chance to lose the account is about the same.'],
+            [6, 'also loses the account more often'],
+            [6, 'In this simulation $1,500 loses the account more often than'],
+        ])(
+            'judges a chance to lose that is %s standard errors higher by the margin: %s',
+            (errors, sentence) => {
+                const documented = documentedRow();
+                const { standardError, value } =
+                    documented.out.estimates.fundedBustProbability;
+                const winner = rowWith(documented, {
+                    bust: value + errors * standardError,
+                    requestSize: 1500,
+                });
+                render(<PayoutPlannerView />);
+                finish(
+                    'sweep',
+                    sweepResult({ rows: [documented, winner], winner }),
+                );
 
-            expect(sectionText('Payout amounts compared')).toContain(
-                'Payouts from $1,000 to $2,000 leave little cushion, so many accounts are lost.',
-            );
-        });
+                expect(sectionText('Payout amounts compared')).toContain(
+                    sentence,
+                );
+            },
+        );
 
         it('does not warn when the optimum is the documented rule', () => {
             render(<PayoutPlannerView />);
@@ -1421,7 +1447,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             const text = sectionText('Payout amounts compared');
             expect(text).toContain(
-                'Your own payout amount gives the highest net.',
+                'The standard payout amount gives the highest net.',
             );
             expect(text).not.toContain('Mid-size requests');
             expect(text).not.toContain('higher bust probability');
@@ -1485,9 +1511,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             expect(text).toContain(
                 'Your amount of $6,000 leaves little cushion',
             );
-            expect(text).toContain(
-                '$300 with payouts of $6,000, $400 with $1,000; chance to lose the account 60% and 20%; $2,000 stays in the account (from your rulebook).',
-            );
+            expect(text).not.toContain('with payouts of $6,000');
         });
 
         it('omits the override note when the sweep has no personal override', () => {
@@ -1564,7 +1588,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             const rows = bodyRows();
             expect(rows).toHaveLength(BASE_OPTIMUM.rows.length);
             expect(
-                rows.some((row) => row.textContent.includes('Your rule')),
+                rows.some((row) => row.textContent.includes('Standard rule')),
             ).toBe(true);
             expect(
                 rows.some((row) => row.textContent.includes('Highest net')),
@@ -1585,17 +1609,17 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 throw new Error('expected a fresh sweep row');
             }
             const row = bodyRows().find((candidate) =>
-                candidate.textContent.includes('Your rule'),
+                candidate.textContent.includes('Standard rule'),
             );
             const { estimates } = documented.out;
             expect(row?.cells[1]?.textContent).toContain(
-                `± ${formatCurrency(estimates.expectedMonthlyNet.standardError)}`,
+                `±\u{A0}${formatCurrency(estimates.expectedMonthlyNet.standardError)}`,
             );
             expect(row?.cells[2]?.textContent).toContain(
-                `± ${formatPercent(estimates.fundedBustProbability.standardError)}`,
+                `±\u{A0}${formatPercent(estimates.fundedBustProbability.standardError)}`,
             );
             expect(row?.cells[3]?.textContent).toContain(
-                `± ${formatCurrency(estimates.expectedMonthlyRealizedNet.standardError)}`,
+                `±\u{A0}${formatCurrency(estimates.expectedMonthlyRealizedNet.standardError)}`,
             );
         });
 
@@ -1624,7 +1648,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             finish('sweep', sweepResult({ rows }));
 
             const row = bodyRows().find((candidate) =>
-                candidate.textContent.includes('Your rule'),
+                candidate.textContent.includes('Standard rule'),
             );
             expect(row?.cells[1]?.textContent).toContain(formatCurrency(1234));
             expect(row?.cells[1]?.textContent).not.toContain('±');
@@ -1634,7 +1658,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
     describe('the engine optimum against the documented size carries its noise (PT-98, F-123)', () => {
         const WITHIN_NOISE_TEXT =
-            'gives the highest net, but your own $500 is about equally good.';
+            'gives the highest net, but the standard $500 is about equally good.';
 
         it('says a winner within the noise of the documented size is the same size', () => {
             const text = renderSweepOptimum({
@@ -1815,7 +1839,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             const text = container.textContent;
             expect(text).toContain('win rate 40%');
             expect(text).toContain(
-                'Risk $250, take profit $500, win rate 40%, reward to risk 2:1, up to 4 trades a day, cushion $2,000, 2,000 simulations of 60 days (number 42).',
+                'Risk $250, take profit $500, win rate 40%, reward to risk 2:1, up to 4 trades a day, cushion $2,000, 2,000 simulations of 60 days.',
             );
             expect(text).toContain('2,000 simulations');
         });
@@ -2099,7 +2123,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             render(<PayoutPlannerView />);
 
             const readiness = sectionText('Can you ask for a payout?');
-            expect(readiness).toContain('Needs 5 more payout days');
+            expect(readiness).toContain('Not ready: ');
             expect(readiness).toContain(
                 'The firm moves an account to live once it has paid you $20,000 in total (https://example.invalid/rule, 26 Sep 2026). Payouts you already had are not counted here.',
             );
@@ -2474,40 +2498,12 @@ describe('PayoutPlannerView (PT-31e)', () => {
             render(<PayoutPlannerView />);
 
             const readiness = sectionText('Can you ask for a payout?');
-            expect(readiness).toContain('Needs 5 more payout days');
+            expect(readiness).toContain('Not ready: ');
             expect(readiness).toContain(
                 TOOL_PAGES_TEXT.t(
                     'payoutPlanner.readiness.liveTriggersNotChecked',
                 ),
             );
-        });
-    });
-
-    describe('the outside-the-safe-band paragraph prints the one warning text (PT-19i LOW b)', () => {
-        it('prints personalPayoutOverrideWarningText with both request sizes and the credit-inclusive monthly net', () => {
-            searchState.query = `${PayoutPlannerUrlParameter.RequestSize}=6000`;
-            render(<PayoutPlannerView />);
-            const warning = {
-                horizonDays: 252,
-                optimumBustProbability: 0.2,
-                optimumMonthlyNet: 400,
-                optimumRequestSize: 1000,
-                overrideBustProbability: 0.6,
-                overrideMonthlyNet: 300,
-                overrideRequestSize: 6000,
-                retainedCushion: 2000,
-                retainedCushionBasis: RetainedCushionBasis.RulebookSize,
-                startBasis: StartBasis.Fresh,
-                trials: 2000,
-            };
-
-            finish('sweep', sweepResultWithOverride(0.6, warning));
-
-            const text = sectionText('Payout amounts compared');
-            expect(text).toContain(
-                personalPayoutOverrideWarningText(ENGINE_TEXT, warning),
-            );
-            expect(text).toContain('not advice');
         });
     });
 });

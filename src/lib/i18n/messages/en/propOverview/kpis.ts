@@ -27,7 +27,7 @@ export const propOverviewKpisMessages = {
     },
     funding: {
         detail: 'Not your own money. Evals: {amount} in {count, plural, one {{count, number} account} other {{count, number} accounts}}.',
-        label: 'Total account size',
+        label: 'Total size of funded accounts',
     },
     net: {
         label: 'Net',

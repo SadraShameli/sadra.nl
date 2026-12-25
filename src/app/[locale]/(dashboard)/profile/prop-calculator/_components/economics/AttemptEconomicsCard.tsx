@@ -12,15 +12,23 @@ import {
     type AttemptEconomicsCardModel,
     type AttemptEconomicsDecompositionRow,
     attemptEconomicsLabels,
+    AttemptEconomicsRowId,
 } from './attemptEconomicsModel';
+
+const EVAL_ROWS: ReadonlySet<AttemptEconomicsRowId> = new Set([
+    AttemptEconomicsRowId.BreakevenPassRate,
+    AttemptEconomicsRowId.PerAttemptPass,
+]);
 
 interface AttemptEconomicsCardProperties {
     fundedHorizonDays: number;
+    hasEval: boolean;
     model: AttemptEconomicsCardModel | null;
 }
 
 export default function AttemptEconomicsCard({
     fundedHorizonDays,
+    hasEval,
     model,
 }: AttemptEconomicsCardProperties) {
     const headingId = useId();
@@ -42,22 +50,24 @@ export default function AttemptEconomicsCard({
                     items={(model === null
                         ? pendingRows(toolText, fundedHorizonDays)
                         : (model.decomposition ?? [])
-                    ).map((row) => ({
-                        id: row.id,
-                        info: row.infoText,
-                        label: row.label,
-                        value:
-                            model === null ? (
-                                <SkeletonText className="w-40" />
-                            ) : (
-                                <ValueOrMissing
-                                    reason={toolsText.t(
-                                        'missingReason.simulatedFinite',
-                                    )}
-                                    value={row.valueText}
-                                />
-                            ),
-                    }))}
+                    )
+                        .filter(({ id }) => hasEval || !EVAL_ROWS.has(id))
+                        .map((row) => ({
+                            id: row.id,
+                            info: row.infoText,
+                            label: row.label,
+                            value:
+                                model === null ? (
+                                    <SkeletonText className="w-40" />
+                                ) : (
+                                    <ValueOrMissing
+                                        reason={toolsText.t(
+                                            'missingReason.simulatedFinite',
+                                        )}
+                                        value={row.valueText}
+                                    />
+                                ),
+                        }))}
                     layout={DetailListLayout.Stacked}
                 />
             )}

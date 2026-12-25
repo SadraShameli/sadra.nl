@@ -18,8 +18,10 @@ export const dutchRulebookViewMessages: Translated<
         value: '<own>{value}</own>, standaard {standard}',
     },
     empty: {
+        example: 'Bijv. {value}',
         notSet: 'Niet ingesteld',
         off: 'Uit',
+        short: 'Leeg',
     },
     eval: {
         ladderSource: 'Risico per stap',
@@ -40,10 +42,11 @@ export const dutchRulebookViewMessages: Translated<
     hazard: {
         info: 'Hoe vaak een firm een account na een payout live zet. Dit is je eigen schatting, want geen enkele firm publiceert het. Het telt mee in alle berekeningen voor accounts bij die firm.',
         measured:
-            'Uit je eigen accounts: {rate} ({moved} gingen live na {payouts, select, 1 {1 payout} other {{payouts} payouts}}).',
+            'Uit je eigen accounts: {rate} ({moved, plural, one {{moved, number} ging} other {{moved, number} gingen}} live na {payouts, select, 1 {1 payout} other {{payouts} payouts}}).',
         measuredWithRecorded:
-            'Uit je eigen accounts: {rate} ({moved} gingen live na {payouts, select, 1 {1 payout} other {{payouts} payouts}}, {recorded}).',
-        notMeasured: 'Niet bekend uit je eigen accounts: {reason}',
+            'Uit je eigen accounts: {rate} ({moved, plural, one {{moved, number} ging} other {{moved, number} gingen}} live na {payouts, select, 1 {1 payout} other {{payouts} payouts}}, {recorded}).',
+        noAccounts: 'Nog geen accounts bij deze firm.',
+        notMeasured: 'Niet bekend uit je eigen accounts: {reason}.',
         outdatedDetail:
             'Je kasboek kon niet worden vernieuwd, dus je kunt deze cijfers nu niet gebruiken.',
         outdatedTitle: 'Deze cijfers kunnen verouderd zijn',
@@ -65,7 +68,7 @@ export const dutchRulebookViewMessages: Translated<
             'eval-risk': 'Risico per evaltrade',
             'funded-risk': 'Risico per funded trade',
             'funded-take-profit': 'Take profit, funded',
-            'max-trades-per-window': 'Trades per venster, hoogstens',
+            'max-trades-per-window': 'Trades per tijdvak, hoogstens',
         },
         imported: 'Ingevuld. Sla het regelboek op om het te bewaren.',
         info: 'Neemt het risico en het aantal trades over uit “{plan}”. Er verandert niets tot je opslaat.',
@@ -79,6 +82,7 @@ export const dutchRulebookViewMessages: Translated<
             scaled: 'Je wint nog steeds {reward} per trade.',
         },
         openPlans: 'Tradingplannen openen',
+        same: 'Je regelboek heeft dezelfde waarden als “{plan}”. Er is niets om over te nemen.',
         title: 'De instellingen van je tradingplan gebruiken',
         unreadable: '“{plan}” kon niet worden gelezen',
         unreadableDetail: 'Open eerst het tradingplan en sla het opnieuw op.',

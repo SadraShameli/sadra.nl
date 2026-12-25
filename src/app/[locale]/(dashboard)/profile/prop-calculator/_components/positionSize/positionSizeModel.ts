@@ -34,7 +34,7 @@ import {
     type TradingFirm,
     TradingPhase,
 } from '~/lib/prop-calculator';
-import { type RiskDisplayUnit } from '~/lib/prop-calculator/advisor';
+import { RiskDisplayUnit } from '~/lib/prop-calculator/advisor';
 import { feeEquivalentTradeRisk } from '~/lib/prop-calculator/economics';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
@@ -42,6 +42,7 @@ export enum PositionSizeOutcome {
     BelowOneContractEval = 'below-one-contract-eval',
     BelowOneContractRefused = 'below-one-contract-refused',
     Capped = 'capped',
+    NoRoomToday = 'no-room-today',
     Placed = 'placed',
 }
 
@@ -84,10 +85,11 @@ export interface PositionSizeResult {
     refusal: null | string;
     riskDisplay: RiskDisplayFormatted;
     roomDollars: Dollars | null;
+    roomWarning: null | string;
     siblingInstrument: SiblingInstrumentRiskResult;
 }
 
-const POINTS_DISPLAY_DECIMALS = 4;
+const POINTS_DISPLAY_DECIMALS = 2;
 
 export function formatPoints(format: LocaleFormat, value: number): string {
     return format.number(value, POINTS_DISPLAY_DECIMALS);
@@ -133,7 +135,11 @@ export function positionSizeFor(
     engineText: EngineText,
     input: PositionSizeInput,
 ): PositionSizeResult {
-    const { phase, risk } = input;
+    const { phase, roomDollars } = input;
+    const isLimitedByRoom = roomDollars !== null && roomDollars < input.risk;
+    const risk = isLimitedByRoom
+        ? dollars(Math.max(0, roomDollars))
+        : input.risk;
     const instrument = INSTRUMENTS[input.instrument];
     const positionSizing: PositionSizingConfig = {
         instrument,
@@ -141,13 +147,19 @@ export function positionSizeFor(
     };
     const cap = contractCap(input, positionSizing);
     const sized = contractsAtStop(risk, positionSizing, cap);
+    const isRoomTooSmall =
+        isLimitedByRoom &&
+        sized.fittingContracts === 0 &&
+        contractsAtStop(input.risk, positionSizing, cap).fittingContracts > 0;
     const { contracts: placedContracts, fittingContracts, isCapped } = sized;
     const minStopAtCap = pointsOrNull(
         cap === null ? null : minStopPoints(risk, cap, instrument.pointValue),
     );
     const exactRiskStop = exactRiskStopFor(risk, placedContracts, instrument);
-    const outcome = outcomeOf(fittingContracts, isCapped, phase);
-    const feeEquivalentRisk = feeEquivalentRiskFor(input);
+    const outcome = isRoomTooSmall
+        ? PositionSizeOutcome.NoRoomToday
+        : outcomeOf(fittingContracts, isCapped, phase);
+    const feeEquivalentRisk = feeEquivalentRiskFor({ ...input, risk });
     const siblingInstrument = siblingInstrumentRisk({
         contracts: placedContracts,
         instrument,
@@ -168,11 +180,17 @@ export function positionSizeFor(
                 text,
                 engineText,
                 outcome,
-                risk,
+                input.risk,
                 positionSizing,
             ),
             ...(isCapped
-                ? cappedNotes(text, input, fittingContracts, cap, exactRiskStop)
+                ? cappedNotes(
+                      text,
+                      { ...input, risk },
+                      fittingContracts,
+                      cap,
+                      exactRiskStop,
+                  )
                 : exactStopNotes(
                       text,
                       risk,
@@ -189,7 +207,7 @@ export function positionSizeFor(
             outcome === PositionSizeOutcome.BelowOneContractRefused
                 ? simInputsSizingIssue({
                       instrument: input.instrument,
-                      riskPerTrade: risk,
+                      riskPerTrade: input.risk,
                       stopPoints: input.stopPoints,
                   })
                 : null,
@@ -198,7 +216,23 @@ export function positionSizeFor(
             evAtStake: null,
             feeEquivalent: feeEquivalentRisk,
         }),
-        roomDollars: input.roomDollars,
+        roomDollars,
+        roomWarning:
+            isLimitedByRoom && fittingContracts > 0
+                ? text.t('positionSize.note.limitedByRoom', {
+                      risk: text.format.wholeOrCentsCurrency(input.risk),
+                      room: text.format.wholeOrCentsCurrency(roomDollars),
+                  })
+                : isRoomTooSmall
+                  ? text.t('positionSize.status.noRoomToday', {
+                        contractRisk: formatOneContractRisk(
+                            engineText,
+                            positionSizing,
+                        ),
+                        room: text.format.wholeOrCentsCurrency(roomDollars),
+                        symbol: instrument.symbol,
+                    })
+                  : null,
         siblingInstrument,
     };
 }
@@ -246,6 +280,15 @@ export function positionSizeStatusText(
                 phase: input.phase,
             });
         }
+        case PositionSizeOutcome.NoRoomToday: {
+            return t('positionSize.status.noRoomToday', {
+                contractRisk,
+                room: format.wholeOrCentsCurrency(
+                    result.roomDollars ?? dollars(0),
+                ),
+                symbol,
+            });
+        }
         case PositionSizeOutcome.Placed: {
             return t('positionSize.status.placed', {
                 ...placement,
@@ -257,6 +300,14 @@ export function positionSizeStatusText(
             });
         }
     }
+}
+
+export function positionSizeUnits(
+    phase: TradingPhase,
+): readonly RiskDisplayUnit[] {
+    return phase === TradingPhase.Eval
+        ? [RiskDisplayUnit.AccountDollars, RiskDisplayUnit.FeeEquivalent]
+        : [RiskDisplayUnit.AccountDollars];
 }
 
 export function siblingInstrumentSeverityText(
@@ -285,7 +336,7 @@ export function siblingInstrumentText(
     result: PositionSizeResult,
 ): null | string {
     const { sibling, siblingRisk } = result.siblingInstrument;
-    return sibling === null || siblingRisk === null
+    return sibling === null || siblingRisk === null || result.contracts === 0
         ? null
         : t('positionSize.sibling.risk', {
               contracts: String(result.contracts),
@@ -317,7 +368,7 @@ function belowOneContractNotes(
         t('positionSize.note.belowOneContract', {
             contractRisk: formatOneContractRisk(engineText, positionSizing),
             risk: format.wholeOrCentsCurrency(risk),
-            stop: formatPoints(format, positionSizing.stopPoints),
+            stop: format.exact(positionSizing.stopPoints),
             symbol: positionSizing.instrument.symbol,
         }),
     ];
@@ -336,7 +387,7 @@ function cappedNotes(
         cap: String(cap),
         fitting: String(fittingContracts),
         phase: input.phase,
-        stop: formatPoints(format, input.stopPoints),
+        stop: format.exact(input.stopPoints),
         symbol,
         tickRisk: format.wholeOrCentsCurrency(exactRiskStop.riskAtTickStop),
         tickStop: formatPoints(format, exactRiskStop.tickPoints),

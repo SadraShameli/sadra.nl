@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
     fundedTierOptions,
     positionSizeFor,
-    siblingInstrumentSeverityText,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/positionSize/positionSizeModel';
 import {
     decodePositionSize,
@@ -1489,7 +1488,7 @@ describe('adviceValueRequestOf (PT-67 steps 1 and 2)', () => {
 });
 
 describe('valueRunNoteOf (PT-67 review)', () => {
-    it('states the run size, the seed, the horizon and an assumed zero rebuy lag as optimistic', () => {
+    it('states the run size, the horizon and an assumed zero rebuy lag as optimistic', () => {
         const request = readyRequestOf(valueRequestInputOf());
 
         const note = valueRunNoteOf(
@@ -1500,9 +1499,8 @@ describe('valueRunNoteOf (PT-67 review)', () => {
         );
 
         expect(note).toContain('2,000 simulations');
-        expect(note).toContain('number 42');
         expect(note).toContain(
-            '2,000 simulations (number 42) of 252 funded days and up to 150 eval days; a new account on the same day; commission $0 per trade.',
+            '2,000 simulations of 252 funded days and up to 150 eval days; a new account on the same day; commission $0 per trade.',
         );
         expect(note).toContain('funded days and up to');
     });
@@ -1516,7 +1514,7 @@ describe('valueRunNoteOf (PT-67 review)', () => {
         expect(
             valueRunNoteOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, request, null),
         ).toContain(
-            '2,000 simulations (number 42) of 252 funded days and up to 150 eval days; 4 days until a new account; commission $0 per trade.',
+            '2,000 simulations of 252 funded days and up to 150 eval days; 4 days until a new account; commission $0 per trade.',
         );
     });
 });
@@ -2459,9 +2457,8 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
                 dailyLossRoom: 900,
             },
         );
-        expect(spent.inline?.siblingSeverityText).toContain(
-            'That is more than you may still lose today.',
-        );
+        expect(spent.inline?.contracts).toBe(0);
+        expect(spent.inline?.fittingSibling).toBeNull();
         expect(queryOf(spent.href).get(PositionSizeUrlParameter.Room)).toBe(
             '0',
         );
@@ -2473,9 +2470,7 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
             ENGINE_TEXT,
             decoded,
         );
-        expect(siblingInstrumentSeverityText(TOOL_PAGES_TEXT, onPage)).toBe(
-            spent.inline?.siblingSeverityText,
-        );
+        expect(onPage.contracts).toBe(spent.inline?.contracts);
     });
 
     it('floors a room that is not whole cents so the card and the page judge the same room (F-V31)', () => {

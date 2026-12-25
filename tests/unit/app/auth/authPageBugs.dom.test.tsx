@@ -121,7 +121,7 @@ describe('account page bugs', () => {
         },
         {
             Page: ForgotPasswordPage,
-            text: 'send you a reset link',
+            text: 'to get a reset link',
             title: 'Forgot password?',
         },
         {
@@ -183,17 +183,28 @@ describe('account page bugs', () => {
 
 describe('log in after a page that needs an account', () => {
     it.each([
-        { callbackUrl: '/profile', page: 'Overview' },
-        { callbackUrl: '/nl/profile/lifting/history', page: 'History' },
-        { callbackUrl: CALLBACK_URL, page: 'Prop accounts' },
+        { back: routes.home, callbackUrl: '/profile', page: 'Overview' },
+        {
+            back: routes.home,
+            callbackUrl: '/nl/profile/lifting/history',
+            page: 'History',
+        },
+        {
+            back: routes.propCalculator.index,
+            callbackUrl: CALLBACK_URL,
+            page: 'Prop accounts',
+        },
     ])(
-        'names $page and links to the free tools',
-        async ({ callbackUrl, page }) => {
+        'names $page and leads back to $back',
+        async ({ back, callbackUrl, page }) => {
             const html = await htmlOf(
                 <LoginPage searchParams={Promise.resolve({ callbackUrl })} />,
             );
             expect(html).toContain(`Log in to open ${page}.`);
-            expect(linksIn(html)).toContain(routes.propCalculator.index);
+            expect(linksIn(html)).toContain(back);
+            expect(linksIn(html).includes(routes.propCalculator.index)).toBe(
+                back === routes.propCalculator.index,
+            );
         },
     );
 
@@ -219,7 +230,7 @@ describe('sign-in problem page', () => {
         ['FAILED_TO_GET_USER_INFO', 'Log in first, then open the link'],
         ['please_restart_the_process', 'took too long or was interrupted'],
         ['state_mismatch', 'took too long or was interrupted'],
-        ['unable_to_create_user', 'We could not log you in. Please try again.'],
+        ['unable_to_create_user', 'Could not log you in. Please try again.'],
         ['Configuration', 'Logging in does not work right now'],
         ['CredentialsSignin', 'Invalid email or password.'],
         ['email_send', 'Could not send the login email. Please try again.'],
@@ -235,7 +246,7 @@ describe('sign-in problem page', () => {
         ['OAuthSignInError', 'Could not open Google or GitHub.'],
         ['rate_limited', 'Too many requests.'],
         ['SessionRequired', 'Please log in to continue.'],
-        ['sign_in', 'We could not log you in. Please try again.'],
+        ['sign_in', 'Could not log you in. Please try again.'],
         ['something_else', 'Something went wrong. Try again.'],
     ])('explains %s and leads back to sign in', async (error, message) => {
         const html = await problemHtml({ error });
@@ -297,7 +308,7 @@ describe('browser tab titles', () => {
         ['/login/email/page', 'Log in by email'],
         ['/login/page', 'Log in'],
         ['/signup/page', 'Sign up'],
-        ['/verify-request/page', 'Email link'],
+        ['/verify-request/page', 'Check your email'],
     ])('names %s', async (path, title) => {
         const page = await PAGE_MODULES[path]?.();
         expect(await page?.generateMetadata(searchOf({}))).toEqual({ title });

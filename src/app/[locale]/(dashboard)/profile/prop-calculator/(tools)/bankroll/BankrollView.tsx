@@ -70,32 +70,35 @@ function BankrollTool({ search }: { readonly search: string }) {
     return (
         <>
             <ToolPageHeading pageQuery={query} toolId={ToolId.Bankroll} />
-            <div className="mb-10 flex flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <InputsSummary />
                 <RulebookSourceNotice source={rulebookSource} />
-                <p className="m-0 text-sm text-pretty text-ink-muted">
-                    <PayoutBasisText
-                        basis={{
-                            cushion: state.plan.resolveRetainedCushion(
-                                variant.policy.retainedCushionRequest ??
-                                    undefined,
-                            ),
-                            isEntered: state.payoutRequestSize !== null,
-                            payout: Math.max(
-                                state.payoutRequestSize ??
-                                    rulebook.payout.requestCents /
-                                        CENTS_PER_DOLLAR,
-                                minimumPayoutRequest(state.plan),
-                            ),
-                            source: rulebookSource,
-                        }}
-                        isRulebookLoading={
-                            status === ToolRulebookStatus.Loading
-                        }
-                    />
-                </p>
-                <SetupCard fields={fields} />
+                <SetupCard
+                    fields={fields}
+                    payoutBasis={
+                        <PayoutBasisText
+                            basis={{
+                                cushion: state.plan.resolveRetainedCushion(
+                                    variant.policy.retainedCushionRequest ??
+                                        undefined,
+                                ),
+                                isEntered: state.payoutRequestSize !== null,
+                                payout: Math.max(
+                                    state.payoutRequestSize ??
+                                        rulebook.payout.requestCents /
+                                            CENTS_PER_DOLLAR,
+                                    minimumPayoutRequest(state.plan),
+                                ),
+                                source: rulebookSource,
+                            }}
+                            isRulebookLoading={
+                                status === ToolRulebookStatus.Loading
+                            }
+                        />
+                    }
+                />
                 <PageTabs
+                    className="-mt-1 gap-5"
                     defaultValue={BankrollTab.LookAhead}
                     keepsOpenedTabs
                     tabs={[

@@ -78,7 +78,7 @@ export function PlaybackControls({
             <Button
                 aria-label={t(isPlaying ? 'pause' : 'play')}
                 className={cn(
-                    'app-recording__play-pause size-15 selected-pill p-0 hover:selected-pill active:scale-95 dark:hover:bg-camel',
+                    'app-recording__play-pause size-15 selected-pill p-0 hover:selected-pill active:scale-95 dark:bg-camel-strong dark:hover:bg-camel',
                 )}
                 data-state={isPlaying ? 'playing' : 'paused'}
                 disabled={!hasRecordings}

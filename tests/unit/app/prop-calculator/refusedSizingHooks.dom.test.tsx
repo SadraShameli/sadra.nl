@@ -147,7 +147,7 @@ describe('the web never runs a simulation the engine refuses (PT-11f)', () => {
             await render(inputs);
             if (latest === null) throw new Error('no hook result');
             expect(englishOf(baseSimulationFailure(inputs, latest))).toBe(
-                'The simulation could not run for these inputs, so there is no result to show. Change an input to run it again.',
+                'The simulation cannot run with these inputs, so there is no result. Change an input to try again.',
             );
             const settled = buildSimInputs(stateWith({ winrate: 0.43 }));
             await render(settled);

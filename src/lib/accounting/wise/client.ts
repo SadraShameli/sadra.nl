@@ -166,6 +166,9 @@ export class WiseClient {
                     errorText('accounting.wiseUnavailable', {
                         status: String(resp.status),
                     }),
+                    {
+                        cause: new Error(`${resp.status} ${resp.statusText}`),
+                    },
                 );
             }
             return (await resp.json()) as T;

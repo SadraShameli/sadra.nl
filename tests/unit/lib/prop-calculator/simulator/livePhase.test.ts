@@ -2373,7 +2373,7 @@ describe('runLiveDay skips a whole-contract trade whose live lockout DLL room is
     });
 });
 
-const LIVE_SIZING_REFUSAL = `${SIM_INPUTS_REFUSAL_PREFIX}live cushionPercent needs position sizing: set stopPoints (a positive stop distance in points) and instrument, so percent-of-cushion risk is placed in whole contracts, at least one and at most the live contract limit.`;
+const LIVE_SIZING_REFUSAL = `${SIM_INPUTS_REFUSAL_PREFIX}Choose an instrument and a stop, so that a risk in percent can be turned into whole contracts.`;
 
 function mnqApexLiveInputs(plan: LivePlan, stopPoints: number) {
     return {

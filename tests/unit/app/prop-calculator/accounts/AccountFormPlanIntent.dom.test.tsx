@@ -20,6 +20,7 @@ import {
     AccountStatus,
     AccountTracking,
     DashboardBalanceConvention,
+    planNameOf,
 } from '~/lib/prop-accounts';
 import {
     ALL_FIRMS,
@@ -211,7 +212,7 @@ describe('the account form threads the new-purchase intent (PT-71f)', () => {
             );
         });
         expect(optionValues(container)).not.toContain(
-            serializePlanId(DISCONTINUED.plan.id),
+            planNameOf(DISCONTINUED.plan.label),
         );
     });
 
@@ -256,7 +257,7 @@ describe('the account form threads the new-purchase intent (PT-71f)', () => {
             );
         });
         expect(optionValues(container)).toContain(
-            serializePlanId(DISCONTINUED.plan.id),
+            planNameOf(DISCONTINUED.plan.label),
         );
         expect(container.textContent).toContain('No longer sold');
     });

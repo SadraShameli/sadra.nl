@@ -974,7 +974,7 @@ describe('buildOverview KPI row', () => {
             },
             {
                 detail: null,
-                label: 'Total account size',
+                label: 'Total size of funded accounts',
                 state: KpiState.Ready,
                 value: cents(EVAL_PLAN.plan.id.accountSize * 100),
             },
@@ -1102,6 +1102,7 @@ describe('buildOverview cards', () => {
                 impliedAttempts: PINNED_IMPLIED_ATTEMPTS,
                 key: EVAL_PLAN.serial,
                 modeled: 'Pending',
+                modeledUnavailableReason: null,
                 pendingEvalAccounts: '0',
                 pendingSpend: cents(0),
                 plan,
@@ -1152,7 +1153,6 @@ describe('buildOverview cards', () => {
             },
         ]);
         expect(cards.cost.disclosures).toEqual([
-            'Fees of an eval that is still open count once it has ended.',
             'The number of attempts counts everything you started, the cost only attempts that ended.',
             'The expected cost is being calculated.',
         ]);
@@ -1563,7 +1563,7 @@ describe('buildOverview cards', () => {
             events: [purchased(owner)],
             fees,
         });
-        expect(cards.timeline.entries).toHaveLength(56);
+        expect(cards.timeline.entries).toHaveLength(55);
         expect(cards.timeline.entries[0]?.on).toBe('2026-02-27');
     });
 
@@ -4596,6 +4596,13 @@ describe('overviewEngineRequestsOf', () => {
             [FUNDED_RESET_PLAN.serial]: { documented: documentedFigures() },
         });
         expect(
+            cards.fundedPayouts.rows.map(
+                (entry) => entry.modeledUnavailableReason,
+            ),
+        ).toEqual([
+            'Your accounts on this plan use different options, so there is no single expected figure.',
+        ]);
+        expect(
             cards.expectedNet.rows.map((row) => [row.plan, row.activeSlots]),
         ).toEqual([
             [expect.stringContaining('(no extra options)'), '1'],
@@ -4707,12 +4714,7 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
         expect(row?.labels.retainedCushion).toContain('in the account');
         expect(row?.labels.payoutPolicy).toContain('Payouts of');
         expect(row?.labels.payoutPolicy).toContain('$1,250');
-        expect(row?.labels.creditBasis).toContain(
-            'The large figure counts only payouts you receive. The other one also counts the payout that is still open at the end.',
-        );
-        expect(row?.labels.creditBasis).toContain(
-            'The large figure counts only payouts you receive. The other one also counts the payout that is still open at the end.',
-        );
+        expect(row?.labels.creditBasis).toBe('Counts only payouts you receive');
     });
 
     it('names the live-transfer hazard of each figure the engine priced with it, and nothing for a firm without one', () => {
@@ -5170,6 +5172,30 @@ describe('buildOverview modeled halves of the cards (F-73, F-78, F-V8, F-V9, F-V
             '0%',
             '0%',
         ]);
+    });
+
+    it('says a plan without an open account is not simulated, instead of blaming the simulation', () => {
+        const rows = pinnedRows();
+        const cards = engineCards(
+            {
+                ...rows,
+                accounts: rows.accounts.map((entry) => ({
+                    ...entry,
+                    status: AccountStatus.Busted,
+                })),
+            },
+            {},
+        );
+        const reason = 'Only plans you have an open account on are simulated.';
+        for (const found of [
+            cards.attemptEconomics.rows,
+            cards.cost.perPlan,
+            cards.fundedPayouts.rows,
+        ]) {
+            expect(
+                found.map((entry) => entry.modeledUnavailableReason),
+            ).toEqual([reason]);
+        }
     });
 
     it('flags the engine funded value only when it differs from the realized one beyond noise', () => {
@@ -8970,7 +8996,7 @@ describe('buildOverview setup checklist (PT-69, F-V28)', () => {
                 .every(
                     (step) =>
                         step.status === SetupRowStatus.NotApplicable &&
-                        step.statusLabel === 'Add an account first',
+                        step.statusLabel === 'Add an account first.',
                 ),
         ).toBe(true);
         expect(setup.isComplete).toBe(false);
@@ -9132,10 +9158,10 @@ describe('buildOverview where EV comes from (PT-69, F-V28)', () => {
             valueNow: 12_500,
         });
         expect(card.disclosures.join(' ')).toContain(
-            'The difference shows how much more your account is worth now than a new funded account.',
+            'A minus means that a new funded account is worth more than yours is now.',
         );
         expect(card.disclosures.join(' ')).toContain(
-            'An attempt is worth the chance to pass times the value of a new funded account, minus the cost.',
+            'The chance to pass the eval times the value of a new funded account, minus the cost. This counts the accounts you buy after a loss; “Expected per attempt” on Costs does not.',
         );
     });
 
@@ -9386,7 +9412,7 @@ describe('buildOverview profit concentration (PT-69, F-V26)', () => {
         expect(text).not.toContain('take now');
     });
 
-    it('lists the firms whose figures rest on a stale snapshot or an account that could not be read', () => {
+    it('lists the firms whose figures rest on an old balance, and the accounts without a balance apart', () => {
         const fresh = mffFundedAccount('Fresh', 1800);
         const stale = mffFundedAccount('Out of date', 1500, '2026-08-01');
         const noSnapshot = mffFundedAccount('Unread', 1500);
@@ -9403,10 +9429,10 @@ describe('buildOverview profit concentration (PT-69, F-V26)', () => {
                 inputs(rows),
             ),
         );
-        expect(card.caveats).toHaveLength(1);
+        expect(card.caveats).toHaveLength(2);
         expect(card.caveats[0]).toContain(mffProEntry().firm.displayName);
         expect(card.caveats[0]).toContain('1 account has an old balance');
-        expect(card.caveats[0]).toContain('1 account could not be read');
+        expect(card.caveats[1]).toContain('1 account has no balance yet');
     });
 
     it('has no caveat when every account is fresh and readable', () => {
@@ -10776,7 +10802,7 @@ describe('buildOverview bankroll realized loss risk and card-local budget (PT-96
     it.each([
         {
             count: 4,
-            reason: '4 ended attempts are too few.',
+            reason: '4 attempts that ended or had time for a payout: too few.',
         },
         {
             count: 5,
@@ -11207,7 +11233,7 @@ describe('buildOverview attempt economics with the realized funded value (PT-96 
         if (ratio === null) throw new Error('expected a ratio');
         const row = cardsOf(rows).attemptEconomics.rows[0];
         expect(row?.fundedValueToAttemptCost).toBe(
-            fundedValueToAttemptCostLabel(ENGINE_TEXT, ratio.netToOne),
+            fundedValueToAttemptCostLabel(ENGINE_TEXT, ratio.ratio),
         );
         expect(row?.sortValues).toMatchObject({
             attemptCost: economics?.attemptCost,
@@ -11217,7 +11243,7 @@ describe('buildOverview attempt economics with the realized funded value (PT-96 
             realizedEvPerAttempt: economics?.realizedEvPerAttempt,
         });
         expect(row?.formula).toBe(
-            `${formatPercent(decomposition.passProbability)} chance to pass × ${formatCurrency(decomposition.fundedValue)} of payouts − ${formatCurrency(decomposition.attemptCost)} of cost = ${formatCurrency(decomposition.expectedNetPerAttempt)} per attempt`,
+            `${formatPercent(decomposition.passProbability)} chance to pass the eval × ${formatCurrency(decomposition.fundedValue)} of payouts − ${formatCurrency(decomposition.attemptCost)} of cost = ${formatCurrency(decomposition.expectedNetPerAttempt)} per attempt`,
         );
     });
 
@@ -11438,7 +11464,7 @@ describe('buildOverview repeatability basis labels (PT-96 step 5, F-V4)', () => 
             ).ledger,
         );
         expect(repeatability.basisNote).toBe(
-            'All figures are net per month, only the goal compares your payouts.',
+            'Net per month over full months only. Every month counts equally; the figure on Today divides all money by all funded account months. Only the goal compares your payouts.',
         );
     });
 });
@@ -11805,7 +11831,7 @@ describe('buildOverview in Dutch', () => {
         const model = dutchOverviewOf(exposureRows().rows);
         const cards = readyCards(model.ledger);
         expect(cards.attemptEconomics.disclosures[1]).toBe(
-            'Een funded account telt mee zodra het is afgelopen of 365 dagen oud is.',
+            'Een funded account telt mee zodra het is beëindigd of 365 dagen oud is.',
         );
         if (model.exposure.kind !== OverviewSectionStatus.Ready) {
             throw new Error('the exposure is not ready');

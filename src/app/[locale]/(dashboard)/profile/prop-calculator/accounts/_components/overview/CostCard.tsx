@@ -1,5 +1,5 @@
 import { Receipt } from 'lucide-react';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 
 import { type ToolsText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolsText';
 import {
@@ -10,16 +10,19 @@ import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
 import { StatStrip } from '~/components/StatStrip';
 import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
+import { DataTableColumnsMenuPlace } from '~/components/ui/data-table-columns-menu';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 import { FeeKind } from '~/lib/prop-accounts/core';
 
+import { CalculationNotes } from './CalculationNotes';
+import { expectedFigureReason } from './expectedFigureReason';
 import {
     type CostCardModel,
     feeKindLabel,
     type ReplacementCardModel,
 } from './overviewModel';
-import { infoLinesOf, OverviewPanel } from './OverviewPanel';
+import { OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
 import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
@@ -80,6 +83,7 @@ export const CostCard = memo(function CostCard({
     readonly replacement: ReplacementCardModel;
 }) {
     const isPending = useIsPagePending();
+    const [columnsPlace, setColumnsPlace] = useState<HTMLElement | null>(null);
     const text = useText('propOverview');
     const { t } = text;
     const { t: toolsT } = useText('propTools');
@@ -91,11 +95,7 @@ export const CostCard = memo(function CostCard({
     return (
         <OverviewPanel
             hasCalculatedFigures
-            info={infoLinesOf([
-                ...model.disclosures,
-                ...(model.discountsNote === null ? [] : [model.discountsNote]),
-                t('replacement.basis'),
-            ])}
+            info={t('costs.info')}
             section={OverviewSectionId.Costs}
         >
             <PanelSubheading>{t('costs.netSpendByKind')}</PanelSubheading>
@@ -136,7 +136,10 @@ export const CostCard = memo(function CostCard({
                     <AccountSizeTable rows={model.byAccountSize} />
                 </>
             )}
-            <PanelSubheading>{t('costs.costPerFunded')}</PanelSubheading>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <PanelSubheading>{t('costs.costPerFunded')}</PanelSubheading>
+                <DataTableColumnsMenuPlace ref={setColumnsPlace} />
+            </div>
             {!isPending && lines.length === 0 ? (
                 <EmptyState
                     icon={Receipt}
@@ -150,6 +153,7 @@ export const CostCard = memo(function CostCard({
                         lines,
                         { isLoading: isPending },
                     )}
+                    columnsMenuPlace={columnsPlace}
                     data={lines}
                     hasColumnsMenu
                     initialColumnVisibility={HIDDEN_AT_FIRST}
@@ -160,6 +164,15 @@ export const CostCard = memo(function CostCard({
                     rowId={(row) => row.key}
                 />
             )}
+            <CalculationNotes
+                lines={[
+                    ...model.disclosures,
+                    ...(model.discountsNote === null
+                        ? []
+                        : [model.discountsNote]),
+                    t('replacement.basis'),
+                ]}
+            />
         </OverviewPanel>
     );
 });
@@ -184,7 +197,7 @@ function AccountSizeTable({
                     },
                     {
                         align: DataTableAlign.End,
-                        header: t('columns.attempts'),
+                        header: t('costs.attempts'),
                         id: CostByAccountSizeColumn.Attempts,
                         sortValueOf: (row) => row.sortValues.attempts,
                         textOf: (row) => row.attempts,
@@ -193,7 +206,7 @@ function AccountSizeTable({
                         align: DataTableAlign.End,
                         header: t('columns.costPerAttempt'),
                         id: CostByAccountSizeColumn.CostPerAttempt,
-                        missingReason: toolsT('missingReason.attemptCost'),
+                        missingReason: toolsT('missingReason.attemptResult'),
                         sortValueOf: (row) => row.sortValues.costPerAttempt,
                         textOf: (row) => row.costPerAttempt,
                     },
@@ -222,6 +235,8 @@ function planCostColumns(
     toolsT: ToolsText['t'],
 ): readonly FigureColumn<PlanCostLine>[] {
     const align = DataTableAlign.End;
+    const noExpectedFigure = (row: PlanCostLine) =>
+        expectedFigureReason(toolsT, row);
     return [
         {
             header: t('columns.plan'),
@@ -242,7 +257,7 @@ function planCostColumns(
             align,
             header: t('costs.modeledCostHeader'),
             id: CostByPlanColumn.ModeledCostPerFunded,
-            missingReason: toolsT('missingReason.engine'),
+            missingReason: noExpectedFigure,
             sortValueOf: (row) => row.sortValues.modeled,
             textOf: (row) => row.modeled,
         },
@@ -250,13 +265,16 @@ function planCostColumns(
             align,
             header: t('costs.realizedMinusModeled'),
             id: CostByPlanColumn.RealizedMinusModeled,
-            missingReason: toolsT('missingReason.engine'),
+            missingReason: (row) =>
+                row.sortValues.modeled === null
+                    ? noExpectedFigure(row)
+                    : toolsT('missingReason.fundedCost'),
             sortValueOf: (row) => row.sortValues.realizedMinusModeled,
             textOf: (row) => row.realizedMinusModeled,
         },
         {
             align,
-            header: t('columns.attempts'),
+            header: t('costs.attempts'),
             id: CostByPlanColumn.Attempts,
             sortValueOf: (row) => row.sortValues.attempts,
             textOf: (row) => row.attempts,
@@ -265,7 +283,7 @@ function planCostColumns(
             align,
             header: t('columns.costPerAttempt'),
             id: CostByPlanColumn.CostPerAttempt,
-            missingReason: toolsT('missingReason.attemptCost'),
+            missingReason: toolsT('missingReason.attemptResult'),
             sortValueOf: (row) => row.sortValues.costPerAttempt,
             textOf: (row) => row.costPerAttempt,
         },

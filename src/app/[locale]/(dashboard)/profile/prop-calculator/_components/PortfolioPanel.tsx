@@ -448,16 +448,18 @@ function describePositionSizing(
 }
 
 function describeRefusedEntry(
-    { t }: ToolsText,
+    { format, t }: ToolsText,
     firms: readonly TradingFirm[],
     { item }: SizingRefusal<PortfolioEntry>,
     issue: string,
 ): string {
     const firm = firms.find((f) => f.id === item.firmId);
     const plan = firm?.findPlan(item.planId);
-    const label = [firm?.displayName, plan?.label]
-        .filter((part) => part !== undefined)
-        .join(' ');
+    const label = format.planName(
+        [firm?.displayName, plan?.label]
+            .filter((part) => part !== undefined)
+            .join(' '),
+    );
     return t('portfolio.refused', { issue, label });
 }
 
@@ -518,13 +520,13 @@ function PortfolioTable({
         () => [
             {
                 accessorFn: ({ firm, plan }) =>
-                    `${firm.displayName} ${plan.label}`,
+                    `${firm.displayName} ${format.planName(plan.label)}`,
                 cell: ({ row: { original: row } }) => (
                     <span className="flex min-w-0 flex-col whitespace-normal">
                         <span>{row.firm.displayName}</span>
                         <span className="text-xs font-normal text-ink-muted">
                             {[
-                                row.plan.label,
+                                format.planName(row.plan.label),
                                 hasCouponDiscount(row.entry)
                                     ? t('portfolio.coupon')
                                     : null,
@@ -548,7 +550,23 @@ function PortfolioTable({
                 accessorFn: ({ sim }) => sim?.out.expectedMonthlyNet,
                 cell: ({ row }) => (
                     <ComputedCell row={row.original}>
-                        {(out) => format.currency(out.expectedMonthlyNet)}
+                        {(out) => (
+                            <span className="flex flex-col">
+                                <span>
+                                    {format.currency(out.expectedMonthlyNet)}
+                                </span>
+                                {row.original.entry.count > 1 && (
+                                    <span className="text-xs text-ink-muted">
+                                        {t('portfolio.netEach', {
+                                            amount: format.currency(
+                                                out.expectedMonthlyNet /
+                                                    row.original.entry.count,
+                                            ),
+                                        })}
+                                    </span>
+                                )}
+                            </span>
+                        )}
                     </ComputedCell>
                 ),
                 header: t('portfolio.netPerMonth'),
@@ -574,26 +592,6 @@ function PortfolioTable({
             },
             {
                 accessorFn: ({ entry, sim }) =>
-                    sim && sim.out.expectedMonthlyNet / entry.count,
-                cell: ({ row }) => (
-                    <ComputedCell row={row.original}>
-                        {(out) =>
-                            format.currency(
-                                out.expectedMonthlyNet /
-                                    row.original.entry.count,
-                            )
-                        }
-                    </ComputedCell>
-                ),
-                header: t('portfolio.netPerAccount'),
-                id: 'net',
-                meta: {
-                    cardPriority: DataTableCardPriority.Detail,
-                    kind: DataTableColumnKind.Number,
-                },
-            },
-            {
-                accessorFn: ({ entry, sim }) =>
                     sim && sim.out.expectedTotalCost / entry.count,
                 cell: ({ row }) => (
                     <ComputedCell row={row.original}>
@@ -613,14 +611,23 @@ function PortfolioTable({
                 },
             },
             {
-                accessorFn: ({ sim }) => sim?.out.evalPassProbability,
+                accessorFn: ({ plan, sim }) =>
+                    plan.isInstantFunded
+                        ? undefined
+                        : sim?.out.evalPassProbability,
                 cell: ({ row }) => (
                     <ComputedCell row={row.original}>
                         {(out) =>
-                            shareOfTrialsText(
-                                format,
-                                out,
-                                out.evalPassProbability,
+                            row.original.plan.isInstantFunded ? (
+                                <span className="text-ink-muted">
+                                    {t('portfolio.noEval')}
+                                </span>
+                            ) : (
+                                shareOfTrialsText(
+                                    format,
+                                    out,
+                                    out.evalPassProbability,
+                                )
                             )
                         }
                     </ComputedCell>
@@ -685,7 +692,7 @@ function PortfolioTable({
                             confirmLabel: t('portfolio.remove'),
                             description: t('portfolio.removeDescription'),
                             title: t('portfolio.removeTitle', {
-                                label: `${firm.displayName} ${plan.label}`,
+                                label: `${firm.displayName} ${format.planName(plan.label)}`,
                             }),
                         },
                         icon: Trash2,
@@ -696,7 +703,7 @@ function PortfolioTable({
                     },
                 ],
                 labelOf: ({ firm, plan }) =>
-                    `${firm.displayName} ${plan.label}`,
+                    `${firm.displayName} ${format.planName(plan.label)}`,
             }),
         ],
         [
@@ -712,6 +719,7 @@ function PortfolioTable({
 
     return (
         <DataTable
+            className="max-md:-mt-5 max-md:*:data-[slot=data-table-frame]:border-t-0"
             columns={columns}
             data={rows}
             kind={DataTableKind.Comparison}

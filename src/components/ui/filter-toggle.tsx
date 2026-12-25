@@ -19,13 +19,16 @@ export function FilterToggle({
 }: FilterToggleProperties) {
     return (
         <Toggle
-            className={cn(FILTER_CONTROL_CLASS, 'w-auto gap-1.5 px-4')}
+            className={cn(
+                FILTER_CONTROL_CLASS,
+                'w-auto gap-1.5 px-4 font-normal md:pr-3',
+            )}
             onPressedChange={onPressedChange}
             pressed={isPressed}
             variant="outline"
         >
-            {isPressed && <Check aria-hidden />}
             {label}
+            <Check aria-hidden className={cn(!isPressed && 'invisible')} />
         </Toggle>
     );
 }

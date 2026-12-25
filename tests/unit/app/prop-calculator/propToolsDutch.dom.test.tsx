@@ -103,8 +103,8 @@ describe('the prop calculator tools in Dutch', () => {
                 ),
             );
         });
-        expect(container.textContent).toContain('Kans eval halenonder 1,5%');
-        expect(container.textContent).toContain('boven 98,5% verloren');
+        expect(container.textContent).toContain('Kans eval halen<2%');
+        expect(container.textContent).toContain('>98% verloren');
         expect(container.textContent).not.toMatch(/(?<![-−\d])(?:0|100),0%/u);
     });
 
@@ -129,8 +129,6 @@ describe('the prop calculator tools in Dutch', () => {
             outcome.status === LabLinkStatus.Rejected
                 ? errorTextIn(Locale.Dutch)(outcome.issue)
                 : null,
-        ).toBe(
-            'de parameter voor de dagstopregel is geen leesbare base64-JSON',
-        );
+        ).toBe('de dagstop in de link is niet te lezen');
     });
 });
