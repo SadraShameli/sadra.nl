@@ -94,6 +94,8 @@ describe('the navbar items', () => {
                 '/#project-trading-bot',
                 '/#project-project-ai',
                 '/#project-mino-markt',
+                '/#project-shift-pilot',
+                '/#project-iran-book',
             ],
         ],
         [
@@ -141,10 +143,26 @@ describe('the navbar items', () => {
             'TradingBot',
             'Project A.I.',
             'Mino Markt',
+            'ShiftPilot',
+            'Iran Strategic Development',
         ]);
         expect(HOME_SECTION_MENU[HomeSectionId.Portfolio]).toBe(
             NavMenuId.Portfolio,
         );
+    });
+});
+
+describe('the project sites', () => {
+    it('links TradingBot, ShiftPilot and the book to their own address', () => {
+        expect(
+            navMenu(NavMenuId.Portfolio)
+                .entries.filter(({ site }) => site !== undefined)
+                .map(({ id, site }) => [id, site]),
+        ).toEqual([
+            [NavEntryId.TradingBot, 'https://tradingbot.sadra.nl'],
+            [NavEntryId.ShiftPilot, 'https://shiftpilot.sadra.nl'],
+            [NavEntryId.IranBook, 'https://book.sadra.nl'],
+        ]);
     });
 });
 

@@ -8,7 +8,9 @@ import SetupImage from '~/assets/images/gallery/setup.jpg';
 import SpainChurchImage from '~/assets/images/gallery/spain-church.jpg';
 import SpainPoolImage from '~/assets/images/gallery/spain-pool.jpg';
 import SunnyBenchImage from '~/assets/images/gallery/sunny-bench.jpg';
+import IranBookPreviewImage from '~/assets/images/portfolio/iran-book.webp';
 import MinoMarktPreviewImage from '~/assets/images/portfolio/mino-markt.webp';
+import ShiftPilotPreviewImage from '~/assets/images/portfolio/shift-pilot.webp';
 import TradingBotPreviewImage from '~/assets/images/portfolio/trading-bot.webp';
 import ProjectAIImage from '~/assets/images/projectai.jpg';
 import SensorHubImage from '~/assets/images/units.jpg';
@@ -61,6 +63,7 @@ export interface FeaturedPortfolioProject {
     readonly lineKey: MessageKey<'navigation'>;
     readonly section?: HomeSectionId;
     readonly titleKey: MessageKey<'navigation'>;
+    readonly url?: ExternalUrl;
 }
 
 export interface GalleryPhoto {
@@ -260,6 +263,7 @@ export const featuredPortfolioProjects: readonly [
         image: TradingBotPreviewImage,
         lineKey: 'projectLines.tradingBot',
         titleKey: 'projects.tradingBot',
+        url: 'https://tradingbot.sadra.nl',
     },
     {
         id: FeaturedProjectId.SensorHub,
@@ -279,5 +283,19 @@ export const featuredPortfolioProjects: readonly [
         image: MinoMarktPreviewImage,
         lineKey: 'projectLines.minoMarkt',
         titleKey: 'projects.minoMarkt',
+    },
+    {
+        id: FeaturedProjectId.ShiftPilot,
+        image: ShiftPilotPreviewImage,
+        lineKey: 'projectLines.shiftPilot',
+        titleKey: 'projects.shiftPilot',
+        url: 'https://shiftpilot.sadra.nl',
+    },
+    {
+        id: FeaturedProjectId.IranBook,
+        image: IranBookPreviewImage,
+        lineKey: 'projectLines.iranBook',
+        titleKey: 'projects.iranBook',
+        url: 'https://book.sadra.nl',
     },
 ];

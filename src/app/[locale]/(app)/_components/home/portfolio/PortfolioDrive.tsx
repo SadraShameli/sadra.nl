@@ -31,6 +31,7 @@ import { ProjectStop } from './ProjectStop';
 const TIMELINE = new DriveTimeline(featuredPortfolioProjects.length);
 const RESTING_AT = TIMELINE.progressAt(0);
 const STARTS_AT = 1;
+const BOOK_TITLE = 'منشور اندیشه توسعه ایرانی';
 const SHOP_NAME = 'Mino Markt & Grill';
 const TRACK_HEIGHTS = {
     '--drive-intro': `${INTRO_HEIGHT}svh`,
@@ -106,6 +107,7 @@ function driveLoader(
         const monoFont = style.getPropertyValue('--font-mono').trim();
         return {
             content: {
+                bookTitle: BOOK_TITLE,
                 font,
                 monoFont,
                 reading: { label: readingLabel, unit: 'dB' },

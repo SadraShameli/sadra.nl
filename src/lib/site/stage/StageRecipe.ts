@@ -10,6 +10,7 @@ export enum StageKind {
 }
 
 export interface DriveContent {
+    readonly bookTitle: string;
     readonly font: string;
     readonly monoFont: string;
     readonly reading: SensorDisplayLine;

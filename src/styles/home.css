@@ -446,8 +446,13 @@
                     var(--drive-lead) + var(--drive-stop) + var(--drive-linger)
                 );
                 margin-top: calc(-1 * var(--drive-lead));
+                pointer-events: none;
                 position: relative;
                 scroll-margin-top: calc(-14svh - var(--drive-lead));
+            }
+
+            .drive__link {
+                pointer-events: auto;
             }
 
             .drive__stop + .drive__stop {

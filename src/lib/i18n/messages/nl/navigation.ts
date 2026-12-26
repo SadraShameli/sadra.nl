@@ -117,15 +117,21 @@ export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
         toTop: 'Naar boven',
     },
     projectLines: {
+        iranBook:
+            'Een nationaal plan om het onderwijs in Iran te hervormen, geschreven in het Perzisch.',
         minoMarkt: 'Webshop voor de zaak van mijn broer in Alkmaar.',
         projectAi: 'Volgt zelfstandig een parcours en ontwijkt obstakels.',
         sensorHub: 'Drie apparaten in Nederland die dag en nacht meten.',
+        shiftPilot:
+            'Maakt van een gesprek of bericht een ingevulde dienst. Een recruiter keurt elke stap goed.',
         tradingBot: 'Test strategieën en handelt er live mee, met echt geld.',
     },
     projects: {
+        iranBook: 'Iran Strategic Development',
         minoMarkt: 'Mino Markt',
         projectAi: 'Project A.I.',
         sensorHub: 'Sensor Hub',
+        shiftPilot: 'ShiftPilot',
         tradingBot: 'TradingBot',
     },
     siteTools: {

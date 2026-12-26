@@ -11,6 +11,7 @@ import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(dashboard)/profile/prop-calc
 import { TRADE_CHECKLIST_NAV } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/tradeChecklistNav';
 import { type AppRoute } from '~/lib/i18n/AppRoute';
 import {
+    type ExternalUrl,
     type FeaturedPortfolioProject,
     featuredPortfolioProjects,
     siteTool,
@@ -32,6 +33,7 @@ export enum NavEntryId {
     Accounting = 'accounting',
     Contact = 'contact',
     DeviceOverview = 'device-overview',
+    IranBook = 'iran-book',
     Lifting = 'lifting',
     MinoMarkt = 'mino-markt',
     Privacy = 'privacy',
@@ -42,6 +44,7 @@ export enum NavEntryId {
     Recordings = 'recordings',
     SelectedProjects = 'selected-projects',
     SensorHub = 'sensor-hub',
+    ShiftPilot = 'shift-pilot',
     Terms = 'terms',
     TradeChecklist = 'trade-checklist',
     TradingBot = 'trading-bot',
@@ -60,6 +63,7 @@ export interface NavEntry {
     readonly id: NavEntryId;
     readonly labelKey: NavigationKey;
     readonly links: readonly NavLink[];
+    readonly site?: ExternalUrl;
 }
 
 export interface NavLink {
@@ -144,9 +148,11 @@ export const ACCOUNTING_NAV_ENTRY: NavEntry = {
 };
 
 const PROJECT_ENTRY_IDS: Readonly<Record<FeaturedProjectId, NavEntryId>> = {
+    [FeaturedProjectId.IranBook]: NavEntryId.IranBook,
     [FeaturedProjectId.MinoMarkt]: NavEntryId.MinoMarkt,
     [FeaturedProjectId.ProjectAI]: NavEntryId.ProjectAI,
     [FeaturedProjectId.SensorHub]: NavEntryId.SensorHub,
+    [FeaturedProjectId.ShiftPilot]: NavEntryId.ShiftPilot,
     [FeaturedProjectId.TradingBot]: NavEntryId.TradingBot,
 };
 
@@ -154,6 +160,7 @@ function projectEntry({
     id,
     lineKey,
     titleKey,
+    url,
 }: FeaturedPortfolioProject): NavEntry {
     return {
         descriptionKey: lineKey,
@@ -161,6 +168,7 @@ function projectEntry({
         id: PROJECT_ENTRY_IDS[id],
         labelKey: titleKey,
         links: [],
+        site: url,
     };
 }
 

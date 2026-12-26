@@ -1,9 +1,11 @@
 import { routes } from './routes';
 
 export enum FeaturedProjectId {
+    IranBook = 'iran-book',
     MinoMarkt = 'mino-markt',
     ProjectAI = 'project-ai',
     SensorHub = 'sensor-hub',
+    ShiftPilot = 'shift-pilot',
     TradingBot = 'trading-bot',
 }
 

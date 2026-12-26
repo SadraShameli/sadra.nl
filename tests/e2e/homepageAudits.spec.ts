@@ -44,7 +44,7 @@ test('the Sensor Hub menu drives to its project across pages and after scrolling
     }
 });
 
-test('the test drive passes all four projects with one text in sight at a time', async ({
+test('the test drive passes every project with one text in sight at a time', async ({
     page,
 }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -61,6 +61,8 @@ test('the test drive passes all four projects with one text in sight at a time',
         'Sensor Hub',
         'Project A.I.',
         'Mino Markt',
+        'ShiftPilot',
+        'Iran Strategic Development',
     ]);
     const market = page.locator('#project-mino-markt');
     await page.goto('about:blank');
@@ -75,6 +77,17 @@ test('the test drive passes all four projects with one text in sight at a time',
         'opacity',
         '0',
     );
+    for (const [id, address] of [
+        ['trading-bot', 'tradingbot.sadra.nl'],
+        ['shift-pilot', 'shiftpilot.sadra.nl'],
+        ['iran-book', 'book.sadra.nl'],
+    ] as const) {
+        const stop = page.locator(`#project-${id}`);
+        await stop.evaluate((element) =>
+            element.scrollIntoView({ behavior: 'instant' }),
+        );
+        await stop.getByRole('link', { name: address }).click({ trial: true });
+    }
     await expect(
         page
             .getByRole('navigation', { exact: true, name: 'Index' })
