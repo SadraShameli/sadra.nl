@@ -12,10 +12,7 @@ import {
     loadExerciseNames,
     loadOfficialExerciseNames,
 } from '~/lib/lifting/loadExerciseNames';
-import {
-    loadOfficialProgram,
-    loadOfficialPrograms,
-} from '~/lib/lifting/OfficialCatalog';
+import { loadOfficialProgram } from '~/lib/lifting/OfficialCatalog';
 import { programName } from '~/lib/lifting/programs/BuiltInProgramText';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
@@ -36,11 +33,6 @@ export async function generateMetadata({
                 ? await ownProgramName(slug)
                 : programName(common.t, official.name),
     };
-}
-
-export async function generateStaticParams() {
-    const programs = await loadOfficialPrograms();
-    return programs.map(({ slug }) => ({ slug }));
 }
 
 export default function LiftingProgramDetailPage({

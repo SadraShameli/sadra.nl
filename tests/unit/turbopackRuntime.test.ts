@@ -1,8 +1,5 @@
 import { expect, it, vi } from 'vitest';
 
-import manifest from '../../package.json';
-import hosting from '../../vercel.json';
-
 vi.mock('~/environment', () => ({}));
 
 it('isolates PostCSS from source loaders during Turbopack builds', async () => {
@@ -36,10 +33,4 @@ it('keeps disk writes out of the read-only AOT filesystem', async () => {
         vi.unstubAllEnvs();
         vi.resetModules();
     }
-});
-
-it('installs and builds on Vercel with the Bun version the project pins', () => {
-    const pinned = `bunx ${manifest.packageManager}`;
-    expect(hosting.installCommand).toBe(`${pinned} install`);
-    expect(hosting.buildCommand).toBe(`${pinned} run build:next`);
 });

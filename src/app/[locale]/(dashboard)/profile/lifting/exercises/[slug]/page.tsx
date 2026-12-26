@@ -16,7 +16,6 @@ import { serverText } from '~/lib/i18n/serverText';
 import {
     type ExerciseRow,
     loadOfficialExercise,
-    loadOfficialExercises,
 } from '~/lib/lifting/OfficialCatalog';
 import { routes } from '~/lib/site/routes';
 import { loadOrNotFound } from '~/trpc/loadOrNotFound';
@@ -45,11 +44,6 @@ export async function generateMetadata({
         description: t('pages.exercise.metaDescription'),
         title: official?.name ?? (await ownExerciseName(slug)),
     };
-}
-
-export async function generateStaticParams() {
-    const { rows } = await loadOfficialExercises();
-    return rows.map(({ slug }) => ({ slug }));
 }
 
 export default function LiftingExerciseDetailPage({

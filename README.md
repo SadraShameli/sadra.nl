@@ -29,13 +29,12 @@ bun run dev
 
 ### Environment variables
 
-| Purpose                               | Variables                                                                                             |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Required application settings         | `DATABASE_URL`, `AUTH_SECRET`, `NEXT_PUBLIC_SERVER_URL`, `LETTERMINT_PROJECT_TOKEN`, `RESEND_API_KEY` |
-| Optional sign-in providers            | `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`                        |
-| Email sender and logging              | `EMAIL_FROM`, `LOG_LEVEL`, `NODE_ENV`                                                                 |
-| Sentry                                | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`           |
-| Vercel settings listed in the example | `VERCEL_OIDC_TOKEN`, `VERCEL_BLOB_CALLBACK_URL`, `BLOB_READ_WRITE_TOKEN`                              |
+| Purpose                       | Variables                                                                                             |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Required application settings | `DATABASE_URL`, `AUTH_SECRET`, `NEXT_PUBLIC_SERVER_URL`, `LETTERMINT_PROJECT_TOKEN`, `RESEND_API_KEY` |
+| Optional sign-in providers    | `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`                        |
+| Email sender and logging      | `EMAIL_FROM`, `LOG_LEVEL`, `NODE_ENV`                                                                 |
+| Sentry                        | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`           |
 
 ### Production runtime
 
@@ -43,7 +42,7 @@ bun run dev
 
 The executable embeds the site assets and server routes. The build uses Sentry's Bun plugin to instrument bundled modules before compiling them. Next.js installs its clock hook on a writable Date subclass because AOT protects built-in prototypes. The embedded filesystem is read-only, so the standalone server uses memory for revalidation and disables image disk caching.
 
-Vercel uses `bun run build:next` and its managed Next.js functions. It does not launch the standalone executable.
+The hosted site does not use this executable: its [Dockerfile](Dockerfile) runs `bun run build:next` and starts the Next.js standalone server with Node.js.
 
 ### Scripts and tests
 
@@ -62,7 +61,15 @@ Install the Playwright browser with `bunx playwright install chromium` before th
 
 ## Production deployment
 
-GitHub Actions deploys the tagged commit to Vercel production when a pushed tag matches `[0-9]*`. The [production workflow](.github/workflows/deploy-production.yml) uses `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` and the Actions secret `VERCEL_TOKEN`. Automatic Git deployments are disabled in [vercel.json](vercel.json).
+The site and its PostgreSQL database run as one Compose service in Dokploy, defined in [docker-compose.production.yml](docker-compose.production.yml). Every push to `release`, so every merged pull request, makes GitHub call the Dokploy webhook of that service. Dokploy builds the image, `migrate` applies the pending migrations, and only then the new site starts. The build needs no database. When the build fails the old site keeps running; when a migration fails the site stays offline, so read the deployment log in Dokploy.
+
+To set it up on another server:
+
+1. Point the A record of the host name at the server, and its `www` name too. Add no AAAA record: Docker often hides the address of IPv6 visitors, and the request limits then count them all as one visitor.
+2. In Dokploy, create a **Compose** service of type **Docker Compose**, connect this repository and set **Compose Path** to `./docker-compose.production.yml`. Leave the **Domains** tab empty, because the compose file holds the routes.
+3. Fill in the **Environment** tab: `SITE_HOST` (the host name without `https://`), `POSTGRES_PASSWORD` (`openssl rand -hex 24`), `AUTH_SECRET`, `LETTERMINT_PROJECT_TOKEN` and `RESEND_API_KEY`. The sign-in providers, `EMAIL_FROM`, `LOG_LEVEL` and `SENTRY_DSN` are optional. Set `TRAEFIK_ENABLE` to `false` until the DNS records point at the server: Let's Encrypt blocks a host name for an hour after five failed attempts at a certificate. `AUTH_SECRET` also encrypts the stored accounting credentials, so a new value makes them unreadable.
+4. Turn on **Auto Deploy** and add the webhook address Dokploy shows to the repository on GitHub, for push events with content type `application/json`.
+5. Add a daily backup of the `database` service in Dokploy: it holds the only copy of the data.
 
 ## Licence
 

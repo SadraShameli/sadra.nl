@@ -9,13 +9,13 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 const ContentSecurityPolicy = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com https://vercel.live https://open.spotify.com https://embed-cdn.spotifycdn.com",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://open.spotify.com https://embed-cdn.spotifycdn.com",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://avatars.githubusercontent.com https://lh3.googleusercontent.com",
     "font-src 'self' data:",
     "media-src 'self' blob:",
-    "connect-src 'self' https://vitals.vercel-insights.com https://vercel.live wss://ws-us3.pusher.com",
-    "frame-src 'self' https://open.spotify.com https://www.youtube.com https://vercel.live",
+    "connect-src 'self'",
+    "frame-src 'self' https://open.spotify.com https://www.youtube.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -47,16 +47,13 @@ const securityHeaders = [
 @type {import("next").NextConfig}
 */
 const config = {
-    ...(isAotBuild && {
-        images: { maximumDiskCacheSize: 0 },
-        output: 'standalone',
-    }),
+    ...(isAotBuild && { images: { maximumDiskCacheSize: 0 } }),
     allowedDevOrigins: isProduction ? undefined : developmentHosts(),
     cacheComponents: true,
     experimental: {
         exposeTestingApiInProductionBuild:
             process.env.EXPOSE_TESTING_API === '1',
-        ...(isAotBuild && { isrFlushToDisk: false }),
+        isrFlushToDisk: false,
         optimizePackageImports: ['framer-motion'],
         turbopackPluginRuntimeStrategy: 'childProcesses',
     },
@@ -64,6 +61,7 @@ const config = {
         return [{ headers: securityHeaders, source: '/:path*' }];
     },
     logging: isProduction ? undefined : { browserToTerminal: true },
+    output: 'standalone',
     partialPrefetching: true,
     poweredByHeader: false,
     reactCompiler: true,

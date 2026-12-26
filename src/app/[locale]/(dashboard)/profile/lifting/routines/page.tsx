@@ -29,7 +29,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function LiftingRoutinesPage() {
     const { t } = await serverText('lifting');
-    const officialNames = await loadOfficialExerciseNames();
     return (
         <PageTransition>
             <div className="app-lifting__routines">
@@ -38,18 +37,27 @@ export default async function LiftingRoutinesPage() {
                     description={t('pages.routines.lead')}
                     title={await readPageName(routes.lifting.routines)}
                 >
-                    <Suspense
-                        fallback={
-                            <PendingPage>
-                                <RoutinesView exerciseNames={officialNames} />
-                            </PendingPage>
-                        }
-                    >
-                        <LiftingRoutinesContent />
+                    <Suspense>
+                        <LiftingRoutines />
                     </Suspense>
                 </DashboardPage>
             </div>
         </PageTransition>
+    );
+}
+
+async function LiftingRoutines() {
+    const officialNames = await loadOfficialExerciseNames();
+    return (
+        <Suspense
+            fallback={
+                <PendingPage>
+                    <RoutinesView exerciseNames={officialNames} />
+                </PendingPage>
+            }
+        >
+            <LiftingRoutinesContent />
+        </Suspense>
     );
 }
 
