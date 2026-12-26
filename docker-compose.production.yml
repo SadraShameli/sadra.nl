@@ -20,7 +20,6 @@ x-app: &app
             NEXT_PUBLIC_SERVER_URL: https://${SITE_HOST:?set the public host name, such as example.org}
     image: localhost/sadra-nl/web:current
     init: true
-    read_only: true
     cap_drop:
         - ALL
     environment: &app-environment
@@ -30,6 +29,7 @@ services:
     migrate:
         <<: *app
         command: ['node', 'migrate.js']
+        read_only: true
         restart: 'no'
         depends_on:
             database:
@@ -55,14 +55,11 @@ services:
             AUTH_SECRET: ${AUTH_SECRET:?set a random secret of at least 32 characters}
             EMAIL_FROM: ${EMAIL_FROM:-}
             LETTERMINT_PROJECT_TOKEN: ${LETTERMINT_PROJECT_TOKEN:?set the Lettermint token}
-            LOG_LEVEL: ${LOG_LEVEL:-}
+            LOG_LEVEL: ${LOG_LEVEL:-info}
             NEXT_PUBLIC_SENTRY_DSN: ${SENTRY_DSN:-}
             NEXT_PUBLIC_SERVER_URL: https://${SITE_HOST:?set the public host name, such as example.org}
             RESEND_API_KEY: ${RESEND_API_KEY:?set the Resend key}
             SENTRY_DSN: ${SENTRY_DSN:-}
-        tmpfs:
-            - /tmp:size=64m
-            - /app/.next/cache:size=128m,uid=1000,gid=1000
         expose:
             - '3000'
         depends_on:
@@ -105,7 +102,7 @@ services:
         image: postgres:19.0-alpine
         environment:
             POSTGRES_DB: sadra
-            POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C
+            POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C --locale-provider=builtin --builtin-locale=C.UTF-8
             POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set a password of letters and digits only}
             POSTGRES_USER: sadra
         shm_size: 128m

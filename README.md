@@ -68,8 +68,14 @@ To set it up on another server:
 1. Point the A record of the host name at the server, and its `www` name too. Add no AAAA record: Docker often hides the address of IPv6 visitors, and the request limits then count them all as one visitor.
 2. In Dokploy, create a **Compose** service of type **Docker Compose**, connect this repository and set **Compose Path** to `./docker-compose.production.yml`. Leave the **Domains** tab empty, because the compose file holds the routes.
 3. Fill in the **Environment** tab: `SITE_HOST` (the host name without `https://`), `POSTGRES_PASSWORD` (`openssl rand -hex 24`), `AUTH_SECRET`, `LETTERMINT_PROJECT_TOKEN` and `RESEND_API_KEY`. The sign-in providers, `EMAIL_FROM`, `LOG_LEVEL` and `SENTRY_DSN` are optional. Set `TRAEFIK_ENABLE` to `false` until the DNS records point at the server: Let's Encrypt blocks a host name for an hour after five failed attempts at a certificate. `AUTH_SECRET` also encrypts the stored accounting credentials, so a new value makes them unreadable.
-4. Turn on **Auto Deploy** and add the webhook address Dokploy shows to the repository on GitHub, for push events with content type `application/json`.
-5. Add a daily backup of the `database` service in Dokploy: it holds the only copy of the data.
+4. Deploy once. `migrate` fails on the empty database, because the first tables predate the migrations. Restore a full dump, the `drizzle` schema included, and deploy again. `<app>` is the application name Dokploy shows:
+
+    ```sh
+    docker exec -i "$(docker ps -q --filter label=com.docker.compose.project=<app> --filter label=com.docker.compose.service=database)" pg_restore --username=sadra --dbname=sadra --clean --if-exists --no-owner --no-acl --single-transaction < database.dump
+    ```
+
+5. Turn on **Auto Deploy** and add the webhook address Dokploy shows to the repository on GitHub, for push events with content type `application/json`.
+6. Add a daily backup of the `database` service in Dokploy, to an encrypted destination in the EU: it holds the only copy of the data, and the privacy policy promises that no backup is kept longer than 45 days.
 
 ## Licence
 

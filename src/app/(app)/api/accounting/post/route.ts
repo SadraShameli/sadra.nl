@@ -111,5 +111,3 @@ export async function POST(request: NextRequest) {
 
     return asSseResponse(stream);
 }
-
-export const maxDuration = 60;

@@ -182,7 +182,7 @@ export const siteMessages = {
             title: 'Contact',
         },
         dataLocation: {
-            body: 'The site and its database run on a server in the EU that I manage myself. Encrypted backups are stored at Backblaze in the EU.',
+            body: 'The site and its database run on a server in the EU that I rent and manage myself. Encrypted backups are stored at Backblaze in the EU.',
             title: 'Data location',
         },
         heading: {
@@ -195,7 +195,7 @@ export const siteMessages = {
             title: 'What I don’t collect',
         },
         recipients: {
-            body: 'Sentry receives error reports, and Backblaze stores the encrypted backups. Lettermint sends my emails, and Resend takes over when Lettermint fails. Google or GitHub is involved only if you log in with it.',
+            body: 'The company I rent the server from hosts the site and its database. Sentry receives error reports, and Backblaze stores the encrypted backups. Lettermint sends my emails, and Resend takes over when Lettermint fails. Google or GitHub is involved only if you log in with it.',
             spotify:
                 'The homepage has a Spotify player. It loads from Spotify when you scroll towards it, so Spotify sees your IP address and browser even if you don’t press play.',
             title: 'Who receives data',
@@ -207,7 +207,7 @@ export const siteMessages = {
         rights: {
             body: 'You can request a copy of your data or its deletion at any time through the contact page. Account deletion is also available from your profile page; that action is permanent and removes your account, sessions, trading journal, prop accounts and lifting log.',
             notRemoved:
-                'Emails already sent, unused login links, error reports, server logs and request counts are not removed by it.',
+                'Emails already sent, unused login links, error reports, server logs and request counts are not removed by it. Encrypted backups keep your data for at most 45 days more.',
             title: 'Your rights (GDPR)',
         },
         storage: {

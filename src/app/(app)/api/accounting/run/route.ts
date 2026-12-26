@@ -237,5 +237,3 @@ async function openStoredKey(
         throw failed(errorText('accounting.keyUnreadable'), error);
     }
 }
-
-export const maxDuration = 60;

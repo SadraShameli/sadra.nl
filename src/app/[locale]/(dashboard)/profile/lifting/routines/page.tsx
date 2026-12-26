@@ -12,10 +12,7 @@ import { PageTransition } from '~/components/PageTransition';
 import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
-import {
-    loadExerciseNames,
-    loadOfficialExerciseNames,
-} from '~/lib/lifting/loadExerciseNames';
+import { loadExerciseNames } from '~/lib/lifting/loadExerciseNames';
 import { routes } from '~/lib/site/routes';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
@@ -37,27 +34,18 @@ export default async function LiftingRoutinesPage() {
                     description={t('pages.routines.lead')}
                     title={await readPageName(routes.lifting.routines)}
                 >
-                    <Suspense>
-                        <LiftingRoutines />
+                    <Suspense
+                        fallback={
+                            <PendingPage>
+                                <RoutinesView exerciseNames={{}} />
+                            </PendingPage>
+                        }
+                    >
+                        <LiftingRoutinesContent />
                     </Suspense>
                 </DashboardPage>
             </div>
         </PageTransition>
-    );
-}
-
-async function LiftingRoutines() {
-    const officialNames = await loadOfficialExerciseNames();
-    return (
-        <Suspense
-            fallback={
-                <PendingPage>
-                    <RoutinesView exerciseNames={officialNames} />
-                </PendingPage>
-            }
-        >
-            <LiftingRoutinesContent />
-        </Suspense>
     );
 }
 

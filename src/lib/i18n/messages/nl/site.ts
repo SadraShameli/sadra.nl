@@ -186,7 +186,7 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
             title: 'Contact',
         },
         dataLocation: {
-            body: 'De site en de database draaien op een server in de EU die ik zelf beheer. Versleutelde back-ups staan bij Backblaze in de EU.',
+            body: 'De site en de database draaien op een server in de EU die ik huur en zelf beheer. Versleutelde back-ups staan bij Backblaze in de EU.',
             title: 'Locatie van de gegevens',
         },
         heading: {
@@ -199,7 +199,7 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
             title: 'Wat ik niet verzamel',
         },
         recipients: {
-            body: 'Sentry ontvangt foutmeldingen en Backblaze bewaart de versleutelde back-ups. Lettermint verstuurt mijn e-mails en Resend neemt het over als dat bij Lettermint mislukt. Google of GitHub is alleen betrokken als je daarmee inlogt.',
+            body: 'De site en de database staan bij het bedrijf waar ik de server huur. Sentry ontvangt foutmeldingen en Backblaze bewaart de versleutelde back-ups. Lettermint verstuurt mijn e-mails en Resend neemt het over als dat bij Lettermint mislukt. Google of GitHub is alleen betrokken als je daarmee inlogt.',
             spotify:
                 'Op de homepage staat een Spotify-speler. Die wordt bij Spotify geladen als je ernaartoe scrolt, dus Spotify ziet je IP-adres en browser, ook als je niet op afspelen drukt.',
             title: 'Wie gegevens ontvangt',
@@ -211,7 +211,7 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
         rights: {
             body: 'Je kunt op elk moment via de contactpagina een kopie van je gegevens of de verwijdering ervan aanvragen. Je account verwijderen kan ook vanaf je profielpagina; dat is definitief en verwijdert je account, sessies, trades en plannen, prop-accounts en trainingslog.',
             notRemoved:
-                'Al verstuurde e-mails, ongebruikte inloglinks, foutmeldingen, serverlogs en tellingen van verzoeken worden daarmee niet verwijderd.',
+                'Al verstuurde e-mails, ongebruikte inloglinks, foutmeldingen, serverlogs en tellingen van verzoeken worden daarmee niet verwijderd. In versleutelde back-ups blijven je gegevens nog hooguit 45 dagen staan.',
             title: 'Je rechten (AVG)',
         },
         storage: {

@@ -3,11 +3,7 @@ import pg from 'pg';
 
 import { environment } from '~/environment';
 
-import {
-    connectionTimeoutFor,
-    databaseConnectionString,
-    databaseTls,
-} from './DatabaseConnection';
+import { databaseConnectionString, databaseTls } from './DatabaseConnection';
 import { databaseSchema } from './databaseSchema';
 import { withCleanQueryErrors } from './queryErrors';
 
@@ -62,7 +58,7 @@ function createPool(): pg.Pool {
         connectionString: databaseUrl
             ? databaseConnectionString(databaseUrl)
             : PLACEHOLDER_DB_URL,
-        connectionTimeoutMillis: connectionTimeoutFor(process.env.NEXT_PHASE),
+        connectionTimeoutMillis: 5000,
         idleTimeoutMillis: 30_000,
         keepAlive: true,
         max: 20,

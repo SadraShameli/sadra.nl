@@ -28,8 +28,11 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \
     PORT=3000
-COPY --link --from=build /app/.next/standalone ./
-COPY --link --from=build /app/.next/static ./.next/static
+COPY --link --from=build /app/.next/standalone/node_modules ./node_modules
+COPY --link --from=build /app/.next/standalone/src ./src
+COPY --link --from=build /app/.next/standalone/package.json /app/.next/standalone/server.js ./
+COPY --link --from=build --chown=1000:1000 /app/.next/standalone/.next ./.next
+COPY --link --from=build --chown=1000:1000 /app/.next/static ./.next/static
 COPY --link --from=build /app/public ./public
 COPY --link --from=build /app/drizzle ./drizzle
 COPY --link --from=build /app/dist/migrate.js ./migrate.js

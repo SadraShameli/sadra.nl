@@ -6,6 +6,7 @@ import './src/environment.js';
 
 const isAotBuild = process.env.SITE_AOT === '1';
 const isProduction = process.env.NODE_ENV === 'production';
+const IMAGE_CACHE_BYTES = 256 * 1024 * 1024;
 
 const ContentSecurityPolicy = [
     "default-src 'self'",
@@ -47,19 +48,19 @@ const securityHeaders = [
 @type {import("next").NextConfig}
 */
 const config = {
-    ...(isAotBuild && { images: { maximumDiskCacheSize: 0 } }),
     allowedDevOrigins: isProduction ? undefined : developmentHosts(),
     cacheComponents: true,
     experimental: {
         exposeTestingApiInProductionBuild:
             process.env.EXPOSE_TESTING_API === '1',
-        isrFlushToDisk: false,
+        ...(isAotBuild && { isrFlushToDisk: false }),
         optimizePackageImports: ['framer-motion'],
         turbopackPluginRuntimeStrategy: 'childProcesses',
     },
     async headers() {
         return [{ headers: securityHeaders, source: '/:path*' }];
     },
+    images: { maximumDiskCacheSize: isAotBuild ? 0 : IMAGE_CACHE_BYTES },
     logging: isProduction ? undefined : { browserToTerminal: true },
     output: 'standalone',
     partialPrefetching: true,
