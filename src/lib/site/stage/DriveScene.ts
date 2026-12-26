@@ -18,10 +18,12 @@ import { ConeCourse, type GroundSpot } from './drive/ConeCourse';
 import { DriveMaterials } from './drive/DriveMaterials';
 import { GroundLights } from './drive/GroundLights';
 import { MarketShop } from './drive/MarketShop';
+import { OpenBook } from './drive/OpenBook';
 import { PaintedTitle } from './drive/PaintedTitle';
 import { Road } from './drive/Road';
 import { Robot } from './drive/Robot';
-import { clampUnit, mix } from './MotionTrack';
+import { ShiftBoard } from './drive/ShiftBoard';
+import { clampUnit, damp, mix } from './MotionTrack';
 import { SensorDisplay } from './sensor/SensorDisplay';
 import { SensorUnit, SensorUnitBuild } from './sensor/SensorUnit';
 import { StageMotion, type StageOptions, StageQuality } from './StageOptions';
@@ -48,27 +50,43 @@ const ROAD: readonly GroundSpot[] = [
     [-14, -0.6],
     [-5, 0],
     [3, 1.1],
-    [11, -0.4],
-    [18, 0.6],
-    [25, 0],
-    [30, 1.7],
-    [35, -1.2],
-    [40, 1.1],
-    [46, 0.2],
-    [54, 0.1],
-    [64, 2.4],
-    [80, 1],
+    [9, -0.2],
+    [13.8, 1.3],
+    [19.8, 0],
+    [26, 0.2],
+    [31.8, 1.2],
+    [37.8, 0.2],
+    [43.8, 0.2],
+    [47.5, 1],
+    [52, 0.2],
+    [59.8, 0.1],
+    [64.5, -0.4],
+    [70, 0.6],
+    [78, 0],
+    [83, 1.7],
+    [88, -1.2],
+    [93, 1.1],
+    [99, 0.2],
+    [107, 0.1],
+    [117, 2.4],
+    [133, 1],
 ];
 const CONES: readonly GroundSpot[] = [
-    [30, -0.5],
-    [35.2, 1.1],
-    [38.7, -1.3],
+    [83, -0.5],
+    [88.2, 1.1],
+    [91.7, -1.3],
 ];
 const TALL_START = -8.4;
-const PARKING = [-16, -5.4, 2.6, 17, 35.4, 48.2] as const;
+export const PARKING = [-16, -5.4, 2.6, 19.6, 37.2, 54, 69, 88.4] as const;
 const SKYLINE: GroundSpot = [5, -5.4];
-const SENSOR: GroundSpot = [18.9, -4.1];
-const SHOP: GroundSpot = [51.6, -3.9];
+const SENSOR: GroundSpot = [70.9, -4.1];
+const SHOP: GroundSpot = [57.4, -3.9];
+const SHIFTS: GroundSpot = [23.2, -3.7];
+const BOOK: GroundSpot = [41.2, -3.4];
+const SHIFTS_STOP = 1;
+const BOOK_STOP = 2;
+const COMES_INTO_VIEW = 0.5;
+const OPENING_PACE = 2.4;
 const TITLE: GroundSpot = [-4.4, 3.7];
 
 interface View {
@@ -91,7 +109,7 @@ const TITLE_VIEW: View = {
     yaw: 0.06,
 };
 
-const VIEWS: readonly View[] = [
+export const VIEWS: readonly View[] = [
     { ...TITLE_VIEW, pitch: 0.72, tall: { width: 6.4, y: 0.24 } },
     TITLE_VIEW,
     {
@@ -105,7 +123,33 @@ const VIEWS: readonly View[] = [
     },
     {
         centered: 0,
-        focus: [18, 0.8, -1.7],
+        focus: [21.8, 1.2, -1.7],
+        height: 5.4,
+        pitch: 0.34,
+        tall: { width: 10.6, y: TALL_FOCUS },
+        width: 8.2,
+        yaw: 0.24,
+    },
+    {
+        centered: 0,
+        focus: [40, 1.6, -1.9],
+        height: 6,
+        pitch: 0.46,
+        tall: { width: 9.2, y: TALL_FOCUS },
+        width: 8.2,
+        yaw: -0.18,
+    },
+    {
+        centered: 0,
+        focus: [55.8, 1.15, -1.7],
+        height: 5.6,
+        pitch: 0.3,
+        width: 8,
+        yaw: -0.22,
+    },
+    {
+        centered: 0,
+        focus: [70, 0.8, -1.7],
         height: 5.8,
         pitch: 0.66,
         tall: { width: 8.6, y: TALL_FOCUS },
@@ -114,23 +158,17 @@ const VIEWS: readonly View[] = [
     },
     {
         centered: 0,
-        focus: [35.7, 0.35, 0],
+        focus: [88.7, 0.35, 0],
         height: 4,
         pitch: 0.5,
         width: 6.6,
         yaw: 0.52,
     },
-    {
-        centered: 0,
-        focus: [50, 1.15, -1.7],
-        height: 5.6,
-        pitch: 0.3,
-        width: 8,
-        yaw: -0.22,
-    },
 ];
 
 export class DriveScene extends StageScene {
+    private readonly book: OpenBook;
+    private bookShare = 0;
     private readonly course: ConeCourse;
     private readonly display: SensorDisplay;
     private readonly focus = new Vector3();
@@ -147,6 +185,8 @@ export class DriveScene extends StageScene {
     private readonly road = new Road(ROAD);
     private readonly robot: Robot;
     private readonly shade = new ShadowMaterial();
+    private readonly shifts: ShiftBoard;
+    private shiftsShare = 0;
     private readonly shop: MarketShop;
     private readonly skyline: CandleSkyline;
     private readonly timeline: DriveTimeline;
@@ -171,13 +211,22 @@ export class DriveScene extends StageScene {
             content.shopName,
             content.font,
         );
+        this.shifts = new ShiftBoard(this.materials);
+        this.book = new OpenBook(this.materials);
         this.display = new SensorDisplay();
         this.unit = new SensorUnit(
             this.display,
             content.monoFont,
             SensorUnitBuild.Sealed,
         );
-        this.lights = new GroundLights([SKYLINE, SENSOR, [35.6, 0], SHOP]);
+        this.lights = new GroundLights([
+            SKYLINE,
+            SENSOR,
+            [88.6, 0],
+            SHOP,
+            SHIFTS,
+            BOOK,
+        ]);
         this.title = new PaintedTitle(content.title, content.font, 9.6);
         this.ground = new Mesh(new PlaneGeometry(60, 40), this.shade);
         this.arrange();
@@ -260,6 +309,8 @@ export class DriveScene extends StageScene {
         this.unit.group.scale.setScalar(1.75);
         this.unit.group.position.set(SENSOR[0], 0.98, SENSOR[1]);
         this.shop.group.position.set(SHOP[0], 0, SHOP[1]);
+        this.shifts.group.position.set(SHIFTS[0], 0, SHIFTS[1]);
+        this.book.group.position.set(BOOK[0], 0, BOOK[1]);
         this.title.mesh.position.set(TITLE[0], 0.004, TITLE[1]);
         this.ground.rotation.x = -Math.PI / 2;
         this.ground.receiveShadow = true;
@@ -275,6 +326,8 @@ export class DriveScene extends StageScene {
             this.unit.group,
             this.course.group,
             this.shop.group,
+            this.shifts.group,
+            this.book.group,
         );
     }
 
@@ -290,6 +343,8 @@ export class DriveScene extends StageScene {
             this.skyline.group,
             this.unit.group,
             this.shop.group,
+            this.shifts.group,
+            this.book.group,
         ])
             landmark.visible =
                 Math.abs(landmark.position.x - this.focus.x) < SIGHT;
@@ -301,6 +356,7 @@ export class DriveScene extends StageScene {
         this.road.applyPalette(palette);
         this.unit.applyMode(palette.mode);
         this.skyline.applyPalette(palette);
+        this.book.applyPalette(palette);
         this.title.applyPalette(palette);
         this.lights.applyPalette(palette);
         this.fog.color.copy(palette.ground);
@@ -343,6 +399,22 @@ export class DriveScene extends StageScene {
                 : clampUnit(from - 1 + view * 1.25),
             frame.elapsedSeconds,
         );
+        const unfold = (shown: number, stop: number) =>
+            this.motion === StageMotion.Still
+                ? 1
+                : damp(
+                      shown,
+                      clampUnit(
+                          (from - 1 - stop + view - COMES_INTO_VIEW) /
+                              (1 - COMES_INTO_VIEW),
+                      ),
+                      OPENING_PACE,
+                      frame.passedSeconds,
+                  );
+        this.shiftsShare = unfold(this.shiftsShare, SHIFTS_STOP);
+        this.bookShare = unfold(this.bookShare, BOOK_STOP);
+        this.shifts.plan(this.shiftsShare, frame.elapsedSeconds);
+        this.book.open(this.bookShare, frame.elapsedSeconds);
         const presence = this.timeline.titleAt(frame.progress);
         if (presence === TitlePresence.Readable) this.title.play();
         if (presence === TitlePresence.Away) this.title.arm();
@@ -363,6 +435,7 @@ export class DriveScene extends StageScene {
         this.display.dispose();
         this.unit.dispose();
         this.shop.dispose();
+        this.book.dispose();
         this.skyline.dispose();
         this.road.dispose();
         this.title.dispose();

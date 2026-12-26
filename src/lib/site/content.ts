@@ -8,12 +8,14 @@ import SetupImage from '~/assets/images/gallery/setup.jpg';
 import SpainChurchImage from '~/assets/images/gallery/spain-church.jpg';
 import SpainPoolImage from '~/assets/images/gallery/spain-pool.jpg';
 import SunnyBenchImage from '~/assets/images/gallery/sunny-bench.jpg';
+import IranBookPreviewImage from '~/assets/images/portfolio/iran-book.webp';
 import MinoMarktPreviewImage from '~/assets/images/portfolio/mino-markt.webp';
+import ShiftPilotPreviewImage from '~/assets/images/portfolio/shift-pilot.webp';
 import TradingBotPreviewImage from '~/assets/images/portfolio/trading-bot.webp';
 import ProjectAIImage from '~/assets/images/projectai.jpg';
 import SensorHubImage from '~/assets/images/units.jpg';
 import { type AppRoute } from '~/lib/i18n/AppRoute';
-import { type MessageKey, type TextContext } from '~/lib/i18n/Translator';
+import { type MessageKey } from '~/lib/i18n/Translator';
 
 import { FeaturedProjectId } from './featuredProject';
 import { HomeSectionId } from './homeSections';
@@ -61,6 +63,7 @@ export interface FeaturedPortfolioProject {
     readonly lineKey: MessageKey<'navigation'>;
     readonly section?: HomeSectionId;
     readonly titleKey: MessageKey<'navigation'>;
+    readonly url?: ExternalUrl;
 }
 
 export interface GalleryPhoto {
@@ -84,7 +87,6 @@ export interface SiteTool {
     readonly href: AppRoute;
     readonly shortTitleKey: MessageKey<'navigation'>;
     readonly ticker: ToolTicker;
-    readonly titleKey: MessageKey<'navigation'>;
 }
 
 export type SocialProfile = {
@@ -179,34 +181,24 @@ export function siteTool(ticker: ToolTicker): SiteTool {
     return tool;
 }
 
-export function siteToolTitle(
-    { t }: Pick<TextContext<'navigation'>, 't'>,
-    ticker: ToolTicker,
-): string {
-    return t(siteTool(ticker).titleKey);
-}
-
 export const siteTools: readonly SiteTool[] = [
     {
         descriptionKey: 'siteTools.propCalculator.description',
         href: routes.propCalculator.index,
         shortTitleKey: 'siteTools.propCalculator.shortTitle',
         ticker: ToolTicker.PropCalculator,
-        titleKey: 'siteTools.propCalculator.title',
     },
     {
         descriptionKey: 'siteTools.checklist.description',
         href: routes.tradeChecklist.index,
         shortTitleKey: 'siteTools.checklist.shortTitle',
         ticker: ToolTicker.Checklist,
-        titleKey: 'siteTools.checklist.title',
     },
     {
         descriptionKey: 'siteTools.lifting.description',
         href: routes.lifting.index,
         shortTitleKey: 'siteTools.lifting.shortTitle',
         ticker: ToolTicker.Lifting,
-        titleKey: 'siteTools.lifting.title',
     },
 ];
 
@@ -260,6 +252,28 @@ export const featuredPortfolioProjects: readonly [
         image: TradingBotPreviewImage,
         lineKey: 'projectLines.tradingBot',
         titleKey: 'projects.tradingBot',
+        url: 'https://tradingbot.sadra.nl',
+    },
+    {
+        id: FeaturedProjectId.ShiftPilot,
+        image: ShiftPilotPreviewImage,
+        lineKey: 'projectLines.shiftPilot',
+        titleKey: 'projects.shiftPilot',
+        url: 'https://shiftpilot.sadra.nl',
+    },
+    {
+        id: FeaturedProjectId.IranBook,
+        image: IranBookPreviewImage,
+        lineKey: 'projectLines.iranBook',
+        titleKey: 'projects.iranBook',
+        url: 'https://book.sadra.nl',
+    },
+    {
+        id: FeaturedProjectId.MinoMarkt,
+        image: MinoMarktPreviewImage,
+        lineKey: 'projectLines.minoMarkt',
+        titleKey: 'projects.minoMarkt',
+        url: 'https://minomarkt.nl',
     },
     {
         id: FeaturedProjectId.SensorHub,
@@ -273,11 +287,5 @@ export const featuredPortfolioProjects: readonly [
         image: ProjectAIImage,
         lineKey: 'projectLines.projectAi',
         titleKey: 'projects.projectAi',
-    },
-    {
-        id: FeaturedProjectId.MinoMarkt,
-        image: MinoMarktPreviewImage,
-        lineKey: 'projectLines.minoMarkt',
-        titleKey: 'projects.minoMarkt',
     },
 ];

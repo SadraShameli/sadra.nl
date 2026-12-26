@@ -1,20 +1,37 @@
 import { describe, expect, it } from 'vitest';
 
-import { DriveTimeline, TitlePresence } from '~/lib/site/drive/driveTimeline';
+import { featuredPortfolioProjects } from '~/lib/site/content';
+import {
+    DriveTimeline,
+    INTRO_HEIGHT,
+    LAST_STOP_HEIGHT,
+    STOP_HEIGHT,
+    TitlePresence,
+} from '~/lib/site/drive/driveTimeline';
+import { PARKING, VIEWS } from '~/lib/site/stage/DriveScene';
 
 const STEPS = 2000;
-const timeline = new DriveTimeline(4);
+const STOPS = featuredPortfolioProjects.map((_, stop) => stop);
+const LAST_STOP = STOPS.length - 1;
+const TITLE_PROGRESS =
+    108 / (INTRO_HEIGHT + LAST_STOP * STOP_HEIGHT + LAST_STOP_HEIGHT);
+const timeline = new DriveTimeline(STOPS.length);
 const moments = Array.from({ length: STEPS + 1 }, (_, step) =>
     timeline.at(step / STEPS),
 );
 
 describe('DriveTimeline', () => {
+    it('has a parking place and a camera view for every project', () => {
+        expect(PARKING).toHaveLength(STOPS.length + 2);
+        expect(VIEWS).toHaveLength(STOPS.length + 2);
+    });
+
     it('only ever drives forward while the page scrolls down', () => {
         const road = moments.map(({ from, travel }) => from + travel);
         for (const [index, distance] of road.slice(1).entries())
             expect(distance).toBeGreaterThanOrEqual(road[index] ?? 0);
         expect(road[0]).toBe(0);
-        expect(road.at(-1)).toBe(5);
+        expect(road.at(-1)).toBe(STOPS.length + 1);
     });
 
     it('moves without jumps in the road or the camera', () => {
@@ -30,7 +47,7 @@ describe('DriveTimeline', () => {
         }
     });
 
-    it.each([0, 1, 2, 3])('parks at stop %i with its text shown', (stop) => {
+    it.each(STOPS)('parks at stop %i with its text shown', (stop) => {
         const progress = timeline.progressAt(stop);
         const { from, travel } = timeline.at(progress);
         expect(from + travel).toBeCloseTo(stop + 2);
@@ -40,7 +57,7 @@ describe('DriveTimeline', () => {
 
     it('never shows two project texts at once', () => {
         for (let step = 0; step <= STEPS; step++) {
-            const shown = [0, 1, 2, 3].filter(
+            const shown = STOPS.filter(
                 (stop) => timeline.textAt(stop, step / STEPS) > 0,
             );
             expect(shown.length).toBeLessThanOrEqual(1);
@@ -48,10 +65,9 @@ describe('DriveTimeline', () => {
     });
 
     it('keeps the title clear until the first text arrives and holds the last text', () => {
-        const title = 108 / 520;
-        expect(timeline.scrim(title)).toBe(0);
-        expect(timeline.textAt(0, title)).toBe(0);
-        expect(timeline.textAt(3, 1)).toBe(1);
+        expect(timeline.scrim(TITLE_PROGRESS)).toBe(0);
+        expect(timeline.textAt(0, TITLE_PROGRESS)).toBe(0);
+        expect(timeline.textAt(LAST_STOP, 1)).toBe(1);
     });
 
     it('replays the title only after it has left the screen', () => {
@@ -68,6 +84,6 @@ describe('DriveTimeline', () => {
             TitlePresence.Near,
             TitlePresence.Away,
         ]);
-        expect(timeline.titleAt(108 / 520)).toBe(TitlePresence.Readable);
+        expect(timeline.titleAt(TITLE_PROGRESS)).toBe(TitlePresence.Readable);
     });
 });

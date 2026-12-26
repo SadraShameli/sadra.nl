@@ -8,6 +8,7 @@ import {
     ItemTitle,
 } from '~/components/ui/item';
 
+import { ProjectSiteLink } from './ProjectSiteLink';
 import { type NavEntry } from './siteNavigation';
 
 export function NavEntryTile({ entry }: { readonly entry: NavEntry }) {
@@ -30,6 +31,12 @@ export function NavEntryTile({ entry }: { readonly entry: NavEntry }) {
                 <ItemDescription className="line-clamp-none text-xs text-ink-muted">
                     {t(entry.descriptionKey)}
                 </ItemDescription>
+                {entry.site === undefined ? null : (
+                    <ProjectSiteLink
+                        className="relative z-1 min-h-8 text-xs"
+                        url={entry.site}
+                    />
+                )}
             </ItemContent>
         </Item>
     );

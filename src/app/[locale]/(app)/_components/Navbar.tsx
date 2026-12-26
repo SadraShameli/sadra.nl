@@ -26,7 +26,6 @@ import {
     PopoverTrigger,
 } from '~/components/ui/popover';
 import { usePathname } from '~/lib/i18n/navigation';
-import { siteContent } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 
@@ -144,9 +143,32 @@ function NavbarView({
                                         className="pointer-events-none absolute top-0 left-0 rounded-full bg-surface-high opacity-0 transition-[transform,width,height,opacity] duration-300 ease-out motion-reduce:transition-none"
                                         ref={indicatorReference}
                                     />
-                                    <span className="pr-1 pl-3 font-serif text-xl leading-none text-ink md:pr-2">
-                                        {siteContent.manifest.shortName}
-                                    </span>
+                                    <Button
+                                        asChild
+                                        className="app-shell__home"
+                                        onFocus={() => setOpenMenu(CLOSED_MENU)}
+                                        size="icon-tap"
+                                        variant="capsule"
+                                    >
+                                        <BlockableLink
+                                            aria-current={
+                                                activeItem === HomeNavTarget.Top
+                                                    ? 'location'
+                                                    : undefined
+                                            }
+                                            aria-label={t('menu.home')}
+                                            href={routes.home}
+                                            {...homePrefetch}
+                                            onClick={() =>
+                                                pin(HomeNavTarget.Top)
+                                            }
+                                        >
+                                            <House
+                                                aria-hidden
+                                                strokeWidth={1.6}
+                                            />
+                                        </BlockableLink>
+                                    </Button>
                                     <NavigationMenuList className="hidden md:flex">
                                         {NAV_MENUS.map((item) => (
                                             <NavigationMenuItem
@@ -191,31 +213,6 @@ function NavbarView({
                                     className="flex items-center lg:gap-1"
                                     onFocus={() => setOpenMenu(CLOSED_MENU)}
                                 >
-                                    <Button
-                                        asChild
-                                        className="app-shell__home"
-                                        size="icon-tap"
-                                        variant="capsule"
-                                    >
-                                        <BlockableLink
-                                            aria-current={
-                                                activeItem === HomeNavTarget.Top
-                                                    ? 'location'
-                                                    : undefined
-                                            }
-                                            aria-label={t('menu.home')}
-                                            href={routes.home}
-                                            {...homePrefetch}
-                                            onClick={() =>
-                                                pin(HomeNavTarget.Top)
-                                            }
-                                        >
-                                            <House
-                                                aria-hidden
-                                                strokeWidth={1.6}
-                                            />
-                                        </BlockableLink>
-                                    </Button>
                                     {accountMenu}
                                     <PopoverTrigger asChild>
                                         <Button

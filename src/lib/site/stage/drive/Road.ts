@@ -17,10 +17,11 @@ import { ColorMode } from '~/lib/theme';
 import { type GroundSpot } from './ConeCourse';
 
 const HALF_WIDTH = 1.35;
-const STEPS = 640;
+const STEPS = 840;
 const DASH_LENGTH = 1.9;
 const MAP_LENGTH = 256;
 const MAP_WIDTH = 512;
+const LOOK_AHEAD = 1.4;
 const SEARCH_ROUNDS = 24;
 const ROAD_HEIGHT = 0.006;
 
@@ -110,7 +111,7 @@ export class Road {
 
     at(distance: number): RoadSpot {
         const share = Math.min(1, Math.max(0, distance / this.length));
-        const ahead = Math.min(1, share + 0.012);
+        const ahead = Math.min(1, share + LOOK_AHEAD / this.length);
         const tangent = this.curve.getTangentAt(share);
         const next = this.curve.getTangentAt(ahead);
         return {

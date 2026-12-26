@@ -43,7 +43,6 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
         record: { before: 'Nu op', emphasis: 'herhaling' },
         recordings: { before: 'Opgenomen', emphasis: 'geluid' },
         sensorHub: { before: 'Sensor', emphasis: 'Hub' },
-        tools: { before: 'Mijn', emphasis: 'gereedschap' },
     },
     home: {
         aboutBody:
@@ -97,6 +96,10 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
             spain: 'Spanje',
         },
         projects: {
+            'iran-book': {
+                alt: 'Een open boek met een opstaande kaart van Iran op de pagina’s',
+                role: 'Hervorming van het onderwijs in Iran',
+            },
             lookInside: 'Bekijk het apparaat vanbinnen',
             'mino-markt': {
                 alt: 'Minimalistisch woordmerk van Mino Markt & Grill in warm koper en crème',
@@ -109,6 +112,10 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
             'sensor-hub': {
                 alt: 'Sensor Hub-apparaten in hun eigen behuizing',
                 role: 'Sensoren voor klimaat en geluidssterkte',
+            },
+            'shift-pilot': {
+                alt: 'Een planbord met diensten naast een telefoon in gesprek',
+                role: 'AI-platform voor uitzendbureaus',
             },
             'trading-bot': {
                 alt: 'Illustratie van TradingBot met marktdata, een strategie en orders met een risicogrens',

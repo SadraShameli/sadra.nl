@@ -40,7 +40,6 @@ export const siteMessages = {
         record: { before: 'On', emphasis: 'repeat' },
         recordings: { before: 'Noise', emphasis: 'recordings' },
         sensorHub: { before: 'Sensor', emphasis: 'Hub' },
-        tools: { before: 'The', emphasis: 'toolkit' },
     },
     home: {
         aboutBody:
@@ -94,6 +93,10 @@ export const siteMessages = {
             spain: 'Spain',
         },
         projects: {
+            'iran-book': {
+                alt: 'An open book with a raised map of Iran standing on its pages',
+                role: 'Reforming Iran’s education system',
+            },
             lookInside: 'Look inside the device',
             'mino-markt': {
                 alt: 'Minimal Mino Markt & Grill wordmark artwork in warm copper and cream',
@@ -106,6 +109,10 @@ export const siteMessages = {
             'sensor-hub': {
                 alt: 'Sensor Hub devices in their own cases',
                 role: 'Sensors for climate and noise',
+            },
+            'shift-pilot': {
+                alt: 'A planning board with shifts next to a phone in a call',
+                role: 'AI platform for staffing agencies',
             },
             'trading-bot': {
                 alt: 'Illustration of TradingBot with market data, a strategy and orders with a risk limit',

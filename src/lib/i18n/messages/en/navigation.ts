@@ -116,19 +116,24 @@ export const navigationMessages = {
         toTop: 'Scroll to top',
     },
     projectLines: {
+        iranBook: 'A national plan for schools, written as a book in Persian.',
         minoMarkt:
             'The online shop I built for my brother’s business in Alkmaar.',
         projectAi:
             'Follows a course and avoids obstacles, entirely on its own.',
         sensorHub:
             'Three devices across the Netherlands, streaming day and night.',
+        shiftPilot:
+            'Turns a call or message into a filled shift. A recruiter approves every step.',
         tradingBot:
             'Researches strategies and trades them live, with real capital.',
     },
     projects: {
+        iranBook: 'Iran Strategic Development',
         minoMarkt: 'Mino Markt',
         projectAi: 'Project A.I.',
         sensorHub: 'Sensor Hub',
+        shiftPilot: 'ShiftPilot',
         tradingBot: 'TradingBot',
     },
     siteTools: {
@@ -136,19 +141,16 @@ export const navigationMessages = {
             description:
                 'Every rule ticked off before an entry. No checklist, no trade.',
             shortTitle: 'Trade checklist',
-            title: 'Trade checklist',
         },
         lifting: {
             description:
                 'Sets, reps and progress from the gym, logged in one place.',
             shortTitle: 'Lifting tracker',
-            title: 'Lifting tracker',
         },
         propCalculator: {
             description:
                 'Run the numbers on a challenge before you pay for it.',
             shortTitle: 'Prop calculator',
-            title: 'Prop calculator',
         },
     },
     tradeChecklist: {

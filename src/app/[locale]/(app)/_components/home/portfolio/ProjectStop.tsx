@@ -12,13 +12,14 @@ import { Fragment, useRef } from 'react';
 
 import { useTitleReveal } from '~/app/[locale]/(app)/_components/home/chapter/useTitleReveal';
 import { HomeSectionLink } from '~/app/[locale]/(app)/_components/navigation/HomeSectionLink';
+import { ProjectSiteLink } from '~/app/[locale]/(app)/_components/navigation/ProjectSiteLink';
 import { RevealWord } from '~/components/RevealWord';
 import { type FeaturedPortfolioProject } from '~/lib/site/content';
 import { type DriveTimeline } from '~/lib/site/drive/driveTimeline';
 import { featuredProjectAnchor } from '~/lib/site/featuredProject';
 
 export function ProjectStop({
-    featured: { id, image, lineKey, section, titleKey },
+    featured: { id, image, lineKey, section, titleKey, url },
     progress,
     stop,
     timeline,
@@ -76,7 +77,7 @@ export function ProjectStop({
                         <p className="drive__line m-0 max-w-80 type-body text-ink-soft wide-stage:max-w-72">
                             {navigation(lineKey)}
                         </p>
-                        {section === undefined ? null : (
+                        {section === undefined && url === undefined ? null : (
                             <motion.p
                                 className="drive__link m-0"
                                 style={
@@ -85,12 +86,20 @@ export function ProjectStop({
                                     } as MotionStyle
                                 }
                             >
-                                <HomeSectionLink
-                                    className="inline-flex min-h-10 items-center rounded-sm text-base text-ink underline decoration-line-hover underline-offset-4 focus-camel hover:decoration-ink"
-                                    section={section}
-                                >
-                                    {t('lookInside')}
-                                </HomeSectionLink>
+                                {section === undefined ? null : (
+                                    <HomeSectionLink
+                                        className="inline-flex min-h-10 items-center rounded-sm text-base text-ink underline decoration-line-hover underline-offset-4 focus-camel hover:decoration-ink"
+                                        section={section}
+                                    >
+                                        {t('lookInside')}
+                                    </HomeSectionLink>
+                                )}
+                                {url === undefined ? null : (
+                                    <ProjectSiteLink
+                                        className="min-h-10 text-base"
+                                        url={url}
+                                    />
+                                )}
                             </motion.p>
                         )}
                     </div>

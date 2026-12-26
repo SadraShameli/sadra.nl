@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { BlockableLink } from '~/components/NavigationBlocker';
 
 import { NAV_ENTRY_ICONS } from './navEntryIcons';
+import { ProjectSiteLink } from './ProjectSiteLink';
 import { type NavEntry } from './siteNavigation';
 
 export function NavMenuLinkRow({ entry }: { readonly entry: NavEntry }) {
@@ -28,6 +29,12 @@ export function NavMenuLinkRow({ entry }: { readonly entry: NavEntry }) {
                 <p className="mt-1 mb-0 text-sm text-pretty text-ink-muted">
                     {t(entry.descriptionKey)}
                 </p>
+                {entry.site === undefined ? null : (
+                    <ProjectSiteLink
+                        className="relative z-1 mt-1.5 text-sm"
+                        url={entry.site}
+                    />
+                )}
             </div>
         </li>
     );

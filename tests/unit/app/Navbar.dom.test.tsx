@@ -11,6 +11,7 @@ import {
     type NavMenu,
     NavMenuId,
 } from '~/app/[locale]/(app)/_components/navigation/siteNavigation';
+import { displayUrl } from '~/lib/displayUrl';
 import { HOME_SECTIONS, HomeSectionId } from '~/lib/site/homeSections';
 import { routes } from '~/lib/site/routes';
 
@@ -216,7 +217,7 @@ describe('Navbar', () => {
             [...desktopList().querySelectorAll('button')].map(
                 (trigger) => trigger.textContent,
             ),
-        ).toEqual(['Tools', 'Portfolio', 'Sensor Hub', 'About']);
+        ).toEqual(['Portfolio', 'Sensor Hub', 'Tools', 'About']);
         await act(async () => {
             desktopTrigger('Sensor Hub').click();
             await nextFrame();
@@ -290,7 +291,7 @@ describe('Navbar', () => {
         ['Sensor Hub', NavMenuId.SensorHub],
         ['About', NavMenuId.About],
     ])(
-        'shows %s as a plain list with one link per entry',
+        'shows %s as a plain list with each entry and its own site',
         async (label, id) => {
             const elements = await openMenu(label);
             expect(
@@ -303,7 +304,12 @@ describe('Navbar', () => {
                 ]),
             ).toEqual(
                 navMenu(id).entries.map((entry) => [
-                    [[navigationLabel(entry.labelKey), hrefText(entry.href)]],
+                    [
+                        [navigationLabel(entry.labelKey), hrefText(entry.href)],
+                        ...(entry.site === undefined
+                            ? []
+                            : [[displayUrl(entry.site), entry.site]]),
+                    ],
                     navigationLabel(entry.descriptionKey),
                 ]),
             );
@@ -371,20 +377,10 @@ describe('Navbar', () => {
 
     it('moves the arrow-key focus across all dropdown triggers', async () => {
         await render(routes.home);
-        const tools = desktopTrigger('Tools');
-        tools.focus();
+        const portfolio = desktopTrigger('Portfolio');
+        portfolio.focus();
         await act(async () => {
-            tools.dispatchEvent(
-                new KeyboardEvent('keydown', {
-                    bubbles: true,
-                    key: 'ArrowRight',
-                }),
-            );
-            await new Promise((resolve) => setTimeout(resolve, 0));
-        });
-        expect(document.activeElement).toBe(desktopTrigger('Portfolio'));
-        await act(async () => {
-            desktopTrigger('Portfolio').dispatchEvent(
+            portfolio.dispatchEvent(
                 new KeyboardEvent('keydown', {
                     bubbles: true,
                     key: 'ArrowRight',
@@ -393,6 +389,16 @@ describe('Navbar', () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
         expect(document.activeElement).toBe(desktopTrigger('Sensor Hub'));
+        await act(async () => {
+            desktopTrigger('Sensor Hub').dispatchEvent(
+                new KeyboardEvent('keydown', {
+                    bubbles: true,
+                    key: 'ArrowRight',
+                }),
+            );
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(document.activeElement).toBe(desktopTrigger('Tools'));
     });
 
     it.each([
@@ -460,7 +466,7 @@ describe('Navbar', () => {
                     '[data-slot="accordion-trigger"]',
                 ),
             ].map((trigger) => trigger.textContent),
-        ).toEqual(['Tools', 'Portfolio', 'Sensor Hub', 'About']);
+        ).toEqual(['Portfolio', 'Sensor Hub', 'Tools', 'About']);
         await act(async () => {
             phoneTrigger('Tools').click();
             await nextFrame();
