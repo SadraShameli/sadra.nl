@@ -44,3 +44,12 @@ export function sentryBaseOptions(runtime: SentryRuntime) {
                 : LOCAL_TRACE_SAMPLE_RATE,
     } satisfies InitOptions;
 }
+
+export function withAbsoluteFilename(
+    frame: Sentry.StackFrame,
+): Sentry.StackFrame {
+    return {
+        ...frame,
+        filename: frame.filename?.replace(/^\.\//u, 'app:///'),
+    };
+}

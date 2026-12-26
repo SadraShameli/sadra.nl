@@ -2,7 +2,7 @@ name: sadra-nl
 
 services:
     postgres:
-        image: postgres:18
+        image: postgres:19.0-alpine
         environment:
             POSTGRES_DB: sadra
             POSTGRES_USER: sadra

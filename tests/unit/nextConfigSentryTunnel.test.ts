@@ -4,6 +4,7 @@ const sdk = vi.hoisted(() => ({
     captureRequestError: vi.fn(),
     captureRouterTransitionStart: vi.fn(),
     init: vi.fn(),
+    rewriteFramesIntegration: vi.fn(() => 'absolute paths'),
     serveTunnelIntegration: vi.fn((options: { path: string }) => ({ options })),
 }));
 
@@ -26,6 +27,8 @@ it('serves browser events on the same origin at the configured Sentry path', asy
     expect(sdk.init).toHaveBeenCalledWith(expect.objectContaining({ tunnel }));
     expect(sdk.serveTunnelIntegration).toHaveBeenCalledWith(tunnel);
     expect(sdk.init).toHaveBeenCalledWith(
-        expect.objectContaining({ integrations: [{ options: tunnel }] }),
+        expect.objectContaining({
+            integrations: [{ options: tunnel }, 'absolute paths'],
+        }),
     );
 });

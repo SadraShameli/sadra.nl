@@ -9,6 +9,8 @@ ARG NEXT_PUBLIC_SERVER_URL
 ARG NEXT_PUBLIC_SENTRY_DSN
 ARG AUTH_GITHUB_ID
 ARG AUTH_GOOGLE_ID
+ARG SENTRY_ORG
+ARG SENTRY_PROJECT
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=bun /usr/local/bin/bunx /usr/local/bin/bunx
@@ -17,6 +19,7 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile --ignore-scripts
 COPY . .
 RUN --mount=type=cache,target=/app/.next/cache \
+    --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN \
     AUTH_GITHUB_SECRET="${AUTH_GITHUB_ID:+build}" \
     AUTH_GOOGLE_SECRET="${AUTH_GOOGLE_ID:+build}" \
     AUTH_SECRET="$(head -c 32 /dev/urandom | base64)" \
@@ -37,6 +40,6 @@ COPY --link --from=build /app/dist/migrate.js ./migrate.js
 COPY --link --from=build /app/.next/site ./site
 USER bun
 EXPOSE 3000
-HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
+HEALTHCHECK --interval=60s --timeout=5s --start-period=30s --start-interval=2s --retries=3 \
     CMD ["bun", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 CMD ["./site"]
