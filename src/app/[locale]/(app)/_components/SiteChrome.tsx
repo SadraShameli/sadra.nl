@@ -1,30 +1,13 @@
-import { type ReactNode, Suspense } from 'react';
+import { type ReactNode } from 'react';
 
-import { AccountMenu } from './AccountMenu';
 import Footer from './Footer';
 import { MAIN_CONTENT_ID } from './mainContent';
-import Navbar from './Navbar';
-import { RootAccountingEntry } from './navigation/RootNavigationEntries';
-import { NavMenuId } from './navigation/siteNavigation';
-import { SessionAccountMenu } from './SessionAccountMenu';
+import { SiteHeader } from './SiteHeader';
 
 export function SiteChrome({ children }: { readonly children: ReactNode }) {
     return (
         <>
-            <Navbar
-                accountMenu={
-                    <Suspense fallback={<AccountMenu signedIn={false} />}>
-                        <SessionAccountMenu />
-                    </Suspense>
-                }
-                menuExtras={{
-                    [NavMenuId.Tools]: (
-                        <Suspense fallback={null}>
-                            <RootAccountingEntry />
-                        </Suspense>
-                    ),
-                }}
-            />
+            <SiteHeader />
             <div className="flex flex-1 flex-col" id={MAIN_CONTENT_ID}>
                 {children}
             </div>

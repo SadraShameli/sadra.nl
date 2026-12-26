@@ -1,5 +1,4 @@
 .app-auth {
-    --app-header-height: 84px;
     --rise-index: 0;
 
     color: var(--ink);
@@ -29,29 +28,6 @@ body:has(.app-auth) .app-shell__mesh canvas {
 
 body:has(.app-auth) .mesh-dots {
     background-image: radial-gradient(var(--ink-muted) 1px, transparent 1px);
-}
-
-.app-auth__header {
-    align-items: center;
-    display: flex;
-    justify-content: space-between;
-    padding: 12px 20px;
-}
-
-.app-auth__brand {
-    align-items: center;
-    display: inline-flex;
-    font-family: var(--font-serif);
-    font-size: 20px;
-    font-weight: 400;
-    letter-spacing: 0.01em;
-    line-height: 1;
-    min-height: 44px;
-    transition: color 180ms;
-}
-
-.app-auth__brand:hover {
-    color: var(--camel);
 }
 
 .app-auth__page {
@@ -159,9 +135,7 @@ body:has(.app-auth) .mesh-dots {
     text-decoration-color: var(--camel);
 }
 
-.app-auth
-    :is(.app-auth__header, .app-auth__footer)
-    :is(a, button):focus-visible {
+.app-auth .app-auth__footer :is(a, button):focus-visible {
     outline: 2px solid var(--camel);
     outline-offset: 3px;
 }
@@ -309,10 +283,6 @@ body:has(.app-auth) .mesh-dots {
 }
 
 @media (width >= 768px) {
-    .app-auth__header {
-        padding: 20px 48px;
-    }
-
     .app-auth__page {
         padding-bottom: 16px;
     }

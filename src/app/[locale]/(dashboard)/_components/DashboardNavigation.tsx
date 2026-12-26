@@ -31,8 +31,6 @@ import {
 } from '~/components/useHasMoreBelow';
 import { type Role, ROLE } from '~/lib/auth/roles';
 import { usePathname } from '~/lib/i18n/navigation';
-import { routes } from '~/lib/site/routes';
-import { SITE_NAME } from '~/lib/site/siteName';
 import { cn } from '~/lib/utilities';
 
 import {
@@ -88,15 +86,6 @@ export function DashboardNavigation({ user }: SignedInProperties) {
                     variant="sidebar"
                 >
                     <SidebarHeader className="gap-1">
-                        <BlockableLink
-                            className={cn(
-                                'flex h-10 items-center rounded-md px-2 type-dashboard-section text-ink group-data-[collapsible=icon]:hidden',
-                                FOLDED_BEFORE_START_CLASS,
-                            )}
-                            href={routes.home}
-                        >
-                            {SITE_NAME}
-                        </BlockableLink>
                         <Button
                             aria-label={t('search.placeholder')}
                             className="mb-1 h-8.5 w-full justify-start px-3! font-normal text-ink-muted group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0! max-[1200px]:in-data-[starting=true]:justify-center max-[1200px]:in-data-[starting=true]:px-0!"
