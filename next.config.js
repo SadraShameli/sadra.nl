@@ -77,7 +77,7 @@ const sentryConfig = withSentryConfig(withNextIntl(config), {
     authToken: process.env.SENTRY_AUTH_TOKEN,
     org: process.env.SENTRY_ORG,
     project: process.env.SENTRY_PROJECT,
-    silent: !process.env.CI,
+    silent: false,
 });
 
 export default sentryConfig;
