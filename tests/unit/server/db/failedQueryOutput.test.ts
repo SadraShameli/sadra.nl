@@ -42,7 +42,6 @@ vi.mock('next/server', () => ({
     after: vi.fn(),
     connection: () => Promise.resolve(),
 }));
-vi.mock('@vercel/functions', () => ({ attachDatabasePool: vi.fn() }));
 vi.mock('~/lib/email', () => ({ mailer: { send: vi.fn() } }));
 vi.mock('~/environment', () => ({
     environment: {

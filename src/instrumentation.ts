@@ -13,7 +13,6 @@ export async function register(): Promise<void> {
         dsn: process.env.SENTRY_DSN,
         ...sentryBaseOptions({
             nodeEnvironment: process.env.NODE_ENV,
-            vercelEnvironment: process.env.VERCEL_ENV,
         }),
     };
 

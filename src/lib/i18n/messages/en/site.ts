@@ -139,10 +139,6 @@ export const siteMessages = {
                 name: 'Account data',
                 text: 'Your email address, name and, if you choose one, a password. Only a hash of it is stored, from which the password cannot be read back.',
             },
-            analytics: {
-                name: 'Analytics',
-                text: 'Page views and performance measurements via Vercel Analytics and Speed Insights.',
-            },
             contactMessages: {
                 name: 'Contact messages',
                 text: 'The name, email address and message you send through the contact form, together with your IP address. They reach me by email and are not saved in the database.',
@@ -186,7 +182,7 @@ export const siteMessages = {
             title: 'Contact',
         },
         dataLocation: {
-            body: 'The site runs on Vercel. The database is hosted by Neon in the EU (Frankfurt).',
+            body: 'The site and its database run on a server in the EU that I manage myself. Encrypted backups are stored at Backblaze in the EU.',
             title: 'Data location',
         },
         heading: {
@@ -199,7 +195,7 @@ export const siteMessages = {
             title: 'What I don’t collect',
         },
         recipients: {
-            body: 'Vercel hosts the site and measures visits, Neon hosts the database, and Sentry receives error reports. Lettermint sends my emails, and Resend takes over when Lettermint fails. Google or GitHub is involved only if you log in with it.',
+            body: 'Sentry receives error reports, and Backblaze stores the encrypted backups. Lettermint sends my emails, and Resend takes over when Lettermint fails. Google or GitHub is involved only if you log in with it.',
             spotify:
                 'The homepage has a Spotify player. It loads from Spotify when you scroll towards it, so Spotify sees your IP address and browser even if you don’t press play.',
             title: 'Who receives data',

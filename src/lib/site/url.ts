@@ -13,9 +13,7 @@ export function getPublicSiteOrigin(): PublicSiteOrigin {
     const explicit = rawServerUrl?.trim();
     const configuredUrl =
         explicit === undefined || explicit === ''
-            ? process.env.VERCEL_URL
-                ? `https://${process.env.VERCEL_URL}`
-                : `http://localhost:${process.env.PORT ?? 3000}`
+            ? `http://localhost:${process.env.PORT ?? 3000}`
             : explicit;
     return publicSiteOriginSchema.parse(new URL(configuredUrl).origin);
 }

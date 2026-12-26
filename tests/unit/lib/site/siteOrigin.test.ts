@@ -16,17 +16,8 @@ describe('the configured public site origin', () => {
         expect(SITE_NAME).toBe('trader.example');
     });
 
-    it('uses the deployment origin when no explicit URL is configured', async () => {
-        vi.stubEnv('NEXT_PUBLIC_SERVER_URL', '');
-        vi.stubEnv('VERCEL_URL', 'preview.example');
-        const { getPublicSiteOrigin } = await import('~/lib/site/url');
-
-        expect(getPublicSiteOrigin()).toBe('https://preview.example');
-    });
-
     it('preserves the local development port', async () => {
         vi.stubEnv('NEXT_PUBLIC_SERVER_URL', '');
-        vi.stubEnv('VERCEL_URL', '');
         vi.stubEnv('PORT', '4100');
         const { getPublicSiteOrigin } = await import('~/lib/site/url');
 

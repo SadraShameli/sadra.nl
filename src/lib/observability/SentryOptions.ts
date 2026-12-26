@@ -29,7 +29,6 @@ const DATA_COLLECTION = {
 
 export interface SentryRuntime {
     readonly nodeEnvironment: string | undefined;
-    readonly vercelEnvironment: string | undefined;
 }
 
 export function sentryBaseOptions(runtime: SentryRuntime) {
@@ -38,7 +37,7 @@ export function sentryBaseOptions(runtime: SentryRuntime) {
         beforeSendLog: (log) => redacted(log),
         beforeSendSpan: (span) => redacted(span),
         dataCollection: DATA_COLLECTION,
-        environment: runtime.vercelEnvironment ?? runtime.nodeEnvironment,
+        environment: runtime.nodeEnvironment,
         tracesSampleRate:
             runtime.nodeEnvironment === 'production'
                 ? PRODUCTION_TRACE_SAMPLE_RATE

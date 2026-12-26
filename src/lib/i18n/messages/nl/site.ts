@@ -143,10 +143,6 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
                 name: 'Accountgegevens',
                 text: 'Je e-mailadres, je naam en, als je er een kiest, een wachtwoord. Daarvan wordt alleen een hash opgeslagen, waaruit het wachtwoord niet is terug te lezen.',
             },
-            analytics: {
-                name: 'Statistieken',
-                text: 'Paginaweergaven en prestatiemetingen via Vercel Analytics en Speed Insights.',
-            },
             contactMessages: {
                 name: 'Contactberichten',
                 text: 'De naam, het e-mailadres en het bericht die je via het contactformulier verstuurt, samen met je IP-adres. Ze bereiken mij per e-mail en worden niet in de database opgeslagen.',
@@ -190,7 +186,7 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
             title: 'Contact',
         },
         dataLocation: {
-            body: 'De site draait op Vercel. De database staat bij Neon in de EU (Frankfurt).',
+            body: 'De site en de database draaien op een server in de EU die ik zelf beheer. Versleutelde back-ups staan bij Backblaze in de EU.',
             title: 'Locatie van de gegevens',
         },
         heading: {
@@ -203,7 +199,7 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
             title: 'Wat ik niet verzamel',
         },
         recipients: {
-            body: 'Vercel host de site en meet bezoeken, Neon host de database en Sentry ontvangt foutmeldingen. Lettermint verstuurt mijn e-mails en Resend neemt het over als dat bij Lettermint mislukt. Google of GitHub is alleen betrokken als je daarmee inlogt.',
+            body: 'Sentry ontvangt foutmeldingen en Backblaze bewaart de versleutelde back-ups. Lettermint verstuurt mijn e-mails en Resend neemt het over als dat bij Lettermint mislukt. Google of GitHub is alleen betrokken als je daarmee inlogt.',
             spotify:
                 'Op de homepage staat een Spotify-speler. Die wordt bij Spotify geladen als je ernaartoe scrolt, dus Spotify ziet je IP-adres en browser, ook als je niet op afspelen drukt.',
             title: 'Wie gegevens ontvangt',

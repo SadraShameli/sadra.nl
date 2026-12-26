@@ -4,8 +4,6 @@
 .idea.env.local
 .pnp.js
 .pnpm-debug.log*
-.vercel
-.vercel
 *.pem
 *.tsbuildinfo
 /.next/
