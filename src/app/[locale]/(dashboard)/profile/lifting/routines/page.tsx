@@ -12,10 +12,7 @@ import { PageTransition } from '~/components/PageTransition';
 import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
-import {
-    loadExerciseNames,
-    loadOfficialExerciseNames,
-} from '~/lib/lifting/loadExerciseNames';
+import { loadExerciseNames } from '~/lib/lifting/loadExerciseNames';
 import { routes } from '~/lib/site/routes';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
@@ -29,7 +26,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function LiftingRoutinesPage() {
     const { t } = await serverText('lifting');
-    const officialNames = await loadOfficialExerciseNames();
     return (
         <PageTransition>
             <div className="app-lifting__routines">
@@ -41,7 +37,7 @@ export default async function LiftingRoutinesPage() {
                     <Suspense
                         fallback={
                             <PendingPage>
-                                <RoutinesView exerciseNames={officialNames} />
+                                <RoutinesView exerciseNames={{}} />
                             </PendingPage>
                         }
                     >

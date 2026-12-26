@@ -15,7 +15,7 @@ import { SITE_NAME } from '~/lib/site/siteName';
 
 import { COLLECTED_DATA } from './collectedData';
 
-const UPDATED_ON = '2026-12-25';
+const UPDATED_ON = '2026-12-26';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { format, t } = await serverText('site.privacy');

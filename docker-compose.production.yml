@@ -1,0 +1,150 @@
+name: sadra-nl-production
+
+x-service-defaults: &service-defaults
+    restart: unless-stopped
+    cpu_shares: 512
+    security_opt:
+        - no-new-privileges:true
+    logging:
+        driver: json-file
+        options:
+            max-size: '10m'
+            max-file: '3'
+
+x-app: &app
+    <<: *service-defaults
+    build:
+        context: .
+        args:
+            NEXT_PUBLIC_SENTRY_DSN: ${SENTRY_DSN:-}
+            NEXT_PUBLIC_SERVER_URL: https://${SITE_HOST:?set the public host name, such as example.org}
+    image: localhost/sadra-nl/web:current
+    init: true
+    cap_drop:
+        - ALL
+    environment: &app-environment
+        DATABASE_URL: postgresql://sadra:${POSTGRES_PASSWORD:?set a password of letters and digits only}@sadra-nl-database:5432/sadra?sslmode=disable
+
+services:
+    migrate:
+        <<: *app
+        command: ['bun', 'migrate.js']
+        read_only: true
+        restart: 'no'
+        depends_on:
+            database:
+                condition: service_healthy
+        networks:
+            - backend
+        healthcheck:
+            disable: true
+        deploy:
+            resources:
+                limits:
+                    cpus: '0.5'
+                    memory: 256M
+
+    web:
+        <<: *app
+        environment:
+            <<: *app-environment
+            AUTH_GITHUB_ID: ${AUTH_GITHUB_ID:-}
+            AUTH_GITHUB_SECRET: ${AUTH_GITHUB_SECRET:-}
+            AUTH_GOOGLE_ID: ${AUTH_GOOGLE_ID:-}
+            AUTH_GOOGLE_SECRET: ${AUTH_GOOGLE_SECRET:-}
+            AUTH_SECRET: ${AUTH_SECRET:?set a random secret of at least 32 characters}
+            EMAIL_FROM: ${EMAIL_FROM:-}
+            LETTERMINT_PROJECT_TOKEN: ${LETTERMINT_PROJECT_TOKEN:?set the Lettermint token}
+            LOG_LEVEL: ${LOG_LEVEL:-info}
+            NEXT_PUBLIC_SENTRY_DSN: ${SENTRY_DSN:-}
+            NEXT_PUBLIC_SERVER_URL: https://${SITE_HOST:?set the public host name, such as example.org}
+            RESEND_API_KEY: ${RESEND_API_KEY:?set the Resend key}
+            SENTRY_DSN: ${SENTRY_DSN:-}
+        expose:
+            - '3000'
+        depends_on:
+            migrate:
+                condition: service_completed_successfully
+        networks:
+            - backend
+            - dokploy-network
+        stop_grace_period: 30s
+        labels:
+            - traefik.enable=${TRAEFIK_ENABLE:-true}
+            - traefik.docker.network=dokploy-network
+            - traefik.http.services.sadra-nl.loadbalancer.server.port=3000
+            - traefik.http.routers.sadra-nl.rule=Host(`${SITE_HOST}`)
+            - traefik.http.routers.sadra-nl.entrypoints=websecure
+            - traefik.http.routers.sadra-nl.tls.certresolver=letsencrypt
+            - traefik.http.routers.sadra-nl.service=sadra-nl
+            - traefik.http.routers.sadra-nl-www.rule=Host(`www.${SITE_HOST}`)
+            - traefik.http.routers.sadra-nl-www.entrypoints=websecure
+            - traefik.http.routers.sadra-nl-www.tls.certresolver=letsencrypt
+            - traefik.http.routers.sadra-nl-www.middlewares=sadra-nl-www
+            - traefik.http.routers.sadra-nl-www.service=noop@internal
+            - traefik.http.routers.sadra-nl-http.rule=Host(`${SITE_HOST}`) || Host(`www.${SITE_HOST}`)
+            - traefik.http.routers.sadra-nl-http.entrypoints=web
+            - traefik.http.routers.sadra-nl-http.middlewares=sadra-nl-https
+            - traefik.http.routers.sadra-nl-http.service=noop@internal
+            - traefik.http.middlewares.sadra-nl-https.redirectscheme.scheme=https
+            - traefik.http.middlewares.sadra-nl-https.redirectscheme.permanent=true
+            - traefik.http.middlewares.sadra-nl-www.redirectregex.regex=^https://www\.(.*)
+            - traefik.http.middlewares.sadra-nl-www.redirectregex.replacement=https://$${1}
+            - traefik.http.middlewares.sadra-nl-www.redirectregex.permanent=true
+        deploy:
+            resources:
+                limits:
+                    cpus: '2.0'
+                    memory: 1G
+
+    database:
+        <<: *service-defaults
+        image: postgres:19.0-alpine
+        environment:
+            POSTGRES_DB: sadra
+            POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C --locale-provider=builtin --builtin-locale=C.UTF-8
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set a password of letters and digits only}
+            POSTGRES_USER: sadra
+        shm_size: 128m
+        volumes:
+            - postgres_data:/var/lib/postgresql
+        cap_drop:
+            - ALL
+        cap_add:
+            - CHOWN
+            - DAC_OVERRIDE
+            - FOWNER
+            - SETGID
+            - SETUID
+        networks:
+            backend:
+                aliases:
+                    - sadra-nl-database
+        healthcheck:
+            test:
+                [
+                    'CMD',
+                    'pg_isready',
+                    '--host=127.0.0.1',
+                    '--username=sadra',
+                    '--dbname=sadra',
+                ]
+            interval: 10s
+            timeout: 5s
+            retries: 12
+            start_period: 30s
+        stop_grace_period: 60s
+        deploy:
+            resources:
+                limits:
+                    cpus: '1.0'
+                    memory: 512M
+
+networks:
+    backend:
+        internal: true
+    dokploy-network:
+        external: true
+
+volumes:
+    postgres_data:

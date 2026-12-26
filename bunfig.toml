@@ -29,7 +29,6 @@ ignorePatterns = [
     "private",
     "drizzle",
     "public",
-    ".vercel",
     "node_modules",
     "next-env.d.ts",
 ]

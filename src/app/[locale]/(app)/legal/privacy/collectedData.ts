@@ -1,7 +1,6 @@
 import {
     AtSign,
     Bug,
-    ChartColumn,
     Dumbbell,
     Gauge,
     KeyRound,
@@ -22,6 +21,5 @@ export const COLLECTED_DATA = [
     { icon: Radio, id: 'sensorHub' },
     { icon: Mail, id: 'contactMessages' },
     { icon: Gauge, id: 'requestLimits' },
-    { icon: ChartColumn, id: 'analytics' },
     { icon: Bug, id: 'errorReports' },
 ] as const;

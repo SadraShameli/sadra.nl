@@ -1,14 +1,9 @@
-import { attachDatabasePool } from '@vercel/functions';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 
 import { environment } from '~/environment';
 
-import {
-    connectionTimeoutFor,
-    databaseConnectionString,
-    databaseTls,
-} from './DatabaseConnection';
+import { databaseConnectionString, databaseTls } from './DatabaseConnection';
 import { databaseSchema } from './databaseSchema';
 import { withCleanQueryErrors } from './queryErrors';
 
@@ -49,13 +44,21 @@ const globalForDatabase = globalThis as unknown as {
 const PLACEHOLDER_DB_URL = 'postgres://placeholder@localhost:5432/placeholder';
 
 const databaseUrl = environment.DATABASE_URL;
-const pool =
-    globalForDatabase.pool ??
-    new pg.Pool({
+const pool = globalForDatabase.pool ?? createPool();
+
+if (environment.NODE_ENV !== 'production') globalForDatabase.pool = pool;
+
+const database = withCleanQueryErrors(
+    drizzle(pool, { schema: databaseSchema }),
+);
+export { database as db };
+
+function createPool(): pg.Pool {
+    const created = new pg.Pool({
         connectionString: databaseUrl
             ? databaseConnectionString(databaseUrl)
             : PLACEHOLDER_DB_URL,
-        connectionTimeoutMillis: connectionTimeoutFor(process.env.NEXT_PHASE),
+        connectionTimeoutMillis: 5000,
         idleTimeoutMillis: 30_000,
         keepAlive: true,
         max: 20,
@@ -63,27 +66,13 @@ const pool =
         ssl: databaseUrl ? databaseTls(databaseUrl) : false,
         statement_timeout: 15_000,
     });
-
-const isPoolLifecycleAttached = (() => {
-    pool.on('error', (error) => {
+    created.on('error', (error) => {
         console.error('[db.pool] idle client error', error);
     });
-
-    attachDatabasePool(pool);
-
-    return true;
-})();
-
-if (isPoolLifecycleAttached && environment.NODE_ENV !== 'production') {
-    globalForDatabase.pool = pool;
+    return created;
 }
-
-const database = withCleanQueryErrors(
-    drizzle(pool, { schema: databaseSchema }),
-);
-export { database as db };
+export { endDatabase as endDb };
 
 async function endDatabase() {
     await pool.end();
 }
-export { endDatabase as endDb };

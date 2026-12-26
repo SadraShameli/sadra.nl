@@ -86,7 +86,6 @@
         "@trpc/server": "^11.37.2",
         "@trpc/tanstack-react-query": "^11.37.2",
         "@types/zxcvbn": "^4.4.5",
-        "@vercel/functions": "^4.0.6",
         "baseline-browser-mapping": "^2.11.46",
         "better-auth": "^1.7.31",
         "caniuse-lite": "^1.0.30001835",
@@ -148,8 +147,6 @@
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
         "@types/three": "^0.188.0",
-        "@vercel/analytics": "^2.0.1",
-        "@vercel/speed-insights": "^2.1.1",
         "@vitest/coverage-v8": "^5.1.2",
         "babel-plugin-react-compiler": "^1.0.0",
         "cssnano": "^10.2.0",
@@ -175,9 +172,7 @@
         "unpdf": "^3.1.0",
         "vitest": "^5.1.2"
     },
-    "trustedDependencies": [
-        "@vercel/speed-insights"
-    ],
+    "trustedDependencies": [],
     "overrides": {
         "@esbuild-kit/esm-loader": "npm:tsx@^4.23.16",
         "postcss-selector-parser": "7.2.1"

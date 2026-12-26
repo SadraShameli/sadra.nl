@@ -12,7 +12,6 @@ if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
         tunnel: sentryTunnel,
         ...sentryBaseOptions({
             nodeEnvironment: process.env.NODE_ENV,
-            vercelEnvironment: process.env.NEXT_PUBLIC_VERCEL_ENV,
         }),
     });
 }

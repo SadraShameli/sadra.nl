@@ -10,6 +10,7 @@ const { read } = vi.hoisted(() => ({
 }));
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
+vi.mock('next/server', () => ({ connection: () => Promise.resolve() }));
 
 vi.mock('~/server/db', async () => {
     const { drizzle } = await import('drizzle-orm/pg-proxy');
