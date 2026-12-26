@@ -77,11 +77,11 @@ function toolsEntry(id: NavEntryId): NavEntry {
 }
 
 describe('the navbar items', () => {
-    it('reads Tools, Portfolio, Sensor Hub, About from left to right', () => {
+    it('reads Portfolio, Sensor Hub, Tools, About from left to right', () => {
         expect(NAV_MENUS.map((item) => item.id)).toEqual([
-            NavMenuId.Tools,
             NavMenuId.Portfolio,
             NavMenuId.SensorHub,
+            NavMenuId.Tools,
             NavMenuId.About,
         ]);
     });
@@ -141,10 +141,10 @@ describe('the navbar items', () => {
         ).toEqual([
             'Selected projects',
             'TradingBot',
-            'Project A.I.',
-            'Mino Markt',
             'ShiftPilot',
             'Iran Strategic Development',
+            'Mino Markt',
+            'Project A.I.',
         ]);
         expect(HOME_SECTION_MENU[HomeSectionId.Portfolio]).toBe(
             NavMenuId.Portfolio,
@@ -153,7 +153,7 @@ describe('the navbar items', () => {
 });
 
 describe('the project sites', () => {
-    it('links TradingBot, ShiftPilot and the book to their own address', () => {
+    it('links every project with a site to its own address', () => {
         expect(
             navMenu(NavMenuId.Portfolio)
                 .entries.filter(({ site }) => site !== undefined)
@@ -162,6 +162,7 @@ describe('the project sites', () => {
             [NavEntryId.TradingBot, 'https://tradingbot.sadra.nl'],
             [NavEntryId.ShiftPilot, 'https://shiftpilot.sadra.nl'],
             [NavEntryId.IranBook, 'https://book.sadra.nl'],
+            [NavEntryId.MinoMarkt, 'https://minomarkt.nl'],
         ]);
     });
 });
@@ -266,7 +267,6 @@ describe('the navbar highlight', () => {
         expect(HOME_SECTION_MENU[HomeSectionId.Recordings]).toBe(
             NavMenuId.SensorHub,
         );
-        expect(HOME_SECTION_MENU[HomeSectionId.Tools]).toBe(NavMenuId.Tools);
         expect(HOME_SECTION_MENU[HomeSectionId.About]).toBe(NavMenuId.About);
     });
 

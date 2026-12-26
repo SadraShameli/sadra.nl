@@ -40,7 +40,9 @@ const OPENED = 0.45;
 const MAP_STARTS = 0.74;
 const MAP_LIES = -Math.PI / 2;
 const MAP_STANDS = -0.16;
-const MAP_BACK = -0.12;
+const MAP_BACK = -0.5;
+const MAP_SIZE = 1.12;
+const MAP_LIFT = 0.5;
 const PAGE_PIXELS = [720, 940] as const;
 const MARGIN = 84;
 const LINE_STEP = 44;
@@ -53,20 +55,14 @@ export class OpenBook {
     private readonly paper: MeshPhysicalMaterial;
     private readonly spine = new MovingPart();
     private readonly standing = new MovingPart();
-    private readonly titlePage: StageTexture;
     readonly group = new MovingPart();
 
-    constructor(
-        private readonly materials: DriveMaterials,
-        title: string,
-        font: string,
-    ) {
-        this.page = createPage(font, null);
-        this.titlePage = createPage(font, title);
+    constructor(private readonly materials: DriveMaterials) {
+        this.page = createPage();
         this.paper = paperOf(this.page);
         const book = new MovingPart();
         const surface = createSurface();
-        this.addHalf(book, 1, surface, paperOf(this.titlePage));
+        this.addHalf(book, 1, surface, this.paper);
         this.addHalf(this.left, -1, surface, this.paper);
         this.leaves = Array.from({ length: LEAVES }, () => {
             const leaf = new MovingPart();
@@ -121,7 +117,6 @@ export class OpenBook {
 
     dispose(): void {
         this.page.dispose();
-        this.titlePage.dispose();
     }
 
     open(share: number, elapsedSeconds: number): void {
@@ -145,29 +140,24 @@ export class OpenBook {
             clampUnit((share - MAP_STARTS) / (1 - MAP_STARTS)),
         );
         this.standing.visible = risen > 0;
-        this.standing.scale.setScalar(Math.max(0.001, mix(0.3, 1, risen)));
+        this.standing.position.y = MAP_LIFT * risen;
+        this.standing.scale.setScalar(
+            Math.max(0.001, mix(0.3, MAP_SIZE, risen)),
+        );
         this.standing.rotation.x = mix(MAP_LIES, MAP_STANDS, risen);
         this.map.sway(elapsedSeconds);
         this.map.pulse(elapsedSeconds);
     }
 }
 
-function createPage(font: string, title: null | string): StageTexture {
+function createPage(): StageTexture {
     const [width, height] = PAGE_PIXELS;
     const canvas = createCanvas(width, height);
     const context = context2d(canvas);
     context.fillStyle = '#e4e4e4';
     context.fillRect(0, 0, width, height);
-    context.fillStyle = '#1b1b1b';
-    if (title !== null) {
-        context.direction = 'rtl';
-        context.font = `500 88px ${font}`;
-        context.textAlign = 'center';
-        context.fillText(title, width / 2, height - 270, width - MARGIN);
-        context.fillRect(width / 2 - 60, height - 200, 120, 3);
-    }
     context.fillStyle = '#8f8f8f';
-    const last = height - (title === null ? MARGIN : 400);
+    const last = height - MARGIN;
     for (let line = 0, y = MARGIN; y < last; y += LINE_STEP, line++) {
         const length =
             (width - MARGIN * 2) *

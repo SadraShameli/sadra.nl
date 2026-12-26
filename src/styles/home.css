@@ -13,8 +13,6 @@
         --drive-lead: 28svh;
         --drive-linger: 60svh;
         --drive-stop: 100svh;
-        --flap-lower: var(--line-faint);
-        --flap-upper: var(--surface-high);
         --headphone-rise: -24svh;
         --headphone-track: 170svh;
         --landing: 0rem;
@@ -27,10 +25,6 @@
         --tall-photos: 0;
         --wide-photos: 0;
         --word-index: 0;
-    }
-
-    .dark .app-home {
-        --flap-lower: var(--line-strong);
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -172,58 +166,6 @@
     [data-reveal='playing'] .heading-word--emphasis .heading-word__ink {
         animation-duration: 1.6s;
         animation-name: word-slide;
-    }
-
-    .tool-row {
-        perspective: 1100px;
-        transition: opacity 500ms ease;
-    }
-
-    .tool-row__title {
-        clip-path: inset(0 -1em -0.06em);
-        display: block;
-        height: 1.1em;
-        white-space: nowrap;
-    }
-
-    .tool-row__title > * {
-        transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .tool-row__title > :last-child {
-        margin-top: 0.15em;
-    }
-
-    @media not print {
-        [data-reveal='armed'].tool-row > :last-child {
-            opacity: 0;
-        }
-    }
-
-    [data-reveal='playing'].tool-row > :last-child {
-        animation: slat-turn 1.3s cubic-bezier(0.2, 1.15, 0.35, 1) backwards;
-        transform-origin: 50% 0;
-    }
-
-    .ticker-flap {
-        backface-visibility: hidden;
-        background: linear-gradient(
-            var(--flap-upper) 0 49%,
-            var(--ground) 49% 51%,
-            var(--flap-lower) 51%
-        );
-        border-radius: 0.5rem;
-        color: var(--ink);
-        display: grid;
-        height: 3rem;
-        place-items: center;
-        transform-origin: 50% 50%;
-        width: 3rem;
-    }
-
-    [data-reveal='playing'] .ticker-flap {
-        animation: ticker-flap 190ms linear 4 backwards;
-        animation-delay: 240ms;
     }
 
     .console-rise {
@@ -599,16 +541,6 @@
     }
 }
 
-@media (hover: hover) and (pointer: fine) {
-    .app-home__tools:has(.tool-row:hover) .tool-row:not(:hover) {
-        opacity: 0.42;
-    }
-
-    .tool-row:is(:hover, :focus-visible) .tool-row__title > * {
-        transform: translateY(-1.25em);
-    }
-}
-
 @keyframes console-rise {
     from {
         opacity: 0;
@@ -619,27 +551,6 @@
 @keyframes record-turn {
     to {
         rotate: 1turn;
-    }
-}
-
-@keyframes slat-turn {
-    from {
-        opacity: 0;
-        transform: rotateX(-88deg);
-    }
-
-    25% {
-        opacity: 1;
-    }
-}
-
-@keyframes ticker-flap {
-    from {
-        transform: rotateX(88deg);
-    }
-
-    to {
-        transform: rotateX(-88deg);
     }
 }
 

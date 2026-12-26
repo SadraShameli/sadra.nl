@@ -17,7 +17,6 @@ import { HeroStage } from './_components/home/hero/HeroStage';
 import { PortfolioDrive } from './_components/home/portfolio/PortfolioDrive';
 import { SectionRail } from './_components/home/rail/SectionRail';
 import { SensorHubSection } from './_components/home/SensorHubSection';
-import { ToolBoard } from './_components/home/tools/ToolBoard';
 import ReadingSection from './_components/Reading/Reading';
 import { RecordingSection } from './_components/Recording/RecordingSection';
 
@@ -42,19 +41,6 @@ export default async function HomePage() {
             <ScopedMessages namespaces={['sensorHub', 'site']}>
                 <main className="app-home overflow-x-clip">
                     <HeroStage />
-
-                    <Chapter
-                        className="overflow-clip pt-24 lg:pt-32"
-                        id={HomeSectionId.Tools}
-                    >
-                        <ChapterBody className="flex flex-col gap-14 lg:gap-20">
-                            <ChapterHeading
-                                className="mb-12 lg:mb-16"
-                                heading={emphasisHeading(text, 'tools')}
-                            />
-                        </ChapterBody>
-                        <ToolBoard />
-                    </Chapter>
 
                     <Chapter id={HomeSectionId.Portfolio}>
                         <PortfolioDrive />

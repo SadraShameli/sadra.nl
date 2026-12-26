@@ -25,7 +25,7 @@ test('the Sensor Hub menu drives to its project across pages and after scrolling
     await page.goto('/contact');
     const menu = page.getByRole('navigation', { exact: true, name: 'Main' });
     const sensorHub = page.locator('#project-sensor-hub');
-    const market = page.locator('#project-mino-markt');
+    const tradingBot = page.locator('#project-trading-bot');
     for (let navigation = 0; navigation < 2; navigation++) {
         await menu
             .getByRole('button', { exact: true, name: 'Sensor Hub' })
@@ -35,8 +35,8 @@ test('the Sensor Hub menu drives to its project across pages and after scrolling
         await expect(
             sensorHub.getByRole('heading', { name: 'Sensor Hub' }),
         ).toBeInViewport();
-        await market
-            .getByRole('heading', { name: 'Mino Markt' })
+        await tradingBot
+            .getByRole('heading', { name: 'TradingBot' })
             .scrollIntoViewIfNeeded();
         await expect(
             sensorHub.getByRole('heading', { name: 'Sensor Hub' }),
@@ -58,11 +58,11 @@ test('the test drive passes every project with one text in sight at a time', asy
     ).toHaveCount(1);
     await expect(portfolio.getByRole('heading', { level: 3 })).toHaveText([
         'TradingBot',
-        'Sensor Hub',
-        'Project A.I.',
-        'Mino Markt',
         'ShiftPilot',
         'Iran Strategic Development',
+        'Mino Markt',
+        'Sensor Hub',
+        'Project A.I.',
     ]);
     const market = page.locator('#project-mino-markt');
     await page.goto('about:blank');
@@ -81,6 +81,7 @@ test('the test drive passes every project with one text in sight at a time', asy
         ['trading-bot', 'tradingbot.sadra.nl'],
         ['shift-pilot', 'shiftpilot.sadra.nl'],
         ['iran-book', 'book.sadra.nl'],
+        ['mino-markt', 'minomarkt.nl'],
     ] as const) {
         const stop = page.locator(`#project-${id}`);
         await stop.evaluate((element) =>
@@ -414,12 +415,12 @@ test('a footer link returns to its section every time it is clicked', async ({
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     const footer = page.getByRole('contentinfo');
-    const link = footer.getByRole('link', { exact: true, name: 'Tools' });
+    const link = footer.getByRole('link', { exact: true, name: 'Portfolio' });
     for (let visit = 0; visit < 2; visit++) {
         await footer.scrollIntoViewIfNeeded();
         await link.first().click();
-        await expect(page).toHaveURL(/#tools$/);
-        await expect(page.locator('#tools')).toBeInViewport();
+        await expect(page).toHaveURL(/#portfolio$/);
+        await expect(page.locator('#portfolio')).toBeInViewport();
         await expect(footer).not.toBeInViewport();
     }
 });
@@ -456,7 +457,7 @@ test('a printed page shows the titles that were not scrolled to yet', async ({
         elements
             .flatMap((element) => [
                 ...element.querySelectorAll(
-                    ':scope .heading-word__ink, :scope .console-rise__panel, :scope.tool-row > *',
+                    ':scope .heading-word__ink, :scope .console-rise__panel',
                 ),
             ])
             .map((element) => getComputedStyle(element))
@@ -575,7 +576,7 @@ test('chapter titles play again when they come back into view', async ({
 }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/');
-    const title = page.locator('#tools h2');
+    const title = page.locator('#readings h2');
     for (let visit = 0; visit < 2; visit++) {
         await expect(title).toHaveAttribute('data-reveal', 'armed', {
             timeout: 10_000,

@@ -178,11 +178,6 @@ const portfolioEntries = featuredPortfolioProjects
 
 export const NAV_MENUS: readonly NavMenu[] = [
     {
-        entries: TOOLS_NAV_ENTRIES,
-        id: NavMenuId.Tools,
-        labelKey: 'homeSections.tools',
-    },
-    {
         entries: [
             {
                 descriptionKey: 'menu.selectedProjectsDescription',
@@ -231,6 +226,11 @@ export const NAV_MENUS: readonly NavMenu[] = [
         labelKey: homeSection(HomeSectionId.SensorHub).labelKey,
     },
     {
+        entries: TOOLS_NAV_ENTRIES,
+        id: NavMenuId.Tools,
+        labelKey: 'homeSections.tools',
+    },
+    {
         entries: [
             {
                 descriptionKey: 'menu.aboutMeDescription',
@@ -272,7 +272,6 @@ export const HOME_SECTION_MENU: Readonly<Record<HomeSectionId, NavMenuId>> = {
     [HomeSectionId.Readings]: NavMenuId.SensorHub,
     [HomeSectionId.Recordings]: NavMenuId.SensorHub,
     [HomeSectionId.SensorHub]: NavMenuId.SensorHub,
-    [HomeSectionId.Tools]: NavMenuId.Tools,
 };
 
 const PATH_MENUS: readonly (readonly [string, NavMenuId])[] = [

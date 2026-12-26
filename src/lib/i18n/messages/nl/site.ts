@@ -43,7 +43,6 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
         record: { before: 'Nu op', emphasis: 'herhaling' },
         recordings: { before: 'Opgenomen', emphasis: 'geluid' },
         sensorHub: { before: 'Sensor', emphasis: 'Hub' },
-        tools: { before: 'Mijn', emphasis: 'gereedschap' },
     },
     home: {
         aboutBody:
@@ -99,7 +98,7 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
         projects: {
             'iran-book': {
                 alt: 'Een open boek met een opstaande kaart van Iran op de pagina’s',
-                role: 'Een boek in wording',
+                role: 'Hervorming van het onderwijs in Iran',
             },
             lookInside: 'Bekijk het apparaat vanbinnen',
             'mino-markt': {

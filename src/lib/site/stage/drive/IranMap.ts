@@ -12,11 +12,10 @@ import {
 } from 'three';
 
 import { MovingPart } from '~/lib/site/stage/MovingPart';
-import { PlainFinish } from '~/lib/site/stage/PlainFinish';
-import { extrude, polygonShape } from '~/lib/site/stage/StageGeometry';
 import { type StagePalette } from '~/lib/site/stage/StagePalette';
 import { ColorMode } from '~/lib/theme';
 
+import { DottedLand } from './DottedLand';
 import iranOutline from './iranOutline.json';
 import { copies, solid } from './solids';
 
@@ -24,9 +23,8 @@ const CENTRE_LONGITUDE = 53.7;
 const SOUTH = 25.1;
 const PARALLEL_SCALE = Math.cos((32.4 * Math.PI) / 180);
 const UNITS_PER_DEGREE = 0.2;
-const THICKNESS = 0.16;
-const FACE = THICKNESS / 2;
-const BORDER_RADIUS = 0.011;
+const FACE = 0.08;
+const BORDER_RADIUS = 0.01;
 const ARC_HEIGHT = 0.09;
 const ARC_STEPS = 28;
 const PULSE_SPEED = 0.32;
@@ -50,14 +48,18 @@ const CITIES: readonly Place[] = [
     [56.27, 27.2],
 ];
 
-const BORDER = iranOutline.map(([longitude = 0, latitude = 0]) =>
-    spotOf([longitude, latitude]),
-);
+const BORDER = iranOutline.map(([longitude = 0, latitude = 0]) => {
+    const [x, y] = spotOf([longitude, latitude]);
+    return [x, y] as const;
+});
 
 export class IranMap {
-    private readonly edge = new PlainFinish('#d9d9d9', 0.2, 0.4);
-    private readonly face = new PlainFinish('#4a4a4a', 0.1, 0.55);
+    private readonly land = new DottedLand(BORDER);
     private readonly light = new MeshBasicMaterial({ color: '#ffffff' });
+    private readonly thread = new MeshBasicMaterial({
+        opacity: 0.55,
+        transparent: true,
+    });
     private readonly place = new Matrix4();
     private readonly pulses: InstancedMesh;
     private readonly roads: readonly QuadraticBezierCurve3[];
@@ -66,13 +68,13 @@ export class IranMap {
     constructor() {
         this.roads = CITIES.map((city) => roadBetween(TEHRAN, city));
         this.pulses = copies(
-            new SphereGeometry(0.026, 12, 10),
+            new SphereGeometry(0.02, 12, 10),
             this.light,
             this.roads.map(() => [0, 0, FACE] as const),
         );
         this.pulses.frustumCulled = false;
         this.group.add(
-            this.createLand(),
+            this.land.dots,
             this.createBorder(),
             ...this.roads.map((road) => this.createRoad(road)),
             unshaded(this.createCities()),
@@ -83,14 +85,14 @@ export class IranMap {
 
     private createBorder(): Mesh {
         const line = new CatmullRomCurve3(
-            BORDER.map((spot) => new Vector3(...spot)),
+            BORDER.map(([x, y]) => new Vector3(x, y, 0)),
             true,
         );
         const wire = new TubeGeometry(
             line,
             BORDER.length * 2,
             BORDER_RADIUS,
-            5,
+            6,
             true,
         );
         return unshaded(solid(wire, this.light));
@@ -98,7 +100,7 @@ export class IranMap {
 
     private createCapital(): Mesh {
         const capital = solid(
-            new CylinderGeometry(0.075, 0.075, 0.05, 32).rotateX(Math.PI / 2),
+            new CylinderGeometry(0.05, 0.05, 0.04, 32).rotateX(Math.PI / 2),
             this.light,
         );
         capital.position.set(...spotOf(TEHRAN));
@@ -106,7 +108,7 @@ export class IranMap {
     }
 
     private createCities(): InstancedMesh {
-        const pin = new CylinderGeometry(0.036, 0.036, 0.03, 24);
+        const pin = new CylinderGeometry(0.026, 0.026, 0.03, 24);
         pin.rotateX(Math.PI / 2);
         return copies(
             pin,
@@ -115,26 +117,20 @@ export class IranMap {
         );
     }
 
-    private createLand(): Mesh {
-        const border = BORDER.map(([x, y]) => [x, y] as const);
-        const land = solid(
-            extrude(polygonShape(border), { bevel: 0, depth: THICKNESS }),
-            this.face,
-        );
-        return Object.assign(land, { material: [this.face, this.edge] });
-    }
-
     private createRoad(road: QuadraticBezierCurve3): Mesh {
-        const wire = new TubeGeometry(road, ARC_STEPS, 0.007, 6);
-        return unshaded(solid(wire, this.light));
+        const wire = new TubeGeometry(road, ARC_STEPS, 0.004, 6);
+        return unshaded(solid(wire, this.thread));
     }
 
     applyPalette(palette: StagePalette): void {
-        const isNight = palette.mode === ColorMode.Dark;
-        this.light.color.set(isNight ? '#ffffff' : '#f4f4f4');
+        const ink = palette.mode === ColorMode.Dark ? '#ffffff' : '#111111';
+        this.light.color.set(ink);
+        this.thread.color.set(ink);
+        this.land.paint(ink);
     }
 
     pulse(elapsedSeconds: number): void {
+        this.land.flow(elapsedSeconds);
         for (const [index, road] of this.roads.entries()) {
             const share = (elapsedSeconds * PULSE_SPEED + index * 0.381966) % 1;
             const { x, y, z } = road.getPoint(share);

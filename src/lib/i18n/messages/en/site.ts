@@ -40,7 +40,6 @@ export const siteMessages = {
         record: { before: 'On', emphasis: 'repeat' },
         recordings: { before: 'Noise', emphasis: 'recordings' },
         sensorHub: { before: 'Sensor', emphasis: 'Hub' },
-        tools: { before: 'The', emphasis: 'toolkit' },
     },
     home: {
         aboutBody:
@@ -96,7 +95,7 @@ export const siteMessages = {
         projects: {
             'iran-book': {
                 alt: 'An open book with a raised map of Iran standing on its pages',
-                role: 'A book in progress',
+                role: 'Reforming Iran’s education system',
             },
             lookInside: 'Look inside the device',
             'mino-markt': {

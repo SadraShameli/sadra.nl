@@ -96,15 +96,12 @@ describe('useActiveHomeNavItem', () => {
         await render();
 
         await scrollTo(700);
-        expect(seen()).toBe(HomeSectionId.Tools);
-
-        await scrollTo(1700);
         expect(seen()).toBe(HomeSectionId.Portfolio);
 
-        await scrollTo(2700);
+        await scrollTo(1700);
         expect(seen()).toBe(HomeSectionId.SensorHub);
 
-        await scrollTo(3700);
+        await scrollTo(2700);
         expect(seen()).toBe(HomeSectionId.Readings);
 
         await scrollTo(0);
@@ -132,7 +129,7 @@ describe('useActiveHomeNavItem', () => {
         expect(seen()).toBe(HomeSectionId.About);
 
         await scrollTo(700);
-        await scrollTo(3700);
+        await scrollTo(2700);
         expect(seen()).toBe(HomeSectionId.About);
 
         await act(async () => {

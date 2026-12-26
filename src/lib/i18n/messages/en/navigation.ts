@@ -116,8 +116,7 @@ export const navigationMessages = {
         toTop: 'Scroll to top',
     },
     projectLines: {
-        iranBook:
-            'A national plan to reform Iran’s education system, written in Persian.',
+        iranBook: 'A national plan for schools, written as a book in Persian.',
         minoMarkt:
             'The online shop I built for my brother’s business in Alkmaar.',
         projectAi:
@@ -142,19 +141,16 @@ export const navigationMessages = {
             description:
                 'Every rule ticked off before an entry. No checklist, no trade.',
             shortTitle: 'Trade checklist',
-            title: 'Trade checklist',
         },
         lifting: {
             description:
                 'Sets, reps and progress from the gym, logged in one place.',
             shortTitle: 'Lifting tracker',
-            title: 'Lifting tracker',
         },
         propCalculator: {
             description:
                 'Run the numbers on a challenge before you pay for it.',
             shortTitle: 'Prop calculator',
-            title: 'Prop calculator',
         },
     },
     tradeChecklist: {

@@ -118,7 +118,7 @@ export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
     },
     projectLines: {
         iranBook:
-            'Een nationaal plan om het onderwijs in Iran te hervormen, geschreven in het Perzisch.',
+            'Een nationaal plan voor scholen, als boek geschreven in het Perzisch.',
         minoMarkt: 'Webshop voor de zaak van mijn broer in Alkmaar.',
         projectAi: 'Volgt zelfstandig een parcours en ontwijkt obstakels.',
         sensorHub: 'Drie apparaten in Nederland die dag en nacht meten.',
@@ -139,18 +139,15 @@ export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
             description:
                 'Elke regel afgevinkt voordat je instapt. Geen checklist, geen trade.',
             shortTitle: 'Trade-checklist',
-            title: 'Trade-checklist',
         },
         lifting: {
             description:
                 'Sets, herhalingen en voortgang, bijgehouden op één plek.',
             shortTitle: 'Krachttraining',
-            title: 'Krachttraining',
         },
         propCalculator: {
             description: 'Reken een challenge door voordat je ervoor betaalt.',
             shortTitle: 'Prop-calculator',
-            title: 'Prop-calculator',
         },
     },
     tradeChecklist: {

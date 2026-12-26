@@ -15,7 +15,7 @@ import TradingBotPreviewImage from '~/assets/images/portfolio/trading-bot.webp';
 import ProjectAIImage from '~/assets/images/projectai.jpg';
 import SensorHubImage from '~/assets/images/units.jpg';
 import { type AppRoute } from '~/lib/i18n/AppRoute';
-import { type MessageKey, type TextContext } from '~/lib/i18n/Translator';
+import { type MessageKey } from '~/lib/i18n/Translator';
 
 import { FeaturedProjectId } from './featuredProject';
 import { HomeSectionId } from './homeSections';
@@ -87,7 +87,6 @@ export interface SiteTool {
     readonly href: AppRoute;
     readonly shortTitleKey: MessageKey<'navigation'>;
     readonly ticker: ToolTicker;
-    readonly titleKey: MessageKey<'navigation'>;
 }
 
 export type SocialProfile = {
@@ -182,34 +181,24 @@ export function siteTool(ticker: ToolTicker): SiteTool {
     return tool;
 }
 
-export function siteToolTitle(
-    { t }: Pick<TextContext<'navigation'>, 't'>,
-    ticker: ToolTicker,
-): string {
-    return t(siteTool(ticker).titleKey);
-}
-
 export const siteTools: readonly SiteTool[] = [
     {
         descriptionKey: 'siteTools.propCalculator.description',
         href: routes.propCalculator.index,
         shortTitleKey: 'siteTools.propCalculator.shortTitle',
         ticker: ToolTicker.PropCalculator,
-        titleKey: 'siteTools.propCalculator.title',
     },
     {
         descriptionKey: 'siteTools.checklist.description',
         href: routes.tradeChecklist.index,
         shortTitleKey: 'siteTools.checklist.shortTitle',
         ticker: ToolTicker.Checklist,
-        titleKey: 'siteTools.checklist.title',
     },
     {
         descriptionKey: 'siteTools.lifting.description',
         href: routes.lifting.index,
         shortTitleKey: 'siteTools.lifting.shortTitle',
         ticker: ToolTicker.Lifting,
-        titleKey: 'siteTools.lifting.title',
     },
 ];
 
@@ -266,25 +255,6 @@ export const featuredPortfolioProjects: readonly [
         url: 'https://tradingbot.sadra.nl',
     },
     {
-        id: FeaturedProjectId.SensorHub,
-        image: SensorHubImage,
-        lineKey: 'projectLines.sensorHub',
-        section: HomeSectionId.SensorHub,
-        titleKey: 'projects.sensorHub',
-    },
-    {
-        id: FeaturedProjectId.ProjectAI,
-        image: ProjectAIImage,
-        lineKey: 'projectLines.projectAi',
-        titleKey: 'projects.projectAi',
-    },
-    {
-        id: FeaturedProjectId.MinoMarkt,
-        image: MinoMarktPreviewImage,
-        lineKey: 'projectLines.minoMarkt',
-        titleKey: 'projects.minoMarkt',
-    },
-    {
         id: FeaturedProjectId.ShiftPilot,
         image: ShiftPilotPreviewImage,
         lineKey: 'projectLines.shiftPilot',
@@ -297,5 +267,25 @@ export const featuredPortfolioProjects: readonly [
         lineKey: 'projectLines.iranBook',
         titleKey: 'projects.iranBook',
         url: 'https://book.sadra.nl',
+    },
+    {
+        id: FeaturedProjectId.MinoMarkt,
+        image: MinoMarktPreviewImage,
+        lineKey: 'projectLines.minoMarkt',
+        titleKey: 'projects.minoMarkt',
+        url: 'https://minomarkt.nl',
+    },
+    {
+        id: FeaturedProjectId.SensorHub,
+        image: SensorHubImage,
+        lineKey: 'projectLines.sensorHub',
+        section: HomeSectionId.SensorHub,
+        titleKey: 'projects.sensorHub',
+    },
+    {
+        id: FeaturedProjectId.ProjectAI,
+        image: ProjectAIImage,
+        lineKey: 'projectLines.projectAi',
+        titleKey: 'projects.projectAi',
     },
 ];

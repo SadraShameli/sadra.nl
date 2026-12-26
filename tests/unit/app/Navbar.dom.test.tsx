@@ -217,7 +217,7 @@ describe('Navbar', () => {
             [...desktopList().querySelectorAll('button')].map(
                 (trigger) => trigger.textContent,
             ),
-        ).toEqual(['Tools', 'Portfolio', 'Sensor Hub', 'About']);
+        ).toEqual(['Portfolio', 'Sensor Hub', 'Tools', 'About']);
         await act(async () => {
             desktopTrigger('Sensor Hub').click();
             await nextFrame();
@@ -377,20 +377,10 @@ describe('Navbar', () => {
 
     it('moves the arrow-key focus across all dropdown triggers', async () => {
         await render(routes.home);
-        const tools = desktopTrigger('Tools');
-        tools.focus();
+        const portfolio = desktopTrigger('Portfolio');
+        portfolio.focus();
         await act(async () => {
-            tools.dispatchEvent(
-                new KeyboardEvent('keydown', {
-                    bubbles: true,
-                    key: 'ArrowRight',
-                }),
-            );
-            await new Promise((resolve) => setTimeout(resolve, 0));
-        });
-        expect(document.activeElement).toBe(desktopTrigger('Portfolio'));
-        await act(async () => {
-            desktopTrigger('Portfolio').dispatchEvent(
+            portfolio.dispatchEvent(
                 new KeyboardEvent('keydown', {
                     bubbles: true,
                     key: 'ArrowRight',
@@ -399,6 +389,16 @@ describe('Navbar', () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
         expect(document.activeElement).toBe(desktopTrigger('Sensor Hub'));
+        await act(async () => {
+            desktopTrigger('Sensor Hub').dispatchEvent(
+                new KeyboardEvent('keydown', {
+                    bubbles: true,
+                    key: 'ArrowRight',
+                }),
+            );
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(document.activeElement).toBe(desktopTrigger('Tools'));
     });
 
     it.each([
@@ -466,7 +466,7 @@ describe('Navbar', () => {
                     '[data-slot="accordion-trigger"]',
                 ),
             ].map((trigger) => trigger.textContent),
-        ).toEqual(['Tools', 'Portfolio', 'Sensor Hub', 'About']);
+        ).toEqual(['Portfolio', 'Sensor Hub', 'Tools', 'About']);
         await act(async () => {
             phoneTrigger('Tools').click();
             await nextFrame();

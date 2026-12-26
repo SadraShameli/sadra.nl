@@ -10,7 +10,6 @@ export enum HomeSectionId {
     Readings = 'readings',
     Recordings = 'recordings',
     SensorHub = 'sensor-hub',
-    Tools = 'tools',
 }
 
 export interface HomeSection {
@@ -19,10 +18,6 @@ export interface HomeSection {
 }
 
 export const HOME_SECTIONS: readonly HomeSection[] = [
-    {
-        id: HomeSectionId.Tools,
-        labelKey: 'homeSections.tools',
-    },
     {
         id: HomeSectionId.Portfolio,
         labelKey: 'homeSections.portfolio',
