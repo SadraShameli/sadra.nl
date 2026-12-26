@@ -40,6 +40,6 @@ COPY --link --from=build /app/dist/migrate.js ./migrate.js
 COPY --link --from=build /app/.next/site ./site
 USER bun
 EXPOSE 3000
-HEALTHCHECK --interval=60s --timeout=5s --start-period=30s --start-interval=2s --retries=3 \
-    CMD ["bun", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+HEALTHCHECK --interval=15m --timeout=5s --start-period=5m --start-interval=2s --retries=3 \
+    CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/3000 && printf 'GET /robots.txt HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && read -r _ code _ <&3 && [[ $code == 200 ]]"]
 CMD ["./site"]

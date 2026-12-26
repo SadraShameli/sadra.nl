@@ -135,10 +135,10 @@ services:
                     '--username=sadra',
                     '--dbname=sadra',
                 ]
-            interval: 60s
+            interval: 15m
             timeout: 5s
             retries: 3
-            start_period: 60s
+            start_period: 5m
             start_interval: 2s
         stop_grace_period: 60s
         deploy:
