@@ -35,12 +35,7 @@ export default async function Footer() {
     const { t } = text;
 
     return (
-        <footer
-            className={cn(
-                'app-shell__footer',
-                'relative overflow-hidden border-t border-line-faint',
-            )}
-        >
+        <footer className={cn('app-shell__footer', 'relative overflow-hidden')}>
             <div className="horizon-stage relative isolate overflow-hidden">
                 <Horizon />
                 <div className="relative mx-auto max-w-site px-6 pt-[calc(var(--horizon-top)+var(--horizon-depth))]">
