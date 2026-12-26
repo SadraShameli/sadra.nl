@@ -16,6 +16,8 @@ x-app: &app
     build:
         context: .
         args:
+            AUTH_GITHUB_ID: ${AUTH_GITHUB_ID:-}
+            AUTH_GOOGLE_ID: ${AUTH_GOOGLE_ID:-}
             NEXT_PUBLIC_SENTRY_DSN: ${SENTRY_DSN:-}
             NEXT_PUBLIC_SERVER_URL: https://${SITE_HOST:?set the public host name, such as example.org}
     image: localhost/sadra-nl/web:current
