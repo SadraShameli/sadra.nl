@@ -20,6 +20,10 @@ x-app: &app
             AUTH_GOOGLE_ID: ${AUTH_GOOGLE_ID:-}
             NEXT_PUBLIC_SENTRY_DSN: ${SENTRY_DSN:-}
             NEXT_PUBLIC_SERVER_URL: https://${SITE_HOST:?set the public host name, such as example.org}
+            SENTRY_ORG: ${SENTRY_ORG:-}
+            SENTRY_PROJECT: ${SENTRY_PROJECT:-}
+        secrets:
+            - SENTRY_AUTH_TOKEN
     image: localhost/sadra-nl/web:current
     init: true
     cap_drop:
@@ -131,16 +135,21 @@ services:
                     '--username=sadra',
                     '--dbname=sadra',
                 ]
-            interval: 10s
+            interval: 60s
             timeout: 5s
-            retries: 12
-            start_period: 30s
+            retries: 3
+            start_period: 60s
+            start_interval: 2s
         stop_grace_period: 60s
         deploy:
             resources:
                 limits:
                     cpus: '1.0'
                     memory: 512M
+
+secrets:
+    SENTRY_AUTH_TOKEN:
+        environment: SENTRY_AUTH_TOKEN
 
 networks:
     backend:

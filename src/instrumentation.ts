@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/nextjs';
 import {
     sentryBaseOptions,
     sentryTunnel,
+    withAbsoluteFilename,
 } from '~/lib/observability/SentryOptions';
 
 export async function register(): Promise<void> {
@@ -19,7 +20,12 @@ export async function register(): Promise<void> {
     if (process.env.NEXT_RUNTIME === 'nodejs') {
         Sentry.init({
             ...common,
-            integrations: [Sentry.serveTunnelIntegration(sentryTunnel)],
+            integrations: [
+                Sentry.serveTunnelIntegration(sentryTunnel),
+                Sentry.rewriteFramesIntegration({
+                    iteratee: withAbsoluteFilename,
+                }),
+            ],
         });
     } else if (process.env.NEXT_RUNTIME === 'edge') {
         Sentry.init(common);
