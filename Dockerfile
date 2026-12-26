@@ -19,25 +19,20 @@ RUN --mount=type=cache,target=/app/.next/cache \
     DATABASE_URL=postgresql://build@localhost/build \
     LETTERMINT_PROJECT_TOKEN=build \
     RESEND_API_KEY=build \
-    bun run build:next
-RUN bun build --target=node --outdir=dist src/server/db/migrate.ts
+    bun run build
+RUN bun build --target=bun --outdir=dist src/server/db/migrate.ts
 
-FROM ${NODE_IMAGE} AS runtime
+FROM ${BUN_IMAGE} AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \
     PORT=3000
-COPY --link --from=build /app/.next/standalone/node_modules ./node_modules
-COPY --link --from=build /app/.next/standalone/src ./src
-COPY --link --from=build /app/.next/standalone/package.json /app/.next/standalone/server.js ./
-COPY --link --from=build --chown=1000:1000 /app/.next/standalone/.next ./.next
-COPY --link --from=build --chown=1000:1000 /app/.next/static ./.next/static
-COPY --link --from=build /app/public ./public
 COPY --link --from=build /app/drizzle ./drizzle
 COPY --link --from=build /app/dist/migrate.js ./migrate.js
-USER node
+COPY --link --from=build /app/.next/site ./site
+USER bun
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
-    CMD ["node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
-CMD ["node", "server.js"]
+    CMD ["bun", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+CMD ["./site"]

@@ -42,7 +42,7 @@ bun run dev
 
 The executable embeds the site assets and server routes. The build uses Sentry's Bun plugin to instrument bundled modules before compiling them. Next.js installs its clock hook on a writable Date subclass because AOT protects built-in prototypes. The embedded filesystem is read-only, so the standalone server uses memory for revalidation and disables image disk caching.
 
-The hosted site does not use this executable: its [Dockerfile](Dockerfile) runs `bun run build:next` and starts the Next.js standalone server with Node.js.
+The hosted site runs this executable: the [Dockerfile](Dockerfile) builds it for Linux.
 
 ### Scripts and tests
 

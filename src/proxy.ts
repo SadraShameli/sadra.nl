@@ -55,7 +55,7 @@ export function proxyRedirect(
 
 export const config = {
     matcher: [
-        '/((?!api/|_next/|monitoring|apple-icon|icon|opengraph-image|twitter-image|.*[.].*).*)',
+        '/((?!api/|_next/|monitoring|apple-icon|icon|opengraph-image|.*[.].*).*)',
         '/:locale(en|nl)?/profile/:path*',
     ],
 };

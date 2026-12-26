@@ -28,7 +28,7 @@ x-app: &app
 services:
     migrate:
         <<: *app
-        command: ['node', 'migrate.js']
+        command: ['bun', 'migrate.js']
         read_only: true
         restart: 'no'
         depends_on:

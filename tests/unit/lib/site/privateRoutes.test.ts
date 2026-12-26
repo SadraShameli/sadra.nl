@@ -272,7 +272,6 @@ describe('the proxy matcher', () => {
             '/_next/static/chunk.js',
             '/monitoring',
             '/opengraph-image',
-            '/twitter-image',
             '/icon',
             '/apple-icon',
             '/robots.txt',
