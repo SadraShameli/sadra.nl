@@ -1,4 +1,5 @@
 .app-auth {
+    --app-header-height: 5.75rem;
     --rise-index: 0;
 
     color: var(--ink);

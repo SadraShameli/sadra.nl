@@ -11,6 +11,7 @@ import {
     type NavMenu,
     NavMenuId,
 } from '~/app/[locale]/(app)/_components/navigation/siteNavigation';
+import { displayUrl } from '~/lib/displayUrl';
 import { HOME_SECTIONS, HomeSectionId } from '~/lib/site/homeSections';
 import { routes } from '~/lib/site/routes';
 
@@ -290,7 +291,7 @@ describe('Navbar', () => {
         ['Sensor Hub', NavMenuId.SensorHub],
         ['About', NavMenuId.About],
     ])(
-        'shows %s as a plain list with one link per entry',
+        'shows %s as a plain list with each entry and its own site',
         async (label, id) => {
             const elements = await openMenu(label);
             expect(
@@ -303,7 +304,12 @@ describe('Navbar', () => {
                 ]),
             ).toEqual(
                 navMenu(id).entries.map((entry) => [
-                    [[navigationLabel(entry.labelKey), hrefText(entry.href)]],
+                    [
+                        [navigationLabel(entry.labelKey), hrefText(entry.href)],
+                        ...(entry.site === undefined
+                            ? []
+                            : [[displayUrl(entry.site), entry.site]]),
+                    ],
                     navigationLabel(entry.descriptionKey),
                 ]),
             );
