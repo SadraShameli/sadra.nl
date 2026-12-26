@@ -69,7 +69,7 @@ describe('the shell in Dutch', () => {
             [...(main?.querySelectorAll(':scope ul button') ?? [])].map(
                 (trigger) => trigger.textContent,
             ),
-        ).toEqual(['Tools', 'Portfolio', 'Sensor Hub', 'Over mij']);
+        ).toEqual(['Portfolio', 'Sensor Hub', 'Tools', 'Over mij']);
         expect(
             container.querySelector('button[aria-label="Menu openen"]'),
         ).not.toBeNull();
