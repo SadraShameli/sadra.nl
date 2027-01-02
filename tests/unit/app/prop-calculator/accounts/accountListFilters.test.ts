@@ -1050,6 +1050,7 @@ describe('buildAccountListRows with the cushion and payout readiness boards (F-8
             asOf,
             kind: PayoutReadinessRowKind.Blocked,
             pendingAmountCents: null,
+            profitStillNeeded: null,
             reason: {
                 gate: PayoutGate.DayGateNotMet,
                 kind: PayoutBlockReasonKind.Gate,

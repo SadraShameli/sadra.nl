@@ -24,6 +24,7 @@ import {
 import {
     DEFAULT_RULEBOOK,
     PayoutBlockReasonKind,
+    PayoutWaitBasis,
     type ReconstructedLiveAccount,
     ReconstructedLiveKind,
 } from '~/lib/prop-calculator/advisor';
@@ -252,6 +253,28 @@ describe('payoutReadinessBoardOf', () => {
         }
         expect(row.reason.kind).not.toBe(PayoutBlockReasonKind.PayoutPending);
         expect(row.pendingAmountCents).toBeNull();
+    });
+
+    it('tells the profit still needed next to the days to wait, and nothing once the profit is there', () => {
+        const plan = mffProPlan();
+        const neededAt = (profit: number) => {
+            const [row] = payoutReadinessBoardOf(DEFAULT_RULEBOOK, [
+                reconstructedEntry(
+                    'a1',
+                    plan,
+                    fundedReconstructed(plan, {
+                        balance: plan.accountSize + profit,
+                    }),
+                ),
+            ]).rows;
+            if (row?.kind !== PayoutReadinessRowKind.Blocked) {
+                throw new Error(`expected blocked, got ${JSON.stringify(row)}`);
+            }
+            expect(row.wait?.basis).toBe(PayoutWaitBasis.CalendarDays);
+            return row.profitStillNeeded;
+        };
+        expect(neededAt(500)).toBeGreaterThan(0);
+        expect(neededAt(20_000)).toBeNull();
     });
 
     it('never returns an amount above the balance minus post-payout floor minus retained cushion', () => {

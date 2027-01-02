@@ -15,9 +15,13 @@ import {
     liveTriggerLimitsFor,
     type PayoutBlockReason,
     PayoutBlockReasonKind,
+    payoutPath,
+    type PayoutPathStep,
+    PayoutPathStepUnit,
     payoutReadiness,
     PayoutReadinessKind,
     type PayoutWait,
+    PayoutWaitBasis,
     pendingPayoutCountsOf,
     type ReconstructedFundedOrEvalAccount,
     ReconstructedLiveKind,
@@ -59,6 +63,7 @@ export interface PayoutReadinessBlockedRow {
     readonly asOf: string;
     readonly kind: PayoutReadinessRowKind.Blocked;
     readonly pendingAmountCents: null | UsdCents;
+    readonly profitStillNeeded: null | number;
     readonly reason: PayoutBlockReason;
     readonly wait: null | PayoutWait;
 }
@@ -219,6 +224,19 @@ function fundedRowOf(
                     PayoutBlockReasonKind.PayoutPending
                         ? usdCentsFromDollars(pendingPayouts)
                         : null,
+                profitStillNeeded:
+                    readiness.reason.kind === PayoutBlockReasonKind.Gate &&
+                    isWaitingForDays(readiness.wait)
+                        ? profitStillNeededOf(
+                              payoutPath(
+                                  ruleContext.state,
+                                  plan,
+                                  tracker,
+                                  minRetainedCushion,
+                                  rawRequest,
+                              ),
+                          )
+                        : null,
                 reason: readiness.reason,
                 wait: readiness.wait,
             };
@@ -239,4 +257,22 @@ function fundedRowOf(
             };
         }
     }
+}
+
+function isWaitingForDays(wait: null | PayoutWait): boolean {
+    return (
+        wait?.basis === PayoutWaitBasis.CalendarDays ||
+        wait?.basis === PayoutWaitBasis.QualifyingDays
+    );
+}
+
+function profitStillNeededOf(path: readonly PayoutPathStep[]): null | number {
+    const amounts = path.flatMap((step) =>
+        !step.satisfied &&
+        step.unit === PayoutPathStepUnit.Dollars &&
+        step.remaining !== null
+            ? step.remaining
+            : [],
+    );
+    return amounts.length === 0 ? null : Math.max(...amounts);
 }

@@ -236,6 +236,7 @@ import {
     payoutPolicySensitivity,
     type PayoutPolicySensitivityPlanEntry,
     type PayoutPolicySensitivityRankedEntry,
+    PayoutWaitBasis,
     rulebookDeviation,
     type RulebookParameters,
     type SampleThresholds,
@@ -6785,6 +6786,18 @@ function readinessRow(
                     ...(row.pendingAmountCents === null
                         ? [payoutWaitText(toolText, row.wait, row.reason)]
                         : []),
+                    ...(row.profitStillNeeded === null
+                        ? []
+                        : [
+                              payoutWaitText(
+                                  toolText,
+                                  {
+                                      basis: PayoutWaitBasis.Profit,
+                                      profitStillNeeded: row.profitStillNeeded,
+                                  },
+                                  row.reason,
+                              ),
+                          ]),
                 ]
                     .map((part) => sentenceOf(part))
                     .join(' '),
