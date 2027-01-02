@@ -277,6 +277,7 @@ import {
     engineSlotOf,
     failureReasonOf,
     groupFailureOf,
+    planValuesSlotOf,
 } from './engineSlot';
 import {
     realizedLossRiskOf,
@@ -1720,16 +1721,32 @@ export function overviewProjectionRequestsOf(
 export function overviewValueRequestsOf(
     load: PortfolioLoad,
     userId: string,
+    today: string,
 ): readonly OverviewRequest[] {
     const { ledger: section, rulebook } = load;
     if (section.status !== OverviewSectionStatus.Ready) return [];
-    const computed = ledgerOrDateFailure(() =>
-        valueRequestsOfLedger(
+    const computed = ledgerOrDateFailure(() => [
+        ...valueRequestsOfLedger(
             PortfolioLedger.fromRows(userId, section.rows),
             rulebook,
         ),
-    );
-    return computed.kind === OverviewSectionStatus.Ready ? computed.value : [];
+        ...accountFromStateEntriesOf(
+            load,
+            userId,
+            today,
+            accountStatesFromLoad(userId, today, load),
+        ).flatMap(({ isFunded, planValuesRequest }) =>
+            isFunded && planValuesRequest !== undefined
+                ? planValuesRequest
+                : [],
+        ),
+    ]);
+    if (computed.kind !== OverviewSectionStatus.Ready) return [];
+    return new Map(
+        computed.value.map((request) => [overviewRequestKey(request), request]),
+    )
+        .values()
+        .toArray();
 }
 
 export function scaleAtMultipleModel(
@@ -2983,11 +3000,7 @@ function engineViewOf(
         if (request.kind === OverviewRequestKind.PlanValues) {
             values.set(
                 policyKeyOf(request.planSerial, request.optIns),
-                engineSlotOf(engine, request, (result) =>
-                    result.kind === OverviewRequestKind.PlanValues
-                        ? result.figures
-                        : null,
-                ),
+                planValuesSlotOf(engine, request),
             );
             continue;
         }
@@ -3108,10 +3121,7 @@ function evSourcesCard(
     });
     return {
         accounts: fundedEntries.map((entry) => {
-            const { values } = slotOfPolicy(
-                entry.planSerial,
-                entry.request.optIns,
-            );
+            const values = planValuesSlotOf(engine, entry.planValuesRequest);
             const fromState = fromStateOf(entry);
             return {
                 account: entry.label,
@@ -4607,11 +4617,11 @@ function hasPendingExpectedValue(
 }
 
 function heldInFundedProgressOf(
-    values: EngineSlot<PlanValuesFigures> | undefined,
+    values: EngineSlot<PlanValuesFigures>,
     fromState: EngineSlot<AccountFromStateFigures>,
 ): null | number {
     if (
-        values?.kind !== EngineSlotKind.Ready ||
+        values.kind !== EngineSlotKind.Ready ||
         fromState.kind !== EngineSlotKind.Ready
     ) {
         return null;
@@ -4626,10 +4636,9 @@ function heldInFundedProgressOf(
 
 function heldInFundedProgressText(
     text: OverviewText,
-    values: EngineSlot<PlanValuesFigures> | undefined,
+    values: EngineSlot<PlanValuesFigures>,
     fromState: EngineSlot<AccountFromStateFigures>,
 ): string {
-    if (values === undefined) return text.format.notApplicable;
     if (
         values.kind === EngineSlotKind.Ready &&
         fromState.kind === EngineSlotKind.Ready

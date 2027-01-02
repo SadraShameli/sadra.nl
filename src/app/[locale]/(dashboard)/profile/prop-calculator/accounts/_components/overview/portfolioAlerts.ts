@@ -5,6 +5,7 @@ import {
 import { alertSubjectView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
 import {
     accountFromStateRequestOf,
+    accountPlanValuesRequestOf,
     readinessOverridesOf,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/personalRuleOptions';
 import {
@@ -118,6 +119,7 @@ export interface AccountFromStateEntry {
     readonly label: string;
     readonly plan: string;
     readonly planSerial: string;
+    readonly planValuesRequest: OverviewRequest | undefined;
     readonly request: OverviewRequest;
 }
 
@@ -246,6 +248,13 @@ export function accountFromStateEntriesOf(
             label: row.label,
             plan: names.of(planSerial),
             planSerial,
+            planValuesRequest: accountPlanValuesRequestOf({
+                measuredRebuyLag,
+                personalMaxRiskPerTrade,
+                personalRules: row.personalRules,
+                plan,
+                rulebook,
+            }),
             request,
         });
     }

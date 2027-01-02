@@ -167,7 +167,7 @@ export function OverviewView({ userId }: { readonly userId: string }) {
             ...overviewEngineRequestsOf(load, userId),
             ...overviewProjectionRequestsOf(load, userId),
             ...overviewAccountRequestsOf(load, userId, today),
-            ...overviewValueRequestsOf(load, userId),
+            ...overviewValueRequestsOf(load, userId, today),
         ],
         [load, today, userId],
     );

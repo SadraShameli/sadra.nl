@@ -8854,7 +8854,7 @@ function valueEngineFor(
             result: { figures, kind: OverviewRequestKind.DocumentedRun },
         });
     }
-    for (const request of overviewValueRequestsOf(load, USER_ID)) {
+    for (const request of overviewValueRequestsOf(load, USER_ID, TODAY)) {
         const figures = answers.values?.[request.planSerial];
         if (figures === undefined) continue;
         const key = overviewRequestKey(request);
@@ -8882,7 +8882,7 @@ function valueEngineFor(
 describe('overviewValueRequestsOf (PT-69, F-V28)', () => {
     it('plans one fresh plan values request per held plan', () => {
         const load = portfolioLoad(answered(multiSlotRows()));
-        const requests = overviewValueRequestsOf(load, USER_ID);
+        const requests = overviewValueRequestsOf(load, USER_ID, TODAY);
         expect(requests).toHaveLength(1);
         expect(requests[0]?.kind).toBe(OverviewRequestKind.PlanValues);
         expect(requests[0]?.planSerial).toBe(EVAL_PLAN.serial);
@@ -8894,11 +8894,11 @@ describe('overviewValueRequestsOf (PT-69, F-V28)', () => {
                 [PortfolioSource.Events]: { data: undefined, error: null },
             }),
         );
-        expect(overviewValueRequestsOf(pending, USER_ID)).toEqual([]);
+        expect(overviewValueRequestsOf(pending, USER_ID, TODAY)).toEqual([]);
         const unreadable = portfolioLoad(
             queries({ [PortfolioSource.Rulebook]: unreadableRulebook() }),
         );
-        expect(overviewValueRequestsOf(unreadable, USER_ID)).toEqual([]);
+        expect(overviewValueRequestsOf(unreadable, USER_ID, TODAY)).toEqual([]);
     });
 });
 
@@ -9248,6 +9248,79 @@ describe('buildOverview where EV comes from (PT-69, F-V28)', () => {
         );
         expect(card.disclosures.join(' ')).toContain(
             'The chance to pass the eval times the value of a new funded account, minus the cost. This counts the accounts you buy after a loss; “Expected per attempt” on Costs does not.',
+        );
+    });
+
+    it('compares an account that has own limits with a new account under the same limits, and shares one value between accounts without', () => {
+        const capped = mffFundedAccount('Capped', 1800);
+        const plain = mffFundedAccount('Plain', 1800);
+        const second = mffFundedAccount('Second', 1800);
+        const rows = rowsOf({
+            accounts: [
+                {
+                    ...capped.row,
+                    personalRules: { maxRiskPerTradeCents: usdCents(10_000) },
+                },
+                plain.row,
+                second.row,
+            ],
+            snapshots: [capped.snapshot, plain.snapshot, second.snapshot],
+        });
+        const requests = overviewValueRequestsOf(
+            portfolioLoad(answered(rows)),
+            USER_ID,
+            TODAY,
+        );
+        expect(
+            requests.map(
+                ({ spec }) => spec.enginePolicy.personalCaps?.maxRiskPerTrade,
+            ),
+        ).toEqual([undefined, 100]);
+
+        const { serial } = mffProEntry();
+        const engine = valueEngineFor(rows, {
+            funded: accountFromStateFigures({
+                valueNow: valueFigure(12_500, 70),
+            }),
+            values: { [serial]: planValuesFigures() },
+        });
+        const outcomes = new Map(engine.outcomes);
+        for (const request of requests) {
+            if (request.spec.enginePolicy.personalCaps === undefined) continue;
+            const key = overviewRequestKey(request);
+            outcomes.set(key, {
+                key,
+                kind: OverviewOutcomeKind.Succeeded,
+                result: {
+                    figures: planValuesFigures({
+                        freshFundedValue: valueFigure(12_000, 200),
+                    }),
+                    kind: OverviewRequestKind.PlanValues,
+                },
+            });
+        }
+        const card = readyEvSources(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                { ...inputs(rows), engine: { ...engine, outcomes } },
+            ),
+        );
+        expect(
+            new Map(
+                card.accounts.map((row) => [
+                    row.account,
+                    row.sortValues.heldInFundedProgress,
+                ]),
+            ),
+        ).toEqual(
+            new Map([
+                ['Capped', 500],
+                ['Plain', 2500],
+                ['Second', 2500],
+            ]),
         );
     });
 

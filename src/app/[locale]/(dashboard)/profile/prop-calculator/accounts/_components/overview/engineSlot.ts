@@ -5,8 +5,10 @@ import {
     OverviewRequestGroup,
     overviewRequestGroupOf,
     overviewRequestKey,
+    OverviewRequestKind,
     type OverviewResult,
     type OverviewWorkerResult,
+    type PlanValuesFigures,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
 
 export enum EngineSlotKind {
@@ -95,6 +97,15 @@ export function groupFailureOf(
     group: OverviewRequestGroup,
 ): null | string {
     return engine.groupFailures[group];
+}
+
+export function planValuesSlotOf(
+    engine: SlotEngine,
+    request: OverviewRequest | undefined,
+): EngineSlot<PlanValuesFigures> {
+    return engineSlotOf(engine, request, (result) =>
+        result.kind === OverviewRequestKind.PlanValues ? result.figures : null,
+    );
 }
 
 export function slotEngineFromGroups(

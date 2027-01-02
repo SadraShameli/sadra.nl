@@ -1,6 +1,7 @@
 import {
     overviewAccountRequestsFor,
     overviewPlanOptInsOf,
+    overviewPlanValueRequestsFor,
     type OverviewRequest,
     withPersonalPolicy,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
@@ -144,6 +145,34 @@ export function accountPersonalPolicyOf(
 ): AccountPersonalPolicy {
     const rules = readPersonalRulesOrNull(personalRules);
     return personalPolicyOverridesOf(rules, personalMaxRiskOf(rules));
+}
+
+export function accountPlanValuesRequestOf(input: {
+    readonly measuredRebuyLag: MeasuredRebuyLag | null;
+    readonly personalMaxRiskPerTrade: Dollars | null;
+    readonly personalRules: unknown;
+    readonly plan: Plan;
+    readonly rulebook: RulebookParameters;
+}): OverviewRequest | undefined {
+    const { plan } = input;
+    const [request] = overviewPlanValueRequestsFor(
+        [
+            {
+                firmId: plan.id.firm,
+                measuredRebuyLag: input.measuredRebuyLag,
+                optIns: overviewPlanOptInsOf(plan),
+                planSerial: serializePlanId(plan.id),
+            },
+        ],
+        input.rulebook,
+    );
+    return request === undefined
+        ? undefined
+        : personalAccountRequestOf(
+              request,
+              input.personalRules,
+              input.personalMaxRiskPerTrade,
+          );
 }
 
 export function buildSizingAdvisor(
