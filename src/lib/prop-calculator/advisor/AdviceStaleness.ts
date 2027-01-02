@@ -1,8 +1,9 @@
 import {
     dayNumberOf,
     isoDaysBetween,
-    isWeekendDay,
-    weekdaysInRange,
+    lastSessionOnOrBefore,
+    type MarketClosures,
+    sessionsInRange,
 } from '~/lib/prop-calculator/core';
 
 import { SizingStage } from './SizingStage';
@@ -99,15 +100,14 @@ export function isSnapshotStale(
     }
 }
 
-export function sessionsSinceSnapshot(asOf: string, today: string): number {
-    return weekdaysInRange(
-        lastTradingDayOnOrBefore(dayNumberOf(asOf)),
+export function sessionsSinceSnapshot(
+    asOf: string,
+    today: string,
+    closures?: MarketClosures,
+): number {
+    return sessionsInRange(
+        lastSessionOnOrBefore(dayNumberOf(asOf), closures),
         dayNumberOf(today),
+        closures,
     );
-}
-
-function lastTradingDayOnOrBefore(day: number): number {
-    let candidate = day;
-    while (isWeekendDay(candidate)) candidate -= 1;
-    return candidate;
 }

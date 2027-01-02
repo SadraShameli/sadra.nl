@@ -36,6 +36,32 @@ describe('sessionsSinceSnapshot', () => {
     });
 });
 
+describe('sessionsSinceSnapshot around a closed day', () => {
+    const closures = {
+        dates: ['2027-01-01'],
+        source: 'test',
+        verifiedOn: '2027-01-02',
+    };
+
+    it('does not count a day without a session', () => {
+        expect(
+            sessionsSinceSnapshot('2026-12-31', '2027-01-02', closures),
+        ).toBe(1);
+        expect(
+            sessionsSinceSnapshot('2027-01-01', '2027-01-04', closures),
+        ).toBe(1);
+        expect(
+            sessionsSinceSnapshot('2026-12-31', '2027-01-05', closures),
+        ).toBe(2);
+    });
+
+    it('counts weekdays in a year that is not listed', () => {
+        expect(
+            sessionsSinceSnapshot('2027-12-31', '2028-01-04', closures),
+        ).toBe(2);
+    });
+});
+
 describe('isSnapshotStale', () => {
     it.each([SizingStage.Eval, SizingStage.Live])(
         'a %s snapshot from the last session is not stale',

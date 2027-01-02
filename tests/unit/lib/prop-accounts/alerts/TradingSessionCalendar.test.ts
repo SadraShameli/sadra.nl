@@ -46,6 +46,28 @@ describe('TradingSessionCalendar.lastSessionBefore', () => {
     });
 });
 
+describe('TradingSessionCalendar around a closed day', () => {
+    const closures = {
+        dates: ['2027-01-01'],
+        source: 'test',
+        verifiedOn: '2027-01-02',
+    };
+
+    it('skips a day without a session', () => {
+        expect(
+            TradingSessionCalendar.lastSessionBefore('2027-01-04', closures)
+                .date,
+        ).toBe('2026-12-31');
+        expect(
+            TradingSessionCalendar.sessionsBetween(
+                '2026-12-28',
+                '2027-01-11',
+                closures,
+            ),
+        ).toBe(9);
+    });
+});
+
 describe('TradingSessionCalendar day arithmetic', () => {
     it('counts calendar days between two dates, signed', () => {
         expect(TradingSessionCalendar.daysBetween(FRIDAY, WEDNESDAY)).toBe(5);
@@ -74,7 +96,7 @@ describe('TradingSessionCalendar day arithmetic', () => {
         ['2026-09-14', MONDAY, 5],
         ['2026-09-01', WEDNESDAY, 16],
         ['2026-09-01', '2026-09-30', 21],
-        ['2026-12-28', '2027-01-11', 10],
+        ['2026-12-28', '2027-01-11', 9],
         [WEDNESDAY, FRIDAY, 0],
     ])(
         'counts the weekday sessions from %s up to, not including, %s as %i',
