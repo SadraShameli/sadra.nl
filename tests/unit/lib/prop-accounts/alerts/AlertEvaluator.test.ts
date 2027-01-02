@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ACCOUNTS_TEXT } from '~tests/stubs/accountsText';
+import {
+    evalReconstructed,
+    mffProPlan,
+    reconstructedEntry,
+} from '~tests/unit/lib/prop-accounts/reconstructionFixtures';
 
 import {
     type AccountAlert,
@@ -183,6 +188,51 @@ describe('AlertEvaluator', () => {
             [AlertSeverity.Warning, AlertKind.MixedStageCopyGroup, group],
             [AlertSeverity.Info, AlertKind.WeeklyReviewDue, portfolio],
         ]);
+    });
+
+    it('puts the account with the smallest cushion first, unknown ones last', () => {
+        const plan = mffProPlan();
+        const withCushion = (label: string, cushion: number) => {
+            const account = accountFor(
+                { firmId: plan.id.firm, plan },
+                { label, stage: AccountStage.Eval },
+            );
+            const { state } = evalReconstructed(plan, {
+                balance: plan.accountSize,
+            });
+            return {
+                account,
+                entry: reconstructedEntry(
+                    account.id,
+                    plan,
+                    evalReconstructed(plan, {
+                        balance: state.threshold + cushion,
+                    }),
+                ),
+            };
+        };
+        const wide = withCushion('Alpha', 400);
+        const narrow = withCushion('Zulu', 350);
+        const unknown = accountFor(ANY_EVAL_PLAN, { label: 'Aaa' });
+        const sorted = new AlertEvaluator([
+            new FixedRule(
+                [unknown, wide.account, narrow.account].map(({ id, label }) =>
+                    alertOf(AlertSeverity.Warning, accountSubject(id, label)),
+                ),
+            ),
+        ]).evaluate(
+            contextOf({
+                accounts: [unknown, wide.account, narrow.account],
+                accountStates: [wide.entry, narrow.entry],
+            }),
+        );
+        expect(
+            sorted.map(({ subject }) =>
+                subject.kind === AlertSubjectKind.Account
+                    ? subject.label
+                    : null,
+            ),
+        ).toEqual(['Zulu', 'Alpha', 'Aaa']);
     });
 
     it('breaks a label tie by subject id', () => {

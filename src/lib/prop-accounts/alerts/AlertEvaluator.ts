@@ -1,3 +1,5 @@
+import { AccountStateKind } from '~/lib/prop-accounts/metrics';
+
 import {
     type AccountAlert,
     type AlertSubject,
@@ -88,21 +90,52 @@ export class AlertEvaluator {
     constructor(readonly rules: readonly AlertRule[] = DEFAULT_ALERT_RULES) {}
 
     evaluate(context: AlertContext): readonly AccountAlert[] {
+        const cushions = cushionsOf(context);
         return this.rules
             .flatMap((rule) => rule.evaluate(context))
-            .toSorted(compareAlerts);
+            .toSorted((left, right) => compareAlerts(left, right, cushions));
     }
 }
 
-export function compareAlerts(left: AccountAlert, right: AccountAlert): number {
+export function compareAlerts(
+    left: AccountAlert,
+    right: AccountAlert,
+    cushions: ReadonlyMap<string, number>,
+): number {
     const leftSubject = subjectSortKey(left.subject);
     const rightSubject = subjectSortKey(right.subject);
     return (
         alertSeverityRank(left.severity) - alertSeverityRank(right.severity) ||
         leftSubject.rank - rightSubject.rank ||
+        compareCushions(
+            cushions.get(leftSubject.id),
+            cushions.get(rightSubject.id),
+        ) ||
         leftSubject.label.localeCompare(rightSubject.label, SORT_LOCALE) ||
         leftSubject.id.localeCompare(rightSubject.id, SORT_LOCALE) ||
         left.kind.localeCompare(right.kind, SORT_LOCALE)
+    );
+}
+
+function compareCushions(
+    left: number | undefined,
+    right: number | undefined,
+): number {
+    if (left === undefined || right === undefined) {
+        return Number(left === undefined) - Number(right === undefined);
+    }
+    return left - right;
+}
+
+function cushionsOf({ accounts }: AlertContext): ReadonlyMap<string, number> {
+    return new Map(
+        accounts.flatMap(({ account, accountState }) => {
+            const cushion =
+                accountState?.kind === AccountStateKind.Reconstructed
+                    ? accountState.latest.reconstructed.cushion
+                    : null;
+            return cushion === null ? [] : [[account.id, cushion] as const];
+        }),
     );
 }
 
