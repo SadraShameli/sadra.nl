@@ -80,14 +80,16 @@ function setsWithChanges(
     return [...sets, ...added]
         .filter(({ id }) => !hasId(deletedSets, id))
         .map((set) => {
-            const update = updatedSets.findLast(({ id }) => id === set.id);
+            const updates = updatedSets.filter(({ id }) => id === set.id);
+            const update = updates.at(-1);
             if (update === undefined) return set;
             return {
                 ...newSet({ ...update, workoutExerciseId }, set.order),
-                completedAt:
-                    update.isCompleted === true
-                        ? (set.completedAt ?? completedAt)
-                        : set.completedAt,
+                completedAt: updates.some(
+                    ({ isCompleted }) => isCompleted === true,
+                )
+                    ? (set.completedAt ?? completedAt)
+                    : set.completedAt,
                 isPr: set.isPr,
             };
         });

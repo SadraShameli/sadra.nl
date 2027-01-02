@@ -70,16 +70,21 @@ it.each<[UserProgramStatus, string]>([
 });
 
 it.each([
-    [true, 'leg-day', 1],
-    [false, 'leg-day', 0],
-    [true, undefined, 0],
+    [true, { routineId: 'leg-day' }, 1],
+    [
+        true,
+        { programDayRef: { day: 1, userProgramId: 'enrollment', week: 1 } },
+        1,
+    ],
+    [false, { routineId: 'leg-day' }, 0],
+    [true, {}, 0],
 ])(
-    'tells that another workout is still open (open %s, routine %s)',
-    (isResumed, routineId, times) => {
+    'tells that another workout is still open (open %s, started from %o)',
+    (isResumed, input, times) => {
         harness.resumed = isResumed;
         press(() => {
             const start = useStartWorkout(false);
-            return () => start.mutate({ routineId });
+            return () => start.mutate(input);
         });
         expect(toast.info).toHaveBeenCalledTimes(times);
     },
