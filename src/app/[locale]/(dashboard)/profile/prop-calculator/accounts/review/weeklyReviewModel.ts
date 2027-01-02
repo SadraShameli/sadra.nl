@@ -1,6 +1,8 @@
+import { isOutdatedByPlanRules } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountValueColumns';
 import {
     buildSizingAdvisor,
     personalAdvisorOptionsOf,
+    planRulesFingerprintCheckOf,
     SizingAdvisorBuildKind,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/personalRuleOptions';
 import type { ViolationFormValues } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/violationForm';
@@ -93,11 +95,13 @@ export enum WeeklyReviewSizingKind {
     NotModeled = 'not-modeled',
     Ready = 'ready',
     ReconstructionFailed = 'reconstruction-failed',
+    RulesChanged = 'rules-changed',
     Stale = 'stale',
 }
 
 export interface WeeklyReviewAccountInput {
     readonly accountSize: number;
+    readonly currentPlanRulesFingerprint?: null | string;
     readonly dashboardConvention: DashboardBalanceConvention;
     readonly firmId: null | StoredFirmId;
     readonly firstFundedTradeOn: null | string;
@@ -107,6 +111,7 @@ export interface WeeklyReviewAccountInput {
     readonly liveStartBalanceCents: null | number;
     readonly optIns: PlanOptIns;
     readonly personalRules: null | PersonalRules;
+    readonly planRulesFingerprint?: null | string;
     readonly planSerial: null | string;
     readonly purchasedOn: string;
     readonly readIssues: readonly AccountReadIssue[];
@@ -282,6 +287,7 @@ type WeeklyReviewSizing =
     | { readonly kind: WeeklyReviewSizingKind.NoEvalAdvice }
     | { readonly kind: WeeklyReviewSizingKind.NotModeled }
     | { readonly kind: WeeklyReviewSizingKind.ReconstructionFailed }
+    | { readonly kind: WeeklyReviewSizingKind.RulesChanged }
     | { readonly kind: WeeklyReviewSizingKind.Stale };
 
 interface WeeklyReviewSnapshotSubmitEntry extends Omit<
@@ -1112,6 +1118,11 @@ function sizingFor(
                 paidPayoutsSinceLastLiveAccount: null,
                 personalRules: account.personalRules,
                 plan,
+                planRulesFingerprint: planRulesFingerprintCheckOf({
+                    currentPlanRulesFingerprint:
+                        account.currentPlanRulesFingerprint ?? null,
+                    planRulesFingerprint: account.planRulesFingerprint ?? null,
+                }),
                 rulebook: input.rulebook,
                 snapshotAsOf,
                 status: account.status,
@@ -1122,8 +1133,13 @@ function sizingFor(
             return { kind: WeeklyReviewSizingKind.NoEvalAdvice };
         }
         const { advisor } = build;
-        if (advisor.staleness().kind === AdviceStalenessKind.Stale) {
-            return { kind: WeeklyReviewSizingKind.Stale };
+        const staleness = advisor.staleness();
+        if (staleness.kind === AdviceStalenessKind.Stale) {
+            return {
+                kind: isOutdatedByPlanRules(staleness)
+                    ? WeeklyReviewSizingKind.RulesChanged
+                    : WeeklyReviewSizingKind.Stale,
+            };
         }
         const documented = advisor.documented();
         if (documented === null) return { kind: WeeklyReviewSizingKind.Stale };

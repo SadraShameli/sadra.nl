@@ -42,6 +42,7 @@ export const accountDetailValuesMessages = {
         staleSnapshot: 'Your last balance ({date}) is too old.',
         stopForToday: 'Your rules allow no more risk today.',
         trade: 'Trade with a risk of {risk}',
+        tradeFirst: 'First trade with a risk of {risk}',
     },
     nextPayout: {
         about: 'About {days}',

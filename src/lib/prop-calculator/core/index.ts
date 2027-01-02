@@ -242,6 +242,11 @@ export {
     validateLadderGrid,
 } from './LadderSearch';
 export {
+    lastSessionOnOrBefore,
+    type MarketClosures,
+    sessionsInRange,
+} from './SessionCalendar';
+export {
     addCalendarYears,
     addIsoDays,
     dayNumberOf,

@@ -7,12 +7,10 @@ import {
     type AccountFromStateFigures,
     type DocumentedRunFigures,
     overviewPlanOptInsOf,
-    overviewPlanValueRequestsFor,
     type OverviewRequest,
     overviewRequestKey,
     OverviewRequestKind,
     overviewRequestsFor,
-    type PlanValuesFigures,
     withPreviousAccount,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
 import type { AccountDetailText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountDetailText';
@@ -34,8 +32,10 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountValueColumns';
 import {
     accountFromStateRequestOf,
+    accountPlanValuesRequestOf,
     buildSizingAdvisor,
     personalAdvisorOptionsOf,
+    planRulesFingerprintCheckOf,
     readinessBoardInputsOf,
     SizingAdvisorBuildKind,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/personalRuleOptions';
@@ -50,6 +50,7 @@ import { previousAccountOf } from '~/app/[locale]/(dashboard)/profile/prop-calcu
 import {
     type EngineSlot,
     engineSlotOf,
+    planValuesSlotOf,
     type SlotEngine,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
 import {
@@ -172,6 +173,7 @@ type PreparedAccount =
 
 interface PreparedModeled {
     readonly action: NextActionView;
+    readonly haveRulesChanged: boolean;
     readonly realized: null | RealizedAttemptFigures;
     readonly requests: PreparedRequests;
     readonly retryFee: number;
@@ -294,6 +296,11 @@ function actionOf(
             paidPayoutsSinceLastLiveAccount,
             personalRules: row.personalRules,
             plan,
+            planRulesFingerprint: planRulesFingerprintCheckOf({
+                currentPlanRulesFingerprint:
+                    row.currentPlanRulesFingerprint ?? null,
+                planRulesFingerprint: row.planRulesFingerprint ?? null,
+            }),
             rulebook,
             snapshotAsOf: asOf,
             status: row.status,
@@ -436,6 +443,7 @@ function inputOf(
                     modeled.requests.documented,
                 ),
                 fromState: fromStateSlotOf(engine, modeled.requests.account),
+                haveRulesChanged: modeled.haveRulesChanged,
                 kind: AccountValueInputKind.Modeled,
                 planValues: planValuesSlotOf(
                     engine,
@@ -633,9 +641,15 @@ function modeledPrepared(
         );
     const isEval = latest.reconstructed.kind === TradingPhase.Eval;
     const isValued = isEval && inputs.isActive;
-    const [planValuesRequest] = isValued
-        ? overviewPlanValueRequestsFor([planInput], inputs.rulebook)
-        : [];
+    const planValuesRequest = isValued
+        ? accountPlanValuesRequestOf({
+              measuredRebuyLag,
+              personalMaxRiskPerTrade,
+              personalRules: row.personalRules,
+              plan,
+              rulebook: inputs.rulebook,
+          })
+        : undefined;
     const documentedRequest = isValued
         ? overviewRequestsFor([planInput], inputs.rulebook).find(
               (request) => request.kind === OverviewRequestKind.DocumentedRun,
@@ -646,6 +660,7 @@ function modeledPrepared(
         kind: PreparedKind.Modeled,
         modeled: {
             action,
+            haveRulesChanged: row.planRulesChanged === true,
             realized: inputs.realizedByPlan.get(planSerial) ?? null,
             requests: {
                 account: accountRequest,
@@ -657,15 +672,6 @@ function modeledPrepared(
             stage: isEval ? SizingStage.Eval : SizingStage.Funded,
         },
     };
-}
-
-function planValuesSlotOf(
-    engine: SlotEngine,
-    request: OverviewRequest | undefined,
-): EngineSlot<PlanValuesFigures> {
-    return engineSlotOf(engine, request, (result) =>
-        result.kind === OverviewRequestKind.PlanValues ? result.figures : null,
-    );
 }
 
 function preparationOf(

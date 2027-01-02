@@ -1,5 +1,6 @@
 import { PLAN_TIMEZONE } from '~/lib/trading/defaults';
 import type { Grade, Outcome, WeightCategory } from '~/lib/trading/types';
+import { type WindowGroup, windowKeyOf } from '~/lib/trading/windowGroups';
 import { wallClockIn } from '~/lib/wallClock';
 
 export type CalendarAssessment = Pick<
@@ -20,6 +21,7 @@ export interface AnalyzedAssessment {
     planId: null | string;
     window?: null | undefined | { label: string; start: string };
     windowId?: null | string;
+    windowKey?: null | string;
 }
 
 export interface LightAssessment extends AnalyzedAssessment {
@@ -110,7 +112,7 @@ export interface FilterCriteria {
     planIds?: string[];
     query?: null | string;
     setupTypes?: string[];
-    windowIds?: string[];
+    windowKeys?: string[];
 }
 
 export type GradeTallies = Partial<Record<string, OutcomeTally>>;
@@ -601,6 +603,7 @@ export function filterAssessments<
     T extends LightAssessment & {
         mentalFlags?: null | string[];
         notesSnippet?: null | string;
+        windowKey?: null | string;
     },
 >(rows: T[], criteria: FilterCriteria): T[] {
     return rows.filter((r) => {
@@ -611,9 +614,9 @@ export function filterAssessments<
             (criteria.outcomes &&
                 criteria.outcomes.length > 0 &&
                 (!r.outcome || !criteria.outcomes.includes(r.outcome))) ||
-            (criteria.windowIds &&
-                criteria.windowIds.length > 0 &&
-                (!r.windowId || !criteria.windowIds.includes(r.windowId))) ||
+            (criteria.windowKeys &&
+                criteria.windowKeys.length > 0 &&
+                (!r.windowKey || !criteria.windowKeys.includes(r.windowKey))) ||
             (criteria.setupTypes &&
                 criteria.setupTypes.length > 0 &&
                 (!r.setupType || !criteria.setupTypes.includes(r.setupType))) ||
@@ -722,39 +725,46 @@ export function outcomeTally(
     };
 }
 
-export function perWindowStats(rows: AnalyzedAssessment[]): {
+export function perWindowStats(rows: AnalyzedAssessment[]): (WindowGroup & {
     avgR: number;
     count: number;
-    label: string;
     windowId: string;
     winRate: number;
-}[] {
+})[] {
     const buckets = new Map<
         string,
         {
             label: string;
+            planIds: Set<string>;
             rs: number[];
             start: null | string;
             total: number;
+            windowId: string;
             wins: number;
         }
     >();
     for (const r of rows) {
         if (!r.windowId) continue;
-        const b = buckets.get(r.windowId) ?? {
+        const key = r.window
+            ? windowKeyOf({ ...r.window, id: r.windowId })
+            : r.windowId;
+        const b = buckets.get(key) ?? {
             label: r.window?.label ?? r.windowId,
+            planIds: new Set<string>(),
             rs: [],
             start: r.window?.start ?? null,
             total: 0,
+            windowId: r.windowId,
             wins: 0,
         };
+        if (r.planId !== null) b.planIds.add(r.planId);
         if (isCountedOutcome(r.outcome)) {
             b.total += 1;
             if (r.outcome === 'win') b.wins += 1;
             if (r.outcomeR !== null && Number.isFinite(r.outcomeR))
                 b.rs.push(r.outcomeR);
         }
-        buckets.set(r.windowId, b);
+        buckets.set(key, b);
     }
     const inDayOrder = [...buckets].toSorted(([, a], [, b]) => {
         if (a.start === b.start) return 0;
@@ -762,12 +772,15 @@ export function perWindowStats(rows: AnalyzedAssessment[]): {
         if (b.start === null) return -1;
         return a.start < b.start ? -1 : 1;
     });
-    return inDayOrder.map(([windowId, b]) => ({
+    return inDayOrder.map(([key, b]) => ({
         avgR:
             b.rs.length > 0 ? b.rs.reduce((s, x) => s + x, 0) / b.rs.length : 0,
         count: b.total,
+        key,
         label: b.label,
-        windowId,
+        planIds: [...b.planIds],
+        start: b.start,
+        windowId: b.windowId,
         winRate: b.total > 0 ? b.wins / b.total : 0,
     }));
 }

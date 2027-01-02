@@ -250,6 +250,7 @@ function modeled(
         }),
         documented: ready(documented()),
         fromState: ready(fromState(valueOf(1800))),
+        haveRulesChanged: false,
         kind: AccountValueInputKind.Modeled,
         planValues: ready(planValues()),
         realized: null,
@@ -301,6 +302,26 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
         const risk = advice.documented?.rungs[0]?.risk;
         expect(risk).toBeGreaterThan(0);
         expect(view.text).toBe(`Trade with a risk of $${String(risk)}`);
+    });
+
+    it('says the risk is of the first trade only when later trades have another one', () => {
+        const fresh = adviceOf(SizingStage.Funded, AccountSubstate.Fresh);
+        const { documented } = fresh;
+        const rung = documented?.rungs[0];
+        if (!documented || rung === undefined) throw new Error('no rung');
+        const view = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
+            advice: {
+                ...fresh,
+                documented: {
+                    ...documented,
+                    rungs: [rung, { ...rung, risk: dollars(rung.risk / 2) }],
+                },
+            },
+            kind: NextActionSourceKind.Advice,
+        });
+        expect(view.text).toBe(
+            `First trade with a risk of $${String(rung.risk)}`,
+        );
     });
 
     it('says only what keeps the risk down, not the assumptions behind it', () => {
@@ -541,6 +562,18 @@ describe('accountValueColumnsOf: next payout and its highlight', () => {
             kind: NextPayoutKind.InDays,
             payingShare: 1,
             text: '3.4 days',
+        });
+    });
+
+    it('gives no next payout when the plan rules changed', () => {
+        const fromStateReady = fromStateSlot(valueOf(1800), projection(3.4));
+        const nextPayoutWith = (haveRulesChanged: boolean) =>
+            columnsOf(modeled({ fromState: fromStateReady, haveRulesChanged }))
+                .nextPayout;
+        expect(nextPayoutWith(false).kind).not.toBe(NextPayoutKind.NotValued);
+        expect(nextPayoutWith(true)).toMatchObject({
+            kind: NextPayoutKind.NotValued,
+            text: 'The rules of the plan changed since you bought this account.',
         });
     });
 

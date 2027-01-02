@@ -35,12 +35,9 @@ import { useText } from '~/lib/i18n/useText';
 import { parseLocalDate } from '~/lib/localDate';
 import { routes } from '~/lib/site/routes';
 import { filterAssessments } from '~/lib/trading/analytics';
-import {
-    JournalDetail,
-    type JournalEntry,
-    type JournalWindow,
-} from '~/lib/trading/JournalEntry';
+import { JournalDetail, type JournalEntry } from '~/lib/trading/JournalEntry';
 import { planDateTime } from '~/lib/trading/planTime';
+import type { WindowGroup } from '~/lib/trading/windowGroups';
 
 import { assessmentLabel, OutcomeBadge } from './AssessmentBadges';
 import {
@@ -68,13 +65,13 @@ const UNFILTERED_JOURNAL: JournalFilterState = {
     planIds: [],
     query: null,
     setupTypes: [],
-    windowIds: [],
+    windowKeys: [],
 };
 
 interface JournalViewProperties {
     history: JournalEntry[];
     plans: { id: string; name: string }[];
-    windows: JournalWindow[];
+    windows: WindowGroup[];
 }
 
 interface Row extends JournalEntry {
@@ -148,7 +145,7 @@ function buildSearchParameters(state: JournalFilterState): URLSearchParams {
     const sp = new URLSearchParams();
     for (const g of state.grades) sp.append('grade', g);
     for (const o of state.outcomes) sp.append('outcome', o);
-    for (const w of state.windowIds) sp.append('windowId', w);
+    for (const w of state.windowKeys) sp.append('window', w);
     for (const s of state.setupTypes) sp.append('setupType', s);
     for (const p of state.planIds) sp.append('planId', p);
     for (const m of state.mentalFlags) sp.append('mental', m);
@@ -220,7 +217,7 @@ function JournalScreen({
             planIds: state.planIds,
             query: state.query,
             setupTypes: state.setupTypes,
-            windowIds: state.windowIds,
+            windowKeys: state.windowKeys,
         });
     }, [rows, state]);
 
@@ -486,7 +483,7 @@ function parseStateFromUrl(sp: URLSearchParams): JournalFilterState {
         planIds: parseMulti(sp, 'planId'),
         query: sp.get('q'),
         setupTypes: parseMulti(sp, 'setupType'),
-        windowIds: parseMulti(sp, 'windowId'),
+        windowKeys: parseMulti(sp, 'window'),
     };
 }
 

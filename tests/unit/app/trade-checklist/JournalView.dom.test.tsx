@@ -69,7 +69,7 @@ function unreadable(): JournalEntry {
             JournalDetail.Notes,
             JournalDetail.Window,
         ],
-        windowId: null,
+        windowKey: null,
         windowLabel: null,
     });
 }
@@ -117,7 +117,7 @@ describe('the journal assessments table', () => {
         openFirstRow();
         expect(
             document.body.querySelector(':scope [role="dialog"]')?.textContent,
-        ).toContain(`${String(Math.round(row.score))}/100`);
+        ).toContain(`${String(Math.floor(row.score))}/100`);
     });
 
     describe('the search in the notes', () => {

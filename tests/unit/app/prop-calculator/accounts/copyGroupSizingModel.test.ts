@@ -402,6 +402,17 @@ describe('the copy group simulation plan', () => {
         expect(sectionFor([loose()]).unreadableMembers).toEqual([]);
     });
 
+    it('names a member whose plan rules changed since it was bought', () => {
+        const section = sectionFor([
+            loose(),
+            accountRow('changed', { planRulesChanged: true }),
+        ]);
+        expect(section.changedMembers).toEqual([
+            { label: 'changed', memberId: 'changed' },
+        ]);
+        expect(sectionFor([loose()]).changedMembers).toEqual([]);
+    });
+
     it('is unavailable with the sizing reason when a member has no rung left today', () => {
         const section = sectionFor([accountRow('drained'), tight()], {
             drained: Math.round(THRESHOLD * 100),

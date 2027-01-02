@@ -11,6 +11,7 @@ import {
     flatDayPolicy,
     fraction,
     maxContractsAt,
+    PayoutRequestPolicy,
     percent,
     PolicySizing,
     resolveDailyLossLimit,
@@ -63,11 +64,13 @@ function findPlan(variant: ApexVariant) {
 describe('Apex payout ladder', () => {
     const plan50kEod = findPlan(ApexVariant.Eod);
 
-    it('caps total payout at the lifetime cap and closes the account after payout 6', () => {
+    it('pays every full ladder step, and closes the account after payout 6', () => {
         const LIFETIME_CAP = 13_000;
 
         const base = {
             maxEvalDays: 20,
+            payoutRequestPolicy: PayoutRequestPolicy.FullRequestOnly,
+            payoutRequestSize: 3000,
             plan: plan50kEod,
             riskPerTrade: 300,
             rrRatio: 2,

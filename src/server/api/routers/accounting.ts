@@ -171,7 +171,7 @@ async function loadCredentialOrThrow(
         });
     }
     const secret =
-        row.ciphertext === null ? null : await openSecret(row.ciphertext);
+        row.ciphertext === null ? null : await openStoredKey(row.ciphertext);
     return {
         kind: row.kind,
         label: row.label,
@@ -235,6 +235,19 @@ async function loadFieldOptions(input: {
                 error instanceof Error
                     ? explanationOf(error)
                     : errorText('accounting.optionsNotLoaded'),
+        });
+    }
+}
+
+async function openStoredKey(ciphertext: string): Promise<string> {
+    try {
+        return await openSecret(ciphertext);
+    } catch (error) {
+        tellFailure(error, 'openStoredKey');
+        throw new TRPCError({
+            cause: error,
+            code: 'BAD_REQUEST',
+            message: errorText('accounting.keyUnreadable'),
         });
     }
 }

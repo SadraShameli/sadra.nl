@@ -38,10 +38,10 @@ describe('storage helpers read through the shared browser storage accessors', ()
         window.sessionStorage.clear();
     });
 
-    it('reads the last tool query from the shared session storage accessor', () => {
-        stores.session?.setItem('propCalc.lastToolQuery.v1', 'firm=apex');
+    it('reads the last tool query from the shared local storage accessor', () => {
+        stores.local?.setItem('propCalc.lastToolQuery.v1', 'firm=apex');
         expect(readLastToolQuery()).toBe('firm=apex');
-        expect(window.sessionStorage.length).toBe(0);
+        expect(window.localStorage.length).toBe(0);
     });
 
     it('keeps the scenario import flag in the shared local storage accessor', () => {

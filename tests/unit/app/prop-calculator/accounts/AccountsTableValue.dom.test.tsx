@@ -870,7 +870,7 @@ describe('account list and detail header lead with value and next action (PT-68)
                 />,
             );
             const text = container.textContent;
-            expect(text).toContain('Trade with a risk of');
+            expect(text).toContain('First trade with a risk of');
             expect(text).toContain('Expected payouts');
             expect(text).toContain('$1,400± $70');
             expect(text).toContain(

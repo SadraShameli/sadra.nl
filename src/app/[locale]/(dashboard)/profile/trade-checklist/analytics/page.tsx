@@ -88,9 +88,10 @@ async function TradeAnalyticsContent() {
     }));
     const assessments = stored.map(({ details, row }): AnalyzedAssessment => {
         const windowId = details.answers.context?.windowId ?? null;
-        const window = shownWindows(text, details.planSnapshot.windows).find(
+        const storedWindow = details.planSnapshot.windows.find(
             ({ id }) => id === windowId,
         );
+        const window = storedWindow && shownWindows(text, [storedWindow])[0];
         return {
             componentScores: pointsOf(details.result.componentScores),
             createdAt: row.createdAt,

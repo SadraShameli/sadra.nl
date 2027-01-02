@@ -4,11 +4,14 @@ import {
     DAYS_PER_WEEK,
     isoDateOfDay,
     isoDaysBetween,
-    isWeekendDay,
     UtcWeekday,
     utcWeekdayOfDay,
-    weekdaysInRange,
 } from '~/lib/prop-accounts/core';
+import {
+    lastSessionOnOrBefore,
+    type MarketClosures,
+    sessionsInRange,
+} from '~/lib/prop-calculator';
 import {
     isSnapshotStale,
     ReviewWeekday,
@@ -58,14 +61,15 @@ export const TradingSessionCalendar = {
         today: string,
         fundedStaleDays: number,
     ): boolean => isSnapshotStale(stage, asOf, today, fundedStaleDays),
-    lastSessionBefore: (today: string): SessionDate => {
-        let day = dayNumberOf(today) - 1;
-        while (isWeekendDay(day)) day -= 1;
-        return {
-            date: isoDateOfDay(day),
-            disclosure: AlertDisclosure.NoHolidayCalendar,
-        };
-    },
+    lastSessionBefore: (
+        today: string,
+        closures?: MarketClosures,
+    ): SessionDate => ({
+        date: isoDateOfDay(
+            lastSessionOnOrBefore(dayNumberOf(today) - 1, closures),
+        ),
+        disclosure: AlertDisclosure.NoHolidayCalendar,
+    }),
     latestWeekdayOnOrBefore: (
         today: string,
         weekday: ReviewWeekday,
@@ -77,6 +81,9 @@ export const TradingSessionCalendar = {
         return isoDateOfDay(day - back);
     },
     requireDate: (date: string): string => isoDateOfDay(dayNumberOf(date)),
-    sessionsBetween: (from: string, to: string): number =>
-        weekdaysInRange(dayNumberOf(from), dayNumberOf(to)),
+    sessionsBetween: (
+        from: string,
+        to: string,
+        closures?: MarketClosures,
+    ): number => sessionsInRange(dayNumberOf(from), dayNumberOf(to), closures),
 };

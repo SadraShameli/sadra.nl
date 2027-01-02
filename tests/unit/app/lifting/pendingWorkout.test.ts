@@ -109,6 +109,17 @@ describe('a workout with changes that are still being saved', () => {
         expect(first).toMatchObject({ completedAt: DONE_AT, reps: 6 });
     });
 
+    it('keeps a set done when its numbers change before the tick is saved', () => {
+        expect(
+            shownSets({
+                updatedSets: [
+                    { id: 'second', isCompleted: true, type: 'working' },
+                    { id: 'second', reps: 6, type: 'working' },
+                ],
+            }).at(-1),
+        ).toMatchObject({ id: 'second', isDone: true });
+    });
+
     it('shows an added set once, also when the server already has it', () => {
         const added = ['second', 'third'].map((id) => ({
             id,

@@ -196,14 +196,14 @@ describe('useSignOut', () => {
         ['keeps it when signing out fails', false, 'firm=apex'],
     ])('%s', async (_name, success, expected) => {
         stubLocationAssign();
-        sessionStorage.setItem('propCalc.lastToolQuery.v1', 'firm=apex');
+        localStorage.setItem('propCalc.lastToolQuery.v1', 'firm=apex');
         auth.signOut.mockResolvedValueOnce({ data: { success } });
         await renderWith(seededClient());
         await clickSignOut();
-        expect(sessionStorage.getItem('propCalc.lastToolQuery.v1')).toBe(
+        expect(localStorage.getItem('propCalc.lastToolQuery.v1')).toBe(
             expected,
         );
-        sessionStorage.clear();
+        localStorage.clear();
     });
 
     it.each([

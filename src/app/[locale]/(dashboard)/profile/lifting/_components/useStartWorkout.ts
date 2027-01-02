@@ -19,8 +19,15 @@ export function useStartWorkout(isOnLog: boolean) {
         lifting.workout.start.mutationOptions({
             onError: (error) => toast.error(error.message),
             onMutate: currentPathname,
-            onSuccess: ({ resumed }, { routineId }, pressedOn) => {
-                if (resumed && routineId !== undefined)
+            onSuccess: (
+                { resumed },
+                { programDayRef, routineId },
+                pressedOn,
+            ) => {
+                if (
+                    resumed &&
+                    (routineId !== undefined || programDayRef !== undefined)
+                )
                     toast.info(t('log.stillOpen'));
                 const opensLog = !isOnLog && pressedOn === currentPathname();
                 if (opensLog) router.push(routes.lifting.log);

@@ -1,3 +1,5 @@
+import { roundedDown } from '~/lib/roundedDown';
+
 import { assessmentText, codeList, MENTAL_FLAG_KEYS } from './AssessmentText';
 import { GRADE_THRESHOLDS } from './defaults';
 import { planClock } from './planWindows';
@@ -154,7 +156,7 @@ export function scoreAssessment(
         improvements,
         recommendation,
         redFlags,
-        score: Math.round(score * 10) / 10,
+        score: roundedDown(score, 1),
         strengths,
         suggestedSizeMultiplier: sizeMultiplier,
         weaknesses,

@@ -115,7 +115,7 @@ describe('LocaleFormat', () => {
             english.percentPoints(0.1),
             dutch.percentPoints(-0.067),
         ]).toEqual(['+10 points', '-6,7 procentpunt']);
-        expect(english.score(84.7)).toBe('85/100');
+        expect(english.score(84.7)).toBe('84/100');
         expect(dutch.multiple(1.5)).toBe('1,5×');
         expect(english.withUnit('56', '%')).toBe('56%');
         expect(english.withUnit('21.4', '°C')).toBe('21.4 °C');

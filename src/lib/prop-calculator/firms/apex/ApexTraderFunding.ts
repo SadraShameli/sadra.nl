@@ -149,7 +149,6 @@ function buildEodPlan(size: ApexSize): PlanInit {
         minTradingDays: 0,
         payoutBuffer: new PayoutBuffer(dollars(LOCK_OFFSET)),
         payoutLadder: {
-            deniesIfUnaffordable: true,
             minRequestAmount: dollars(MIN_REQUEST_AMOUNT),
             steps: pricing.payoutLadderSteps,
         },
@@ -207,7 +206,6 @@ function buildIntradayPlan(size: ApexSize): PlanInit {
         minTradingDays: 0,
         payoutBuffer: new PayoutBuffer(dollars(LOCK_OFFSET)),
         payoutLadder: {
-            deniesIfUnaffordable: true,
             minRequestAmount: dollars(MIN_REQUEST_AMOUNT),
             steps: pricing.payoutLadderSteps,
         },

@@ -4,7 +4,6 @@ import { toCouponDiscounts } from '~/app/[locale]/(dashboard)/profile/prop-calcu
 import { describeSimulationFailure } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/simulationFailure';
 import { errorText } from '~/lib/i18n/ErrorText';
 import {
-    CorrelationMode,
     dollars,
     DriftEdge,
     DriftEdgeFitError,
@@ -95,8 +94,7 @@ interface ResolvedVariant {
     readonly simInputs: SimInputs;
 }
 
-const LAB_TRIALS_COPY_AND_GROUPED = 400;
-const LAB_TRIALS_INDEPENDENT = 250;
+const LAB_TRIALS = 2000;
 const MAX_REMEMBERED_LAB_BASELINES = 64;
 const labBaselines = new Map<string, number>();
 
@@ -681,10 +679,7 @@ function labPortfolioInputs(
         seed: run.seed,
         stopPoints: scenario.stopPoints ?? undefined,
         tradesPerDay: scenario.tradesPerDay,
-        trials:
-            scenario.correlation === CorrelationMode.Independent
-                ? LAB_TRIALS_INDEPENDENT
-                : LAB_TRIALS_COPY_AND_GROUPED,
+        trials: LAB_TRIALS,
         winrate: scenario.winrate,
     };
 }

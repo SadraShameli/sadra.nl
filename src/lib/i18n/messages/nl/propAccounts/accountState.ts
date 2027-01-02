@@ -27,6 +27,7 @@ export const dutchAccountStateMessages: Translated<
         'new-snapshot-required':
             'je had een payout na het laatste saldo, dus vul een nieuw saldo in',
     },
+    rulesChanged: 'de regels van het plan zijn veranderd, dus bekijk die eerst',
     unreadablePersonalRules: 'je eigen limieten zijn niet te lezen',
     unresolvedPlan: 'het plan is niet gevonden',
 };

@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '~/app/(app)/api/accounting/post/route';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { accountingRouter } from '~/server/api/routers/accounting';
 import { createCallerFactory, createTRPCRouter } from '~/server/api/trpc';
 
@@ -12,6 +13,7 @@ const ROOT_ID = 'root-1';
 const CREDENTIAL_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
 
 const fake = vi.hoisted(() => ({
+    openSecret: vi.fn(() => Promise.resolve('secret')),
     queries: [] as IssuedQuery[],
     session: {
         user: { email: 'root@x.test', id: 'root-1', role: 'root' },
@@ -47,9 +49,7 @@ vi.mock('~/lib/notify', () => ({ scheduleFanOut: vi.fn() }));
 vi.mock('~/lib/observability/rate-limit', () => ({
     isWithinRateLimit: () => Promise.resolve(true),
 }));
-vi.mock('~/lib/crypto/secrets', () => ({
-    openSecret: () => Promise.resolve('secret'),
-}));
+vi.mock('~/lib/crypto/secrets', () => ({ openSecret: fake.openSecret }));
 vi.mock('~/lib/accounting/runner', () => ({ runPush: () => [] }));
 vi.mock('~/lib/accounting/credentials/server', () => ({
     getCredentialTest: () => () =>
@@ -93,6 +93,16 @@ describe('queries keyed on an accounting credential', () => {
         const result = await accounting.credentials.test({ id: CREDENTIAL_ID });
         expect(result.ok).toBe(true);
         expectOwnRowsOnly();
+    });
+
+    it('ask for a new key when the stored one cannot be opened', async () => {
+        fake.openSecret.mockRejectedValueOnce(new Error('bad seal'));
+        await expect(
+            accounting.credentials.test({ id: CREDENTIAL_ID }),
+        ).rejects.toMatchObject({
+            code: 'BAD_REQUEST',
+            message: errorText('accounting.keyUnreadable'),
+        });
     });
 
     it('stay within the user when earlier imports are checked', async () => {

@@ -278,12 +278,11 @@ describe('the monthly sort note credit details match the engine (N-71, N-72, WP4
         );
     });
 
-    it('a denying ladder credits 0 when its step is above the profit share, even with the withdrawable balance above the step (WP43c)', () => {
+    it('a ladder credits the profit share when its step is above it, even with the withdrawable balance above the step (WP43c)', () => {
         const apexEod = planResolver.resolveOne({
             firm: FirmId.Apex,
             variant: ApexVariant.Eod,
         });
-        expect(apexEod.payoutLadder?.deniesIfUnaffordable).toBe(true);
         expect(apexEod.payoutProfitShare).toBeNull();
         const step = apexEod.payoutLadder?.steps[0];
         if (step === undefined) throw new Error('apex eod ladder step missing');
@@ -309,15 +308,14 @@ describe('the monthly sort note credit details match the engine (N-71, N-72, WP4
 
         expect(creditOn(apexEod, step * 2)).toBeGreaterThan(0);
         expect(creditOn(withProfitShare(), step * 2)).toBeGreaterThan(0);
-        expect(creditOn(withProfitShare(), step / 2)).toBe(0);
+        expect(creditOn(withProfitShare(), step / 2)).toBe(step / 2);
     });
 
-    it('names no firm in the denying-ladder sentence, whatever plan is ranked', () => {
+    it('names no firm in the sort sentence, whatever plan is ranked', () => {
         const apexEod = planResolver.resolveOne({
             firm: FirmId.Apex,
             variant: ApexVariant.Eod,
         });
-        expect(apexEod.payoutLadder?.deniesIfUnaffordable).toBe(true);
         for (const plan of [registryPlan(), apexEod]) {
             const description = sortDescription(FundedSortKey.Monthly, {
                 ...baseSimInputs(0),

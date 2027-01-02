@@ -14,6 +14,7 @@ export const dutchPropOverviewBankrollMessages: Translated<
         attemptPays: 'Pogingen die uitbetaalden',
         batchLoss: 'Kans op verlies',
         batchLossAt: 'Kans op verlies met {attempts}',
+        batchLossUnknown: 'Nog niet bekend',
         minimumBudget: 'Budget dat je nodig hebt',
         minimumBudgetMissing:
             'Er is geen budget te geven: {reason}.{action, select, setThreshold { Vul in je regelboek in welke kans op verlies je accepteert.} other {}}',

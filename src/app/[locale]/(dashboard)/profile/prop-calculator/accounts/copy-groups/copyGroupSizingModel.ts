@@ -64,12 +64,13 @@ export type CopyGroupPositionSizing = NonNullable<
 
 export interface CopyGroupSizingSection {
     readonly asOf: string;
+    readonly changedMembers: readonly CopyGroupMemberToCheck[];
     readonly exposure: CopyGroupExposure | null;
     readonly inputs: CopyGroupSizingInputs;
     readonly result: CopyGroupSizingResult;
     readonly simulation: CopyGroupSimulationPlan;
     readonly staleMembers: readonly StaleCopyGroupMember[];
-    readonly unreadableMembers: readonly UnreadableCopyGroupMember[];
+    readonly unreadableMembers: readonly CopyGroupMemberToCheck[];
     readonly unsizedMembers: readonly UnsizedCopyGroupMember[];
 }
 
@@ -87,7 +88,7 @@ interface StaleCopyGroupMember {
     readonly stage: SizingStage;
 }
 
-interface UnreadableCopyGroupMember {
+interface CopyGroupMemberToCheck {
     readonly label: string;
     readonly memberId: string;
 }
@@ -234,7 +235,8 @@ export function copyGroupSizingSectionsOf(
         const memberDates: string[] = [];
         const simulationMembers: CopyGroupSimulationMemberInput[] = [];
         const staleMembers: StaleCopyGroupMember[] = [];
-        const unreadableMembers: UnreadableCopyGroupMember[] = [];
+        const changedMembers: CopyGroupMemberToCheck[] = [];
+        const unreadableMembers: CopyGroupMemberToCheck[] = [];
         const unsizedMembers: UnsizedCopyGroupMember[] = [];
         for (const member of group.members) {
             const state = stateByAccountId.get(member.id);
@@ -260,6 +262,12 @@ export function copyGroupSizingSectionsOf(
             const row = accountById.get(member.id);
             if (row !== undefined && hasUnreadablePersonalRules(row)) {
                 unreadableMembers.push({
+                    label: member.label,
+                    memberId: member.id,
+                });
+            }
+            if (row?.planRulesChanged === true) {
+                changedMembers.push({
                     label: member.label,
                     memberId: member.id,
                 });
@@ -326,6 +334,7 @@ export function copyGroupSizingSectionsOf(
                 engineText,
                 {
                     asOf: oldestDateOf(memberDates) ?? today,
+                    changedMembers,
                     exposure:
                         exposure.groups.find(
                             (row) => row.copyGroupId === group.group.id,

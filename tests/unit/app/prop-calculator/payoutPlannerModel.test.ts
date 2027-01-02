@@ -398,10 +398,7 @@ describe('an amount above what the plan pays out this time', () => {
             result.path
                 .filter(({ satisfied }) => !satisfied)
                 .map(({ gate }) => gate),
-        ).toStrictEqual([
-            PayoutGate.LadderStepUnaffordable,
-            PayoutGate.BelowFullRequest,
-        ]);
+        ).toStrictEqual([PayoutGate.BelowFullRequest]);
     });
 
     it('keeps an amount the plan does pay out', () => {
@@ -470,7 +467,6 @@ const CLEARABLE_NULL_WAIT_GATES: readonly PayoutGate[] = [
     PayoutGate.EarlyWithdrawalBelowFloor,
     PayoutGate.EarlyWithdrawalBelowMinimum,
     PayoutGate.FundedConsistency,
-    PayoutGate.LadderStepUnaffordable,
     PayoutGate.NothingWithdrawable,
 ];
 
@@ -694,7 +690,6 @@ describe('planPayoutReadiness: payoutPath (F-V19)', () => {
                 [
                     PayoutGate.BelowFullRequest,
                     PayoutGate.BelowMinRequest,
-                    PayoutGate.LadderStepUnaffordable,
                     PayoutGate.NothingWithdrawable,
                 ].includes(gate),
         );
@@ -716,7 +711,7 @@ describe('planPayoutReadiness: payoutPath (F-V19)', () => {
         if (result.kind !== PayoutPlannerResultKind.Blocked)
             throw new Error('expected a blocked payout');
         expect(result.waitText).toBe(
-            'You need $3,100 more profit, at most $1,800 on one day',
+            'You need $2,100 more profit, at most $1,300 on one day',
         );
         expect(
             result.path
@@ -724,7 +719,7 @@ describe('planPayoutReadiness: payoutPath (F-V19)', () => {
                 .map((step) => payoutPathStepText(TOOL_PAGES_TEXT, step)),
         ).toEqual([
             'one day has too large a part of the profit (consistency rule): $500 more needed',
-            'the profit is still too low for a payout: $3,100 more needed, at most $1,800 on one day',
+            'the profit is still too low for a payout: $2,100 more needed, at most $1,300 on one day',
         ]);
     });
 

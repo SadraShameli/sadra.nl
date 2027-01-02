@@ -14,6 +14,7 @@ import {
 import { enUS } from 'date-fns/locale/en-US';
 import { nl } from 'date-fns/locale/nl';
 
+import { roundedDown } from '~/lib/roundedDown';
 import { wallClockIn } from '~/lib/wallClock';
 
 import { Locale } from './Locale';
@@ -329,7 +330,7 @@ export class LocaleFormat {
         maximum = MAX_SCORE,
         fractionDigits = 0,
     ): string =>
-        `${this.number(value, fractionDigits)}/${this.number(maximum, 0)}`;
+        `${this.number(roundedDown(value, fractionDigits), fractionDigits)}/${this.number(maximum, 0)}`;
 
     readonly signed = (value: number, fractionDigits = 2): string =>
         `${plusOf(rounded(value, fractionDigits))}${this.number(value, fractionDigits)}`;

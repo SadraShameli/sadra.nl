@@ -5,6 +5,7 @@ import {
 import { alertSubjectView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
 import {
     accountFromStateRequestOf,
+    accountPlanValuesRequestOf,
     readinessOverridesOf,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/personalRuleOptions';
 import {
@@ -14,7 +15,7 @@ import {
     AlertEvaluator,
     type AlertEventRow,
     type AlertInputs,
-    type AlertKind,
+    AlertKind,
     alertKindLabel,
     alertMessage,
     type AlertRoundRow,
@@ -104,6 +105,12 @@ const NO_ALERT_EXTRAS: AlertExtras = {};
 
 const NO_EVAL_LOSSES: ReadonlyMap<string, number> = new Map();
 
+const PAYOUT_ALERTS: ReadonlySet<AlertKind> = new Set([
+    AlertKind.PayoutEligible,
+    AlertKind.PayoutReadyOpenRisk,
+    AlertKind.PayoutReadyWithdrawableDrop,
+]);
+
 const PORTFOLIO_EVALUATOR = new AlertEvaluator(DEFAULT_ALERT_RULES);
 
 export interface AccountFromStateEntry {
@@ -112,6 +119,7 @@ export interface AccountFromStateEntry {
     readonly label: string;
     readonly plan: string;
     readonly planSerial: string;
+    readonly planValuesRequest: OverviewRequest | undefined;
     readonly request: OverviewRequest;
 }
 
@@ -240,6 +248,13 @@ export function accountFromStateEntriesOf(
             label: row.label,
             plan: names.of(planSerial),
             planSerial,
+            planValuesRequest: accountPlanValuesRequestOf({
+                measuredRebuyLag,
+                personalMaxRiskPerTrade,
+                personalRules: row.personalRules,
+                plan,
+                rulebook,
+            }),
             request,
         });
     }
@@ -472,7 +487,21 @@ export function fromStateEntriesFor(
 }
 
 export function portfolioAlerts(inputs: AlertInputs): readonly AccountAlert[] {
-    return PORTFOLIO_EVALUATOR.evaluate(createAlertContext(inputs));
+    const alerts = PORTFOLIO_EVALUATOR.evaluate(createAlertContext(inputs));
+    const changedIds = new Set(
+        alerts.flatMap(({ kind, subject }) =>
+            kind === AlertKind.PlanRulesChanged &&
+            subject.kind === AlertSubjectKind.Account
+                ? subject.accountId
+                : [],
+        ),
+    );
+    return alerts.filter(
+        ({ kind, subject }) =>
+            !PAYOUT_ALERTS.has(kind) ||
+            subject.kind !== AlertSubjectKind.Account ||
+            !changedIds.has(subject.accountId),
+    );
 }
 
 export function reconciliationExtrasOfLedger(

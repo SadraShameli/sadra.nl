@@ -197,7 +197,6 @@ export function isCycleEndingGate(gate: PayoutGate): boolean {
         case PayoutGate.DayGateNotMet:
         case PayoutGate.EarlyWithdrawalBelowFloor:
         case PayoutGate.EarlyWithdrawalBelowMinimum:
-        case PayoutGate.LadderStepUnaffordable:
         case PayoutGate.NothingWithdrawable: {
             return false;
         }
@@ -369,8 +368,6 @@ export function payoutPath(
     const ceilingAt = (at: AccountState) => {
         const profit = at.balance - tracker.lastPayoutBalance;
         return perRequestCeiling({
-            deniesIfUnaffordable:
-                plan.payoutLadder?.deniesIfUnaffordable ?? false,
             ladderStep,
             payoutRequestSize: undefined,
             poolLimit: payoutProfitBases(plan, at, profit).forRequest,
@@ -382,7 +379,6 @@ export function payoutPath(
         });
     };
     const withdrawable = roomAt(state);
-    const ceiling = ceilingAt(state);
     const hasRoomAt = (at: AccountState): boolean => roomAt(at) > 0;
     steps.push(
         moneyStep(
@@ -397,15 +393,6 @@ export function payoutPath(
                   ),
             withdrawable > 0,
         ),
-        {
-            gate: PayoutGate.LadderStepUnaffordable,
-            remaining: null,
-            satisfied: !(
-                ceiling.kind === 'blocked' &&
-                ceiling.gate === PayoutGate.LadderStepUnaffordable
-            ),
-            unit: PayoutPathStepUnit.None,
-        },
     );
 
     const minRequest = minimumPayoutRequest(plan);
@@ -712,7 +699,6 @@ function waitFor(
         case PayoutGate.EarlyWithdrawalBelowFloor:
         case PayoutGate.EarlyWithdrawalBelowMinimum:
         case PayoutGate.FundedConsistency:
-        case PayoutGate.LadderStepUnaffordable:
         case PayoutGate.NothingWithdrawable: {
             return missingPayoutProfit(input);
         }

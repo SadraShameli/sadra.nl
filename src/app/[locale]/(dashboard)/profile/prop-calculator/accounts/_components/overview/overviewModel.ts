@@ -236,6 +236,7 @@ import {
     payoutPolicySensitivity,
     type PayoutPolicySensitivityPlanEntry,
     type PayoutPolicySensitivityRankedEntry,
+    PayoutWaitBasis,
     rulebookDeviation,
     type RulebookParameters,
     type SampleThresholds,
@@ -268,6 +269,7 @@ import { MAX_EVENT_LIST_YEARS } from '~/lib/schemas/propAccounts';
 
 import {
     type AccountFromStateView,
+    AccountFromStateViewKind,
     accountFromStateViewOf,
 } from './accountFromStateModel';
 import {
@@ -276,6 +278,7 @@ import {
     engineSlotOf,
     failureReasonOf,
     groupFailureOf,
+    planValuesSlotOf,
 } from './engineSlot';
 import {
     realizedLossRiskOf,
@@ -1605,7 +1608,14 @@ export function buildOverview(
                       ],
                   }
                 : ledger,
-        nextPayout: nextPayoutFor(text, engineText, load, fromState, engine),
+        nextPayout: nextPayoutFor(
+            text,
+            accountsText,
+            engineText,
+            load,
+            fromState,
+            engine,
+        ),
         projection: projectionFor(
             text,
             accountsText,
@@ -1712,16 +1722,32 @@ export function overviewProjectionRequestsOf(
 export function overviewValueRequestsOf(
     load: PortfolioLoad,
     userId: string,
+    today: string,
 ): readonly OverviewRequest[] {
     const { ledger: section, rulebook } = load;
     if (section.status !== OverviewSectionStatus.Ready) return [];
-    const computed = ledgerOrDateFailure(() =>
-        valueRequestsOfLedger(
+    const computed = ledgerOrDateFailure(() => [
+        ...valueRequestsOfLedger(
             PortfolioLedger.fromRows(userId, section.rows),
             rulebook,
         ),
-    );
-    return computed.kind === OverviewSectionStatus.Ready ? computed.value : [];
+        ...accountFromStateEntriesOf(
+            load,
+            userId,
+            today,
+            accountStatesFromLoad(userId, today, load),
+        ).flatMap(({ isFunded, planValuesRequest }) =>
+            isFunded && planValuesRequest !== undefined
+                ? planValuesRequest
+                : [],
+        ),
+    ]);
+    if (computed.kind !== OverviewSectionStatus.Ready) return [];
+    return new Map(
+        computed.value.map((request) => [overviewRequestKey(request), request]),
+    )
+        .values()
+        .toArray();
 }
 
 export function scaleAtMultipleModel(
@@ -2190,6 +2216,11 @@ function bankrollLossRiskModelOf(
         };
     }
     const { batchLossProbability, minimumBudget } = risk;
+    const batches = independentBatches(risk.sampleCount, risk.attempts ?? 1);
+    const isBatchLossUnknown =
+        batches === 1 &&
+        (batchLossProbability?.value === 0 ||
+            batchLossProbability?.value === 1);
     return {
         attemptPays:
             risk.attemptPaysRate === null
@@ -2202,11 +2233,9 @@ function bankrollLossRiskModelOf(
         batchLoss:
             batchLossProbability === null
                 ? text.format.notApplicable
-                : estimatePercent(
-                      text.format,
-                      batchLossProbability,
-                      independentBatches(risk.sampleCount, risk.attempts ?? 1),
-                  ),
+                : isBatchLossUnknown
+                  ? text.t('bankroll.lossRisk.batchLossUnknown')
+                  : estimatePercent(text.format, batchLossProbability, batches),
         kind: BankrollLossRiskKind.Ready,
         minimumBudget:
             minimumBudget.value === null
@@ -2219,10 +2248,7 @@ function bankrollLossRiskModelOf(
         noPayout:
             risk.noPayoutProbability === null
                 ? text.format.notApplicable
-                : text.format.simulatedShare(
-                      risk.noPayoutProbability,
-                      independentBatches(risk.sampleCount, risk.attempts ?? 1),
-                  ),
+                : text.format.simulatedShare(risk.noPayoutProbability, batches),
         sampleNote: text.t('bankroll.lossRisk.sample', {
             count: risk.sampleCount,
             days: text.format.number(risk.toFirstPayoutDays, 1),
@@ -2975,11 +3001,7 @@ function engineViewOf(
         if (request.kind === OverviewRequestKind.PlanValues) {
             values.set(
                 policyKeyOf(request.planSerial, request.optIns),
-                engineSlotOf(engine, request, (result) =>
-                    result.kind === OverviewRequestKind.PlanValues
-                        ? result.figures
-                        : null,
-                ),
+                planValuesSlotOf(engine, request),
             );
             continue;
         }
@@ -3100,10 +3122,7 @@ function evSourcesCard(
     });
     return {
         accounts: fundedEntries.map((entry) => {
-            const { values } = slotOfPolicy(
-                entry.planSerial,
-                entry.request.optIns,
-            );
+            const values = planValuesSlotOf(engine, entry.planValuesRequest);
             const fromState = fromStateOf(entry);
             return {
                 account: entry.label,
@@ -4599,11 +4618,11 @@ function hasPendingExpectedValue(
 }
 
 function heldInFundedProgressOf(
-    values: EngineSlot<PlanValuesFigures> | undefined,
+    values: EngineSlot<PlanValuesFigures>,
     fromState: EngineSlot<AccountFromStateFigures>,
 ): null | number {
     if (
-        values?.kind !== EngineSlotKind.Ready ||
+        values.kind !== EngineSlotKind.Ready ||
         fromState.kind !== EngineSlotKind.Ready
     ) {
         return null;
@@ -4618,10 +4637,9 @@ function heldInFundedProgressOf(
 
 function heldInFundedProgressText(
     text: OverviewText,
-    values: EngineSlot<PlanValuesFigures> | undefined,
+    values: EngineSlot<PlanValuesFigures>,
     fromState: EngineSlot<AccountFromStateFigures>,
 ): string {
-    if (values === undefined) return text.format.notApplicable;
     if (
         values.kind === EngineSlotKind.Ready &&
         fromState.kind === EngineSlotKind.Ready
@@ -5655,6 +5673,7 @@ function newerPayoutsNoteOf(
 
 function nextPayoutFor(
     text: OverviewText,
+    accountsText: AccountsText,
     engineText: EngineText,
     load: PortfolioLoad,
     computed: LedgerComputation<readonly AccountFromStateEntry[]>,
@@ -5675,6 +5694,11 @@ function nextPayoutFor(
     ) {
         return { kind: OverviewSectionStatus.Pending };
     }
+    const changedIds = new Set(
+        load.alerts.rows.accounts
+            .filter(({ planRulesChanged }) => planRulesChanged === true)
+            .map(({ id }) => id),
+    );
     switch (computed.kind) {
         case OverviewSectionStatus.Failed: {
             return {
@@ -5697,12 +5721,21 @@ function nextPayoutFor(
                         accountId: entry.accountId,
                         label: entry.label,
                         plan: text.format.planName(entry.plan),
-                        view: accountFromStateViewOf(
-                            text,
-                            engineText,
-                            engine,
-                            entry.request,
-                        ),
+                        view: changedIds.has(entry.accountId)
+                            ? {
+                                  kind: AccountFromStateViewKind.Refused,
+                                  reason: sentenceOf(
+                                      accountsText.t(
+                                          'accountState.rulesChanged',
+                                      ),
+                                  ),
+                              }
+                            : accountFromStateViewOf(
+                                  text,
+                                  engineText,
+                                  engine,
+                                  entry.request,
+                              ),
                     })),
                     statusNote:
                         load.rulebook === null
@@ -6647,10 +6680,13 @@ function readinessBoardCard(
     }: PayoutReadinessBoard['notApplicable'][number]): boolean =>
         notApplicable.kind === PayoutReadinessNotApplicableKind.NotFunded &&
         accounts.get(accountId)?.stage === AccountStage.Live;
-    const eligible = board.rows.filter(
+    const isToCheck = ({ accountId }: PayoutReadinessBoard['rows'][number]) =>
+        accounts.get(accountId)?.planRulesChanged === true;
+    const known = board.rows.filter((row) => !isToCheck(row));
+    const eligible = known.filter(
         (row) => row.kind === PayoutReadinessRowKind.Eligible,
     );
-    const blocked = board.rows.filter(
+    const blocked = known.filter(
         (row) => row.kind === PayoutReadinessRowKind.Blocked,
     );
     return {
@@ -6688,23 +6724,35 @@ function readinessBoardCard(
                 ),
             ),
         ),
-        unavailable: board.notApplicable.flatMap((row) =>
-            row.notApplicable.kind ===
-            PayoutReadinessNotApplicableKind.Unavailable
-                ? [
-                      unavailableAccountRow(
-                          row.accountId,
-                          accounts,
-                          accountStateUnavailableText(
-                              accountsText,
-                              accounts.get(row.accountId),
-                              row.notApplicable.reason,
+        unavailable: [
+            ...board.rows
+                .filter(isToCheck)
+                .map(({ accountId }) =>
+                    unavailableAccountRow(
+                        accountId,
+                        accounts,
+                        accountsText.t('accountState.rulesChanged'),
+                        false,
+                    ),
+                ),
+            ...board.notApplicable.flatMap((row) =>
+                row.notApplicable.kind ===
+                PayoutReadinessNotApplicableKind.Unavailable
+                    ? [
+                          unavailableAccountRow(
+                              row.accountId,
+                              accounts,
+                              accountStateUnavailableText(
+                                  accountsText,
+                                  accounts.get(row.accountId),
+                                  row.notApplicable.reason,
+                              ),
+                              isNewBalanceNeeded(row.notApplicable.reason),
                           ),
-                          isNewBalanceNeeded(row.notApplicable.reason),
-                      ),
-                  ]
-                : [],
-        ),
+                      ]
+                    : [],
+            ),
+        ],
     };
 }
 
@@ -6738,6 +6786,18 @@ function readinessRow(
                     ...(row.pendingAmountCents === null
                         ? [payoutWaitText(toolText, row.wait, row.reason)]
                         : []),
+                    ...(row.profitStillNeeded === null
+                        ? []
+                        : [
+                              payoutWaitText(
+                                  toolText,
+                                  {
+                                      basis: PayoutWaitBasis.Profit,
+                                      profitStillNeeded: row.profitStillNeeded,
+                                  },
+                                  row.reason,
+                              ),
+                          ]),
                 ]
                     .map((part) => sentenceOf(part))
                     .join(' '),

@@ -13,8 +13,6 @@ export const payoutGateMessages = {
         'funded-consistency':
             'one day has too large a part of the profit (consistency rule)',
         'ladder-exhausted': 'all payouts of this plan are used',
-        'ladder-step-unaffordable':
-            'the plan does not allow this amount for this payout',
         'lifetime-dollar-cap-reached':
             'the account has paid out the maximum amount',
         'nothing-withdrawable': 'you cannot take out anything yet',
@@ -31,7 +29,6 @@ export const payoutGateMessages = {
             'an early withdrawal is above its minimum',
         'funded-consistency': 'the consistency rule is met',
         'ladder-exhausted': 'there are payouts left',
-        'ladder-step-unaffordable': 'the plan allows this amount',
         'lifetime-dollar-cap-reached': 'the maximum amount is not reached',
         'nothing-withdrawable': 'there is money above the cushion you keep',
     },

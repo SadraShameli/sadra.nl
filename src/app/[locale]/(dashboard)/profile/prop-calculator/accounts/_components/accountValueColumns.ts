@@ -109,6 +109,7 @@ export interface AccountValueModeledInput {
     readonly action: NextActionView;
     readonly documented: EngineSlot<DocumentedRunFigures>;
     readonly fromState: EngineSlot<AccountFromStateFigures>;
+    readonly haveRulesChanged: boolean;
     readonly kind: AccountValueInputKind.Modeled;
     readonly planValues: EngineSlot<PlanValuesFigures>;
     readonly realized: null | RealizedAttemptFigures;
@@ -225,12 +226,12 @@ export function accountValueColumnsOf(
                     text.format,
                     input.fromState,
                 ),
-                nextPayout: nextPayoutOf(
-                    text,
-                    engineText,
-                    input.fromState,
-                    options,
-                ),
+                nextPayout: input.haveRulesChanged
+                    ? nextPayoutView(
+                          NextPayoutKind.NotValued,
+                          text.t('values.nextAction.planRulesChanged'),
+                      )
+                    : nextPayoutOf(text, engineText, input.fromState, options),
             };
         }
         case AccountValueInputKind.NotValued: {
@@ -355,7 +356,8 @@ function adviceActionOf(
             );
         }
         case AccountAction.Trade: {
-            const rung = advice.documented?.rungs[0];
+            const rungs = advice.documented?.rungs ?? [];
+            const [rung] = rungs;
             const view = actionView(
                 text,
                 action,
@@ -365,9 +367,12 @@ function adviceActionOf(
                 ? view
                 : {
                       ...view,
-                      text: text.t('values.nextAction.trade', {
-                          risk: riskAmountText(text.format, rung.risk),
-                      }),
+                      text: text.t(
+                          rungs.some(({ risk }) => risk !== rung.risk)
+                              ? 'values.nextAction.tradeFirst'
+                              : 'values.nextAction.trade',
+                          { risk: riskAmountText(text.format, rung.risk) },
+                      ),
                   };
         }
     }

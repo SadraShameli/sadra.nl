@@ -287,11 +287,11 @@ describe('the session check of a private page', () => {
     });
 
     it('leaves nothing of the last calculator input behind', async () => {
-        sessionStorage.setItem(LAST_TOOL_QUERY_KEY, 'firm=apex');
+        localStorage.setItem(LAST_TOOL_QUERY_KEY, 'firm=apex');
         answerAfter(SOMEBODY_ELSE, 10);
         window.dispatchEvent(new Event('focus'));
         await pass(20);
-        expect(sessionStorage.getItem(LAST_TOOL_QUERY_KEY)).toBeNull();
+        expect(localStorage.getItem(LAST_TOOL_QUERY_KEY)).toBeNull();
     });
 
     describe('while another tab last saw somebody else', () => {

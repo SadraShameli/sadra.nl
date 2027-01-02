@@ -118,6 +118,7 @@ function sectionOf(
         ENGINE_TEXT,
         {
             asOf: '2026-09-26',
+            changedMembers: [],
             exposure: null,
             inputs: {
                 leftOutLabels: [],

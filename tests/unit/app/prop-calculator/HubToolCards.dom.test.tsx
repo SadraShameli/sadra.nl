@@ -24,13 +24,13 @@ vi.mock('~/lib/browserStorage', async (importOriginal) => {
     const actual = await importOriginal<typeof BrowserStorageModule>();
     return {
         ...actual,
-        sessionStorageOrNull: () => {
+        localStorageOrNull: () => {
             switch (harness.mode) {
                 case 'missing': {
                     return null;
                 }
                 case 'real': {
-                    return actual.sessionStorageOrNull();
+                    return actual.localStorageOrNull();
                 }
                 case 'throwing': {
                     return {
@@ -73,7 +73,7 @@ describe('HubToolCards', () => {
 
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-        window.sessionStorage.clear();
+        window.localStorage.clear();
         harness.mode = 'real';
         container = document.createElement('div');
         document.body.append(container);
@@ -142,7 +142,7 @@ describe('HubToolCards', () => {
         }
     });
 
-    it('links every bare route when there is no session storage', () => {
+    it('links every bare route when there is no local storage', () => {
         writeLastToolQuery(QUERY);
         harness.mode = 'missing';
         render();

@@ -19,8 +19,6 @@ export const dutchPayoutGateMessages: Translated<typeof payoutGateMessages> = {
         'funded-consistency':
             'één dag heeft een te groot deel van de winst (consistentieregel)',
         'ladder-exhausted': 'alle payouts van dit plan zijn gebruikt',
-        'ladder-step-unaffordable':
-            'het plan staat dit bedrag bij deze payout niet toe',
         'lifetime-dollar-cap-reached':
             'het account heeft het maximale bedrag uitbetaald',
         'nothing-withdrawable': 'je kunt nog niets opnemen',
@@ -37,7 +35,6 @@ export const dutchPayoutGateMessages: Translated<typeof payoutGateMessages> = {
             'een vroege opname ligt boven het minimum',
         'funded-consistency': 'aan de consistentieregel is voldaan',
         'ladder-exhausted': 'er zijn nog payouts over',
-        'ladder-step-unaffordable': 'het plan staat dit bedrag toe',
         'lifetime-dollar-cap-reached': 'het maximale bedrag is niet bereikt',
         'nothing-withdrawable': 'er is geld boven de buffer die je houdt',
     },

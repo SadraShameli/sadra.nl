@@ -274,13 +274,13 @@ const LUCID_DIRECT_CEILING_PINS: ReadonlyArray<
 const APEX_EOD_FLAT_EVAL_PIN: OutputPin & {
     readonly evalPassProbability: number;
 } = {
-    averageRiskPerTrade: 249.91396353518343,
-    evalPassProbability: 0.655,
-    expectedGrossPayout: 745,
-    expectedMonthlyNet: 162.6980198019802,
-    expectedNet: 96.05,
-    expectedPayoutCount: 1.49,
-    fundedBustProbability: 0.285,
+    averageRiskPerTrade: 249.92211260292262,
+    evalPassProbability: 0.645,
+    expectedGrossPayout: 830,
+    expectedMonthlyNet: 203.80439592860301,
+    expectedNet: 181.95,
+    expectedPayoutCount: 1.66,
+    fundedBustProbability: 0.28,
 };
 
 function evalDay(

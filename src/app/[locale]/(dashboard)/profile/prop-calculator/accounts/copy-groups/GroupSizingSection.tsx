@@ -145,7 +145,14 @@ function ReadyGroupSizing({
                   }),
         [engineText, section, instrument, stopPoints, text],
     );
-    const { asOf, exposure, result, staleMembers, unreadableMembers } = section;
+    const {
+        asOf,
+        changedMembers,
+        exposure,
+        result,
+        staleMembers,
+        unreadableMembers,
+    } = section;
     const isFundedGroup =
         section.inputs.members.length > 0 &&
         section.inputs.members.every(
@@ -159,7 +166,10 @@ function ReadyGroupSizing({
         result.kind === CopyGroupSizingResultKind.Sized
             ? result.sizing.rungs
             : [];
-    const isBlocked = staleMembers.length > 0 || unreadableMembers.length > 0;
+    const isBlocked =
+        changedMembers.length > 0 ||
+        staleMembers.length > 0 ||
+        unreadableMembers.length > 0;
     const hasNothingToSize = isBlocked || section.inputs.members.length === 0;
     const isSized =
         !hasNothingToSize &&

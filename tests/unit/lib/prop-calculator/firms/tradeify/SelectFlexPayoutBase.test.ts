@@ -1,5 +1,5 @@
 import { parseArgs } from 'citty';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ENGINE_TEXT } from '~tests/stubs/engineText';
 import { TOOL_PAGES_TEXT } from '~tests/stubs/toolPagesText';
 
@@ -34,6 +34,7 @@ import {
 } from '~/lib/prop-calculator/core';
 
 const RETAINED_CUSHION = 2000;
+const SNAPSHOT_DATE = '2026-12-24';
 
 interface PayoutCase {
     readonly allowed: null | number;
@@ -113,7 +114,7 @@ function adviseCase(
                 '--request-size',
                 String(requestSize),
                 '--snapshot-date',
-                '2026-12-24',
+                SNAPSHOT_DATE,
                 ...sinceLastPayout,
             ],
             adviseArguments,
@@ -139,6 +140,14 @@ function adviseCase(
 }
 
 describe('Tradeify Select Flex sizes a payout on the total profit (article 12853966)', () => {
+    beforeEach(() => {
+        vi.useFakeTimers({ now: new Date(`${SNAPSHOT_DATE}T12:00:00`) });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     it("allows the $2,000 of the firm's own example: $54,000 after $53,000 at the last payout", () => {
         const { plan } = adviseCase(CASES[0] ?? failCase(), 2300);
         const state = plan.initialState();

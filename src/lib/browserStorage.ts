@@ -8,7 +8,7 @@ export function forgetLastFigures(): void {
 }
 
 export function forgetLastToolQuery(): void {
-    sessionStorageOrNull()?.removeItem(LAST_TOOL_QUERY_KEY);
+    localStorageOrNull()?.removeItem(LAST_TOOL_QUERY_KEY);
 }
 
 export function localStorageOrNull(): null | Storage {

@@ -1589,6 +1589,7 @@ function UnchangedControl({
 
 function weeklyReviewAccountOf(account: {
     readonly accountSize: number;
+    readonly currentPlanRulesFingerprint?: null | string;
     readonly dashboardConvention: WeeklyReviewAccountInput['dashboardConvention'];
     readonly firmId: null | string;
     readonly firstFundedTradeOn: null | string;
@@ -1598,6 +1599,7 @@ function weeklyReviewAccountOf(account: {
     readonly liveStartBalanceCents: null | number;
     readonly optIns: WeeklyReviewAccountInput['optIns'];
     readonly personalRules: WeeklyReviewAccountInput['personalRules'];
+    readonly planRulesFingerprint?: null | string;
     readonly planSerial: null | string;
     readonly purchasedOn: string;
     readonly readIssues: WeeklyReviewAccountInput['readIssues'];
@@ -1608,6 +1610,8 @@ function weeklyReviewAccountOf(account: {
     return [
         {
             accountSize: account.accountSize,
+            currentPlanRulesFingerprint:
+                account.currentPlanRulesFingerprint ?? null,
             dashboardConvention: account.dashboardConvention,
             firmId: account.firmId,
             firstFundedTradeOn: account.firstFundedTradeOn,
@@ -1617,6 +1621,7 @@ function weeklyReviewAccountOf(account: {
             liveStartBalanceCents: account.liveStartBalanceCents,
             optIns: account.optIns,
             personalRules: account.personalRules,
+            planRulesFingerprint: account.planRulesFingerprint ?? null,
             planSerial: account.planSerial,
             purchasedOn: account.purchasedOn,
             readIssues: account.readIssues,

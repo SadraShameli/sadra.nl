@@ -11,28 +11,31 @@ import {
     type AnalyzedAssessment,
     perWindowStats,
 } from '~/lib/trading/analytics';
+import { windowGroupNames } from '~/lib/trading/windowGroups';
 
 import { OutcomeChart } from './OutcomeChart';
 import { OutcomeMeasure } from './OutcomeMeasure';
 
 export function PerWindowChart({
     assessments,
+    plans,
 }: {
     assessments: AnalyzedAssessment[];
+    plans: { id: string; name: string }[];
 }) {
     const { t } = useText('tradeChecklist');
     const isPending = useIsPagePending();
-    const bars = useMemo(
-        () =>
-            perWindowStats(assessments)
-                .filter(({ count }) => count > 0)
-                .map(({ count, label, winRate }) => ({
-                    count,
-                    name: label,
-                    value: winRate,
-                })),
-        [assessments],
-    );
+    const bars = useMemo(() => {
+        const windows = perWindowStats(assessments).filter(
+            ({ count }) => count > 0,
+        );
+        const names = windowGroupNames(windows, plans);
+        return windows.map(({ count, key, label, winRate }) => ({
+            count,
+            name: names.get(key) ?? label,
+            value: winRate,
+        }));
+    }, [assessments, plans]);
 
     if (isPending) return <ChartSkeleton />;
 
