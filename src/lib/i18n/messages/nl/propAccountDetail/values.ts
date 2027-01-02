@@ -48,6 +48,7 @@ export const dutchAccountDetailValuesMessages: Translated<
         staleSnapshot: 'Je laatste saldo ({date}) is te oud.',
         stopForToday: 'Je regels staan vandaag geen risico meer toe.',
         trade: 'Handel met een risico van {risk}',
+        tradeFirst: 'Eerste trade met een risico van {risk}',
     },
     nextPayout: {
         about: 'Ca. {days}',

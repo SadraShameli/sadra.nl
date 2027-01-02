@@ -356,7 +356,8 @@ function adviceActionOf(
             );
         }
         case AccountAction.Trade: {
-            const rung = advice.documented?.rungs[0];
+            const rungs = advice.documented?.rungs ?? [];
+            const [rung] = rungs;
             const view = actionView(
                 text,
                 action,
@@ -366,9 +367,12 @@ function adviceActionOf(
                 ? view
                 : {
                       ...view,
-                      text: text.t('values.nextAction.trade', {
-                          risk: riskAmountText(text.format, rung.risk),
-                      }),
+                      text: text.t(
+                          rungs.some(({ risk }) => risk !== rung.risk)
+                              ? 'values.nextAction.tradeFirst'
+                              : 'values.nextAction.trade',
+                          { risk: riskAmountText(text.format, rung.risk) },
+                      ),
                   };
         }
     }
