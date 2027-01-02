@@ -255,7 +255,6 @@ export class PayoutRequestRule extends RulebookRule<PayoutRuleContext> {
             case PayoutGate.BelowMinRequest:
             case PayoutGate.EarlyWithdrawalBelowFloor:
             case PayoutGate.EarlyWithdrawalBelowMinimum:
-            case PayoutGate.LadderStepUnaffordable:
             case PayoutGate.NothingWithdrawable: {
                 return this.waitOrUnreachableFunded(
                     context,

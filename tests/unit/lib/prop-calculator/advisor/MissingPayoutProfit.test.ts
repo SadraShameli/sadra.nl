@@ -347,8 +347,8 @@ describe('the plans of the review', () => {
         ['e8futures-50000-zero-max-80', 50_000, 2500, undefined],
         ['mffu-50000-rapid', 50_500, 2100, undefined],
         ['tpt-50000', 50_500, 2000, undefined],
-        ['apex-50000-eod', 50_500, 3100, 1800],
-        ['apex-50000-intraday', 50_500, 3100, 1800],
+        ['apex-50000-eod', 50_500, 2100, 1300],
+        ['apex-50000-intraday', 50_500, 2100, 1300],
     ])(
         '%s at %d needs %d more profit',
         (serial, balance, profitStillNeeded, largestDayProfit) => {

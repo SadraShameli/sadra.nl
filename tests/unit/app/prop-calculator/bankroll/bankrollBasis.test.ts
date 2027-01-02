@@ -219,7 +219,7 @@ describe('every card of the bankroll page counts with the same basis', () => {
         });
 
         expect(firstCard(empty)).toEqual(firstCard(typed));
-        expect(firstCard(empty).lossProbability).toBeGreaterThan(0.8);
+        expect(firstCard(empty).lossProbability).toBeGreaterThan(0.75);
     });
 
     it('takes the coupon off the cost of an attempt and off the look ahead', () => {

@@ -460,10 +460,16 @@ const SCENARIOS: readonly Scenario[] = [
                 variant: ApexVariant.Eod,
             });
             const { state, tracker } = lockedFunded(plan, 3000, START + 2100);
-            return { options: options(plan, state), tracker };
+            return {
+                options: options(plan, state, {
+                    payoutRequestPolicy: PayoutRequestPolicy.FullRequestOnly,
+                    payoutRequestSize: 1500,
+                }),
+                tracker,
+            };
         },
-        expected: blocked(PayoutGate.LadderStepUnaffordable),
-        name: 'Apex EOD denies its $1,500 step when only $900 is above the buffer',
+        expected: blocked(PayoutGate.BelowFullRequest),
+        name: 'Apex EOD refuses a request of $1,500 when only $900 is above the buffer',
         pin: null,
     },
     {

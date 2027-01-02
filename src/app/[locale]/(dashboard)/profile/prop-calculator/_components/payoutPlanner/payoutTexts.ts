@@ -20,7 +20,6 @@ const TERMINAL_GATES: ReadonlySet<PayoutGate> = new Set([
 const AMOUNT_GATES: ReadonlySet<PayoutGate> = new Set([
     PayoutGate.BelowFullRequest,
     PayoutGate.BelowMinRequest,
-    PayoutGate.LadderStepUnaffordable,
     PayoutGate.NothingWithdrawable,
 ]);
 

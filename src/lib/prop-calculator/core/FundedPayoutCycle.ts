@@ -115,7 +115,6 @@ type LadderStepLookup =
     | { kind: 'no-ladder' };
 
 interface PerRequestCeilingOptions {
-    deniesIfUnaffordable: boolean;
     ladderStep: LadderStepLookup;
     payoutRequestSize: number | undefined;
     poolLimit: number;
@@ -125,10 +124,7 @@ interface PerRequestCeilingOptions {
 
 type RequestCeiling =
     | { amount: number; kind: 'amount' }
-    | {
-          gate: PayoutGate.LadderExhausted | PayoutGate.LadderStepUnaffordable;
-          kind: 'blocked';
-      };
+    | { gate: PayoutGate.LadderExhausted; kind: 'blocked' };
 
 export class FundedCycleTracker {
     cumulativePayout = 0;
@@ -251,11 +247,9 @@ export class FundedCycleTracker {
         plan: Plan,
         state: AccountState,
     ): Omit<PerRequestCeilingOptions, 'payoutRequestSize' | 'withdrawable'> {
-        const ladder = plan.payoutLadder;
         const cycleProfit = state.balance - this.lastPayoutBalance;
         return {
-            deniesIfUnaffordable: ladder?.deniesIfUnaffordable ?? false,
-            ladderStep: ladderStepLookup(ladder, this.payoutsIssued),
+            ladderStep: ladderStepLookup(plan.payoutLadder, this.payoutsIssued),
             poolLimit: payoutProfitBases(plan, state, cycleProfit).forRequest,
             profitShareCap:
                 plan.payoutProfitShare === null
@@ -646,7 +640,6 @@ export function perRequestCeiling(
     options: PerRequestCeilingOptions,
 ): RequestCeiling {
     const {
-        deniesIfUnaffordable,
         ladderStep,
         payoutRequestSize,
         poolLimit,
@@ -676,15 +669,7 @@ export function perRequestCeiling(
             };
         }
         case 'step': {
-            if (deniesIfUnaffordable && ladderStep.amount > ceiling) {
-                return {
-                    gate: PayoutGate.LadderStepUnaffordable,
-                    kind: 'blocked',
-                };
-            }
-            const stepCeiling = deniesIfUnaffordable
-                ? ladderStep.amount
-                : Math.min(ladderStep.amount, ceiling);
+            const stepCeiling = Math.min(ladderStep.amount, ceiling);
             return {
                 amount:
                     payoutRequestSize === undefined

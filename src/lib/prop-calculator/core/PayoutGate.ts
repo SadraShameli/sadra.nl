@@ -11,7 +11,6 @@ export enum PayoutGate {
     EarlyWithdrawalBelowMinimum = 'early-withdrawal-below-minimum',
     FundedConsistency = 'funded-consistency',
     LadderExhausted = 'ladder-exhausted',
-    LadderStepUnaffordable = 'ladder-step-unaffordable',
     LifetimeDollarCapReached = 'lifetime-dollar-cap-reached',
     NothingWithdrawable = 'nothing-withdrawable',
 }

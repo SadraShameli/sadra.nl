@@ -80,7 +80,6 @@ const PEAK_FIELDS: ReadonlySet<SnapshotInputField> = new Set([
 
 const LOWERED_GATES: ReadonlySet<PayoutGate> = new Set([
     PayoutGate.BelowFullRequest,
-    PayoutGate.LadderStepUnaffordable,
 ]);
 
 export enum PayoutPlannerMissingInput {

@@ -322,23 +322,6 @@ describe('payoutPath: the remaining six gates through the exported ladder helper
         expect(exhausted?.satisfied).toBe(false);
     });
 
-    it('flags LadderStepUnaffordable when a deny-if-unaffordable step exceeds the withdrawable room', () => {
-        const state = fundedState(53_000);
-        const unaffordablePlan = plan.withOverrides({
-            payoutLadder: {
-                deniesIfUnaffordable: true,
-                minRequestAmount: dollars(500),
-                steps: [50_000],
-            },
-        });
-        const tracker = metCalendarTracker(state);
-        const step = pathStep(
-            payoutPath(state, unaffordablePlan, tracker, 0),
-            PayoutGate.LadderStepUnaffordable,
-        );
-        expect(step?.satisfied).toBe(false);
-    });
-
     it('flags BelowFullRequest when the ceiling cannot cover the effective request, using the ladder helpers', () => {
         const eligibleState = fundedState(53_000);
         const eligibleTracker = newFundedCycleTracker({

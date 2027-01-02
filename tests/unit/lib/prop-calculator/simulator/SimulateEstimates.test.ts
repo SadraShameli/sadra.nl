@@ -75,9 +75,9 @@ const ADDED_KEYS: ReadonlySet<string> = new Set([
 
 const CASES: readonly PinnedCase[] = [
     {
-        digest: '1ec9ef51cc71bacc20f21e7533299ce63cf60dd868f51c784fe2065d0addd208',
+        digest: 'e03250711f2de2f7c229e059418cbe2766140270b38bf73c60743dbe71a3fe19',
         digestWithThreeCopies:
-            '8f2211ac7344509b1907fb87eba24e9964ead590065040083bb3ab25ab6cffd1',
+            '55e55741ce52d5f2191343bd288e0952ad608f4589b7d167d7009c9212e9b464',
         id: {
             accountSize: 50_000,
             firm: FirmId.Apex,

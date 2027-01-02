@@ -24,6 +24,7 @@ import {
     PayoutEvaluationKind,
     PayoutFloorEffect,
     PayoutGate,
+    PayoutRequestPolicy,
     type Plan,
     profitShareMultiplier,
     sessionDaysForCalendarDays,
@@ -605,28 +606,18 @@ describe('closeoutCredit per-request ceiling', () => {
         );
     });
 
-    it('Apex EOD (deniesIfUnaffordable) credits 0 when the withdrawable room is below the ladder step', () => {
+    it('Apex EOD credits the room above the buffer when it is below the ladder step', () => {
         const target = apex.findPlan({
             accountSize: 50_000,
             firm: FirmId.Apex,
             variant: ApexVariant.Eod,
         });
         if (!target) throw new Error('apex eod missing');
-        const ladder = target.payoutLadder;
-        const step = ladder?.steps[0];
-        if (step === undefined || ladder?.deniesIfUnaffordable !== true) {
-            throw new Error('apex eod denying ladder missing');
-        }
+        const step = target.payoutLadder?.steps[0];
+        if (step === undefined) throw new Error('apex eod ladder missing');
         const state = lockedStateAboveFloor(target, step - 100);
         const tracker = newFundedCycleTracker(state);
         tracker.lastPayoutBalance = state.startingBalance;
-        const withdrawable = tracker.withdrawableNow({
-            minRetainedCushion: 0,
-            plan: target,
-            state,
-        });
-        expect(withdrawable).toBeGreaterThan(0);
-        expect(withdrawable).toBeLessThan(step);
 
         expect(
             tracker.closeoutCredit({
@@ -634,7 +625,7 @@ describe('closeoutCredit per-request ceiling', () => {
                 plan: target,
                 state,
             }),
-        ).toBe(0);
+        ).toBe(step - 100);
     });
 
     it('caps a no-ladder credit at the cycle-profit pool', () => {
@@ -716,14 +707,13 @@ describe('ladder payouts', () => {
         expect(payout?.traderReceives).toBe(1500);
     });
 
-    it('denies an Apex payout outright when cushion cannot cover the ladder step, instead of shrinking it', () => {
+    it('pays an Apex trader who names no amount the room above the buffer when it is below the ladder step', () => {
         const apexPlan = apex.findPlan({
             accountSize: 50_000,
             firm: FirmId.Apex,
             variant: ApexVariant.Eod,
         });
         if (!apexPlan) throw new Error('apex plan missing');
-        expect(apexPlan.payoutLadder?.deniesIfUnaffordable).toBe(true);
 
         const state = apexPlan.initialState();
         state.balance = state.startingBalance + 3000;
@@ -742,10 +732,59 @@ describe('ladder payouts', () => {
             state,
         });
 
-        expect(payout).toBeNull();
+        expect(payout?.debited).toBe(900);
     });
 
-    it('honors a smaller payoutRequestSize instead of always paying the full ladder step (deniesIfUnaffordable Apex)', () => {
+    it.each([
+        {
+            balance: 52_600,
+            gate: PayoutGate.BelowMinPayoutProfit,
+            request: 500,
+        },
+        { balance: 53_100, gate: PayoutGate.BelowFullRequest, request: 1000 },
+        { balance: 53_600, gate: PayoutGate.BelowFullRequest, request: 1500 },
+    ])(
+        'pays a first Apex request of $request from a balance of $balance, and refuses it one cent below',
+        ({ balance, gate, request }) => {
+            for (const variant of [ApexVariant.Eod, ApexVariant.Intraday]) {
+                const apexPlan = apex.findPlan({
+                    accountSize: 50_000,
+                    firm: FirmId.Apex,
+                    variant,
+                });
+                if (!apexPlan) throw new Error(`apex ${variant} missing`);
+                const evaluateAt = (at: number) => {
+                    const state = apexPlan.initialState();
+                    state.balance = at;
+                    state.threshold = state.startingBalance + 100;
+                    state.thresholdLocked = true;
+                    state.qualifyingDays = 5;
+                    const tracker = newFundedCycleTracker(
+                        apexPlan.initialState(),
+                    );
+                    return tracker.evaluatePayout({
+                        minRetainedCushion: 2000,
+                        payoutRequestPolicy:
+                            PayoutRequestPolicy.FullRequestOnly,
+                        payoutRequestSize: request,
+                        plan: apexPlan,
+                        state,
+                    });
+                };
+                expect(evaluateAt(balance)).toMatchObject({
+                    debited: request,
+                    keepsRetainedCushion: true,
+                    kind: PayoutEvaluationKind.Eligible,
+                });
+                expect(evaluateAt(balance - 0.01)).toEqual({
+                    gate,
+                    kind: PayoutEvaluationKind.Blocked,
+                });
+            }
+        },
+    );
+
+    it('honors a smaller payoutRequestSize instead of always paying the full ladder step (Apex)', () => {
         const apexPlan = apex.findPlan({
             accountSize: 50_000,
             firm: FirmId.Apex,
@@ -773,7 +812,7 @@ describe('ladder payouts', () => {
         expect(payout?.debited).toBe(600);
     });
 
-    it('honors a smaller payoutRequestSize on a non-denying ladder plan too (MFFU Builder)', () => {
+    it('honors a smaller payoutRequestSize on another ladder plan too (MFFU Builder)', () => {
         const builder = plan(MffuVariant.Builder);
 
         const state = builder.initialState();
