@@ -4,7 +4,6 @@ import 'server-only';
 import {
     JournalDetail,
     type JournalEntry,
-    type JournalWindow,
     type TradeSummary,
 } from '~/lib/trading/JournalEntry';
 import { type PlanText, shownWindows } from '~/lib/trading/planText';
@@ -13,7 +12,8 @@ import {
     readJournalAnswers,
     readPlanWindows,
 } from '~/lib/trading/readStoredRecords';
-import { MENTAL_FLAGS } from '~/lib/trading/types';
+import { MENTAL_FLAGS, type TimeWindow } from '~/lib/trading/types';
+import { type WindowGroup, windowKeyOf } from '~/lib/trading/windowGroups';
 import { db, tradeAssessments } from '~/server/db';
 
 const SUMMARY_COLUMNS = {
@@ -45,7 +45,7 @@ const JOURNAL_COLUMNS = {
 
 interface Journal {
     readonly history: JournalEntry[];
-    readonly windows: JournalWindow[];
+    readonly windows: WindowGroup[];
 }
 
 export async function loadJournal(
@@ -57,7 +57,7 @@ export async function loadJournal(
         .from(tradeAssessments)
         .where(eq(tradeAssessments.userId, userId))
         .orderBy(desc(tradeAssessments.createdAt));
-    const labels = new Map<string, string>();
+    const groups = new Map<string, WindowGroup>();
     const history = rows.map(
         ({ context, finals, mental, state, windows, ...row }): JournalEntry => {
             const answers = readJournalAnswers({
@@ -66,12 +66,22 @@ export async function loadJournal(
                 mental,
                 state,
             });
-            const planWindows = shownWindows(text, readPlanWindows(windows));
-            for (const { id, label } of planWindows)
-                if (!labels.has(id)) labels.set(id, label);
+            const planWindows = readPlanWindows(windows);
+            for (const window of planWindows) {
+                const key = windowKeyOf(window);
+                const planIds = new Set(groups.get(key)?.planIds);
+                if (row.planId !== null) planIds.add(row.planId);
+                groups.set(key, {
+                    key,
+                    label: shownLabelOf(text, window),
+                    planIds: [...planIds],
+                    start: window.start,
+                });
+            }
             const windowId = answers.context?.windowId ?? null;
+            const window = planWindows.find(({ id }) => id === windowId);
             const windowLabel =
-                planWindows.find(({ id }) => id === windowId)?.label ?? null;
+                window === undefined ? null : shownLabelOf(text, window);
             const isWindowUnreadable =
                 answers.context === null ||
                 (windowId !== null && windowLabel === null);
@@ -87,14 +97,14 @@ export async function loadJournal(
                     ...(answers.finals === null ? [JournalDetail.Notes] : []),
                     ...(isWindowUnreadable ? [JournalDetail.Window] : []),
                 ],
-                windowId,
+                windowKey: window === undefined ? null : windowKeyOf(window),
                 windowLabel,
             };
         },
     );
     return {
         history,
-        windows: [...labels].map(([id, label]) => ({ id, label })),
+        windows: [...groups.values()],
     };
 }
 
@@ -109,6 +119,10 @@ export async function loadRecentTrades(
         .orderBy(desc(tradeAssessments.createdAt))
         .limit(limit);
     return rows.map((row) => summaryOf(row));
+}
+
+function shownLabelOf(text: PlanText, window: TimeWindow): string {
+    return shownWindows(text, [window])[0]?.label ?? window.label;
 }
 
 function summaryOf(

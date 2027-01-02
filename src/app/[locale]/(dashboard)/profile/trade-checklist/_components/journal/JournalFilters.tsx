@@ -3,13 +3,13 @@
 import { FilterIsoDateRange } from '~/components/ui/filter-iso-date-range';
 import { FilterMultiSelect } from '~/components/ui/filter-multi-select';
 import { useText } from '~/lib/i18n/useText';
-import type { JournalWindow } from '~/lib/trading/JournalEntry';
 import {
     MENTAL_FLAGS,
     type MentalFlag,
     OUTCOME_VALUES,
     SETUP_TYPE_VALUES,
 } from '~/lib/trading/types';
+import { type WindowGroup, windowGroupNames } from '~/lib/trading/windowGroups';
 
 export interface JournalFilterState {
     dateFrom: null | string;
@@ -20,7 +20,7 @@ export interface JournalFilterState {
     planIds: string[];
     query: null | string;
     setupTypes: string[];
-    windowIds: string[];
+    windowKeys: string[];
 }
 
 export const GRADES: readonly string[] = [
@@ -46,14 +46,14 @@ interface JournalFiltersProperties {
     onChange: (state: JournalFilterState) => void;
     plans: { id: string; name: string }[];
     state: JournalFilterState;
-    windows: readonly JournalWindow[];
+    windows: readonly WindowGroup[];
 }
 
 export function isJournalFiltered(state: JournalFilterState): boolean {
     return (
         state.grades.length > 0 ||
         state.outcomes.length > 0 ||
-        state.windowIds.length > 0 ||
+        state.windowKeys.length > 0 ||
         state.setupTypes.length > 0 ||
         state.mentalFlags.length > 0 ||
         state.planIds.length > 0 ||
@@ -120,13 +120,14 @@ export function JournalFilters({
             {windows.length > 0 && (
                 <FilterMultiSelect
                     label={t('journal.window')}
-                    onChange={(windowIds) => onChange({ ...state, windowIds })}
-                    options={windows.map(({ id, label }) => ({
-                        label,
-                        value: id,
-                    }))}
+                    onChange={(windowKeys) =>
+                        onChange({ ...state, windowKeys })
+                    }
+                    options={[...windowGroupNames(windows, plans)].map(
+                        ([value, label]) => ({ label, value }),
+                    )}
                     placeholder={t('journal.allWindows')}
-                    selected={state.windowIds}
+                    selected={state.windowKeys}
                 />
             )}
             {plans.length > 1 && (

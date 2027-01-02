@@ -2,6 +2,7 @@ import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 import type { JournalEntry } from '~/lib/trading/JournalEntry';
 import { scoreAssessment } from '~/lib/trading/scoring';
 import type { Answers, TradeAssessmentRow } from '~/lib/trading/types';
+import { windowKeyOf } from '~/lib/trading/windowGroups';
 
 export const ANSWERS: Answers = {
     bias: {
@@ -73,16 +74,15 @@ export function journalEntry(
     overrides: Partial<JournalEntry> = {},
 ): JournalEntry {
     const { windowId } = row.answers.context;
+    const window = row.planSnapshot.windows.find(({ id }) => id === windowId);
     return {
         ...row,
         mentalFlags: [],
         notes: row.answers.finals.notes,
         setupType: row.answers.state.setupType,
         unreadable: [],
-        windowId,
-        windowLabel:
-            row.planSnapshot.windows.find(({ id }) => id === windowId)?.label ??
-            null,
+        windowKey: window === undefined ? null : windowKeyOf(window),
+        windowLabel: window?.label ?? null,
         ...overrides,
     };
 }

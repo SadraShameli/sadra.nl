@@ -15,13 +15,8 @@ export interface JournalEntry extends TradeSummary {
     readonly notes: string;
     readonly setupType: null | SetupType;
     readonly unreadable: readonly JournalDetail[];
-    readonly windowId: null | string;
+    readonly windowKey: null | string;
     readonly windowLabel: null | string;
-}
-
-export interface JournalWindow {
-    readonly id: string;
-    readonly label: string;
 }
 
 export type TradeOutcome = Pick<

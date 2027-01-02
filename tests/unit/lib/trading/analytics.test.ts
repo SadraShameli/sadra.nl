@@ -11,6 +11,7 @@ import {
     drawdownStats,
     equityCurveFromR,
     expectancyR,
+    filterAssessments,
     type LightAssessment,
     outcomeDistribution,
     outcomeTally,
@@ -18,6 +19,7 @@ import {
     tradeTotals,
     winRateByGrade,
 } from '~/lib/trading/analytics';
+import { windowKeyOf } from '~/lib/trading/windowGroups';
 
 function assessment(
     daysAgo: number,
@@ -359,6 +361,65 @@ describe('perWindowStats', () => {
             'w3',
             'gone',
         ]);
+    });
+
+    it('keeps windows of two plans apart unless they are truly equal', () => {
+        const inWindow = (
+            daysAgo: number,
+            planId: string,
+            label: string,
+            start: string,
+            outcome: LightAssessment['outcome'] = 'win',
+        ) => ({
+            ...assessment(daysAgo, 1, outcome),
+            planId,
+            window: { label, start },
+            windowId: 'w2',
+        });
+        const stats = perWindowStats([
+            inWindow(0, 'one', 'AM second', '10:50'),
+            inWindow(1, 'two', 'AM second', '10:50', 'loss'),
+            inWindow(2, 'two', 'Late morning', '10:45', 'loss'),
+        ]);
+        expect(
+            stats.map(({ count, label, planIds, winRate }) => ({
+                count,
+                label,
+                planIds,
+                winRate,
+            })),
+        ).toEqual([
+            { count: 1, label: 'Late morning', planIds: ['two'], winRate: 0 },
+            {
+                count: 2,
+                label: 'AM second',
+                planIds: ['one', 'two'],
+                winRate: 0.5,
+            },
+        ]);
+    });
+});
+
+describe('filterAssessments', () => {
+    it('finds the trades of one window, not those of another plan with the same id', () => {
+        const first = windowKeyOf({
+            id: 'w2',
+            label: 'AM second',
+            start: '10:50',
+        });
+        const late = windowKeyOf({
+            id: 'w2',
+            label: 'Late morning',
+            start: '10:45',
+        });
+        const rows = [first, late].map((windowKey, index) => ({
+            ...assessment(index, 1),
+            windowId: 'w2',
+            windowKey,
+        }));
+        expect(
+            filterAssessments(rows, { windowKeys: [late] }).map(({ id }) => id),
+        ).toEqual(['a-1']);
     });
 });
 

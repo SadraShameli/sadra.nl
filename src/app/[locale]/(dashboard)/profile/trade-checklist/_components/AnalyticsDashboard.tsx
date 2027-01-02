@@ -107,7 +107,10 @@ export function AnalyticsDashboard({
                             contentClassName="flex-1 justify-end"
                             title={t('analytics.windowsTitle')}
                         >
-                            <PerWindowChart assessments={filtered} />
+                            <PerWindowChart
+                                assessments={filtered}
+                                plans={plans}
+                            />
                         </ToolPanel>
                         <ToolPanel
                             actions={
