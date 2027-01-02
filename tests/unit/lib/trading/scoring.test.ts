@@ -247,12 +247,51 @@ describe('the line under a score', () => {
         );
     });
 
+    it('never rounds a score up over the next grade', () => {
+        const { grade, score } = scoreAssessment(
+            {
+                ...DEFAULT_PLAN,
+                setup: {
+                    ...DEFAULT_PLAN.setup,
+                    minRR: 1.5,
+                    requiredPdArrays: 2,
+                },
+            },
+            makeAnswers({
+                bias: {
+                    conviction: 6,
+                    daily: 'bullish',
+                    fifteenMin: 'bullish',
+                    fourHour: 'bullish',
+                    oneHour: 'unclear',
+                    weekly: 'unclear',
+                },
+                dol: {
+                    bothSided: false,
+                    distanceR: 2,
+                    singular: false,
+                    type: 'ORG',
+                },
+                entry: { confluences: ['OTE', 'BB'], onFvg: true },
+                rr: { slippageR: 0.1, targetR: 2.3 },
+                state: {
+                    dayType: 'balanced',
+                    displacement: 'none',
+                    opposingSweep: true,
+                    setupType: 'reversal',
+                },
+            }),
+        );
+        expect(grade).toBe('B+');
+        expect(score).toBe(79.9);
+    });
+
     it('keeps the points of every part as they were', () => {
         const { componentScores, score } = scoreAssessment(
             DEFAULT_PLAN,
             makeAnswers(),
         );
-        expect(score).toBe(84.7);
+        expect(score).toBe(84.6);
         expect(componentScores.state.earned).toBe(10);
         expect(componentScores.context.earned).toBe(10);
         expect(componentScores.dol.earned).toBe(9);
