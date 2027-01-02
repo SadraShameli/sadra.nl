@@ -268,6 +268,7 @@ import { MAX_EVENT_LIST_YEARS } from '~/lib/schemas/propAccounts';
 
 import {
     type AccountFromStateView,
+    AccountFromStateViewKind,
     accountFromStateViewOf,
 } from './accountFromStateModel';
 import {
@@ -1605,7 +1606,14 @@ export function buildOverview(
                       ],
                   }
                 : ledger,
-        nextPayout: nextPayoutFor(text, engineText, load, fromState, engine),
+        nextPayout: nextPayoutFor(
+            text,
+            accountsText,
+            engineText,
+            load,
+            fromState,
+            engine,
+        ),
         projection: projectionFor(
             text,
             accountsText,
@@ -5655,6 +5663,7 @@ function newerPayoutsNoteOf(
 
 function nextPayoutFor(
     text: OverviewText,
+    accountsText: AccountsText,
     engineText: EngineText,
     load: PortfolioLoad,
     computed: LedgerComputation<readonly AccountFromStateEntry[]>,
@@ -5675,6 +5684,11 @@ function nextPayoutFor(
     ) {
         return { kind: OverviewSectionStatus.Pending };
     }
+    const changedIds = new Set(
+        load.alerts.rows.accounts
+            .filter(({ planRulesChanged }) => planRulesChanged === true)
+            .map(({ id }) => id),
+    );
     switch (computed.kind) {
         case OverviewSectionStatus.Failed: {
             return {
@@ -5697,12 +5711,21 @@ function nextPayoutFor(
                         accountId: entry.accountId,
                         label: entry.label,
                         plan: text.format.planName(entry.plan),
-                        view: accountFromStateViewOf(
-                            text,
-                            engineText,
-                            engine,
-                            entry.request,
-                        ),
+                        view: changedIds.has(entry.accountId)
+                            ? {
+                                  kind: AccountFromStateViewKind.Refused,
+                                  reason: sentenceOf(
+                                      accountsText.t(
+                                          'accountState.rulesChanged',
+                                      ),
+                                  ),
+                              }
+                            : accountFromStateViewOf(
+                                  text,
+                                  engineText,
+                                  engine,
+                                  entry.request,
+                              ),
                     })),
                     statusNote:
                         load.rulebook === null
@@ -6647,10 +6670,13 @@ function readinessBoardCard(
     }: PayoutReadinessBoard['notApplicable'][number]): boolean =>
         notApplicable.kind === PayoutReadinessNotApplicableKind.NotFunded &&
         accounts.get(accountId)?.stage === AccountStage.Live;
-    const eligible = board.rows.filter(
+    const isToCheck = ({ accountId }: PayoutReadinessBoard['rows'][number]) =>
+        accounts.get(accountId)?.planRulesChanged === true;
+    const known = board.rows.filter((row) => !isToCheck(row));
+    const eligible = known.filter(
         (row) => row.kind === PayoutReadinessRowKind.Eligible,
     );
-    const blocked = board.rows.filter(
+    const blocked = known.filter(
         (row) => row.kind === PayoutReadinessRowKind.Blocked,
     );
     return {
@@ -6688,23 +6714,35 @@ function readinessBoardCard(
                 ),
             ),
         ),
-        unavailable: board.notApplicable.flatMap((row) =>
-            row.notApplicable.kind ===
-            PayoutReadinessNotApplicableKind.Unavailable
-                ? [
-                      unavailableAccountRow(
-                          row.accountId,
-                          accounts,
-                          accountStateUnavailableText(
-                              accountsText,
-                              accounts.get(row.accountId),
-                              row.notApplicable.reason,
+        unavailable: [
+            ...board.rows
+                .filter(isToCheck)
+                .map(({ accountId }) =>
+                    unavailableAccountRow(
+                        accountId,
+                        accounts,
+                        accountsText.t('accountState.rulesChanged'),
+                        false,
+                    ),
+                ),
+            ...board.notApplicable.flatMap((row) =>
+                row.notApplicable.kind ===
+                PayoutReadinessNotApplicableKind.Unavailable
+                    ? [
+                          unavailableAccountRow(
+                              row.accountId,
+                              accounts,
+                              accountStateUnavailableText(
+                                  accountsText,
+                                  accounts.get(row.accountId),
+                                  row.notApplicable.reason,
+                              ),
+                              isNewBalanceNeeded(row.notApplicable.reason),
                           ),
-                          isNewBalanceNeeded(row.notApplicable.reason),
-                      ),
-                  ]
-                : [],
-        ),
+                      ]
+                    : [],
+            ),
+        ],
     };
 }
 

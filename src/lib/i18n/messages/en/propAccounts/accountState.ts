@@ -22,6 +22,7 @@ export const accountStateMessages = {
         'new-snapshot-required':
             'you had a payout after the last balance, so enter a new balance',
     },
+    rulesChanged: 'the rules of the plan changed, so check those first',
     unreadablePersonalRules: 'your own limits cannot be read',
     unresolvedPlan: 'its plan was not found',
 } as const;

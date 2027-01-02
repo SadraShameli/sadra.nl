@@ -36,6 +36,7 @@ import {
     accountFromStateRequestOf,
     buildSizingAdvisor,
     personalAdvisorOptionsOf,
+    planRulesFingerprintCheckOf,
     readinessBoardInputsOf,
     SizingAdvisorBuildKind,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/personalRuleOptions';
@@ -172,6 +173,7 @@ type PreparedAccount =
 
 interface PreparedModeled {
     readonly action: NextActionView;
+    readonly haveRulesChanged: boolean;
     readonly realized: null | RealizedAttemptFigures;
     readonly requests: PreparedRequests;
     readonly retryFee: number;
@@ -294,6 +296,11 @@ function actionOf(
             paidPayoutsSinceLastLiveAccount,
             personalRules: row.personalRules,
             plan,
+            planRulesFingerprint: planRulesFingerprintCheckOf({
+                currentPlanRulesFingerprint:
+                    row.currentPlanRulesFingerprint ?? null,
+                planRulesFingerprint: row.planRulesFingerprint ?? null,
+            }),
             rulebook,
             snapshotAsOf: asOf,
             status: row.status,
@@ -436,6 +443,7 @@ function inputOf(
                     modeled.requests.documented,
                 ),
                 fromState: fromStateSlotOf(engine, modeled.requests.account),
+                haveRulesChanged: modeled.haveRulesChanged,
                 kind: AccountValueInputKind.Modeled,
                 planValues: planValuesSlotOf(
                     engine,
@@ -646,6 +654,7 @@ function modeledPrepared(
         kind: PreparedKind.Modeled,
         modeled: {
             action,
+            haveRulesChanged: row.planRulesChanged === true,
             realized: inputs.realizedByPlan.get(planSerial) ?? null,
             requests: {
                 account: accountRequest,

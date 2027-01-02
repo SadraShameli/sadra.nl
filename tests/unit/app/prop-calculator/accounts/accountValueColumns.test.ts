@@ -250,6 +250,7 @@ function modeled(
         }),
         documented: ready(documented()),
         fromState: ready(fromState(valueOf(1800))),
+        haveRulesChanged: false,
         kind: AccountValueInputKind.Modeled,
         planValues: ready(planValues()),
         realized: null,
@@ -541,6 +542,18 @@ describe('accountValueColumnsOf: next payout and its highlight', () => {
             kind: NextPayoutKind.InDays,
             payingShare: 1,
             text: '3.4 days',
+        });
+    });
+
+    it('gives no next payout when the plan rules changed', () => {
+        const fromStateReady = fromStateSlot(valueOf(1800), projection(3.4));
+        const nextPayoutWith = (haveRulesChanged: boolean) =>
+            columnsOf(modeled({ fromState: fromStateReady, haveRulesChanged }))
+                .nextPayout;
+        expect(nextPayoutWith(false).kind).not.toBe(NextPayoutKind.NotValued);
+        expect(nextPayoutWith(true)).toMatchObject({
+            kind: NextPayoutKind.NotValued,
+            text: 'The rules of the plan changed since you bought this account.',
         });
     });
 

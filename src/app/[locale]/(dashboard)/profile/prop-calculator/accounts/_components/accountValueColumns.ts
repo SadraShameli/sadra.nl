@@ -109,6 +109,7 @@ export interface AccountValueModeledInput {
     readonly action: NextActionView;
     readonly documented: EngineSlot<DocumentedRunFigures>;
     readonly fromState: EngineSlot<AccountFromStateFigures>;
+    readonly haveRulesChanged: boolean;
     readonly kind: AccountValueInputKind.Modeled;
     readonly planValues: EngineSlot<PlanValuesFigures>;
     readonly realized: null | RealizedAttemptFigures;
@@ -225,12 +226,12 @@ export function accountValueColumnsOf(
                     text.format,
                     input.fromState,
                 ),
-                nextPayout: nextPayoutOf(
-                    text,
-                    engineText,
-                    input.fromState,
-                    options,
-                ),
+                nextPayout: input.haveRulesChanged
+                    ? nextPayoutView(
+                          NextPayoutKind.NotValued,
+                          text.t('values.nextAction.planRulesChanged'),
+                      )
+                    : nextPayoutOf(text, engineText, input.fromState, options),
             };
         }
         case AccountValueInputKind.NotValued: {

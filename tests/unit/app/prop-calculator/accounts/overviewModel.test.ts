@@ -5532,6 +5532,52 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
         ]);
     });
 
+    it('shows no payout for an account whose plan rules changed, on the board, in the alerts and in the next payouts', () => {
+        const funded = mffFundedAccount('Funded', 1800);
+        const builtWith = (planRulesChanged: boolean) =>
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                fromStateInputs(
+                    {
+                        accounts: [{ ...funded.row, planRulesChanged }],
+                        snapshots: [funded.snapshot],
+                    },
+                    accountFromStateFigures(),
+                ),
+            );
+        const shownBy = (planRulesChanged: boolean) => {
+            const { alerts, boards, nextPayout } = builtWith(planRulesChanged);
+            if (boards.kind !== OverviewSectionStatus.Ready) {
+                throw new Error(`boards not ready: ${boards.kind}`);
+            }
+            return {
+                isPayoutAlerted: readyAlerts(alerts).some(
+                    ({ kind }) => kind === AlertKind.PayoutEligible,
+                ),
+                nextPayout: readyNextPayout(nextPayout).rows[0]?.view.kind,
+                ready: boards.readiness.rows.map(({ account }) => account),
+                toCheck: boards.readiness.unavailable.map(
+                    ({ account }) => account,
+                ),
+            };
+        };
+        expect(shownBy(false)).toEqual({
+            isPayoutAlerted: true,
+            nextPayout: AccountFromStateViewKind.Ready,
+            ready: ['Funded'],
+            toCheck: [],
+        });
+        expect(shownBy(true)).toEqual({
+            isPayoutAlerted: false,
+            nextPayout: AccountFromStateViewKind.Refused,
+            ready: [],
+            toCheck: ['Funded'],
+        });
+    });
+
     it('shows a funded account with room as eligible with the rule-capped amount at the effective request and the net after the split (PT-113 pins the outcome)', () => {
         const funded = mffFundedAccount('Funded', 1800);
         const rows = rowsOf({

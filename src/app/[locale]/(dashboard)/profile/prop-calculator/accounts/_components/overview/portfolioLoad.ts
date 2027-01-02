@@ -63,8 +63,10 @@ export type OverviewAccountRow = AlertAccountRow &
         PropAccountRow,
         'dashboardConvention' | 'firstFundedTradeOn' | 'liveStartBalanceCents'
     > & {
+        readonly currentPlanRulesFingerprint?: null | string;
         readonly hasCorruptTags?: boolean | undefined;
         readonly personalRules?: null | PropAccountRow['personalRules'];
+        readonly planRulesFingerprint?: null | string;
     };
 
 export type OverviewDecisionRow = AlertDecisionRow;

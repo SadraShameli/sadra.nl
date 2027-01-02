@@ -85,6 +85,8 @@ export const dutchReviewPageMessages: Translated<typeof reviewPageMessages> = {
             'not-modeled': 'Nog niet bekend: vul de velden hierboven in.',
             'reconstruction-failed':
                 'Niet bekend: uit dit saldo was geen risico te berekenen.',
+            'rules-changed':
+                'Niet bekend: de regels van het plan zijn veranderd. Bekijk ze eerst op de pagina van dit account.',
             stale: 'Niet bekend: het saldo van {date} is te oud. Een eval of live account heeft het saldo van de laatste handelsdag nodig.',
         },
         ownRules: 'Uit je regelboek. Anders dan de standaardregels: {rules}.',

@@ -14,7 +14,7 @@ import {
     AlertEvaluator,
     type AlertEventRow,
     type AlertInputs,
-    type AlertKind,
+    AlertKind,
     alertKindLabel,
     alertMessage,
     type AlertRoundRow,
@@ -103,6 +103,12 @@ export type OverviewEngine = SlotEngine;
 const NO_ALERT_EXTRAS: AlertExtras = {};
 
 const NO_EVAL_LOSSES: ReadonlyMap<string, number> = new Map();
+
+const PAYOUT_ALERTS: ReadonlySet<AlertKind> = new Set([
+    AlertKind.PayoutEligible,
+    AlertKind.PayoutReadyOpenRisk,
+    AlertKind.PayoutReadyWithdrawableDrop,
+]);
 
 const PORTFOLIO_EVALUATOR = new AlertEvaluator(DEFAULT_ALERT_RULES);
 
@@ -472,7 +478,21 @@ export function fromStateEntriesFor(
 }
 
 export function portfolioAlerts(inputs: AlertInputs): readonly AccountAlert[] {
-    return PORTFOLIO_EVALUATOR.evaluate(createAlertContext(inputs));
+    const alerts = PORTFOLIO_EVALUATOR.evaluate(createAlertContext(inputs));
+    const changedIds = new Set(
+        alerts.flatMap(({ kind, subject }) =>
+            kind === AlertKind.PlanRulesChanged &&
+            subject.kind === AlertSubjectKind.Account
+                ? subject.accountId
+                : [],
+        ),
+    );
+    return alerts.filter(
+        ({ kind, subject }) =>
+            !PAYOUT_ALERTS.has(kind) ||
+            subject.kind !== AlertSubjectKind.Account ||
+            !changedIds.has(subject.accountId),
+    );
 }
 
 export function reconciliationExtrasOfLedger(

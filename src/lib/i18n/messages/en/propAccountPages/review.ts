@@ -81,6 +81,8 @@ export const reviewPageMessages = {
             'not-modeled': 'Not known yet: fill in the fields above.',
             'reconstruction-failed':
                 'Not known: no risk could be calculated from this balance.',
+            'rules-changed':
+                'Not known: the rules of the plan changed. Check them on the page of this account first.',
             stale: 'Not known: the balance of {date} is too old. An eval or live account needs the balance of the last trading day.',
         },
         ownRules:

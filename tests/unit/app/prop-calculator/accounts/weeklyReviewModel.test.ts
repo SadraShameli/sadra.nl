@@ -1512,9 +1512,13 @@ describe('buildWeeklyReview untouched rows (F-63, QF-5)', () => {
     const FRESH_PREVIOUS_ON = '2026-09-19';
 
     function untouchedReview(
-        options: { confirmed?: boolean; previousOn?: string } = {},
+        options: {
+            account?: Partial<WeeklyReviewAccountInput>;
+            confirmed?: boolean;
+            previousOn?: string;
+        } = {},
     ) {
-        const account = accountFor(evalEodTrailingPlan());
+        const account = accountFor(evalEodTrailingPlan(), options.account);
         const previous = {
             ...plausibleSnapshotRow(options.previousOn ?? PREVIOUS_ON),
             id: 'stored-snapshot',
@@ -1585,6 +1589,22 @@ describe('buildWeeklyReview untouched rows (F-63, QF-5)', () => {
         });
         const payload = reviewSubmitPayload(result, new Set([account.id]));
         expect(payload.snapshots).toHaveLength(1);
+        expect(payload.decisions).toEqual([]);
+    });
+
+    it('offers no size to accept when the plan rules changed since the account was bought', () => {
+        const { account, result } = untouchedReview({
+            account: {
+                currentPlanRulesFingerprint: 'new-rules',
+                planRulesFingerprint: 'old-rules',
+            },
+            confirmed: true,
+            previousOn: FRESH_PREVIOUS_ON,
+        });
+        expect(result.rows[0]?.sizing).toEqual({
+            kind: WeeklyReviewSizingKind.RulesChanged,
+        });
+        const payload = reviewSubmitPayload(result, new Set([account.id]));
         expect(payload.decisions).toEqual([]);
     });
 

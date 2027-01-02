@@ -134,6 +134,7 @@ function sectionOf(
         ENGINE_TEXT,
         {
             asOf: '2026-09-26',
+            changedMembers: [],
             exposure: null,
             inputs: {
                 leftOutLabels: [],
@@ -184,6 +185,18 @@ describe('the copy-group card shows its firm payout limit check (PT-36n, F-145)'
         });
         document.body.replaceChildren();
         vi.unstubAllGlobals();
+    });
+
+    it('shows no size once the plan rules of a member changed', () => {
+        const section = sectionOf([memberOf('a', 0, 4), memberOf('b', 0, 4)]);
+        render(section);
+        expect(container.querySelector('table')).not.toBeNull();
+
+        render({
+            ...section,
+            changedMembers: [{ label: 'a', memberId: 'a' }],
+        });
+        expect(container.querySelector('table')).toBeNull();
     });
 
     it('says the members filing together would reach the verified firm limit, with the source citation and the filing-together rule', () => {

@@ -689,6 +689,17 @@ function memberNotesOf(
                     },
                 ] as const,
         ),
+        ...section.changedMembers.map(
+            ({ memberId }) =>
+                [
+                    memberId,
+                    {
+                        text: sentenceOf(
+                            accountsText.t('accountState.rulesChanged'),
+                        ),
+                    },
+                ] as const,
+        ),
         ...section.unreadableMembers.map(
             ({ memberId }) =>
                 [
