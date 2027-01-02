@@ -1,11 +1,11 @@
 import {
     type KeyValueStorage,
     LAST_TOOL_QUERY_KEY,
-    sessionStorageOrNull,
+    localStorageOrNull,
 } from '~/lib/browserStorage';
 
 export function readLastToolQuery(
-    storage: KeyValueStorage | null = sessionStorageOrNull(),
+    storage: KeyValueStorage | null = localStorageOrNull(),
 ): null | string {
     if (storage === null) return null;
     try {
@@ -18,7 +18,7 @@ export function readLastToolQuery(
 
 export function writeLastToolQuery(
     query: string,
-    storage: KeyValueStorage | null = sessionStorageOrNull(),
+    storage: KeyValueStorage | null = localStorageOrNull(),
 ): void {
     if (storage === null) return;
     try {
