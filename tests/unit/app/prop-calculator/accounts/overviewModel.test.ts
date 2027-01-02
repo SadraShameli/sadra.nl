@@ -10977,6 +10977,22 @@ describe('buildOverview bankroll realized loss risk and card-local budget (PT-96
         expect(lossRisk.sampleNote).toContain('6 attempts');
     });
 
+    it('gives no chance of a loss when all ended attempts fill only one batch and no draw lost', () => {
+        const rows = thresholdedLossRiskRows(0.3);
+        const { lossRisk } = cardsOf({
+            ...rows,
+            payouts: rows.payouts.map((row) => ({
+                ...row,
+                grossCents: usdCents(1_000_000),
+                netCents: usdCents(1_000_000),
+            })),
+        }).bankroll;
+        if (lossRisk.kind !== BankrollLossRiskKind.Ready) {
+            throw new Error('expected the loss risk to be ready');
+        }
+        expect(lossRisk.batchLoss).toBe('Not known yet');
+    });
+
     it('says the realized minimum budget needs a loss threshold when none is set', () => {
         const { lossRisk } = cardsOf(thresholdedLossRiskRows(null)).bankroll;
         if (lossRisk.kind !== BankrollLossRiskKind.Ready) {

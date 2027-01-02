@@ -2216,6 +2216,11 @@ function bankrollLossRiskModelOf(
         };
     }
     const { batchLossProbability, minimumBudget } = risk;
+    const batches = independentBatches(risk.sampleCount, risk.attempts ?? 1);
+    const isBatchLossUnknown =
+        batches === 1 &&
+        (batchLossProbability?.value === 0 ||
+            batchLossProbability?.value === 1);
     return {
         attemptPays:
             risk.attemptPaysRate === null
@@ -2228,11 +2233,9 @@ function bankrollLossRiskModelOf(
         batchLoss:
             batchLossProbability === null
                 ? text.format.notApplicable
-                : estimatePercent(
-                      text.format,
-                      batchLossProbability,
-                      independentBatches(risk.sampleCount, risk.attempts ?? 1),
-                  ),
+                : isBatchLossUnknown
+                  ? text.t('bankroll.lossRisk.batchLossUnknown')
+                  : estimatePercent(text.format, batchLossProbability, batches),
         kind: BankrollLossRiskKind.Ready,
         minimumBudget:
             minimumBudget.value === null
@@ -2245,10 +2248,7 @@ function bankrollLossRiskModelOf(
         noPayout:
             risk.noPayoutProbability === null
                 ? text.format.notApplicable
-                : text.format.simulatedShare(
-                      risk.noPayoutProbability,
-                      independentBatches(risk.sampleCount, risk.attempts ?? 1),
-                  ),
+                : text.format.simulatedShare(risk.noPayoutProbability, batches),
         sampleNote: text.t('bankroll.lossRisk.sample', {
             count: risk.sampleCount,
             days: text.format.number(risk.toFirstPayoutDays, 1),

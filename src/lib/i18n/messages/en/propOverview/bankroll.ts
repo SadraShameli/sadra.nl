@@ -8,6 +8,7 @@ export const propOverviewBankrollMessages = {
         attemptPays: 'Attempts that paid out',
         batchLoss: 'Chance of a loss',
         batchLossAt: 'Chance of a loss with {attempts}',
+        batchLossUnknown: 'Not known yet',
         minimumBudget: 'Budget you need',
         minimumBudgetMissing:
             'No budget can be given: {reason}.{action, select, setThreshold { Fill in your rulebook which chance of a loss you accept.} other {}}',
